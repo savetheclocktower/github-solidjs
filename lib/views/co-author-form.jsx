@@ -1,0 +1,95 @@
+import { createEffect, createMemo, createSignal, mergeProps, onMount } from 'solid-js';
+import Commands, { Command } from '../atom/commands';
+import { EMPTY_FUNCTION } from '../helpers';
+import Author from '../models/author';
+
+// commands: object
+// onSubmit?: function
+// onCancel?: function
+// name?: string
+
+export default function CoAuthorForm (rawProps) {
+  const props = mergeProps({
+    onSubmit: EMPTY_FUNCTION,
+    onCancel: EMPTY_FUNCTION
+  }, rawProps);
+
+  let [name, setName] = createSignal(props.name);
+  let [email, setEmail] = createSignal('');
+  let [submitDisabled, setSubmitDisabled] = createSignal(true);
+
+  const focusFirstInput = () => {
+    requestAnimationFrame(nameInputRef.focus());
+  };
+
+  const handleNameChange = (event) => {
+    setName(event.target.value);
+  };
+
+  const handleEmailChange = (event) => {
+    setEmail(event.target.value);
+  };
+
+  const handleCancel = () => {
+    props.onCancel();
+  };
+
+  const handleConfirm = () => {
+    if (!isInputValid) return;
+    props.onSubmit(new Author(email(), name()));
+  };
+
+  let nameInputRef;
+  let emailInputRef;
+
+  onMount(() => focusFirstInput());
+
+  const isInputValid = createMemo(() => {
+    if (!name()) return false;
+    if (!email().includes('@')) return false;
+    return true;
+  })
+
+  createEffect(() => {
+    setSubmitDisabled(!isInputValid());
+  });
+
+  return (
+    <div class="github-CoAuthorForm native-key-bindings">
+      <Commands registry={props.commands} target=".github-CoAuthorForm">
+        <Command command="core:cancel" callback={handleCancel} />
+        <Command command="core:confirm" callback={handleConfirm} />
+      </Commands>
+      <label class="github-CoAuthorForm-row">
+        <span class="github-CoAuthorForm-label">Name:</span>
+        <input
+          type="text"
+          placeholder="Co-author name"
+          ref={nameInputRef}
+          class="input-text github-CoAuthorForm-name"
+          value={name()}
+          onChange={handleNameChange}
+          tabIndex="1"
+        />
+      </label>
+      <label class="github-CoAuthorForm-row">
+        <span class="github-CoAuthorForm-label">Email:</span>
+        <input
+          type="email"
+          placeholder="foo@bar.com"
+          ref={emailInputRef}
+          class="input-text github-CoAuthorForm-email"
+          value={email()}
+          onChange={handleEmailChange}
+          tabIndex="2"
+        />
+      </label>
+      <footer class="github-CoAuthorForm-row has-buttons">
+        <button class="btn github-CancelButton" tabIndex="3" onClick={handleCancel}>Cancel</button>
+        <button class="btn btn-primary" disabled={submitDisabled()} tabIndex="4" onClick={handleConfirm}>
+          Add Co-Author
+        </button>
+      </footer>
+    </div>
+  );
+}

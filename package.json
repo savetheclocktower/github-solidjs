@@ -1,0 +1,157 @@
+{
+  "name": "github-solidjs",
+  "main": "./dist/bundle.js",
+  "version": "0.0.0",
+  "description": "Git and GitHub integration",
+  "keywords": [],
+  "scripts": {
+    "dev": "rollup -c -w",
+    "build": "rollup -c"
+  },
+  "repository": "https://github.com/savetheclocktower/github-solidjs",
+  "license": "MIT",
+  "engines": {
+    "atom": ">=1.130.0 <2.0.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-babel": "^6.0.4",
+    "@rollup/plugin-commonjs": "^28.0.6",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@rollup/plugin-sucrase": "^5.0.2",
+    "@types/atom": "github:pulsar-edit/types",
+    "rollup-preset-solid": "^3.0.0",
+    "solid-devtools": "^0.29.2"
+  },
+  "dependencies": {
+    "@solid-primitives/graphql": "^2.2.2",
+    "@thisbeyond/solid-select": "^0.15.0",
+    "bintrees": "^1.0.2",
+    "classnames": "^2.5.1",
+    "compare-sets": "^1.0.1",
+    "dompurify": "^2.5.8",
+    "dugite": "^2.7.1",
+    "event-kit": "^2.5.3",
+    "fs-extra": "^11.3.1",
+    "keytar": "^7.9.0",
+    "lodash.memoize": "^4.1.2",
+    "marked": "^0.8.0",
+    "moment": "^2.30.1",
+    "node-emoji": "^1.11.0",
+    "relay-runtime": "^5.0.0",
+    "solid-js": "^1.8.11",
+    "temp": "^0.9.4",
+    "underscore-plus": "^1.7.0",
+    "what-the-diff": "^0.6.0",
+    "what-the-status": "^1.0.3",
+    "yubikiri": "^2.0.0"
+  },
+  "consumedServices": {
+    "status-bar": {
+      "versions": {
+        "^1.0.0": "consumeStatusBar"
+      }
+    },
+    "metrics-reporter": {
+      "versions": {
+        "^1.1.0": "consumeReporter"
+      }
+    }
+  },
+  "configSchema": {
+    "keyboardNavigationDelay": {
+      "type": "number",
+      "default": 300,
+      "description": "How long to wait before showing a diff view after navigating to an entry with the keyboard"
+    },
+    "viewChangesForCurrentFileDiffPaneSplitDirection": {
+      "type": "string",
+      "default": "none",
+      "enum": [
+        "none",
+        "right",
+        "down"
+      ],
+      "title": "Direction to open diff pane",
+      "description": "Direction to split the active pane when showing diff associated with open file. If 'none', the results will be shown in the active pane."
+    },
+    "gitDiagnostics": {
+      "type": "boolean",
+      "default": false,
+      "description": "Write detailed diagnostic information about git operations to the console"
+    },
+    "filesystemEventDiagnostics": {
+      "type": "boolean",
+      "default": false,
+      "description": "Trace observed filesystem events to the console"
+    },
+    "performanceMask": {
+      "type": "array",
+      "default": [
+        ".*"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "Performance event stream patterns to capture"
+    },
+    "performanceToConsole": {
+      "type": "boolean",
+      "default": false,
+      "description": "Log performance data to the console"
+    },
+    "performanceToDirectory": {
+      "type": "string",
+      "default": "",
+      "description": "Log performance data to JSON files in a directory"
+    },
+    "performanceToProfile": {
+      "type": "boolean",
+      "default": false,
+      "description": "Capture CPU profiles"
+    },
+    "automaticCommitMessageWrapping": {
+      "type": "boolean",
+      "default": true,
+      "description": "Hard wrap commit message body in commit box to 72 characters. Does not apply to expanded commit editors, where message formatting is preserved."
+    },
+    "graphicalConflictResolution": {
+      "type": "boolean",
+      "default": true,
+      "description": "Resolve merge conflicts with in-editor controls"
+    },
+    "showDiffIconGutter": {
+      "type": "boolean",
+      "default": false,
+      "description": "Show change regions within a file patch with icons in addition to color"
+    },
+    "excludedUsers": {
+      "type": "string",
+      "default": "",
+      "description": "Comma-separated list of email addresses to exclude from the co-author selection list"
+    },
+    "reportCannotLocateWorkspaceError": {
+      "type": "boolean",
+      "default": "false",
+      "description": "Log an error to the console if a git repository cannot be located for the opened file"
+    },
+    "sourceRemoteName": {
+      "type": "string",
+      "default": "origin",
+      "description": "Name of the git remote to create when creating a new repository"
+    },
+    "remoteFetchProtocol": {
+      "type": "string",
+      "default": "https",
+      "enum": [
+        "https",
+        "ssh"
+      ],
+      "description": "Transport protocol to prefer when creating a new git remote"
+    }
+  },
+  "deserializers": {
+    "github-solidjs:GitDockItem": "createDockItemStub",
+    "github-solidjs:GithubDockItem": "createDockItemStub"
+  }
+}

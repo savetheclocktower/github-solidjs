@@ -1,0 +1,333 @@
+# Review comments accumulator
+# ===========================
+
+fragment reviewCommentsAccumulator_reviewThread on PullRequestReviewThread
+@argumentDefinitions(
+  commentCount: {type: "Int!"}
+  commentCursor: {type: "String"},
+) {
+  id
+  comments(
+    first: $commentCount
+    after: $commentCursor
+  ) @connection(key: "ReviewCommentsAccumulator_comments") {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+
+    edges {
+      cursor
+      node {
+        id
+        author {
+          avatarUrl
+          login
+          url
+        }
+        bodyHTML
+        body
+        isMinimized
+        state
+        viewerCanReact
+        viewerCanUpdate
+        path
+        position
+        createdAt
+        lastEditedAt
+        url
+        authorAssociation
+        ...emojiReactionsController_reactable
+      }
+    }
+  }
+}
+
+query reviewCommentsAccumulatorQuery(
+  $id: ID!
+  $commentCount: Int!
+  $commentCursor: String
+) {
+  node(id: $id) {
+    ... on PullRequestReviewThread {
+      ...reviewCommentsAccumulator_reviewThread @arguments(
+        commentCount: $commentCount
+        commentCursor: $commentCursor
+      )
+    }
+  }
+}
+
+
+# Check runs accumulator
+# ======================
+
+fragment checkRunsAccumulator_checkSuite on CheckSuite
+@argumentDefinitions(
+  checkRunCount: {type: "Int!"}
+  checkRunCursor: {type: "String"}
+) {
+  id
+  checkRuns(
+    first: $checkRunCount
+    after: $checkRunCursor
+  ) @connection(key: "CheckRunsAccumulator_checkRuns") {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+
+    edges {
+      cursor
+      node {
+        id
+        status
+        conclusion
+
+        ...checkRunView_checkRun
+      }
+    }
+  }
+}
+
+query checkRunsAccumulatorQuery(
+  $id: ID!
+  $checkRunCount: Int!
+  $checkRunCursor: String
+) {
+  node(id: $id) {
+    ... on CheckSuite {
+      ...checkRunsAccumulator_checkSuite @arguments(
+        checkRunCount: $checkRunCount
+        checkRunCursor: $checkRunCursor
+      )
+    }
+  }
+}
+
+
+# Check suite view
+# ================
+
+fragment checkSuiteView_checkSuite on CheckSuite {
+  app {
+    name
+  }
+  status
+  conclusion
+}
+
+fragment checkSuitesAccumulator_commit on Commit
+@argumentDefinitions(
+  checkSuiteCount: {type: "Int!"}
+  checkSuiteCursor: {type: "String"}
+  checkRunCount: {type: "Int!"}
+  checkRunCursor: {type: "String"}
+) {
+  id
+  checkSuites(
+    first: $checkSuiteCount
+    after: $checkSuiteCursor
+  ) @connection(key: "CheckSuiteAccumulator_checkSuites") {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+
+    edges {
+      cursor
+      node {
+        id
+        status
+        conclusion
+
+        ...checkSuiteView_checkSuite
+        ...checkRunsAccumulator_checkSuite @arguments(
+          checkRunCount: $checkRunCount
+          checkRunCursor: $checkRunCursor
+        )
+      }
+    }
+  }
+}
+
+query checkSuitesAccumulatorQuery(
+  $id: ID!
+  $checkSuiteCount: Int!
+  $checkSuiteCursor: String
+  $checkRunCount: Int!
+) {
+  node(id: $id) {
+    ... on Commit {
+      ...checkSuitesAccumulator_commit @arguments(
+        checkSuiteCount: $checkSuiteCount
+        checkSuiteCursor: $checkSuiteCursor
+        checkRunCount: $checkRunCount
+      )
+    }
+  }
+}
+
+
+# PR commits view
+# ===============
+
+fragment prCommitsView_pullRequest on PullRequest
+@argumentDefinitions(
+  commitCount: {type: "Int!", defaultValue: 100},
+  commitCursor: {type: "String"}
+) {
+  url
+  commits(
+    first: $commitCount, after: $commitCursor
+  ) @connection(key: "prCommitsView_commits") {
+    pageInfo { endCursor hasNextPage }
+    edges {
+      cursor
+      node {
+        commit {
+          id
+          ...prCommitView_item
+        }
+      }
+    }
+  }
+}
+
+query prCommitsViewQuery($commitCount: Int!, $commitCursor: String, $url: URI!) {
+    resource(url: $url) {
+      ... on PullRequest {
+        ...prCommitsView_pullRequest @arguments(commitCount: $commitCount, commitCursor: $commitCursor)
+      }
+  }
+}
+
+
+fragment reviewSummariesAccumulator_pullRequest on PullRequest
+@argumentDefinitions(
+  reviewCount: {type: "Int!"}
+  reviewCursor: {type: "String"},
+) {
+  url
+  reviews(
+    first: $reviewCount
+    after: $reviewCursor
+  ) @connection(key: "ReviewSummariesAccumulator_reviews") {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+
+    edges {
+      cursor
+      node {
+        id
+        body
+        bodyHTML
+        state
+        submittedAt
+        lastEditedAt
+        url
+        author {
+          login
+          avatarUrl
+          url
+        }
+        viewerCanUpdate
+        authorAssociation
+        ...emojiReactionsController_reactable
+      }
+    }
+  }
+}
+
+query reviewSummariesAccumulatorQuery(
+  $url: URI!
+  $reviewCount: Int!
+  $reviewCursor: String
+) {
+  resource(url: $url) {
+    ... on PullRequest {
+      ...reviewSummariesAccumulator_pullRequest @arguments(
+        reviewCount: $reviewCount
+        reviewCursor: $reviewCursor
+      )
+    }
+  }
+}
+
+fragment prCheckoutController_pullRequest on PullRequest {
+  number
+  headRefName
+  headRepository {
+    name
+    url
+    sshUrl
+    owner {
+      login
+    }
+  }
+}
+
+fragment prCheckoutController_repository on Repository {
+  name
+  owner {
+    login
+  }
+}
+
+fragment aggregatedReviewsContainer_pullRequest on PullRequest
+@argumentDefinitions(
+  reviewCount: {type: "Int!"}
+  reviewCursor: {type: "String"}
+  threadCount: {type: "Int!"}
+  threadCursor: {type: "String"}
+  commentCount: {type: "Int!"}
+  commentCursor: {type: "String"}
+) {
+  id
+  ...reviewSummariesAccumulator_pullRequest @arguments(
+    reviewCount: $reviewCount
+    reviewCursor: $reviewCursor
+  )
+  ...reviewThreadsAccumulator_pullRequest @arguments(
+    threadCount: $threadCount
+    threadCursor: $threadCursor
+    commentCount: $commentCount
+    commentCursor: $commentCursor
+  )
+}
+
+query aggregatedReviewsContainerRefetchQuery
+(
+  $prId: ID!
+  $reviewCount: Int!
+  $reviewCursor: String
+  $threadCount: Int!
+  $threadCursor: String
+  $commentCount: Int!
+  $commentCursor: String
+) {
+  pullRequest: node(id: $prId) {
+    ...prCheckoutController_pullRequest
+    ...aggregatedReviewsContainer_pullRequest @arguments(
+      reviewCount: $reviewCount
+      reviewCursor: $reviewCursor
+      threadCount: $threadCount
+      threadCursor: $threadCursor
+      commentCount: $commentCount
+      commentCursor: $commentCursor
+    )
+  }
+}
+
+# Mutations
+
+mutation createRepositoryMutation($input: CreateRepositoryInput!) {
+  createRepository(input: $input) {
+    repository {
+      sshUrl
+      url
+    }
+  }
+}
