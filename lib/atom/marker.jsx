@@ -1,4 +1,4 @@
-import { createContext, createEffect, mergeProps, on, onCleanup, Show, splitProps, useContext } from 'solid-js';
+import { createContext, createEffect, createSignal, mergeProps, on, onCleanup, Show, splitProps, useContext } from 'solid-js';
 import { CompositeDisposable, Disposable, Range } from 'atom';
 
 import { TextEditorContext } from './atom-text-editor';
@@ -31,7 +31,11 @@ function BareMarker(rawProps) {
     handleMarker: EMPTY_FUNC
   }, rawProps);
 
+  console.log('[BareMarker] props:', props);
+
   let markerRef;
+
+  const [marker, setMarker] = createSignal(null);
 
   let markerSubs = new CompositeDisposable();
   let subs = new CompositeDisposable();
@@ -40,11 +44,6 @@ function BareMarker(rawProps) {
     if (!markerRef) return;
     props.handleMarker(markerRef)
   });
-
-  createEffect(() => {
-    if (!props.markable) return
-    createMarker();
-  })
 
   const didChange = (event) => {
     let reversed = markerRef?.isReversed() ?? false
@@ -63,53 +62,72 @@ function BareMarker(rawProps) {
   };
 
   const createMarker = () => {
+    console.log('[BareMarker] createMarker', props.markable, props.bufferRange.toString());
     markerSubs?.dispose();
     markerSubs = new CompositeDisposable();
     subs.add(markerSubs);
-    let [_, options] = splitProps(props, MARKER_PROPS);
+    let [options] = splitProps(props, MARKER_PROPS);
 
-    let marker;
+    console.log('[BareMarker] options', options);
+
+    let newMarker;
     if (props.id !== undefined) {
-      marker = props.markable.getMarker(props.id);
-      if (!marker) {
+      newMarker = props.markable.getMarker(props.id);
+      if (!newMarker) {
         throw new Error(`Invalid marker ID: ${props.id}`);
       }
-      marker.setProperties(options);
+      newMarker.setProperties(options);
     } else {
-      marker = props.markable.markBufferRange(props.bufferRange, options);
+      newMarker = props.markable.markBufferRange(props.bufferRange, options);
       markerSubs.add(
-        new Disposable(() => marker.destroy())
+        new Disposable(() => newMarker.destroy())
       );
     };
 
-    markerSubs.add(marker.onDidChange(didChange));
-    markerRef = marker;
-    props.handleID(marker.id);
+    markerSubs.add(newMarker.onDidChange(didChange));
+    markerRef = newMarker;
+    setMarker(newMarker);
+    console.log('[BareMarker] set marker to', newMarker);
+    props.handleID(newMarker.id);
   };
 
-  onCleanup(() => {
-    subs?.dispose();
+  if (props.markable) createMarker();
+
+  // createEffect(() => {
+  //   if (!props.markable) return;
+  //   createMarker();
+  // });
+
+  onCleanup(() => subs?.dispose());
+
+  createEffect(() => {
+    console.log('[BareMarker] markerRef:', markerRef, 'setting buffer range:', props.bufferRange.toString());
+    markerRef?.setBufferRange(props.bufferRange);
   });
 
-  createEffect(
-    on(
-      () => props.bufferRange,
-      (prev, current) => {
-        if (!prev.isEqual(current)) {
-          markerRef?.setBufferRange(current);
-        }
-      }
-    )
-  );
+  // createEffect(
+  //   on(
+  //     () => props.bufferRange,
+  //     (current, prev) => {
+  //       if (!prev || !current.isEqual(prev)) {
+  //         markerRef?.setBufferRange(current);
+  //       }
+  //     }
+  //   )
+  // );
 
-  let decorable = {
-    markerRef: markerRef,
+  let decorableContextValue = () => ({
+    markerRef: marker(),
     decorateMethod: 'decorateMarker'
-  };
+  });
+
+  createEffect(() => {
+    console.log('[BareMarker] Decorable context value is:', decorableContextValue());
+  });
 
   return (
-    <MarkerContext.Provider value={markerRef}>
-      <DecorableContext.Provider value={decorable}>
+    <MarkerContext.Provider value={marker()}>
+      <DecorableContext.Provider value={decorableContextValue()}>
         {props.children}
       </DecorableContext.Provider>
     </MarkerContext.Provider>
@@ -122,14 +140,9 @@ function BareMarker(rawProps) {
 export default function Marker(props) {
   const layer = useContext(MarkerLayerContext);
   const editor = useContext(TextEditorContext);
+  console.log('[Marker] props:', props, 'layer:', layer, 'editor:', editor);
+  const markable = () => layer ?? editor;
   return (
-    <>
-      <Show when={layer}>
-        <BareMarker {...props} markable={null} />
-      </Show>
-      <Show when={!layer}>
-        <BareMarker {...props} markable={editor} />
-      </Show>
-    </>
+    <BareMarker {...props} markable={markable()} />
   );
 }

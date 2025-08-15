@@ -43,6 +43,7 @@ function BareGutter(rawProps) {
     type: 'decorated',
     labelFn: EMPTY_FUNCTION
   }, rawProps);
+  console.log('[BareGutter] props:', props);
 
   let [gutterProps] = splitProps(props, GUTTER_PROPS);
 
@@ -58,31 +59,23 @@ function BareGutter(rawProps) {
     }
   });
 
+  // Attach this gutter to the current editor.
   createEffect(() => {
-    on(
-      () => props.editor,
-      (current, prev) => {
-        if (prev !== current) {
-          sub.dispose();
-          sub = observeEditor(current);
-        }
-      }
-    )
+    sub.dispose();
+    sub = observeEditor(props.editor);
   });
 
-  /**
-   *
-   * @param   {import('atom').TextEditor} editor
-   */
+  /** @param {import('atom').TextEditor} editor
+  */
   const observeEditor = (editor) => {
+    console.log('[BareGutter] observeEditor:', editor);
+
     setGutter((prev) => {
       prev?.destroy();
       let options = buildGutterOptions(gutterProps);
       return editor.addGutter(options);
     });
-    return new Disposable(() => {
-      gutter().destroy();
-    });
+    return new Disposable(() => gutter().destroy());
   };
 
   return null;
@@ -90,6 +83,7 @@ function BareGutter(rawProps) {
 
 export default function Gutter(props) {
   const editor = useContext(TextEditorContext);
+  console.log('[Gutter] props:', props, 'editor:', editor);
 
   return (
     <BareGutter {...props} editor={editor} />
