@@ -14,7 +14,8 @@ import * as url from 'url';
  * `atomx-github-solidjs://hostname/exact/path?p0=value&p1=value` contains no
  *   parameters, so it will match _only_ that exact URL, including query
  *   parameters and their values. Extra query parameters or a fragment (`#`)
- *   will cause the match to fail.
+ *   will cause the match to fail. However, it will match URLs for which the
+ *   exact same query parameters exist, but in a different order.
  *
  * * `atomx-github-solidjs://hostname/path/{name}/fragment` will match and capture any
  *   second path segment.
@@ -164,7 +165,7 @@ export default class URIPattern {
       }
     }
 
-    return new URIMatch(string, params);
+    return new URIMatch(string, params, this.original);
   }
 
   /** Access the original string used to create this pattern. */
@@ -330,9 +331,10 @@ function splitAuth(auth, fn = x => x) {
  * any parameters that have been captured.
  */
 class URIMatch {
-  constructor(uri, params) {
+  constructor(uri, params, pattern) {
     this.uri = uri;
     this.params = params;
+    this.pattern = pattern;
   }
 
   ok() {
@@ -345,6 +347,10 @@ class URIMatch {
 
   getParams() {
     return this.params;
+  }
+
+  getPattern () {
+    return this.pattern;
   }
 
   toString() {

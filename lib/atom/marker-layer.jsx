@@ -87,54 +87,11 @@ function BareMarkerLayer(rawProps) {
   // …otherwise wait until after initial render.
   createEffect(() => createLayer());
 
-  // // When the `editor` prop changes, create/adopt the layer.
-  // createEffect(() => {
-  //   if (!props.editor) return;
-  //   subs.remove(layerSub);
-  //   layerSub.dispose();
-  //   if (props.external !== undefined) {
-  //   }
-  // });
-  // createEffect(
-  //   on(
-  //     () => props.editor,
-  //     () => {
-  //       if (!props.editor) return;
-  //       subs.remove(layerSub);
-  //       layerSub.dispose();
-  //
-  //       if (props.external !== undefined) {
-  //         layerRef = props.editor.getMarkerLayer(props.external.id);
-  //         if (!layerRef) return null;
-  //         if (layerRef !== props.external && layerRef.bufferMarkerLayer !== props.external) {
-  //           // Oops, same layer ID on a different TextEditor.
-  //           return null;
-  //         }
-  //         layerSub = new Disposable();
-  //       } else {
-  //         layerRef = props.editor.addMarkerLayer(markerLayerProps);
-  //         layerSub = new Disposable(() => {
-  //           layerRef.destroy();
-  //           props.handleLayer(undefined);
-  //           props.handleID(undefined);
-  //         });
-  //       }
-  //       props.handleLayer(layerRef);
-  //       props.handleID(layerRef.id);
-  //       subs.add(layerSub);
-  //     }
-  //   )
-  // );
-
+  /** @returns {import('./marker').DecorableContextValue} */
   const decorableContextValue = () => ({
     layerRef,
     decorateMethod: 'decorateMarkerLayer'
-  })
-
-  createEffect(() => {
-    console.log('[BareMarkerLayer] Using decorable context value:', decorableContextValue());
   });
-
 
   return (
     <MarkerLayerContext.Provider value={layerRef}>
@@ -145,13 +102,30 @@ function BareMarkerLayer(rawProps) {
   );
 }
 
+/**
+ * The props that are suitable to pass to `MarkerLayer`.
+ *
+ * @typedef {Omit<BareMarkerLayerProps, 'editor'>} MarkerLayerProps
+ */
+
+/**
+ * Create a `MarkerLayer` within the nearest `TextEditor` ancestor.
+ *
+ * This marker layer can be decorated in one fell swoop by including a
+ * {@link Decoration} component as a direct child of this component.
+ *
+ * @param {MarkerLayerProps} props
+ */
 function MarkerLayer(props) {
   const editor = useContext(TextEditorContext);
-  console.log('[MarkerLayer] editor:', editor, 'props:', props);
   return (
     <BareMarkerLayer editor={editor} {...props} />
   );
 }
 
+/** @typedef {import('atom').DisplayMarkerLayer} MarkerLayerContextValue */
+
+/** @type {import('solid-js').Context<MarkerLayerContextValue>} */
 export const MarkerLayerContext = createContext();
+
 export default MarkerLayer;

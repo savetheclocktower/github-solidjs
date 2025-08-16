@@ -20,6 +20,8 @@ export default function StatusBar (rawProps) {
     if (tile) return;
     if (!props.statusBar) return;
 
+    console.log('status bar is:', props.statusBar);
+
     tile = props.statusBar.addRightTile({
       item: node,
       priority: -50

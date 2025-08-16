@@ -50,6 +50,7 @@ export default function Tooltip(rawProps) {
   let props = mergeProps({
     getItemComponent: EMPTY_FUNCTION
   }, rawProps);
+  console.log('[Tooltip] props:', props);
 
   let refSub = new Disposable();
   let tipSub = new Disposable();
