@@ -1,52 +1,45 @@
-import { createContext, createEffect, mergeProps, on, splitProps, useContext } from 'solid-js';
+import { createContext, createEffect, JSX, mergeProps, splitProps, useContext } from 'solid-js';
 import { CompositeDisposable, Disposable } from 'atom';
 import { TextEditorContext } from './atom-text-editor';
-import { DecorableContext } from './marker';
+import { DecorableContext, DecorableContextValue } from './marker';
 
-// MARKER LAYER PROPS
-// maintainHistory?: boolean
-// persistent?: boolean
+import { EMPTY_FUNCTION } from '../helpers';
 
-// editor?: TextEditor
-// external?: { id: string }
-// children?: element
-// handleID?: function
-// handleLayer?: function
+import type {
+  DisplayMarkerLayer,
+  MarkerLayer,
+  TextEditor
+} from 'atom';
 
-const EMPTY_FUNC = () => {};
+interface ExtraBareMarkerLayerProps {
+  editor?: TextEditor
+  external?: DisplayMarkerLayer | MarkerLayer
+  children?: JSX.Element
+  handleID?(id?: number): void
+  handleLayer?(layer?: DisplayMarkerLayer): void
+}
 
-/**
- * @typedef BareMarkerLayerProps
- * @property {import('atom').TextEditor=} editor
- * @property {import('atom').DisplayMarkerLayer | import('atom').MarkerLayer=} external
- * @property {import('solid-js').JSX.Element=} children
- * @property {function(number): void=} handleID
- * @property {function(import('atom').DisplayMarkerLayer=): void} handleLayer
- * @property {string=} memo
- *
- * @property {boolean=} maintainHistory
- * @property {boolean=} persistent
- * @constructor
- */
+interface NativeMarkerLayerProps {
+  maintainHistory?: boolean
+  persistent?: boolean
+}
 
-/** @type {Array<keyof BareMarkerLayerProps>} */
-const MARKER_LAYER_PROPS = ['maintainHistory', 'persistent'];
+type BareMarkerLayerProps = NativeMarkerLayerProps & ExtraBareMarkerLayerProps
 
-/**
- * @param {BareMarkerLayerProps} rawProps
- */
-function BareMarkerLayer(rawProps) {
+const MARKER_LAYER_PROPS: Array<keyof NativeMarkerLayerProps> = ['maintainHistory', 'persistent'];
+
+function BareMarkerLayer(rawProps: BareMarkerLayerProps) {
   const props = mergeProps({
-    handleID: EMPTY_FUNC,
-    handleLayer: EMPTY_FUNC
+    handleID: EMPTY_FUNCTION,
+    handleLayer: EMPTY_FUNCTION
   }, rawProps);
 
   let [markerLayerProps] = splitProps(props, MARKER_LAYER_PROPS);
 
   let subs = new CompositeDisposable();
-  let layerSub = null;
 
-  let layerRef;
+  let layerSub: Disposable | undefined;
+  let layerRef: DisplayMarkerLayer | undefined;
 
   const createLayer = () => {
     if (!props.editor) return;
@@ -71,7 +64,7 @@ function BareMarkerLayer(rawProps) {
       layerRef = props.editor.addMarkerLayer(markerLayerProps);
       console.log('[BareMarkerLayer] Created marker layer:', layerRef);
       layerSub = new Disposable(() => {
-        layerRef.destroy();
+        layerRef?.destroy();
         props.handleLayer(undefined);
         props.handleID(undefined);
       });
@@ -84,11 +77,11 @@ function BareMarkerLayer(rawProps) {
   // Try creating the layer immediately just in case we have an editor
   // reference already…
   createLayer();
+
   // …otherwise wait until after initial render.
   createEffect(() => createLayer());
 
-  /** @returns {import('./marker').DecorableContextValue} */
-  const decorableContextValue = () => ({
+  const decorableContextValue = (): DecorableContextValue => ({
     layerRef,
     decorateMethod: 'decorateMarkerLayer'
   });
@@ -104,28 +97,22 @@ function BareMarkerLayer(rawProps) {
 
 /**
  * The props that are suitable to pass to `MarkerLayer`.
- *
- * @typedef {Omit<BareMarkerLayerProps, 'editor'>} MarkerLayerProps
  */
+type MarkerLayerProps = Omit<BareMarkerLayerProps, 'editor'>;
 
 /**
  * Create a `MarkerLayer` within the nearest `TextEditor` ancestor.
  *
  * This marker layer can be decorated in one fell swoop by including a
  * {@link Decoration} component as a direct child of this component.
- *
- * @param {MarkerLayerProps} props
  */
-function MarkerLayer(props) {
+function MarkerLayer(props: MarkerLayerProps) {
   const editor = useContext(TextEditorContext);
   return (
     <BareMarkerLayer editor={editor} {...props} />
   );
 }
 
-/** @typedef {import('atom').DisplayMarkerLayer} MarkerLayerContextValue */
-
-/** @type {import('solid-js').Context<MarkerLayerContextValue>} */
-export const MarkerLayerContext = createContext();
+export const MarkerLayerContext = createContext<DisplayMarkerLayer>();
 
 export default MarkerLayer;

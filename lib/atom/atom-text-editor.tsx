@@ -1,81 +1,121 @@
 import {
   createContext,
   createEffect,
+  JSX,
   mergeProps,
   onCleanup,
   onMount,
+  Ref,
   splitProps
 } from 'solid-js';
-import { CompositeDisposable, TextEditor } from 'atom';
+import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
+import type { CursorPositionChangedEvent, Selection, SelectionChangedEvent, TextEditorElement } from 'atom';
 import { EMPTY_FUNCTION } from '../helpers';
 
-/**
- * @typedef TextEditorUpdateProps
- * @property {boolean=} mini Whether the editor is a “mini” editor — i.e., one
- *   line. Defaults to `false`.
- * @property {boolean=} readOnly Whether the editor is read-only. Defaults to
- *   `false`.
- * @property {string=} placeholderText Placeholder text to set within the
- *   editor; will disappear once the user enters text.
- * @property {boolean=} lineNumberGutterVisible Whether the gutter that
- *   displays line numbers should be shown. Defaults to `true`.
- * @property {boolean=} autoHeight Whether the editor should determine its own
- *   height. Defaults to `true`.
- * @property {boolean=} autoWidth Whether the editor should determine its own
- *   width. Defaults to `false`.
- * @property {boolean=} softWrapped Whether the editor should wrap long lines.
- *   Defaults to `false`, meaning long lines of text will overflow the editor
- *   along the X-axis and trigger a horizontal scrollbar.
- */
+interface TextEditorUpdateProps {
+  /**
+   * Whether the editor is a “mini” editor — i.e., one line. Defaults to
+   * `false`.
+   */
+  mini?: boolean
+  /**
+   * Whether the editor is read-only. Defaults to `false`.
+   */
+  readOnly?: boolean
+  /**
+   * Placeholder text to set within the editor; will disappear once the user
+   * enters text.
+   */
+  placeholderText?: string
+  /**
+   * Whether the gutter that displays line numbers should be shown. Defaults to
+   * `true`.
+   */
+  lineNumberGutterVisible?: boolean
+  /**
+   * Whether the editor should determine its own height. Defaults to `true`.
+   */
+  autoWidth?: boolean
+  /**
+   * Whether the editor should wrap long lines. Defaults to `false`, meaning
+   * long lines of text will overflow the editor along the X-axis and trigger a
+   * horizontal scrollbar.
+   */
+  autoHeight?: boolean
 
-/**
- * @typedef TextEditorConstructorProps
- * @property {import('atom').TextBuffer} buffer The buffer that determines the
- *   contents of the editor. You may load a file from disk or create an ad-hoc
- *   buffer to hold arbitrary text.
- * @property {number} tabIndex Determines the order in which this editor is
- *   visited when the user presses the <kbd>Tab</kbd> key.
- * @property {boolean} hideEmptiness Whether to add a special “empty” class
- *   name onto the editor element when the editor contents are empty.
- * @property {boolean} preselect Whether to create the editor with all its text
- *   contents initially selected.
- *
- * @property {function(import('atom').CursorPositionChangedEvent): unknown}
- *   didChangeCursorPosition Fires when the cursor position changes.
- * @property {function(import('atom').Selection): unknown} didAddSelection
- *   Fires when a new cursor or selection is added to the editor.
- * @property {function(import('atom').SelectionChangedEvent): unknown}
- *   didChangeSelectionRange Fires when the range of an editor selection
- *   changes.
- * @property {function(import('atom').Selection): unknown} didDestroySelection
- *   Fires when a specific selection is destroyed — for instance, when multiple
- *   cursors are reduced to a single cursor.
- */
+  /**
+   * Whether the editor should wrap long lines of text. Defaults to `false`,
+   * meaning that long lines will trigger a horizontal scrollbar.
+   */
+  softWrapped?: boolean
+}
 
-/**
- * @typedef ExtraTextEditorProps
- * @property {import('solid-js').Ref<TextEditor>} ref A ref for setting the
- *   `TextEditor` instance. This value will be available on mount. Use this
- *   if you need to call some methods on `TextEditor` imperatively.
- * @property {import('solid-js').Ref<HTMLElement>} refElement A ref for setting
- *   the editor’s custom element.
- * @property {string=} class
- * @property {import('solid-js').JSX.Element=} children Any children to render.
- *   These children _will not_ be used to determine the content of the text
- *   editor; they can only be used to create markers, marker layers, and
- *   decorations.
- */
+interface TextEditorConstructorProps {
+  /**
+   * The buffer that determines the contents of the editor. You may load a file
+   * from disk or create an ad-hoc buffer to hold arbitrary text.
+   */
+  buffer: TextBuffer
+  /**
+   * Determines the order in which this editor is visited when the user presses
+   * the <kbd>Tab</kbd> key.
+   */
+  tabIndex?: number
+  /**
+   * Whether to add a special “empty” class name onto the editor element when
+   * the editor contents are empty.
+   */
+  hideEmptiness?: boolean
+  /**
+   * Whether to create the editor with all its text contents initially
+   * selected.
+   */
+  preselect?: boolean
+  /** Fires when the cursor position changes. */
+  didChangeCursorPosition?: (event: CursorPositionChangedEvent) => unknown
+  /** Fires when a new cursor or selection is added to the editor. */
+  didAddSelection?: (event: Selection) => unknown
+  /** Fires when the range of an editor selection changes. */
+  didChangeSelectionRange?: (event: SelectionChangedEvent) => unknown
+  /**
+   * Fires when a specific selection is destroyed — for instance, when multiple
+   * cursors are reduced to a single cursor.
+   */
+  didDestroySelection?: (selection: Selection) => unknown
+}
 
-/**
- * @typedef {TextEditorUpdateProps & TextEditorConstructorProps & ExtraTextEditorProps} TextEditorProps
- */
+interface ExtraTextEditorProps {
+  /**
+   * A ref for setting the `TextEditor` instance. This value will be available
+   * on mount. Use this if you need to call some methods on `TextEditor`
+   * imperatively.
+   */
+  ref?: Ref<TextEditor>
+
+  /** A ref for setting the editor’s custom element. */
+  refElement?: Ref<TextEditorElement>
+
+  /** Any custom class names you want to set on the element. */
+  class?: string
+
+  /**
+   * Any children to render. These children _will not_ be used to determine the
+   * content of the text editor; they can only be used to create markers,
+   * marker layers, and decorations.
+   */
+  children?: JSX.Element
+}
+
+type TextEditorProps = &
+  TextEditorUpdateProps &
+  TextEditorConstructorProps &
+  ExtraTextEditorProps
 
 // Props on the view component that correspond exactly to properties on the
 // `TextEditor` instance. When any of these change, we should automatically
 // update the corresponding property on our `TextEditor`.
 
-/** @type {Array<keyof TextEditorUpdateProps>} */
-const MODEL_PROPS = [
+const MODEL_PROPS: Array<keyof TextEditorUpdateProps> = [
   'mini',
   'readOnly',
   'placeholderText',
@@ -87,8 +127,7 @@ const MODEL_PROPS = [
 
 const EMPTY_CLASS = 'github-AtomTextEditor-empty';
 
-/** @type {import('solid-js').Context<import('atom').TextEditor>} */
-export const TextEditorContext = createContext();
+export const TextEditorContext = createContext<TextEditor>();
 
 /**
  * Construct an instance of `TextEditor`.
@@ -99,10 +138,8 @@ export const TextEditorContext = createContext();
  * You can specify markers, marker layers, and decorations within the editor
  * by using the {@link Marker}, {@link MarkerLayer}, and {@link Decoration}
  * components as descendants of `AtomTextEditor`.
- *
- * @param {TextEditorProps} rawProps
  */
-export default function AtomTextEditor (rawProps) {
+export default function AtomTextEditor (rawProps: TextEditorProps) {
   const props = mergeProps({
     didChangeCursorPosition: EMPTY_FUNCTION,
     didAddSelection: EMPTY_FUNCTION,
@@ -118,12 +155,9 @@ export default function AtomTextEditor (rawProps) {
 
   const subs = new CompositeDisposable();
 
-  /** @type {HTMLDivElement} */
-  let refParent;
-  /** @type {HTMLElement} */
-  let refElement;
-  /** @type {import('atom').TextEditor} */
-  let refEditor;
+  let refParent: HTMLDivElement | undefined;
+  let refElement: TextEditorElement | undefined;
+  let refEditor: TextEditor | undefined;
 
   const observeSelections = (selection) => {
     let selectionSubs = new CompositeDisposable(
@@ -139,6 +173,7 @@ export default function AtomTextEditor (rawProps) {
   };
 
   const observeEmptiness = () => {
+    if (!refEditor || !refElement) return;
     if (refEditor.isEmpty() && props.hideEmptiness) {
       refElement.classList.add(EMPTY_CLASS);
     } else {
@@ -196,7 +231,7 @@ export default function AtomTextEditor (rawProps) {
   }
 
   onMount(() => {
-    refParent.appendChild(refEditor.getElement());
+    refParent!.appendChild(refEditor.getElement());
   });
 
   // Update the `TextEditor` instance whenever the model props themselves

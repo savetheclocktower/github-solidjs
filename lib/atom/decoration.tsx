@@ -1,14 +1,20 @@
-import { createEffect, createSignal, mergeProps, onMount, onCleanup, useContext, on, Show } from 'solid-js';
+import { createEffect, mergeProps, onCleanup, useContext, Show, JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { Disposable } from 'event-kit';
 import cx from 'classnames';
 
-import { createItem } from '../helpers';
 import { TextEditorContext } from './atom-text-editor';
 import { DecorableContext } from './marker';
 import { MarkerLayerContext } from './marker-layer';
+import {
+  type Decoration,
+  type DecorationOptions,
+  DisplayMarker,
+  DisplayMarkerLayer,
+  TextEditor
+} from 'atom';
 
-const DECORATION_PROPS = [
+const DECORATION_PROPS: Array<keyof DecorationOptions> = [
   'type',
   'class',
   'style',
@@ -23,7 +29,7 @@ const DECORATION_PROPS = [
 ];
 
 function buildDecorationOptions(props) {
-  let result = {};
+  let result: DecorationOptions = {};
   for (let prop of DECORATION_PROPS) {
     result[prop] = props[prop];
   }
@@ -45,11 +51,8 @@ function displayMarkerLayersAreEqual(displayMarkerLayer, comparisonLayer) {
 
 /**
  * Check whether a `DisplayMarkerLayer` belongs to a `TextEditor`.
- *
- * @param {import('atom').DisplayMarkerLayer} layer
- * @param {import('atom').TextEditor} editor
  */
-function layerBelongsToEditor(layer, editor) {
+function layerBelongsToEditor(layer: DisplayMarkerLayer, editor: TextEditor) {
   let comparisonLayer = editor.getMarkerLayer(Number(layer.id));
   if (!comparisonLayer) return false;
   return displayMarkerLayersAreEqual(layer, comparisonLayer);
@@ -57,11 +60,8 @@ function layerBelongsToEditor(layer, editor) {
 
 /**
  * Check whether a `DisplayMarker` belongs to a `DisplayMarkerLayer`.
- *
- * @param {import('atom').DisplayMarker} marker
- * @param {import('atom').DisplayMarkerLayer} layer
  */
-function markerBelongsToLayer(marker, layer) {
+function markerBelongsToLayer(marker: DisplayMarker, layer: DisplayMarkerLayer) {
   // @ts-ignore TODO: Fix in `@pulsar/types`
   let comparisonMarker = layer.getMarker(marker.id);
   if (!comparisonMarker) return false;
@@ -71,12 +71,8 @@ function markerBelongsToLayer(marker, layer) {
 /**
  * Check whether a `DisplayMarker` belongs to a `TextEditor` — either directly
  * or via membership in a layer that belongs to the editor.
- *
- * @param {import('atom').DisplayMarker} marker
- * @param {import('atom').TextEditor} editor
- * @param {import('atom').DisplayMarkerLayer=} layer
  */
-function markerBelongsToEditor(marker, editor, layer = null) {
+function markerBelongsToEditor(marker: DisplayMarker, editor: TextEditor, layer?: DisplayMarkerLayer) {
   // @ts-ignore
   let comparisonMarker = editor.getMarker(marker.id);
   if (comparisonMarker) {
@@ -87,31 +83,30 @@ function markerBelongsToEditor(marker, editor, layer = null) {
   return false;
 }
 
-/**
- * @typedef ExtraBareDecorationProps
- * @property {import('atom').TextEditor} editor
- * @property {import('atom').DisplayMarkerLayer=} layer
- * @property {import('atom').DisplayMarker=} marker
- * @property {'decorateMarker' | 'decorateMarkerLayer'=} decorateMethod
- */
-function BareDecoration(rawProps) {
+interface ExtraBareDecorationProps {
+  editor: TextEditor
+  layer?: DisplayMarkerLayer
+  marker?: DisplayMarker
+  decorateMethod?: 'decorateMarker' | 'decorateMarkerLayer'
+}
+
+type BareDecorationProps = DecorationProps & ExtraBareDecorationProps;
+
+function BareDecoration(rawProps: BareDecorationProps) {
   let props = mergeProps({
     decorateMethod: 'decorateMarker'
   }, rawProps);
 
-  let decoration;
+  let decoration: Decoration;
   let subEditor = new Disposable();
   let subDecorable = new Disposable();
   let subGutter = new Disposable();
 
-  let node = null;
+  let node: HTMLDivElement | undefined;
 
-  if (['gutter', 'overlay', 'block'].includes(props.type)) {
+  if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
     node = document.createElement('div');
     node.className = cx('react-atom-decoration', props.class);
-    console.log('[BareDecoration] created element:', node);
-  } else {
-    node = null;
   }
 
   // Some kinds of decorations just apply a class name to an empty element.
@@ -122,6 +117,7 @@ function BareDecoration(rawProps) {
     let { editor, marker, layer, decorateMethod } = props;
 
     decoration?.destroy();
+    // @ts-ignore
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
     if (layer) {
@@ -166,7 +162,8 @@ function BareDecoration(rawProps) {
         throw new Error('You are trying to decorate a gutter but did not supply the `gutterName` prop.');
       }
       subGutter = editor.observeGutters((gutter) => {
-        if (gutter.name === props.gutterName) {
+        // @ts-ignore
+        if (gutter.name && gutter.name === props.gutterName) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }
       });
@@ -203,8 +200,8 @@ function BareDecoration(rawProps) {
   // the CSS; we'd want it to do `display: contents` cases so we could pretend
   // the `div` isn't even there.
   return (
-    <Show when={usesItem()}>
-      <Portal mount={node}>
+    <Show when={node && usesItem()}>
+      <Portal mount={node!}>
         <div class="atom-solidjs-portal-dummy">
           {props.children}
         </div>
@@ -213,46 +210,37 @@ function BareDecoration(rawProps) {
   );
 }
 
-// DECORATION PROP TYPES
-// type: PropTypes.oneOf(['line', 'line-number', 'highlight', 'overlay', 'gutter', 'block']).isRequired,
-// class: PropTypes.string,
-// style: PropTypes.string,
-// onlyHead: PropTypes.bool,
-// onlyEmpty: PropTypes.bool,
-// onlyNonEmpty: PropTypes.bool,
-// omitEmptyLastRow: PropTypes.bool,
-// position: PropTypes.oneOf(['head', 'tail', 'before', 'after']),
-// order: PropTypes.number,
-// avoidOverflow: PropTypes.bool,
-// gutterName: PropTypes.string,
-
-// Props that don't map directly to options that can be specified in
-// `decorateMarker` or `decorateMarkerLayer`.
 /**
- * @typedef ExtraDecorationProps
- *
- * @property {string=} gutterName The name of the gutter you'll be decorating.
- * @property {import('solid-js').JSX.Element=} children
+ * Props that don't map directly to options that can be specified in
+ * `decorateMarker` or `decorateMarkerLayer`.
  */
+interface ExtraDecorationProps {
+  gutterName?: string
+  children?: JSX.Element
+}
 
-/**
- * @typedef {import('atom').DecorationOptions & ExtraDecorationProps} DecorationProps
- */
+type DecorationProps = DecorationOptions & ExtraDecorationProps
 
 /**
  * Apply decorations to the nearest ancestor {@link Marker} or
  * {@link MarkerLayer}.
- *
- * @param {DecorationProps} props
  */
-export default function Decoration(props) {
+export default function Decoration(props: DecorationProps) {
   const editor = useContext(TextEditorContext);
   const decorable = useContext(DecorableContext);
   const markerLayer = useContext(MarkerLayerContext);
 
+  if (!editor) {
+    throw new Error(`Decoration must be a descendant of an AtomTextEditor`);
+  }
+
   let { layerRef, markerRef, decorateMethod } = (decorable ?? {});
 
   let layer = () => markerLayer ?? layerRef;
+
+  if (!layer()) {
+    throw new Error('Decoration must be a descendant of either Marker or MarkerLayer');
+  }
 
   return (
     <BareDecoration

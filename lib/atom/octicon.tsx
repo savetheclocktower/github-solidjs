@@ -1,9 +1,12 @@
-import { Show, splitProps } from 'solid-js';
+import { JSX, Show, splitProps } from 'solid-js';
 import classnames from 'classnames';
+
+type OcticonName = string;
+type SVGBundle = { viewBox: string, element: JSX.Element };
 
 // For any Octicons that must be rendered as SVGs instead of within an icon
 // font.
-const SVG = {
+const SVG: Record<OcticonName, SVGBundle> = {
   unlock: {
     viewBox: '0 0 24 16',
     element: (
@@ -15,20 +18,20 @@ const SVG = {
   }
 };
 
-/**
- * @typedef OcticonProps
- * @property {string} icon The name of the icon to use.
- */
+interface OcticonProps {
+  /** The name of the icon to use. Do not prepend `icon-`. */
+  icon: string
+  /** Any additional class names you wish to add to the element. */
+  class?: string
+}
 
 /**
  * Render an Octicon.
- *
- * @props {OcticonProps} props
  */
-export default function Octicon (props) {
+export default function Octicon (props: OcticonProps) {
   let [others, _] = splitProps(props, ['icon']);
   const svgContent = SVG[props.icon];
-  const classNames = classnames('icon', props.className, {
+  const classNames = classnames('icon', props.class, {
     [`icon-${props.icon ?? ''}`]: !!props.icon
   });
 

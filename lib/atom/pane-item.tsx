@@ -1,54 +1,43 @@
 import { Emitter } from 'event-kit';
-import { For, createContext, createEffect, createSignal, on, onMount, useContext } from 'solid-js';
-import { Portal, render } from 'solid-js/web';
-import { CompositeDisposable } from 'atom';
-import URIPattern, { nonURIMatch } from './uri-pattern';
+import { For, JSX, createContext, createEffect, createSignal, onMount, useContext } from 'solid-js';
+import { Portal } from 'solid-js/web';
+import { type PaneItem, CompositeDisposable, Workspace } from 'atom';
+import URIPattern, { MinimalURIMatch, nonURIMatch } from './uri-pattern';
 import StubItem from '../items/stub-item';
 // import { createItem } from '../helpers';
 
-/**
- * @template T
- */
-class Holder {
-  /** @type {(value: T | PromiseLike<T>) => void | null} */
-  resolver = null;
-
-  /** @type {Promise<T> | null} */
-  promise = null;
+class Holder<T extends Record <string | symbol, unknown> = Record <string | symbol, unknown>> {
+  resolver: ((value: T) => void) | null = null;
+  promise: Promise<T> | null = null;
 
   emitter = new Emitter();
+  value: T | null;
 
-  constructor(value) {
-    this.value = value;
+  constructor(value?: T | null) {
+    this.value = value ?? null;
   }
 
-  onDidChangeValue(callback) {
+  onDidChangeValue(callback: (newValue: T | null) => unknown) {
     return this.emitter.on('did-change-value', callback);
   }
 
-  /**
-   * @param {T | null} newValue
-   */
-  set(newValue) {
-    this.promise = this.resolver = null;
+  set(newValue: T | null) {
     this.value = newValue;
     this.emitter.emit('did-change-value', this.value);
+    if (newValue !== null && this.resolver) {
+      this.resolver(newValue);
+    }
   }
 
-  /** @returns {T | null} */
   get() {
     return this.value;
   }
 
-  /**
-   * @returns {Promise<T>}
-   */
-  getPromise() {
+  getPromise(): Promise<T> {
     if (this.value !== null) {
-      return Promise.resolve(this.value);
+      return Promise.resolve<T>(this.value);
     }
-    /** @type {Promise<T>} */
-    this.promise = new Promise((r) => this.resolver = r);
+    this.promise = new Promise<T>((r) => this.resolver = r);
     this.promise.then(() => {
       this.promise = this.resolver = null;
     });
@@ -60,14 +49,16 @@ class Holder {
  * Returns an object that acts like a pane item, but which also that proxies to
  * another object that can be defined later within a component.
  */
-function createProxiedPaneItem(element, override = null, openItemInstance, uri = null, primaryOverrides = {}) {
-  let handle = override instanceof Holder ? override : new Holder(override);
-
-  // console.log('[createProxiedPaneItem] Real item is:', handle.get(), handle);
-  // console.log('[createProxiedPaneItem] primaryOverrides', primaryOverrides);
+function createProxiedPaneItem(
+  element: HTMLElement,
+  override: Holder | Record <string | symbol, unknown> | null = null,
+  openItemInstance: OpenItem,
+  uri: string | null = null,
+  primaryOverrides: Record <string | symbol, unknown> = {}) {
+  let handle = (override && override instanceof Holder) ? override : new Holder(override);
 
   /** @type {Record<string | symbol, unknown>} */
-  const OVERRIDES = {
+  const OVERRIDES: Record <string | symbol, unknown> = {
     getElement() { return element },
     getRealItem() {
       return handle.get();
@@ -79,7 +70,7 @@ function createProxiedPaneItem(element, override = null, openItemInstance, uri =
   };
 
   if (uri) {
-    OVERRIDES.getURI = () => uri
+    OVERRIDES.getURI = () => uri;
   };
 
   let item = new Proxy(
@@ -98,6 +89,7 @@ function createProxiedPaneItem(element, override = null, openItemInstance, uri =
           // console.log('[createProxiedPaneItem] handle has it');
           return handleValue[name];
         } else if (Reflect.has(openItemInstance, name)) {
+          // @ts-ignore
           let value = openItemInstance[name];
           if (typeof value === 'function') {
             return value.bind(openItemInstance);
@@ -128,25 +120,13 @@ function createProxiedPaneItem(element, override = null, openItemInstance, uri =
     }
   );
 
-  console.log('[PaneItem] ITEM returned from factory function is:', item);
-
-  return { item, handle };
+  return { item: item as unknown as OpenItem, handle };
 }
 
-/**
- * @typedef {import('solid-js').Accessor<T>} Accessor
- * @template T
- */
-
-/**
- * @typedef {import('solid-js').Setter<T>} Setter
- * @template T
- */
-
-/**
- * @typedef {[Accessor<T>, Setter<T>]} Signal
- * @template T
- */
+type OpenItemDidChangeNodeEvent = {
+  item: OpenItem,
+  node: HTMLElement
+};
 
 /**
  * A subtree rendered through a portal onto a detached DOM node for use as the
@@ -156,8 +136,6 @@ export class OpenItem {
   static nextId = 0;
   static NODES_FOR_ITEMS = new Map();
   static emitter = new Emitter();
-
-  /** @type {function(): import('solid-js').JSX.Element=} */ renderFn;
 
   static setNodeForItem(item, node) {
     let existing = this.getNodeForItem(item);
@@ -169,7 +147,7 @@ export class OpenItem {
     return result;
   }
 
-  static onDidChangeNodeForItem(callback) {
+  static onDidChangeNodeForItem(callback: (event: OpenItemDidChangeNodeEvent) => unknown) {
     return this.emitter.on('did-change-node-for-item', callback);
   }
 
@@ -182,7 +160,23 @@ export class OpenItem {
 
   isOpenItem = true;
 
-  constructor(match, element = null, stub = null) {
+  private id: number;
+  private emitter: Emitter = new Emitter();
+
+  element: HTMLElement;
+  subscriptions: CompositeDisposable;
+  match: MinimalURIMatch;
+  title?: string | ((item: OpenItem) => string);
+  serializer?: () => Record<string, unknown>;
+
+  stubItem: StubItem | null = null;
+  stubProps: StubItem['props'] = {};
+
+  constructor(
+    match: MinimalURIMatch,
+    element: HTMLElement | null = null,
+    stub: StubItem | null = null
+  ) {
     this.id = OpenItem.nextId++;
     this.emitter = new Emitter();
 
@@ -218,7 +212,9 @@ export class OpenItem {
   getStubProps() {
     let override = this.handle.get() ?? {};
     let itemProps = {
+      // @ts-ignore
       title: override.getTitle?.() ?? null,
+      // @ts-ignore
       iconName: override.getIconName?.() ?? null
     };
 
@@ -229,8 +225,13 @@ export class OpenItem {
   }
 
   create(extra = {}) {
-    console.log('[OpenItem] Creating proxied pane item with handle:', this.handle, 'and handle value:', this.handle.get());
-    let { item } = createProxiedPaneItem(this.element, this.handle, this, this.match.getURI(), extra);
+    let { item } = createProxiedPaneItem(
+      this.element,
+      this.handle,
+      this,
+      this.match.getURI(),
+      extra
+    );
     return item;
   }
 
@@ -247,7 +248,7 @@ export class OpenItem {
   }
 
   onDidChangeNode(callback) {
-    let wrapped = ({ item, node }) => {
+    let wrapped: (event: OpenItemDidChangeNodeEvent) => unknown = ({ item, node }) => {
       if (item !== this) return;
       callback(node);
     };
@@ -287,17 +288,10 @@ export class OpenItem {
   onFocus() {
     // Try to proxy this to the override in case it implements a `focus`
     // method.
-    return this.handle.get()?.focus?.();
-  }
-
-  render() {
-    // if (this.renderFn) {
-    //   console.log('RENDERING PANE ITEM!');
-    //   render(
-    //     this.renderFn,
-    //     this.element
-    //   );
-    // }
+    let handleValue = this.handle.get();
+    if (implementsFocusMethod(handleValue)) {
+      return handleValue.focus();
+    }
   }
 
   setSerialize(serializer) {
@@ -305,21 +299,86 @@ export class OpenItem {
   }
 }
 
-// workspace: Workspace
-// children: func (??)
-// uriPattern: string
-// className?: string
+type PaneItemOverrides = Record<string | symbol, unknown>;
 
-/**
- * @typedef PaneItemContextValue
- * @property {OpenItem} openItem
- * @property {OpenItem} item
- * @property {Record<string, string>} params
- * @property {Record<string | symbol, unknown> | function(): Record<string | symbol, unknown> | undefined | null} initialOverrides
- */
+interface PaneItemContextValue {
+  /**
+   * The base {@link OpenItem} that spawned a given pane item.
+   */
+  openItem: OpenItem;
+  /**
+   * The augmented pane item that inherits most of its members from `OpenItem`.
+   */
+  item: OpenItem;
 
-/** @type {import('solid-js').Context<PaneItemContextValue>} */
-export const PaneItemContext = createContext(null);
+  /**
+   * Any URL params that were present in the pane's URI.
+   * @type {[type]}
+   */
+  params: Record<string, string>;
+
+  /**
+   * Any overrides that were known at build time.
+   */
+  initialOverrides: PaneItemOverrides | (() => PaneItemOverrides);
+}
+
+export const PaneItemContext = createContext<PaneItemContextValue>();
+
+
+// What does a `PaneItem` component do?
+//
+// * Given a workspace and a URI pattern, it defines an opener on the
+//   workspace.
+// * It manages all the views that are created by the opener.
+
+// workspace: PropTypes.object.isRequired,
+// children: PropTypes.func.isRequired,
+// uriPattern: PropTypes.string.isRequired,
+// class: string,
+
+type ObjectPaneItem = Exclude<PaneItem, HTMLElement>;
+// type MinimalPaneItem = Pick<ObjectPaneItem, 'getElement' | 'getURI'>;
+
+function isObjectPaneItem (item: any): item is ObjectPaneItem {
+  if (typeof item !== 'object' || item == null) return false;
+  return ['getElement', 'getURI', 'getTitle'].every(name => {
+    return (name in item) && item[name] && typeof item[name] === 'function'
+  })
+}
+
+// function isMinimalPaneItem (item: any): item is MinimalPaneItem {
+//   if (typeof item !== 'object' || item == null) return false;
+//   return ('getElement' in item) && (typeof item.getElement === 'function');
+// }
+
+interface PaneItemProps {
+  /**
+   * The {@link Workspace}; will typically be `atom.workspace`.
+   */
+  workspace: Workspace;
+
+  /**
+   * Any content to render within each pane item that responds to the given
+   * URI.
+   */
+  children: JSX.Element;
+
+  /** Any extra class names to add to the root element of the pane item. */
+  class?: string;
+
+  /**
+   * The URI pattern that indicates which URIs this `PaneItem` should respond
+   * to.
+   */
+  uriPattern: URIPattern | string
+
+  /**
+   * Any overrides that are known at build time. These will be mixed into the
+   * returned `PaneItem` via `Proxy`.
+   */
+  overrides: PaneItemOverrides | (() => PaneItemOverrides)
+}
 
 /**
  * Registers an opener with the current Atom workspace as long as this
@@ -345,81 +404,8 @@ export const PaneItemContext = createContext(null);
  *   );
  * }
  */
-
-// What does a `PaneItem` component do?
-//
-// * Given a workspace and a URI pattern, it defines an opener on the
-//   workspace.
-// * It manages all the views that are created by the opener.
-
-// workspace: PropTypes.object.isRequired,
-// children: PropTypes.func.isRequired,
-// uriPattern: PropTypes.string.isRequired,
-// class: string,
-
-/**
- * @typedef SimplePaneItem
- * @property {function(): HTMLElement} getElement
- * @property {function(): string=} getURI
- */
-
-/**
- * @param {unknown} item
- * @returns {item is SimplePaneItem}
- */
-function isSimplePaneItem (item) {
-  if (typeof item !== 'object' || item == null) return false;
-  return ('getElement' in item) && (typeof item.getElement === 'function');
-}
-
-/**
- * @typedef BasicPaneItem
- * @property {function(): HTMLElement} getElement
- * @property {function(): string=} getURI
- * @property {function(): string} getTitle
- */
-
-/**
- * @param {unknown} item
- * @returns {item is BasicPaneItem}
- */
-function isBasicPaneItem (item) {
-  if (typeof item !== 'object' || item == null) return false;
-  if (!('getElement' in item) || (typeof item.getElement !== 'function')) {
-    return false;
-  }
-  if (!('getTitle' in item) || (typeof item.getTitle !== 'function')) {
-    return false;
-  }
-  return true;
-}
-
-/**
- * @typedef {HTMLElement | function(HTMLElement): void} SolidDomRef
- */
-
-/**
- * @typedef {object} PaneItemProps
- * @property {import('atom').Workspace} workspace
- * @property {import('solid-js').JSX.Element} children
- * @property {string=} memo
- * @property {string=} class
- * @property {URIPattern | string} uriPattern
- * @property {Record<string | symbol, unknown> | function(): Record<string | symbol, unknown>=} overrides
- * @constructor
- */
-
-/**
- * @param {PaneItemProps} props
- */
-export default function PaneItem(props) {
-  console.error('[PaneItem] IN PaneItem', props.class, 'at', performance.now(), 'with memo:', props.memo);
-  // /** @type {BasePaneItem[]} */
+export default function PaneItem(props: PaneItemProps) {
   let initialPaneItems = props.workspace.getPaneItems();
-
-  createEffect(() => {
-    console.log('[PaneItem] props.memo:', props.memo);
-  });
 
   if (typeof props.uriPattern !== 'string') {
     console.error('[PaneItem] INVALID props:', props);
@@ -433,14 +419,9 @@ export default function PaneItem(props) {
 
   // Surveys all the pane items in the workspace on instantiation to see if it
   // should claim any of them as its own.
-  let rawInitialCurrentlyOpenValue = initialPaneItems.reduce(
-    /**
-     * @param {OpenItem[]} arr
-     * @param {unknown} item
-     * @returns {OpenItem[]}
-     */
+  let initialCurrentlyOpenValue = initialPaneItems.reduce<OpenItem[]>(
     (arr, item) => {
-      if (!isSimplePaneItem(item)) return arr;
+      if (!isObjectPaneItem(item)) return arr;
 
       let element = item.getElement?.() ?? null;
       let match = item.getURI ? uriPattern().matches(item.getURI()) : nonURIMatch;
@@ -453,19 +434,14 @@ export default function PaneItem(props) {
 
       return arr;
     },
-    /** @type {OpenItem[]} */ ([])
-  );
-
-  // TODO: No idea why it's getting so confused about the type of
-  // `initialCurrentlyOpenValue` here.
-  const initialCurrentlyOpenValue =  /** @type {OpenItem[]} */ (
-    /** @type {unknown} */ (rawInitialCurrentlyOpenValue)
+    []
   );
 
   const subscriptions = new CompositeDisposable();
 
-  /** @type {Signal<OpenItem[]>} */
-  const [currentlyOpen, setCurrentlyOpen] = createSignal(initialCurrentlyOpenValue);
+  const [currentlyOpen, setCurrentlyOpen] = createSignal<OpenItem[]>(initialCurrentlyOpenValue);
+
+  let paneItem: OpenItem;
 
   // The opener function that runs against all URIs that Pulsar requests to
   // open. Will match against the given `uriPattern` and respond to the opener
@@ -491,20 +467,22 @@ export default function PaneItem(props) {
       }
     );
 
-    let paneItem = openItem.create({
+    paneItem = openItem.create({
       copy: () => copyOpenItem(openItem)
     });
 
     registerCloseListener(paneItem, openItem);
 
     console.log('[PaneItem] Returning item:', openItem, 'with element:', openItem.element);
-    if (!isBasicPaneItem(paneItem)) {
+    if (!isObjectPaneItem(paneItem)) {
       console.error(`[PaneItem] Pane item failed sanity check:`, paneItem);
       console.warn(
         '[PaneItem] Sanity check: ',
         paneItem,
         {
+          // @ts-ignore
           title: paneItem.getTitle?.(),
+          // @ts-ignore
           element: paneItem.getElement?.(),
           // @ts-ignore
           defaultLocation: paneItem.getDefaultLocation?.(),
@@ -517,12 +495,9 @@ export default function PaneItem(props) {
     return paneItem;
   };
 
-  console.error('[PaneItem] Adding opener for pane item:', props.class);
-
   // In React, this was done on mount. But we don't need to wait that long, and
   // it's better to get this in place sooner rather than later.
   subscriptions.add(props.workspace.addOpener(opener));
-
 
   const copyOpenItem = (openItem) => {
     const matches = uriPattern().matches(openItem.getURI());
@@ -591,7 +566,7 @@ export default function PaneItem(props) {
             openItem.addClassName(props.class);
           }
 
-          registerCloseListener(item);
+          registerCloseListener(item, openItem);
           setCurrentlyOpen((prevCurrentlyOpen) => {
             return [...prevCurrentlyOpen, openItem];
           });
@@ -602,7 +577,7 @@ export default function PaneItem(props) {
     for (let openItem of currentlyOpen()) {
       registerCloseListener(openItem.stubItem, openItem);
       openItem.hydrateStub({
-        copy: () => this.copyOpenItem(openItem)
+        copy: () => copyOpenItem(openItem)
       });
 
       if (props.class) {
@@ -611,18 +586,6 @@ export default function PaneItem(props) {
     }
   });
 
-  // const forceUpdate = () => setCurrentlyOpen(prev => [...prev]);
-  //
-  // createEffect(
-  //   on(
-  //      () => props,
-  //      () => {
-  //        console.log('[PaneItem] Props changed, hence forcing update!');
-  //        forceUpdate();
-  //      }
-  //   )
-  // );
-
   return (
     <For each={currentlyOpen()}>
       {
@@ -630,14 +593,12 @@ export default function PaneItem(props) {
           let match = item.getURI ? uriPattern().matches(item.getURI()) :
            nonURIMatch;
 
-          console.log('Rendering item:', item, 'into element:', item.element);
-
           // Use context to hand certain values to the child component. The
           // child within `PaneItem` will be used to render each of what may be
           // multiple of a given kind of pane item, so context is used for the
           // values that will vary between instances.
           const contextValue = {
-            item: item.paneItem,
+            item: paneItem,
             openItem: item,
             initialOverrides: props.overrides,
             params: match.getParams()
@@ -663,22 +624,29 @@ export default function PaneItem(props) {
  * Acts like {@link createEffect}, returning a getter/setter tuple. If you need
  * to change the interface after creation, invoke the setter; the proxied pane
  * item will be updated to reflect the newly injected object.
- *
- * @returns {Signal<Record<string, unknown> | null | undefined>}
  */
 export function useOverridePaneItem (initialOverrides) {
-  const { openItem, initialOverrides: originalOverrides } = useContext(PaneItemContext);
-  const tuple = createSignal(initialOverrides ?? originalOverrides);
+  const { openItem, initialOverrides: originalOverrides } = useContext(PaneItemContext) ?? {
+    openItem: undefined,
+    initialOverrides: undefined
+  };
+  const tuple = createSignal<Record<string, unknown>>(
+    initialOverrides ?? originalOverrides
+  );
   const [overrides] = tuple;
-  const handle = openItem.handle;
 
   // Keep the proxied item in sync with the overrides.
-  createEffect(() => handle.set(overrides()));
-  handle.set(overrides);
+  createEffect(() => openItem?.handle.set(overrides()));
 
   return tuple;
 }
 
-export function usePaneItemTitle(paneItem) {
+export function usePaneItemTitle(_paneItem) {
+  // TODO
+}
 
+function implementsFocusMethod (item: unknown): item is { focus: () => void } {
+  if (typeof item !== 'object' || item == null) return false;
+  if (!('focus' in item)) return false;
+  return typeof item.focus === 'function';
 }

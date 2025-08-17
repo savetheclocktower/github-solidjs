@@ -2,44 +2,46 @@ import {
   createContext,
   createEffect,
   createSignal,
+  JSX,
   mergeProps,
   onCleanup,
   splitProps,
   useContext
 } from 'solid-js';
-import { CompositeDisposable, Disposable, Range } from 'atom';
+import {
+  CompositeDisposable,
+  CopyMarkerOptions,
+  type DisplayMarker,
+  type DisplayMarkerLayer,
+  Disposable,
+  type Marker,
+  type MarkerChangedEvent,
+  Range,
+  TextEditor
+} from 'atom';
 
 import { TextEditorContext } from './atom-text-editor';
 import { MarkerLayerContext } from './marker-layer';
 
 import { EMPTY_FUNCTION } from '../helpers';
 
-/**
- * @typedef NativeMarkerProps
- * @property {boolean} exclusive
- * @property {boolean} reversed
- * @property {import('atom').CopyMarkerOptions['invalidate']=} invalidate
- */
+interface NativeMarkerProps {
+  exclusive?: CopyMarkerOptions['exclusive']
+  reversed?: CopyMarkerOptions['reversed']
+  invalidate?: CopyMarkerOptions['invalidate']
+}
 
-/** @type {Array<keyof NativeMarkerProps>} */
-const MARKER_PROPS = ['exclusive', 'reversed', 'invalidate'];
+const MARKER_PROPS: Array<keyof NativeMarkerProps> = ['exclusive', 'reversed', 'invalidate'];
 
-/**
- * @type {import('solid-js').Context<import('atom').Marker>}
- */
-export const MarkerContext = createContext();
+export const MarkerContext = createContext<DisplayMarker>();
 
-/**
- * @typedef DecorableContextValue
- * @property {import('atom').DisplayMarkerLayer=} layerRef
- * @property {import('atom').DisplayMarker=} markerRef
- * @property {'decorateMarker' | 'decorateMarkerLayer'} decorateMethod
- */
+export interface DecorableContextValue {
+  layerRef?: DisplayMarkerLayer
+  markerRef?: DisplayMarker
+  decorateMethod: 'decorateMarker' | 'decorateMarkerLayer'
+}
 
-/**
- * @type {import('solid-js').Context<DecorableContextValue>}
- */
-export const DecorableContext = createContext();
+export const DecorableContext = createContext<DecorableContextValue>();
 
 // id?: number
 // bufferRange?: Range
@@ -49,34 +51,27 @@ export const DecorableContext = createContext();
 // handleID?: function
 // handleMarker?: function
 
-/**
- * @typedef {import('atom').TextEditor | import('atom').DisplayMarkerLayer} Markable
- */
+type Markable = TextEditor | DisplayMarkerLayer;
 
-/**
- * @typedef {import('atom').MarkerChangedEvent} AugmentedMarkerChangedEvent
- * @property {import('atom').Range} oldRange
- * @property {import('atom').Range} newRange
- */
+type AugmentedMarkerChangedEvent = MarkerChangedEvent & {
+  oldRange: Range,
+  newRange: Range
+}
 
-/**
- * @typedef BareMarkerPropsExtra
- * @property {number=} id
- * @property {import('atom').Range=} bufferRange
- * @property {Markable=} markable
- * @property {import('solid-js').JSX.Element=} children
- * @property {function(import('atom').MarkerChangedEvent): unknown} onDidChange
- * @property {function(string): unknown} handleID
- * @property {function(import('atom').Marker): unknown} handleMarker
- */
+interface BareMarkerPropsExtra {
+  id?: number
+  bufferRange: Range
+  markable?: Markable
+  children?: JSX.Element
+  onDidChange?(event: AugmentedMarkerChangedEvent): unknown
+  handleID(id: string): unknown
+  handleMarker(marker: DisplayMarker): unknown
+}
 
-/** @typedef {BareMarkerPropsExtra & NativeMarkerProps} BareMarkerProps */
+type BareMarkerProps = BareMarkerPropsExtra & NativeMarkerProps;
 
 
-/**
- * @param {BareMarkerProps} rawProps
- */
-function BareMarker(rawProps) {
+function BareMarker(rawProps: BareMarkerProps) {
   const props = mergeProps({
     onDidChange: EMPTY_FUNCTION,
     handleID: EMPTY_FUNCTION,
@@ -85,9 +80,9 @@ function BareMarker(rawProps) {
 
   console.log('[BareMarker] props:', props);
 
-  let markerRef;
+  let markerRef: DisplayMarker | undefined;
 
-  const [marker, setMarker] = createSignal(null);
+  const [marker, setMarker] = createSignal<DisplayMarker | undefined>(undefined);
 
   let markerSubs = new CompositeDisposable();
   let subs = new CompositeDisposable();
@@ -114,13 +109,14 @@ function BareMarker(rawProps) {
   };
 
   const createMarker = () => {
+    if (!props.markable) return;
     markerSubs?.dispose();
     markerSubs = new CompositeDisposable();
     subs.add(markerSubs);
 
     let [options] = splitProps(props, MARKER_PROPS);
 
-    let newMarker;
+    let newMarker: DisplayMarker | undefined;
     if (props.id !== undefined) {
       // The `id` property references an existing marker. So we'll look it up…
       newMarker = props.markable.getMarker(props.id);
@@ -130,10 +126,11 @@ function BareMarker(rawProps) {
       }
       newMarker.setProperties(options);
     } else {
+      if (!props.bufferRange) return
       // No `id` property given, so we'll create a new `Marker`.
       newMarker = props.markable.markBufferRange(props.bufferRange, options);
       markerSubs.add(
-        new Disposable(() => newMarker.destroy())
+        new Disposable(() => newMarker?.destroy())
       );
     };
 
@@ -177,8 +174,7 @@ function BareMarker(rawProps) {
   //   )
   // );
 
-  /** @returns {DecorableContextValue} */
-  let decorableContextValue = () => ({
+  let decorableContextValue = (): DecorableContextValue => ({
     markerRef: marker(),
     decorateMethod: 'decorateMarker'
   });
@@ -192,11 +188,10 @@ function BareMarker(rawProps) {
   );
 }
 
-/**
- * @typedef {BareMarkerProps} MarkerProps
- * @property {import('atom').TextEditor=} editor
- * @property {import('atom').DisplayMarkerLayer=} layer
- */
+type MarkerProps = BareMarkerProps & {
+  editor?: TextEditor
+  layer?: DisplayMarkerLayer
+};
 
 /**
  * Create a marker within the given context.
@@ -205,10 +200,8 @@ function BareMarker(rawProps) {
  * {@link AtomTextEditor} or {@link MarkerLayer}. It is invalid to
  * use this component anywhere it _does not_ eventually descend from
  * one of these two ancestors.
- *
- * @param {MarkerProps} props
  */
-export default function Marker(props) {
+export default function Marker(props: MarkerProps) {
   const layer = useContext(MarkerLayerContext);
   const editor = useContext(TextEditorContext);
   const markable = () => layer ?? editor;

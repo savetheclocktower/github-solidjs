@@ -1,5 +1,26 @@
 import * as url from 'url';
 
+type Part = ExactPart | CapturePart;
+
+type URIParts = {
+  protocol: Part
+  auth: {
+    username: Part
+    password: Part
+  },
+  hostname: Part
+  port: Part
+  pathname: Part[]
+  query: Record<string, Part>
+  hash: Part
+};
+
+type URIPartsWhoseValuesAreParts = {
+  [K in keyof URIParts as URIParts[K] extends Part ? K : never]: URIParts[K];
+};
+
+const DIRECT_MATCH_PARTS: Array<keyof URIPartsWhoseValuesAreParts> = ['protocol', 'hostname', 'port', 'hash'];
+
 /**
  * Match and capture parts of a URI, like a specialized dialect of regular
  * expression. This is used by `PaneItem` to describe URIs that should launch
@@ -52,6 +73,9 @@ import * as url from 'url';
  * expressions: `{p}://hostname`, `foo://me:{password}@hostname`.
  */
 export default class URIPattern {
+  original: string;
+  parts: URIParts;
+
   constructor(string = '') {
     this.original = string;
     const parsed = url.parse(dashEscape(string), true);
@@ -63,7 +87,7 @@ export default class URIPattern {
       port: asPart(parsed.port),
       pathname: (parsed.pathname || '').split('/')
         .slice(1).map(segment => asPart(segment)),
-      query: Object.keys(parsed.query).reduce(
+      query: Object.keys(parsed.query).reduce<Record<string, Part>>(
         (acc, current) => {
           acc[current] = asPart(parsed.query[current]);
           return acc;
@@ -86,7 +110,7 @@ export default class URIPattern {
     const params = {};
 
     // Direct matches.
-    for (const attr of ['protocol', 'hostname', 'port', 'hash']) {
+    for (const attr of DIRECT_MATCH_PARTS) {
       if (!this.parts[attr].matchesIn(params, other[attr])) {
         return nonURIMatch;
       }
@@ -182,6 +206,8 @@ export default class URIPattern {
  * Pattern component that matches its corresponding segment exactly.
  */
 class ExactPart {
+  string: string;
+
   constructor(string) {
     this.string = string;
   }
@@ -204,7 +230,12 @@ class ExactPart {
  * segment within a URI.
  */
 class CapturePart {
-  constructor(name, splat, prefix, suffix) {
+  name: string;
+  splat: string;
+  prefix: string;
+  suffix: string;
+
+  constructor(name: string, splat: string, prefix: string, suffix: string) {
     this.name = name;
     this.splat = splat;
     this.prefix = prefix;
@@ -326,11 +357,22 @@ function splitAuth(auth, fn = x => x) {
     : {username: fn(auth), password: fn(null)};
 }
 
+export interface MinimalURIMatch {
+  ok(): boolean
+  getURI(): string | undefined
+  getParams(): Record<string, string>
+  toString(): string
+}
+
 /**
  * Memorialize a successful match between a URI and a `URIPattern`, including
  * any parameters that have been captured.
  */
-class URIMatch {
+export class URIMatch implements MinimalURIMatch {
+  uri: string;
+  params: Record<string, string>;
+  pattern: string;
+
   constructor(uri, params, pattern) {
     this.uri = uri;
     this.params = params;
@@ -384,4 +426,4 @@ export const nonURIMatch = {
   toString() {
     return '<nonURIMatch>';
   },
-};
+} satisfies MinimalURIMatch;

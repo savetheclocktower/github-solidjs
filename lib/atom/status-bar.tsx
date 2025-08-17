@@ -1,26 +1,29 @@
-import { mergeProps, onCleanup, onMount } from 'solid-js';
+import { JSX, mergeProps, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
-// children: nodes,
-// statusBar: object,
-// onConsumeStatusBar: func,
-// className?: string
+import type { StatusBar, Tile } from 'atom/status-bar';
+import { EMPTY_FUNCTION } from '../helpers';
 
-export default function StatusBar (rawProps) {
+interface StatusBarProps {
+  statusBar: StatusBar;
+  onConsumeStatusBar: (statusBar: StatusBar) => unknown;
+  class?: string;
+  children: JSX.Element;
+}
+
+export default function StatusBar (rawProps: StatusBarProps) {
   const props = mergeProps({
-    onConsumeStatusBar: (_) => {}
+    onConsumeStatusBar: EMPTY_FUNCTION
   }, rawProps);
 
   const node = document.createElement('div');
   node.classList.add('github-status-bar');
 
-  let tile = null;
+  let tile: Tile | undefined;
 
   const consumeStatusBar = () => {
     if (tile) return;
     if (!props.statusBar) return;
-
-    console.log('status bar is:', props.statusBar);
 
     tile = props.statusBar.addRightTile({
       item: node,

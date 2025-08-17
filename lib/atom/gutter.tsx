@@ -1,18 +1,18 @@
-import { createSignal, mergeProps, onCleanup, splitProps, createEffect, on, useContext } from 'solid-js';
+import {
+  createSignal,
+  createEffect,
+  mergeProps,
+  onCleanup,
+  splitProps,
+  useContext
+} from 'solid-js';
 import { Disposable } from 'event-kit';
 
 import { TextEditorContext } from './atom-text-editor';
 import { EMPTY_FUNCTION } from '../helpers';
+import { type Gutter, type GutterOptions, TextEditor } from 'atom';
 
-// name: PropTypes.string.isRequired,
-// priority: PropTypes.number.isRequired,
-// visible: PropTypes.bool,
-// type: PropTypes.oneOf(['line-number', 'decorated']),
-// labelFn: PropTypes.func,
-// onMouseDown: PropTypes.func,
-// onMouseMove: PropTypes.func,
-
-const GUTTER_PROPS = [
+const GUTTER_PROPS: Array<keyof GutterOptions> = [
   'name',
   'priority',
   'visible',
@@ -23,21 +23,23 @@ const GUTTER_PROPS = [
   'class'
 ];
 
-/** @returns {Parameters<import('atom').TextEditor['addGutter']>[0]} */
 function buildGutterOptions(props) {
-  /** @type {{ name: string }} */
-  let result = { name: '' };
+  let result: Partial<GutterOptions> = { name: '' };
   for (let prop of GUTTER_PROPS) {
     result[prop] = props[prop];
   }
   if (typeof result.name !== 'string') {
     throw new Error('Invalid gutter options!');
   }
-  /** @type {{ name: string }} */
-  return result;
+  if (!('priority' in result) || 'type' in result) {
+    throw new Error('Missing required properties!')
+  }
+  return result as GutterOptions;
 }
 
-function BareGutter(rawProps) {
+type BareGutterProps = GutterOptions & { editor: TextEditor }
+
+function BareGutter(rawProps: BareGutterProps) {
   let props = mergeProps({
     visible: true,
     type: 'decorated',
@@ -47,7 +49,7 @@ function BareGutter(rawProps) {
 
   let [gutterProps] = splitProps(props, GUTTER_PROPS);
 
-  const [gutter, setGutter] = createSignal(null);
+  const [gutter, setGutter] = createSignal<Gutter | null>(null);
 
   let sub = new Disposable();
 
@@ -65,25 +67,23 @@ function BareGutter(rawProps) {
     sub = observeEditor(props.editor);
   });
 
-  /** @param {import('atom').TextEditor} editor
-  */
-  const observeEditor = (editor) => {
-    console.log('[BareGutter] observeEditor:', editor);
-
+  const observeEditor = (editor: TextEditor) => {
     setGutter((prev) => {
       prev?.destroy();
       let options = buildGutterOptions(gutterProps);
       return editor.addGutter(options);
     });
-    return new Disposable(() => gutter().destroy());
+    return new Disposable(() => gutter()?.destroy());
   };
 
   return null;
 }
 
-export default function Gutter(props) {
+export default function Gutter(props: GutterOptions) {
   const editor = useContext(TextEditorContext);
-  console.log('[Gutter] props:', props, 'editor:', editor);
+  if (!editor) {
+    throw new Error(`Gutter must be a descendant of an AtomTextEditor`);
+  }
 
   return (
     <BareGutter {...props} editor={editor} />
