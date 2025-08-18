@@ -1,12 +1,22 @@
 import PatchBuffer from './patch-buffer';
 import Hunk from './hunk';
 import File, { NULL_FILE } from './file';
-import Patch, { DEFERRED, EXPANDED, REMOVED } from './patch';
-import { Unchanged, Addition, Deletion, NoNewline } from './region';
+import Patch, { DEFERRED, EXPANDED, REMOVED, RenderStatus } from './patch';
+import { Unchanged, Addition, Deletion, NoNewline, Region, RegionConstructor } from './region';
 import FilePatch from './file-patch';
 import MultiFilePatch from './multi-file-patch';
+import { SimpleDiff, SimpleHunk } from '../../git-shell-out-strategy';
+import { Marker } from 'atom';
 
-export const DEFAULT_OPTIONS = {
+type BuildFilePatchOptions = {
+  largeDiffThreshold: number;
+  renderStatusOverrides: Record<string, RenderStatus>;
+  patchBuffer: PatchBuffer | null;
+  preserveOriginal: boolean;
+  removed: Set<string>;
+}
+
+export const DEFAULT_OPTIONS: BuildFilePatchOptions = {
   // Number of lines after which we consider the diff "large"
   largeDiffThreshold: 800,
 
@@ -20,14 +30,17 @@ export const DEFAULT_OPTIONS = {
   preserveOriginal: false,
 
   // Paths of file patches that have been removed from the patch before parsing
-  removed: new Set(),
+  removed: new Set<string>(),
 };
 
-export function buildFilePatch(diffs, options) {
-  const opts = { ...DEFAULT_OPTIONS, ...options };
+export function buildFilePatch(
+  diffs: SimpleDiff[],
+  options: Partial<BuildFilePatchOptions>
+): MultiFilePatch {
+  const opts: BuildFilePatchOptions = { ...DEFAULT_OPTIONS, ...options };
   const patchBuffer = new PatchBuffer();
 
-  let filePatch;
+  let filePatch: FilePatch;
   if (diffs.length === 0) {
     filePatch = emptyDiffFilePatch();
   } else if (diffs.length === 1) {
@@ -44,8 +57,11 @@ export function buildFilePatch(diffs, options) {
   return new MultiFilePatch({ patchBuffer, filePatches: [filePatch] });
 }
 
-export function buildMultiFilePatch(diffs, options) {
-  const opts = { ...DEFAULT_OPTIONS, ...options };
+export function buildMultiFilePatch(
+  diffs: SimpleDiff[],
+  options: Partial<BuildFilePatchOptions>
+): MultiFilePatch {
+  const opts: BuildFilePatchOptions = { ...DEFAULT_OPTIONS, ...options };
 
   const patchBuffer = new PatchBuffer();
 
@@ -139,9 +155,11 @@ function singleDiffFilePatch(diff, patchBuffer, opts) {
     ? new File({ path: diff.newPath, mode: diff.newMode, symlink: newSymlink })
     : NULL_FILE;
 
+  // When `isPresent` is `true`, we are guaranteed to have a file path via
+  // `getPath`.
   const renderStatusOverride =
-    (oldFile.isPresent() && opts.renderStatusOverrides[oldFile.getPath()]) ||
-    (newFile.isPresent() && opts.renderStatusOverrides[newFile.getPath()]) ||
+    (oldFile.isPresent() && opts.renderStatusOverrides[oldFile.getPath()!]) ||
+    (newFile.isPresent() && opts.renderStatusOverrides[newFile.getPath()!]) ||
     undefined;
 
   const renderStatus = renderStatusOverride ||
@@ -160,7 +178,11 @@ function singleDiffFilePatch(diff, patchBuffer, opts) {
       () => {
         const subPatchBuffer = new PatchBuffer();
         const [hunks, nextPatchMarker] = buildHunks(diff, subPatchBuffer);
-        const nextPatch = new Patch({ status: diff.status, hunks, marker: nextPatchMarker });
+        const nextPatch = new Patch({
+          status: diff.status,
+          hunks,
+          marker: nextPatchMarker!
+        });
 
         subPatchBuffer.deleteLastNewline();
         return { patch: nextPatch, patchBuffer: subPatchBuffer };
@@ -168,7 +190,7 @@ function singleDiffFilePatch(diff, patchBuffer, opts) {
     );
   } else {
     const [hunks, patchMarker] = buildHunks(diff, patchBuffer);
-    const patch = new Patch({ status: diff.status, hunks, marker: patchMarker });
+    const patch = new Patch({ status: diff.status, hunks, marker: patchMarker! });
 
     const rawPatches = opts.preserveOriginal ? { content: diff } : null;
     return new FilePatch(oldFile, newFile, patch, rawPatches);
@@ -227,7 +249,7 @@ function dualDiffFilePatch(diff1, diff2, patchBuffer, opts) {
       () => {
         const subPatchBuffer = new PatchBuffer();
         const [hunks, nextPatchMarker] = buildHunks(contentChangeDiff, subPatchBuffer);
-        const nextPatch = new Patch({ status, hunks, marker: nextPatchMarker });
+        const nextPatch = new Patch({ status, hunks, marker: nextPatchMarker! });
 
         subPatchBuffer.deleteLastNewline();
         return { patch: nextPatch, patchBuffer: subPatchBuffer };
@@ -235,32 +257,36 @@ function dualDiffFilePatch(diff1, diff2, patchBuffer, opts) {
     );
   } else {
     const [hunks, patchMarker] = buildHunks(contentChangeDiff, patchBuffer);
-    const patch = new Patch({ status, hunks, marker: patchMarker });
+    const patch = new Patch({ status, hunks, marker: patchMarker! });
 
-    const rawPatches = opts.preserveOriginal ? { content: contentChangeDiff, mode: modeChangeDiff } : null;
+    const rawPatches = opts.preserveOriginal ?
+      { content: contentChangeDiff, mode: modeChangeDiff } : null;
     return new FilePatch(oldFile, newFile, patch, rawPatches);
   }
 }
 
-const CHANGEKIND = {
+const CHANGEKIND: Record<string, RegionConstructor> = {
   '+': Addition,
   '-': Deletion,
   ' ': Unchanged,
   '\\': NoNewline,
 };
 
-function buildHunks(diff, patchBuffer) {
+function buildHunks(
+  diff: SimpleDiff,
+  patchBuffer: PatchBuffer
+): [Hunk[], Marker | null] {
   const inserter = patchBuffer.createInserterAtEnd()
     .keepBefore(patchBuffer.findAllMarkers({ endPosition: patchBuffer.getInsertionPoint() }));
 
-  let patchMarker = null;
-  let firstHunk = true;
-  const hunks = [];
+  let patchMarker: Marker | null = null;
+  let firstHunk: boolean = true;
+  const hunks: Hunk[] = [];
 
   inserter.markWhile(Patch.layerName, () => {
     for (const rawHunk of diff.hunks) {
       let firstRegion = true;
-      const regions = [];
+      const regions: Region[] = [];
 
       // Separate hunks with an unmarked newline
       if (firstHunk) {
@@ -272,7 +298,7 @@ function buildHunks(diff, patchBuffer) {
       inserter.markWhile(Hunk.layerName, () => {
         let firstRegionLine = true;
         let currentRegionText = '';
-        let CurrentRegionKind = null;
+        let CurrentRegionKind: RegionConstructor | null = null;
 
         function finishRegion() {
           if (CurrentRegionKind === null) {
@@ -324,9 +350,9 @@ function buildHunks(diff, patchBuffer) {
       }, {
         invalidate: 'never',
         exclusive: false,
-        callback: (function (_hunks, _rawHunk, _regions) {
+        callback: (function (hunks: Hunk[], _rawHunk: SimpleHunk, _regions: Region[]) {
           return hunkMarker => {
-            _hunks.push(new Hunk({
+            hunks.push(new Hunk({
               oldStartRow: _rawHunk.oldStartLine,
               newStartRow: _rawHunk.newStartLine,
               oldRowCount: _rawHunk.oldLineCount,
@@ -353,7 +379,7 @@ function buildHunks(diff, patchBuffer) {
 
   inserter.apply();
 
-  return [hunks, patchMarker];
+  return [hunks, patchMarker!];
 }
 
 function isDiffLarge(diffs, opts) {

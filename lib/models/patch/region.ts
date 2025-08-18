@@ -1,6 +1,73 @@
-import { Range } from 'atom';
+import { Marker, Range, TextBuffer } from 'atom';
+import { LayerName } from './patch-buffer';
 
-class Region {
+export interface RegionConstructor<T extends Region = Region> {
+  new(...args: any[]): T;
+  origin: string;
+  layerName: LayerName;
+}
+
+interface RegionInformalNamesToFormalNames {
+  addition: Addition
+  deletion: Deletion
+  unchanged: Unchanged
+  nonewline: NoNewline
+}
+
+export type RegionInformalName = keyof RegionInformalNamesToFormalNames;
+
+export type RegionByInformalName<T extends RegionInformalName> = RegionInformalNamesToFormalNames[T];
+
+type RegionWhenFullCallbacks<T = unknown> = &
+  Record<RegionInformalName, () => T> &
+  { default?: () => T };
+type RegionWhenPartialCallbacks<T = unknown> = &
+  Partial<Record<RegionInformalName, () => T>> &
+  { default: () => T };
+
+/**
+ * The parameters that may be passed to {@link Region#when}. You must _either_
+ * ensure that all four region types are present in the object _or_ specify a
+ * `default` property as a fallback.
+ */
+type RegionWhenCallbacks<T = unknown> = |
+  RegionWhenFullCallbacks<T> |
+  RegionWhenPartialCallbacks<T>;
+
+export class Region {
+  static origin = '';
+
+  static subclassForInformalName (informalName: RegionInformalName) {
+    let map = {
+      addition: Addition,
+      deletion: Deletion,
+      unchanged: Unchanged,
+      nonewline: NoNewline
+    };
+    if (!(informalName in map)) {
+      throw new Error('Invalid region name');
+    }
+    return map[informalName];
+  }
+
+  static informalNameForSubclass (subclass: Region): RegionInformalName {
+    if (subclass.constructor === Addition) {
+      return 'addition';
+    }
+    if (subclass.constructor === Deletion) {
+      return 'deletion';
+    }
+    if (subclass.constructor === Unchanged) {
+      return 'unchanged';
+    }
+    if (subclass.constructor === NoNewline) {
+      return 'nonewline';
+    }
+    throw new Error('Unrecognized region');
+  }
+
+  marker: Marker;
+
   constructor(marker) {
     this.marker = marker;
   }
@@ -35,14 +102,14 @@ class Region {
    *    (10, gap = true) (11, 12, 13, gap = false) (14, 15, 16, gap = true)
    *    (17, gap = false) (18, gap = true) (19, gap = false) (20, gap = true)
    */
-  intersectRows(rowSet, includeGaps) {
-    const intersections = [];
+  intersectRows(rowSet: Set<number>, includeGaps: boolean) {
+    const intersections: Array<{ intersection: Range, gap: boolean }> = [];
     let withinIntersection = false;
 
     let currentRow = this.getRange().start.row;
     let nextStartRow = currentRow;
 
-    const finishRowRange = isGap => {
+    const finishRowRange = (isGap: boolean) => {
       if (isGap && !includeGaps) {
         nextStartRow = currentRow;
         return;
@@ -102,8 +169,12 @@ class Region {
     return this.getRange().getRowCount();
   }
 
-  when(callbacks) {
-    const callback = callbacks[this.constructor.name.toLowerCase()] || callbacks.default || (() => undefined);
+  when<T = unknown>(callbacks: RegionWhenCallbacks<T>): T {
+    let informalName = Region.informalNameForSubclass(this);
+    const callback = callbacks[informalName] ?? callbacks.default;
+    if (!callback) {
+      throw new Error('Incomplete implementation of Region#when; if some region types are missing, `default` callback must be present');
+    }
     return callback();
   }
 
@@ -117,14 +188,15 @@ class Region {
 
   toStringIn(buffer) {
     const raw = buffer.getTextInRange(this.getRange());
-    return this.constructor.origin + raw.replace(/\r?\n/g, '$&' + this.constructor.origin) +
+    // @ts-ignore
+    let origin = this.constructor.origin;
+    return origin + raw.replace(/\r?\n/g, '$&' + origin) +
       buffer.lineEndingForRow(this.getRange().end.row);
   }
 
-  /*
-   * Construct a String containing internal diagnostic information.
+  /**
+   * Construct a string containing internal diagnostic information.
    */
-  /* istanbul ignore next */
   inspect(opts = {}) {
     const options = {
       indent: 0,
@@ -152,37 +224,37 @@ class Region {
 }
 
 export class Addition extends Region {
-  static origin = '+';
+  static origin = '+' as const;
 
-  static layerName = 'addition';
+  static layerName: LayerName = 'addition';
 
   isAddition() {
     return true;
   }
 
-  invertIn(nextBuffer) {
+  invertIn(nextBuffer: TextBuffer) {
     return new Deletion(nextBuffer.markRange(this.getRange()));
   }
 }
 
 export class Deletion extends Region {
-  static origin = '-';
+  static origin = '-' as const;
 
-  static layerName = 'deletion';
+  static layerName: LayerName = 'deletion';
 
   isDeletion() {
     return true;
   }
 
-  invertIn(nextBuffer) {
+  invertIn(nextBuffer: TextBuffer) {
     return new Addition(nextBuffer.markRange(this.getRange()));
   }
 }
 
 export class Unchanged extends Region {
-  static origin = ' ';
+  static origin = ' ' as const;
 
-  static layerName = 'unchanged';
+  static layerName: LayerName = 'unchanged';
 
   isUnchanged() {
     return true;
@@ -192,15 +264,15 @@ export class Unchanged extends Region {
     return false;
   }
 
-  invertIn(nextBuffer) {
+  invertIn(nextBuffer: TextBuffer) {
     return new Unchanged(nextBuffer.markRange(this.getRange()));
   }
 }
 
 export class NoNewline extends Region {
-  static origin = '\\';
+  static origin = '\\' as const;
 
-  static layerName = 'nonewline';
+  static layerName: LayerName = 'nonewline';
 
   isNoNewline() {
     return true;
@@ -210,7 +282,7 @@ export class NoNewline extends Region {
     return false;
   }
 
-  invertIn(nextBuffer) {
+  invertIn(nextBuffer: TextBuffer) {
     return new NoNewline(nextBuffer.markRange(this.getRange()));
   }
 }

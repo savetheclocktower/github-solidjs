@@ -1,5 +1,21 @@
+type FileOptions = {
+  path: string | null;
+  mode?: string | null;
+  symlink?: string | null;
+};
 
-export default class File {
+export interface AbstractFile {
+  getPath(): string | null;
+  getMode(): string | null;
+  getSymlink(): string | null;
+  isSymlink(): boolean;
+  isRegularFile(): boolean;
+  isExecutable(): boolean;
+  isPresent(): boolean;
+  clone(options: Partial<FileOptions>): AbstractFile;
+}
+
+export default class File implements AbstractFile {
   static modes = {
     // Non-executable, non-symlink
     NORMAL: '100644',
@@ -12,12 +28,16 @@ export default class File {
 
     // Submodule mount point
     GITLINK: '160000'
-  }
+  };
 
-  constructor({ path, mode, symlink }) {
-    this.path = path;
-    this.mode = mode;
-    this.symlink = symlink;
+  path: string | null;
+  mode: string | null;
+  symlink: string | null;
+
+  constructor({ path, mode, symlink }: FileOptions) {
+    this.path = path ?? null;
+    this.mode = mode ?? null;
+    this.symlink = symlink ?? null;
   }
 
   getPath() {
@@ -33,7 +53,7 @@ export default class File {
   }
 
   isSymlink() {
-    return this.getMode() === this.constructor.modes.SYMLINK;
+    return this.getMode() === File.modes.SYMLINK;
   }
 
   isRegularFile() {
@@ -50,7 +70,7 @@ export default class File {
     return true;
   }
 
-  clone(opts = {}) {
+  clone(opts: Partial<FileOptions> = {}) {
     return new File({
       path: opts?.path ?? this.path,
       mode: opts?.mode ?? this.mode,
@@ -88,7 +108,7 @@ export const NULL_FILE = {
     return false;
   },
 
-  clone(opts = {}) {
+  clone(opts: Partial<FileOptions> = {}) {
     if (Object.keys(opts).length === 0) return this;
     return new File({
       path: opts?.path ?? this.getPath(),
@@ -96,4 +116,4 @@ export const NULL_FILE = {
       symlink: opts?.symlink ?? this.getSymlink()
     });
   }
-};
+} satisfies AbstractFile;

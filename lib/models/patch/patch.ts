@@ -1,46 +1,103 @@
-import {TextBuffer, Range} from 'atom';
+import { TextBuffer, Range, Marker } from 'atom';
 
 import Hunk from './hunk';
-import {Unchanged, Addition, Deletion, NoNewline} from './region';
+import {
+  Addition,
+  Deletion,
+  NoNewline,
+  Unchanged,
+  RegionConstructor
+} from './region';
+import PatchBuffer from './patch-buffer';
+
+export type InspectOptions = { indent?: number };
+
+export interface AbstractPatch {
+  getStatus(): string | null;
+  getMarker(): Marker;
+  getRange(): Range;
+  getRenderStatus(): RenderStatus;
+  getStartRange(): Range;
+  getHunks(): Hunk[];
+  getChangedLineCount(): number;
+  containsRow(row: number): boolean;
+  getMaxLineNumberWidth(): number;
+  clone(options: Partial<PatchConstructorOptions>): AbstractPatch;
+  getStartingMarkers(): Marker[];
+  getEndingMarkers(): Marker[];
+  buildStagePatchForLines(
+    originalBuffer: TextBuffer,
+    nextPatchBuffer: PatchBuffer,
+    rowSet: Set<number>
+  ): AbstractPatch;
+  buildUnstagePatchForLines(
+    originalBuffer: TextBuffer,
+    nextPatchBuffer: PatchBuffer,
+    rowSet: Set<number>
+  ): AbstractPatch;
+  getFirstChangeRange(): Range;
+  updateMarkers(map: unknown): void;
+  // destroyMarkers(): void;
+  isPresent(): boolean;
+  toStringIn(buffer: TextBuffer): string;
+  inspect(opts?: InspectOptions): string;
+  // [key: string]: unknown;
+}
+
+export interface RenderStatus {
+  toString(): string;
+  isVisible(): boolean;
+  isExpandable(): boolean;
+}
 
 export const EXPANDED = {
-  /* istanbul ignore next */
   toString() { return 'RenderStatus(expanded)'; },
 
   isVisible() { return true; },
 
   isExpandable() { return false; },
-};
+} satisfies RenderStatus;
 
 export const COLLAPSED = {
-  /* istanbul ignore next */
   toString() { return 'RenderStatus(collapsed)'; },
 
   isVisible() { return false; },
 
   isExpandable() { return true; },
-};
+} satisfies RenderStatus;
 
 export const DEFERRED = {
-  /* istanbul ignore next */
   toString() { return 'RenderStatus(deferred)'; },
 
   isVisible() { return false; },
 
   isExpandable() { return true; },
-};
+} satisfies RenderStatus;
 
 export const REMOVED = {
-  /* istanbul ignore next */
   toString() { return 'RenderStatus(removed)'; },
 
   isVisible() { return false; },
 
   isExpandable() { return false; },
+} satisfies RenderStatus;
+
+type PatchConstructorOptions = {
+  status: string | null
+  hunks: Hunk[]
+  marker: Marker
+  renderStatus?: RenderStatus | null
 };
 
-export default class Patch {
-  static layerName = 'patch';
+export default class Patch implements AbstractPatch {
+  static layerName = 'patch' as const;
+
+  marker: Marker;
+  hunks: Hunk[];
+  status: string | null = null;
+  renderStatus: RenderStatus | null = null;
+
+  changedLineCount: number;
 
   static createNull() {
     return new NullPatch();
@@ -50,7 +107,10 @@ export default class Patch {
     return new HiddenPatch(marker, renderStatus, showFn);
   }
 
-  constructor({status, hunks, marker}) {
+  constructor(
+    { status, hunks, marker }:
+    PatchConstructorOptions
+  ) {
     this.status = status;
     this.hunks = hunks;
     this.marker = marker;
@@ -106,8 +166,8 @@ export default class Patch {
     return lastHunk ? lastHunk.getMaxLineNumberWidth() : 0;
   }
 
-  clone(opts = {}) {
-    return new this.constructor({
+  clone(opts: Partial<PatchConstructorOptions> = {}) {
+    return new Patch({
       status: opts.status !== undefined ? opts.status : this.getStatus(),
       hunks: opts.hunks !== undefined ? opts.hunks : this.getHunks(),
       marker: opts.marker !== undefined ? opts.marker : this.getMarker(),
@@ -142,7 +202,11 @@ export default class Patch {
     return markers;
   }
 
-  buildStagePatchForLines(originalBuffer, nextPatchBuffer, rowSet) {
+  buildStagePatchForLines(
+    originalBuffer: TextBuffer,
+    nextPatchBuffer: PatchBuffer,
+    rowSet: Set<number>
+  ) {
     const originalBaseOffset = this.getMarker().getRange().start.row;
     const builder = new BufferBuilder(originalBuffer, originalBaseOffset, nextPatchBuffer);
     const hunks = [];
@@ -155,7 +219,7 @@ export default class Patch {
       let noNewlineRowCount = 0;
 
       for (const region of hunk.getRegions()) {
-        for (const {intersection, gap} of region.intersectRows(rowSet, true)) {
+        for (const { intersection, gap } of region.intersectRows(rowSet, true)) {
           region.when({
             addition: () => {
               if (gap) {
@@ -165,30 +229,30 @@ export default class Patch {
                 // Selected addition: include in new patch
                 atLeastOneSelectedChange = true;
                 builder.append(intersection);
-                builder.markRegion(intersection, Addition);
+                builder.markRegion(intersection, Addition as RegionConstructor<Addition>);
               }
             },
             deletion: () => {
               if (gap) {
                 // Unselected deletion: convert to context row
                 builder.append(intersection);
-                builder.markRegion(intersection, Unchanged);
+                builder.markRegion(intersection, Unchanged as RegionConstructor<Unchanged>);
               } else {
                 // Selected deletion: include in new patch
                 atLeastOneSelectedChange = true;
                 builder.append(intersection);
-                builder.markRegion(intersection, Deletion);
+                builder.markRegion(intersection, Deletion as RegionConstructor<Deletion>);
                 selectedDeletionRowCount += intersection.getRowCount();
               }
             },
             unchanged: () => {
               // Untouched context line: include in new patch
               builder.append(intersection);
-              builder.markRegion(intersection, Unchanged);
+              builder.markRegion(intersection, Unchanged as RegionConstructor<Unchanged>);
             },
             nonewline: () => {
               builder.append(intersection);
-              builder.markRegion(intersection, NoNewline);
+              builder.markRegion(intersection, NoNewline as RegionConstructor<NoNewline>);
               noNewlineRowCount += intersection.getRowCount();
             },
           });
@@ -199,9 +263,12 @@ export default class Patch {
         // Hunk contains at least one selected line
 
         builder.markHunkRange(hunk.getRange());
-        const {regions, marker} = builder.latestHunkWasIncluded();
+        const { regions, marker } = builder.latestHunkWasIncluded();
         const newStartRow = hunk.getNewStartRow() + newRowDelta;
-        const newRowCount = marker.getRange().getRowCount() - selectedDeletionRowCount - noNewlineRowCount;
+
+        // Since `hunkRange` was set by `markHunkRange`, we are guaranteed to
+        // have a `marker` when we call `latestHunkWasIncluded`.
+        const newRowCount = marker!.getRange().getRowCount() - selectedDeletionRowCount - noNewlineRowCount;
 
         hunks.push(new Hunk({
           oldStartRow: hunk.getOldStartRow(),
@@ -209,7 +276,7 @@ export default class Patch {
           newStartRow,
           newRowCount,
           sectionHeading: hunk.getSectionHeading(),
-          marker,
+          marker: marker!,
           regions,
         }));
 
@@ -222,17 +289,22 @@ export default class Patch {
     }
 
     const marker = nextPatchBuffer.markRange(
-      this.constructor.layerName,
+      Patch.layerName,
+      // @ts-ignore (yes, `getBuffer` exists on `TextBuffer`)
       [[0, 0], [nextPatchBuffer.getBuffer().getLastRow() - 1, Infinity]],
-      {invalidate: 'never', exclusive: false},
+      { invalidate: 'never', exclusive: false },
     );
 
     const wholeFile = rowSet.size === this.changedLineCount;
     const status = this.getStatus() === 'deleted' && !wholeFile ? 'modified' : this.getStatus();
-    return this.clone({hunks, status, marker});
+    return this.clone({ hunks, status, marker });
   }
 
-  buildUnstagePatchForLines(originalBuffer, nextPatchBuffer, rowSet) {
+  buildUnstagePatchForLines(
+    originalBuffer: TextBuffer,
+    nextPatchBuffer: PatchBuffer,
+    rowSet: Set<number>
+  ) {
     const originalBaseOffset = this.getMarker().getRange().start.row;
     const builder = new BufferBuilder(originalBuffer, originalBaseOffset, nextPatchBuffer);
     const hunks = [];
@@ -245,19 +317,19 @@ export default class Patch {
       let deletionRowCount = 0;
 
       for (const region of hunk.getRegions()) {
-        for (const {intersection, gap} of region.intersectRows(rowSet, true)) {
+        for (const { intersection, gap } of region.intersectRows(rowSet, true)) {
           region.when({
             addition: () => {
               if (gap) {
                 // Unselected addition: become a context line.
                 builder.append(intersection);
-                builder.markRegion(intersection, Unchanged);
+                builder.markRegion(intersection, Unchanged as RegionConstructor<Unchanged>);
                 contextRowCount += intersection.getRowCount();
               } else {
                 // Selected addition: become a deletion.
                 atLeastOneSelectedChange = true;
                 builder.append(intersection);
-                builder.markRegion(intersection, Deletion);
+                builder.markRegion(intersection, Deletion as RegionConstructor<Deletion>);
                 deletionRowCount += intersection.getRowCount();
               }
             },
@@ -269,20 +341,20 @@ export default class Patch {
                 // Selected deletion: becomes an addition
                 atLeastOneSelectedChange = true;
                 builder.append(intersection);
-                builder.markRegion(intersection, Addition);
+                builder.markRegion(intersection, Addition as RegionConstructor<Addition>);
                 additionRowCount += intersection.getRowCount();
               }
             },
             unchanged: () => {
               // Untouched context line: include in new patch.
               builder.append(intersection);
-              builder.markRegion(intersection, Unchanged);
+              builder.markRegion(intersection, Unchanged as RegionConstructor<Unchanged>);
               contextRowCount += intersection.getRowCount();
             },
             nonewline: () => {
               // Nonewline marker: include in new patch.
               builder.append(intersection);
-              builder.markRegion(intersection, NoNewline);
+              builder.markRegion(intersection, NoNewline as RegionConstructor<NoNewline>);
             },
           });
         }
@@ -292,14 +364,16 @@ export default class Patch {
         // Hunk contains at least one selected line
 
         builder.markHunkRange(hunk.getRange());
-        const {marker, regions} = builder.latestHunkWasIncluded();
+        const { marker, regions } = builder.latestHunkWasIncluded();
+        // Since `markHunkRange` was called, `marker` is guaranteed to be
+        // present.
         hunks.push(new Hunk({
           oldStartRow: hunk.getNewStartRow(),
           oldRowCount: contextRowCount + deletionRowCount,
           newStartRow: hunk.getNewStartRow() + newRowDelta,
           newRowCount: contextRowCount + additionRowCount,
           sectionHeading: hunk.getSectionHeading(),
-          marker,
+          marker: marker!,
           regions,
         }));
       } else {
@@ -319,12 +393,12 @@ export default class Patch {
     }
 
     const marker = nextPatchBuffer.markRange(
-      this.constructor.layerName,
+      Patch.layerName,
       [[0, 0], [nextPatchBuffer.getBuffer().getLastRow(), Infinity]],
-      {invalidate: 'never', exclusive: false},
+      { invalidate: 'never', exclusive: false },
     );
 
-    return this.clone({hunks, status, marker});
+    return this.clone({ hunks, status, marker });
   }
 
   getFirstChangeRange() {
@@ -370,7 +444,7 @@ export default class Patch {
     }
     inspectString += '\n';
     for (const hunk of this.hunks) {
-      inspectString += hunk.inspect({indent: options.indent + 2});
+      inspectString += hunk.inspect({ indent: options.indent + 2 });
     }
     inspectString += `${indentation})\n`;
     return inspectString;
@@ -380,14 +454,21 @@ export default class Patch {
     return true;
   }
 
-  getRenderStatus() {
+  getRenderStatus(): RenderStatus {
     return EXPANDED;
   }
 }
 
-class HiddenPatch extends Patch {
-  constructor(marker, renderStatus, showFn) {
-    super({status: null, hunks: [], marker});
+export class HiddenPatch extends Patch implements AbstractPatch {
+  renderStatus: RenderStatus;
+  show: () => ({ patch: Patch, patchBuffer: PatchBuffer });
+
+  constructor(
+    marker: Marker,
+    renderStatus: RenderStatus,
+    showFn: () => ({ patch: Patch, patchBuffer: PatchBuffer })
+  ) {
+    super({ status: null, hunks: [], marker });
 
     this.renderStatus = renderStatus;
     this.show = showFn;
@@ -397,7 +478,7 @@ class HiddenPatch extends Patch {
     return this.getRange().end;
   }
 
-  getRenderStatus() {
+  getRenderStatus(): RenderStatus {
     return this.renderStatus;
   }
 
@@ -420,7 +501,9 @@ class HiddenPatch extends Patch {
   }
 }
 
-class NullPatch {
+class NullPatch implements AbstractPatch {
+  marker: Marker;
+
   constructor() {
     const buffer = new TextBuffer();
     this.marker = buffer.markRange([[0, 0], [0, 0]]);
@@ -458,7 +541,11 @@ class NullPatch {
     return 0;
   }
 
-  clone(opts = {}) {
+  show() {
+    // no-op
+  }
+
+  clone(opts: Partial<PatchConstructorOptions> = {}) {
     if (
       opts.status === undefined &&
       opts.hunks === undefined &&
@@ -529,8 +616,29 @@ class NullPatch {
   }
 }
 
+type HunkRegion = {
+  RegionKind: RegionConstructor
+  range: Range
+}
+
 class BufferBuilder {
-  constructor(original, originalBaseOffset, nextPatchBuffer) {
+  originalBuffer: TextBuffer;
+  nextPatchBuffer: PatchBuffer;
+  offset: number;
+
+  hunkBufferText: string = '';
+  hunkRowCount: number = 0;
+  hunkRegions: HunkRegion[] = [];
+  hunkRange: Range | null = null;
+  hunkStartOffset: number;
+
+  lastOffset: number;
+
+  constructor(
+    original: TextBuffer,
+    originalBaseOffset: number,
+    nextPatchBuffer: PatchBuffer
+  ) {
     this.originalBuffer = original;
     this.nextPatchBuffer = nextPatchBuffer;
 
@@ -539,35 +647,32 @@ class BufferBuilder {
     // TextBuffer.
     this.offset = this.nextPatchBuffer.getBuffer().getLastRow() - originalBaseOffset;
 
-    this.hunkBufferText = '';
-    this.hunkRowCount = 0;
     this.hunkStartOffset = this.offset;
-    this.hunkRegions = [];
-    this.hunkRange = null;
 
     this.lastOffset = 0;
   }
 
-  append(range) {
+  append(range: Range) {
     this.hunkBufferText += this.originalBuffer.getTextInRange(range) + '\n';
     this.hunkRowCount += range.getRowCount();
   }
 
-  remove(range) {
+  remove(range: Range) {
     this.offset -= range.getRowCount();
   }
 
-  markRegion(range, RegionKind) {
+  markRegion(range: Range, RegionKind: RegionConstructor) {
     const finalRange = this.offset !== 0
       ? range.translate([this.offset, 0], [this.offset, 0])
       : range;
 
-    // Collapse consecutive ranges of the same RegionKind into one continuous region.
+    // Collapse consecutive ranges of the same `RegionKind` into one continuous
+    // region.
     const lastRegion = this.hunkRegions[this.hunkRegions.length - 1];
     if (lastRegion && lastRegion.RegionKind === RegionKind && finalRange.start.row - lastRegion.range.end.row === 1) {
       lastRegion.range.end = finalRange.end;
     } else {
-      this.hunkRegions.push({RegionKind, range: finalRange});
+      this.hunkRegions.push({ RegionKind, range: finalRange });
     }
   }
 
@@ -580,18 +685,27 @@ class BufferBuilder {
   }
 
   latestHunkWasIncluded() {
-    this.nextPatchBuffer.buffer.append(this.hunkBufferText, {normalizeLineEndings: false});
+    this.nextPatchBuffer.buffer.append(this.hunkBufferText, {
+      normalizeLineEndings: false
+    });
 
-    const regions = this.hunkRegions.map(({RegionKind, range}) => {
+    const regions = this.hunkRegions.map(({ RegionKind, range }) => {
       const regionMarker = this.nextPatchBuffer.markRange(
         RegionKind.layerName,
         range,
-        {invalidate: 'never', exclusive: false},
+        { invalidate: 'never', exclusive: false },
       );
       return new RegionKind(regionMarker);
     });
 
-    const marker = this.nextPatchBuffer.markRange('hunk', this.hunkRange, {invalidate: 'never', exclusive: false});
+    let marker: Marker | null = null;
+    if (this.hunkRange) {
+      marker = this.nextPatchBuffer.markRange(
+        'hunk',
+        this.hunkRange,
+        { invalidate: 'never', exclusive: false }
+      );
+    }
 
     this.hunkBufferText = '';
     this.hunkRowCount = 0;
@@ -599,7 +713,7 @@ class BufferBuilder {
     this.hunkRegions = [];
     this.hunkRange = null;
 
-    return {regions, marker};
+    return { regions, marker };
   }
 
   latestHunkWasDiscarded() {
@@ -611,6 +725,6 @@ class BufferBuilder {
     this.hunkRegions = [];
     this.hunkRange = null;
 
-    return {regions: [], marker: null};
+    return { regions: [], marker: null };
   }
 }

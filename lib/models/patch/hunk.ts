@@ -1,5 +1,27 @@
+import { Marker, TextBuffer } from "atom";
+import { LayerName } from "./patch-buffer";
+import { Region } from "./region";
+
+type HunkOptions = {
+  oldStartRow: number;
+  newStartRow: number;
+  oldRowCount: number;
+  newRowCount: number;
+  sectionHeading: unknown;
+  marker: Marker;
+  regions: Region[];
+}
+
 export default class Hunk {
-  static layerName = 'hunk';
+  static layerName: LayerName = 'hunk';
+
+  oldStartRow: number;
+  newStartRow: number;
+  oldRowCount: number;
+  newRowCount: number;
+  sectionHeading: unknown;
+  marker: Marker;
+  regions: Region[];
 
   constructor({
     oldStartRow,
@@ -9,7 +31,7 @@ export default class Hunk {
     sectionHeading,
     marker,
     regions,
-  }) {
+  }: HunkOptions) {
     this.oldStartRow = oldStartRow;
     this.newStartRow = newStartRow;
     this.oldRowCount = oldRowCount;
@@ -86,7 +108,7 @@ export default class Hunk {
           nonewline: () => null,
         });
       } else {
-        current += region.when({
+        current += region.when<number>({
           unchanged: () => region.bufferRowCount(),
           addition: () => 0,
           deletion: () => region.bufferRowCount(),
@@ -137,7 +159,7 @@ export default class Hunk {
       .reduce((count, change) => count + change.bufferRowCount(), 0);
   }
 
-  updateMarkers(map) {
+  updateMarkers(map: Map<Marker, Marker>) {
     this.marker = map.get(this.marker) || this.marker;
     for (const region of this.regions) {
       region.updateMarkers(map);
@@ -151,8 +173,10 @@ export default class Hunk {
     }
   }
 
-  toStringIn(buffer) {
-    return this.getRegions().reduce((str, region) => str + region.toStringIn(buffer), this.getHeader() + '\n');
+  toStringIn(buffer: TextBuffer) {
+    return this.getRegions().reduce((str, region) => {
+      return str + region.toStringIn(buffer);
+    }, this.getHeader() + '\n');
   }
 
   /**
