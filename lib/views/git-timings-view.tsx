@@ -1,7 +1,6 @@
-import { createMemo, createSignal, For, onCleanup, Show, splitProps } from 'solid-js';
+import { createMemo, createSignal, For, JSX, onCleanup, Show, splitProps } from 'solid-js';
 import { render } from 'solid-js/web';
-import { TextBuffer } from 'atom';
-import { Emitter, CompositeDisposable } from 'event-kit';
+import { Disposable, Emitter, TextBuffer } from 'atom';
 // @ts-ignore
 import { remote } from 'electron';
 const { dialog } = remote;
@@ -9,7 +8,6 @@ import memoize from 'lodash.memoize';
 import fs from 'fs-extra';
 
 import Octicon from '../atom/octicon';
-import { autobind } from '../helpers';
 
 const genArray = memoize(function genArray(interval, count) {
   const arr = [];
@@ -19,7 +17,15 @@ const genArray = memoize(function genArray(interval, count) {
   return arr;
 }, (interval, count) => `${interval}:${count}`);
 
-class Marker {
+type MarkerItem = {
+  name: string;
+  start: number;
+}
+
+export type MarkerTiming = MarkerItem & { end?: number };
+
+export class Marker {
+
   static deserialize(data) {
     const marker = new Marker(data.label, () => {});
     marker.end = data.end;
@@ -27,11 +33,14 @@ class Marker {
     return marker;
   }
 
-  constructor(label, didUpdate) {
+  end?: number | null = null;
+  markers: MarkerItem[] = [];
+  label: string;
+  didUpdate?: () => void;
+
+  constructor(label: string, didUpdate: (() => void) = () => {}) {
     this.label = label;
     this.didUpdate = didUpdate;
-    this.end = null;
-    this.markers = [];
   }
 
   getStart() {
@@ -42,7 +51,7 @@ class Marker {
     return this.end;
   }
 
-  mark(sectionName, start) {
+  mark(sectionName: string, start?: number) {
     this.markers.push({
       name: sectionName,
       start: start || performance.now()
@@ -55,11 +64,12 @@ class Marker {
   }
 
   getTimings() {
-    return this.markers.map((timing, idx, ary) => {
+    let result = this.markers.map<MarkerTiming>((timing, idx, ary) => {
       const next = ary[idx + 1];
       const end = next ? next.start : this.getEnd();
-      return { ...timing, end };
+      return { ...timing, end: end ?? undefined };
     });
+    return result;
   }
 
   serialize() {
@@ -72,18 +82,23 @@ class Marker {
 }
 
 // marker: PropTypes.instanceOf(Marker).isRequired,
-function MarkerTooltip(props) {
+interface MarkerTooltipProps {
+  marker: Marker;
+}
+
+function MarkerTooltip(props: MarkerTooltipProps) {
   let divStyles = {
     textAlign: 'left',
     maxWidth: '300px',
     whiteSpace: 'initial'
   };
-  let ulStyles = { paddingLeft: 20, marginTop: 10 };
+  let ulStyles = { paddingLeft: '20px', marginTop: '10px' };
   return (
     <div style={divStyles}>
       <strong><code>{props.marker.label}</code></strong>
       <ul style={ulStyles}>
         {props.marker.getTimings().map(({ name, start, end }) => {
+          if (!end) return null;
           let duration = end - start;
           return (
             <li>
@@ -105,22 +120,34 @@ const COLORS = {
 };
 
 // marker: PropTypes.instanceOf(Marker).isRequired,
-function MarkerSpan(props) {
+interface MarkerSpanProps {
+  marker: Marker;
+  class?: string
+  style?: JSX.CSSProperties
+
+}
+function MarkerSpan(props: MarkerSpanProps) {
   const [_, others] = splitProps(props, ['marker']);
 
   let timings = () => props.marker.getTimings();
-  let totalTime = () => props.marker.getEnd() - props.marker.getStart();
+  let totalTime = () => {
+    let end = props.marker.getEnd();
+    let start = props.marker.getStart();
+    if (end == null || start == null) return -1;
+    return end - start;
+  };
 
   let percentages = timings().map(({ name, start, end }) => {
-    let duration = end - start;
+    let duration = (end == null || start == null) ? -1 : (end - start);
     return {
+      // @ts-ignore
       color: COLORS[name],
       percent: duration / totalTime() * 100
     };
   });
 
   let ref;
-  let tooltipDisposable;
+  let tooltipDisposable: Disposable | null = null;
 
   let handleMouseOver = () => {
     if (!ref) return;
@@ -233,8 +260,8 @@ function Waterfall(props) {
             let startOffset = marker.getStart() - state().startTime;
             let duration = marker.getEnd() - marker.getStart();
             const markerStyle = {
-              left: startOffset * props.zoomFactor,
-              width: duration * props.zoomFactor
+              left: `calc(${startOffset}px * props.zoomFactor)`,
+              width: `calc(${duration} * props.zoomFactor)`
             };
 
             const spanStyle = {
@@ -372,19 +399,26 @@ function GitTimingsViewComponent() {
   )
 }
 
-const GitTimingsView = {
-  markers: null,
-  groups: [],
-  groupId: 0,
-  emitter: new Emitter(),
-  lastMarkerTime: null,
-  updateTimer: null,
-  URI_PATTERN: 'atomx-github-solidjs://debug/timings',
-  buildURI() {
-    return this.URI_PATTERN;
-  },
+type GitTimingsViewGroup = {
+  id: number;
+  markers: Marker[];
+}
 
-  generateMarker(label) {
+class GitTimingsView {
+  static markers: Marker[] | null = null;
+  static groups: GitTimingsViewGroup[] = [];
+  static groupId = 0;
+  static emitter = new Emitter();
+  static lastMarkerTime: number | null = null;
+  static updateTimer: ReturnType<typeof setTimeout> | null = null;
+
+  static URI_PATTERN = 'atomx-github-solidjs://debug/timings';
+
+  static buildURI () {
+    return this.URI_PATTERN;
+  }
+
+  static generateMarker(label: string) {
     let marker = new Marker(label);
     let now = performance.now();
     if (
@@ -402,16 +436,16 @@ const GitTimingsView = {
     this.markers.push(marker);
     GitTimingsView.scheduleUpdate();
     return marker;
-  },
+  }
 
-  restoreGroup(group) {
+  static restoreGroup(group) {
     this.groupId++;
     this.groups.unshift({ id: this.groupId, markers: group });
     GitTimingsView.scheduleUpdate();
 
-  },
+  }
 
-  scheduleUpdate(immediate = false) {
+  static scheduleUpdate(immediate = false) {
     if (this.updateTimer) {
       clearTimeout(this.updateTimer);
     }
@@ -419,13 +453,70 @@ const GitTimingsView = {
       this.updateTimer = null;
       this.emitter.emit('did-update')
     }, immediate ? 0 : 1000);
-  },
+  }
 
-  onDidUpdate(callback) {
+  static onDidUpdate(callback) {
     return this.emitter.on('did-update', callback);
-  },
+  }
 
-  View: GitTimingsViewComponent
+  static View = GitTimingsViewComponent;
+
 }
+
+// const GitTimingsView = {
+//   markers: null,
+//   groups: [],
+//   groupId: 0,
+//   emitter: new Emitter(),
+//   lastMarkerTime: null,
+//   updateTimer: null,
+//   URI_PATTERN: 'atomx-github-solidjs://debug/timings',
+//   buildURI() {
+//     return this.URI_PATTERN;
+//   },
+//
+//   generateMarker(label) {
+//     let marker = new Marker(label);
+//     let now = performance.now();
+//     if (
+//       !this.markers ||
+//       (this.lastMarkerTime && Math.abs(now - this.lastMarkerTime) >= 5000)
+//     ) {
+//       this.groupId++;
+//       this.markers = [];
+//       this.groups.unshift({ id: this.groupId, markers: this.markers });
+//       if (this.groups.length > 100) {
+//         this.groups.pop();
+//       }
+//     }
+//     this.lastMarkerTime = now;
+//     this.markers.push(marker);
+//     GitTimingsView.scheduleUpdate();
+//     return marker;
+//   },
+//
+//   restoreGroup(group) {
+//     this.groupId++;
+//     this.groups.unshift({ id: this.groupId, markers: group });
+//     GitTimingsView.scheduleUpdate();
+//
+//   },
+//
+//   scheduleUpdate(immediate = false) {
+//     if (this.updateTimer) {
+//       clearTimeout(this.updateTimer);
+//     }
+//     this.updateTimer = setTimeout(() => {
+//       this.updateTimer = null;
+//       this.emitter.emit('did-update')
+//     }, immediate ? 0 : 1000);
+//   },
+//
+//   onDidUpdate(callback) {
+//     return this.emitter.on('did-update', callback);
+//   },
+//
+//   View: GitTimingsViewComponent
+// }
 
 export default GitTimingsView;

@@ -1,7 +1,10 @@
-const { execFile } = require('child_process');
-const fs = require('fs');
+// TODO: Transpile these such that they wind up in a separate directory.
+import { execFile } from 'child_process';
+import * as fs from 'fs';
+import { LoginStrategy, LoginStrategyConstructor } from '../models/github-login-model';
 
 if (typeof atom === 'undefined') {
+  // @ts-ignore
   global.atom = {
     inSpecMode() { return !!process.env.ATOM_GITHUB_SPEC_MODE; },
     inDevMode() { return false; }
@@ -9,15 +12,20 @@ if (typeof atom === 'undefined') {
 }
 
 // No token available in your OS keychain.
-const UNAUTHENTICATED = Symbol('UNAUTHENTICATED');
+export const UNAUTHENTICATED = Symbol('UNAUTHENTICATED');
 
 // The token in your keychain isn't granted all of the required OAuth scopes.
-const INSUFFICIENT = Symbol('INSUFFICIENT');
+export const INSUFFICIENT = Symbol('INSUFFICIENT');
 
 // The token in your keychain is not accepted by GitHub.
-const UNAUTHORIZED = Symbol('UNAUTHORIZED');
+export const UNAUTHORIZED = Symbol('UNAUTHORIZED');
 
-class KeytarStrategy {
+export type PasswordOutcome = |
+  typeof UNAUTHENTICATED |
+  typeof INSUFFICIENT |
+  typeof UNAUTHORIZED;
+
+export class KeytarStrategy implements LoginStrategy {
   static get keytar() {
     return require('keytar');
   }
@@ -43,20 +51,20 @@ class KeytarStrategy {
   }
 
   async getPassword(service, account) {
-    const password = await this.constructor.keytar.getPassword(service, account);
+    const password = await KeytarStrategy.keytar.getPassword(service, account);
     return password !== null ? password : UNAUTHENTICATED;
   }
 
-  replacePassword(service, account, password) {
-    return this.constructor.keytar.setPassword(service, account, password);
+  replacePassword(service, account, password): Promise<string> {
+    return KeytarStrategy.keytar.setPassword(service, account, password);
   }
 
   deletePassword(service, account) {
-    return this.constructor.keytar.deletePassword(service, account);
+    return KeytarStrategy.keytar.deletePassword(service, account);
   }
 }
 
-class SecurityBinaryStrategy {
+export class SecurityBinaryStrategy implements LoginStrategy {
   static isValid() {
     return process.platform === 'darwin';
   }
@@ -70,7 +78,7 @@ class SecurityBinaryStrategy {
     }
   }
 
-  replacePassword(service, account, newPassword) {
+  replacePassword(service: string, account: string, newPassword: string) {
     return this.exec(['add-generic-password', '-s', service, '-a', account, '-w', newPassword, '-U']);
   }
 
@@ -79,7 +87,7 @@ class SecurityBinaryStrategy {
   }
 
   exec(securityArgs, { binary } = { binary: 'security' }) {
-    return new Promise((resolve, reject) => {
+    return new Promise<string>((resolve, reject) => {
       execFile(binary, securityArgs, (error, stdout) => {
         if (error) { return reject(error); }
         return resolve(stdout);
@@ -88,10 +96,12 @@ class SecurityBinaryStrategy {
   }
 }
 
-class InMemoryStrategy {
+export class InMemoryStrategy {
   static isValid() {
     return true;
   }
+
+  passwordsByService = new Map<string, Map<string, string>>();
 
   constructor() {
     if (!atom.inSpecMode()) {
@@ -101,7 +111,6 @@ class InMemoryStrategy {
         'The tokens will only be stored for the current window.'
       );
     }
-    this.passwordsByService = new Map();
   }
 
   getPassword(service, account) {
@@ -124,7 +133,9 @@ class InMemoryStrategy {
   }
 }
 
-class FileStrategy {
+export class FileStrategy {
+  filePath: string | undefined;
+
   static isValid() {
     if (!atom.inSpecMode() && !atom.inDevMode()) {
       return false;
@@ -150,7 +161,7 @@ class FileStrategy {
     }
   }
 
-  async getPassword(service, account) {
+  async getPassword(service: string, account: string) {
     const payload = await this.load();
     const forService = payload[service];
     if (forService === undefined) {
@@ -187,9 +198,12 @@ class FileStrategy {
     });
   }
 
-  load() {
+  load(): any {
+    if (!FileStrategy.isValid()) {
+      throw new Error('No file to read');
+    }
     return new Promise((resolve, reject) => {
-      fs.readFile(this.filePath, 'utf8', (err, content) => {
+      fs.readFile(this.filePath!, 'utf8', (err, content) => {
         if (err && err.code === 'ENOENT') {
           return resolve({});
         }
@@ -202,8 +216,11 @@ class FileStrategy {
   }
 
   save(payload) {
-    return new Promise((resolve, reject) => {
-      fs.writeFile(this.filePath, JSON.stringify(payload), 'utf8', err => {
+    if (!FileStrategy.isValid()) {
+      throw new Error('No file to read');
+    }
+    return new Promise<void>((resolve, reject) => {
+      fs.writeFile(this.filePath!, JSON.stringify(payload), 'utf8', err => {
         if (err) {
           reject(err);
         } else {
@@ -220,10 +237,15 @@ class FileStrategy {
   }
 }
 
-const strategies = [FileStrategy, KeytarStrategy, SecurityBinaryStrategy, InMemoryStrategy];
-let ValidStrategy = null;
+const strategies: LoginStrategyConstructor[] = [
+  FileStrategy,
+  KeytarStrategy,
+  SecurityBinaryStrategy,
+  InMemoryStrategy
+];
+let ValidStrategy: LoginStrategyConstructor | null = null;
 
-async function createStrategy() {
+export async function createStrategy() {
   if (ValidStrategy) {
     return new ValidStrategy();
   }
@@ -241,14 +263,3 @@ async function createStrategy() {
   }
   return new ValidStrategy();
 }
-
-module.exports = {
-  UNAUTHENTICATED,
-  INSUFFICIENT,
-  UNAUTHORIZED,
-  KeytarStrategy,
-  SecurityBinaryStrategy,
-  InMemoryStrategy,
-  FileStrategy,
-  createStrategy
-};

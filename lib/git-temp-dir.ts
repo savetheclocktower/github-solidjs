@@ -14,6 +14,9 @@ export const BIN_SCRIPTS = {
 };
 
 export default class GitTempDir {
+  root?: string;
+  created: boolean;
+
   constructor() {
     this.created = false;
   }
@@ -26,18 +29,18 @@ export default class GitTempDir {
     this.root = await getTempDir({
       dir: process.platform === 'win32' ? os.tmpdir() : '/tmp',
       prefix: 'github-',
-      symlinkOk: true,
+      symlinkOk: true
     });
 
     await Promise.all(
       Object.values(BIN_SCRIPTS).map(async filename => {
         await fs.copy(
           path.resolve(getPackageRoot(), 'bin', filename),
-          path.join(this.root, filename),
+          path.join(this.root!, filename),
         );
 
         if (path.extname(filename) === '.sh') {
-          await fs.chmod(path.join(this.root, filename), 0o700);
+          await fs.chmod(path.join(this.root!, filename), 0o700);
         }
       }),
     );
@@ -56,7 +59,7 @@ export default class GitTempDir {
       );
     }
 
-    return path.join(this.root, filename);
+    return path.join(this.root!, filename);
   }
 
   getSocketOptions() {
@@ -94,13 +97,4 @@ export default class GitTempDir {
   getGpgWrapperSh () {
     return this.getScriptPath(BIN_SCRIPTS['getGpgWrapperSh']);
   }
-}
-
-function createGetter(key) {
-  const filename = BIN_SCRIPTS[key];
-  return function() { return this.getScriptPath(filename); };
-}
-
-for (const key in BIN_SCRIPTS) {
-  GitTempDir.prototype[key] = createGetter(key);
 }

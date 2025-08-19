@@ -15,7 +15,7 @@ marked.setOptions({
   sanitizer: html => domPurify.sanitize(html),
 });
 
-let DUGITE_PATH;
+let DUGITE_PATH: string;
 const SHARED_MODULE_PATHS = new Map();
 
 // STUB!
@@ -76,7 +76,7 @@ export const reactionTypeToEmoji = {
   EYES: '👀',
 };
 
-export function autobind(self, ...methods) {
+export function autobind(self, ...methods: string[]) {
   for (const method of methods) {
     if (typeof self[method] !== 'function') {
       throw new Error(`Unable to autobind method ${method}`);
@@ -221,15 +221,15 @@ export function isBinary(data) {
  * property accessor calls and returns the value of that property on the
  * first object in `targets` where the target implements that property.
  */
-export function firstImplementer(...targets) {
-  return new Proxy({ __implementations: targets }, {
+export function firstImplementer<TDesiredType = unknown>(...targets: any[]) {
+  let result = new Proxy({ __implementations: targets }, {
     get(target, name) {
       if (name === 'getImplementers') {
         return () => targets;
       }
 
       if (Reflect.has(target, name)) {
-        return target[name];
+        return Reflect.get(target, name);
       }
 
       const firstValidTarget = targets.find(t => Reflect.has(t, name));
@@ -243,11 +243,9 @@ export function firstImplementer(...targets) {
     set(target, name, value) {
       const firstValidTarget = targets.find(t => Reflect.has(t, name));
       if (firstValidTarget) {
-        // eslint-disable-next-line no-return-assign
         return firstValidTarget[name] = value;
       } else {
-        // eslint-disable-next-line no-return-assign
-        return target[name] = value;
+        return Reflect.set(target, name, value);
       }
     },
 
@@ -280,6 +278,8 @@ export function firstImplementer(...targets) {
       }, Object.prototype);
     },
   });
+
+  return result as TDesiredType;
 }
 
 
@@ -287,7 +287,13 @@ export function isValidWorkdir(dir) {
   return dir !== os.homedir() && !isRoot(dir);
 }
 
-export function getTempDir(options = {}) {
+export function getTempDir(
+  options: {
+    symlinkOk?: boolean
+    dir?: string
+    prefix?: string
+  } = {}
+): Promise<string> {
   temp.track();
 
   return new Promise((resolve, reject) => {
@@ -311,6 +317,7 @@ export async function fileExists(absoluteFilePath) {
     await fs.access(absoluteFilePath);
     return true;
   } catch (e) {
+    if (!isErrorWithCode(e)) throw e;
     if (e.code === 'ENOENT') {
       return false;
     }
@@ -354,7 +361,7 @@ export function normalizeGitHelperPath(inPath) {
  * \-delimited paths so that Atom unifromly treats paths with native path
  * separators.
  */
-export function toNativePathSep(rawPath) {
+export function toNativePathSep(rawPath): string {
   if (process.platform !== 'win32') {
     return rawPath;
   } else {
@@ -469,7 +476,8 @@ export function extractCoAuthorsAndRawCommitMessage(commitMessage) {
   return { message: messageLines.join('\n'), coAuthors };
 }
 
-// Atom API pane item manipulation
+// Atom API pane item manipulation.
+
 export function createItem(node, componentHolder = null, uri = null, extra = {}) {
   const holder = componentHolder || new RefHolder();
 
@@ -542,6 +550,8 @@ export function renderMarkdown(md) {
   return marked(md);
 }
 
+// Text
+
 export function pluralize(count, singular, plural) {
   let noun = count === 1 ? singular : plural;
   return `${count} ${noun}`;
@@ -549,4 +559,16 @@ export function pluralize(count, singular, plural) {
 
 export function pluralizeWord(count, singular, plural) {
   return count === 1 ? singular : plural;
+}
+
+export function titleize (str: string) {
+  return `${str[0].toUpperCase()}${str.slice(1)}`;
+}
+
+export type ErrorWithCode = Error & { code: string | number };
+
+export function isErrorWithCode (item: unknown): item is ErrorWithCode {
+  if (!(item instanceof Error)) return false;
+  if (!('code' in item) || (typeof item.code !== 'string' && typeof item.code !== 'number')) return false;
+  return true;
 }

@@ -1,6 +1,6 @@
-import { Match, Switch, createEffect, createResource, onCleanup, onMount } from 'solid-js'
+import { Match, Ref, Switch, createEffect, onCleanup, onMount } from 'solid-js';
 import cx from 'classnames';
-import { CompositeDisposable } from 'atom';
+import { CommandRegistry, CompositeDisposable, Config, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
 
 import StagingView from './staging-view';
 import GitIdentityView from './git-identity-view';
@@ -8,6 +8,14 @@ import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import CommitController from '../controllers/commit-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
 import { isValidWorkdir } from '../helpers';
+import { getFocusManagerForElement } from '../hooks/use-focus-management';
+
+import { focus as focusRecentCommits } from './recent-commits-view';
+import Repository from '../models/repository';
+import Commit from '../models/commit';
+import UserStore from '../models/user-store';
+import Author from '../models/author';
+import ResolutionProgress from '../models/conflicts/resolution-progress';
 
 // refRoot: RefHolderPropType,
 // refStagingView: RefHolderPropType,
@@ -63,12 +71,149 @@ import { isValidWorkdir } from '../helpers';
 // setContextLock: PropTypes.func.isRequired,
 // onDidChangeWorkDirs: PropTypes.func.isRequired,
 // getCurrentWorkDirs: PropTypes.func.isRequired,
-export default function GitTabView(props) {
+
+const FOCUS_STATES = [
+  focusRecentCommits.states.RECENT_COMMIT
+];
+
+interface GitTabViewProps {
+  refRoot: Ref<HTMLElement>
+  refStagingView: Ref<HTMLElement>
+
+  repository: Repository
+  isLoading: boolean
+  editingIdentity: boolean
+
+  usernameBuffer: TextBuffer
+  emailBuffer: TextBuffer
+  lastCommit: Commit
+  currentBranch?: object
+  recentCommits: Commit[]
+  isMerging?: boolean
+  isRebasing?: boolean
+  hasUndoHistory?: boolean
+  unstagedChanges?: object[]
+  stagedChanges?: object[]
+  mergeConflicts?: object[]
+  workingDirectoryPath?: string
+  mergeMessage?: string
+  userStore: UserStore
+  selectedCoAuthors?: Author[]
+  updateSelectedCoAuthors: () => void
+
+  workspace: Workspace
+  commands: CommandRegistry
+  grammars: GrammarRegistry
+  resolutionProgress: ResolutionProgress
+  notificationManager: NotificationManager
+  config: Config
+  project: Project
+  tooltips: TooltipManager
+
+  toggleIdentityEditor(): void
+  setLocalIdentity(): void
+  setGlobalIdentity(): void
+  closeIdentityEditor(): void
+  openInitializeDialog(workdir: string | null): void
+  abortMerge(): void
+  commit(): void
+  undoLastCommit(): void
+  prepareToCommit(): void
+  resolveAsOurs(): void
+  resolveAsTheirs(): void
+  undoLastDiscard(): void
+  attemptStageAllOperation(): void
+  attemptFileStageOperation(): void
+  discardWorkDirChangesForPaths(): void
+  openFiles(): void
+  contextLocked(): void
+  changeWorkingDirectory(): void
+  setContextLock(): void
+  onDidChangeWorkDirs(): void
+  getCurrentWorkDirs(): void
+}
+
+export default function GitTabView(props: GitTabViewProps) {
   const subs = new CompositeDisposable();
 
-  createEffect(() => {
-    console.log('GitTabView refRoot:', props.refRoot);
-  });
+  let refRoot;
+  let refStagingView;
+  let refCommitController;
+  let refRecentCommitsController;
+
+
+  // FOCUS MANAGEMENT
+  // ================
+
+  const getFocus = (element) => {
+    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+      // @ts-ignore
+      let focus = ref?.getFocus(element) ?? null;
+      if (focus !== null) return focus;
+    }
+    return null;
+  };
+
+  const advanceFocus = async (evt) => {
+    const currentFocus = getFocus(document.activeElement);
+    let nextSeen = false;
+
+    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+      let manager = getFocusManagerForElement(ref);
+      if (!manager) continue;
+
+      let next = manager.advanceFocusFrom(currentFocus);
+
+      if (next !== null && !nextSeen) {
+        nextSeen = true;
+        evt.stopPropagation();
+        if (next !== currentFocus) {
+          setFocus(next);
+        }
+      }
+    }
+  };
+
+  const setFocus = (focus) => {
+    if (FOCUS_STATES.includes(focus)) {
+      // @ts-ignore
+      refRoot?.focus();
+      return true;
+    }
+    return false;
+  }
+
+  const retreatFocusFrom = (evt) => {
+    const currentFocus = getFocus(document.activeElement);
+    let nextSeen = false;
+
+    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+      let manager = getFocusManagerForElement(ref);
+      if (!manager) continue;
+
+      let next = manager.retreatFocusFrom(currentFocus);
+
+      if (next !== null && !nextSeen) {
+        nextSeen = true;
+        evt.stopPropagation();
+        if (next !== currentFocus) {
+          setFocus(next);
+        }
+      }
+    }
+  }
+
+  // onMount(() => {
+  //   props.commands.add(refRoot, {
+  //     'tool-panel:unfocus': blur,
+  //     'core:focus-next': advanceFocus,
+  //     'core:focus-previous': retreatFocus,
+  //   })
+  // })
+
+  // createEffect(() => {
+  //   console.log('GitTabView refRoot:', props.refRoot);
+  // });
 
   createEffect(() => {
     console.error('[GitTabView] Repository:', props.repository);
@@ -79,9 +224,10 @@ export default function GitTabView(props) {
   });
 
   onMount(() => {
-    console.log('[?!?] ADDING rootRef:', props.refRoot);
     if (props.refRoot) {
+      console.log('[GitTabView] refRoot exists:', props.refRoot);
       subs.add(
+        // @ts-ignore
         props.commands.add(props.refRoot, {
           'tool-panel:unfocus': handleBlur,
           'core:focus-next': (event) => handleMoveFocus(event, 1),
@@ -91,7 +237,7 @@ export default function GitTabView(props) {
     }
   });
 
-  onCleanup(() => subs.dispose())
+  onCleanup(() => subs.dispose());
 
   const initializeRepo = (event) => {
     event?.preventDefault();
@@ -108,9 +254,9 @@ export default function GitTabView(props) {
     // TODO: Filter to be one of staging view, commit field, recent commits
     // list
     let currentFocus = document.activeElement;
-    if (!props.refRoot.contains(currentFocus)) {
-      currentFocus = undefined;
-    }
+    // if (!props.refRoot.contains(currentFocus)) {
+    //   currentFocus = undefined;
+    // }
 
     let nextSeen = false;
 
@@ -144,8 +290,12 @@ export default function GitTabView(props) {
 
   let repo = () => props.repository;
 
-  let refCommitController;
-  let refRecentCommitsController;
+  const hasValidWorkdir = () => {
+    console.log('[GitTabView] hasValidWorkdir Repo:', repo());
+    let workdirPath = repo().getWorkingDirectoryPath();
+    console.log('[GitTabView] hasValidWorkdir workdirPath:', workdirPath);
+    return isValidWorkdir(repo().getWorkingDirectoryPath() ?? '');
+  };
 
   const normalView = () => {
     return (
@@ -177,8 +327,8 @@ export default function GitTabView(props) {
           ref={refCommitController}
           tooltips={props.tooltips}
           config={props.config}
-          stagedChangesExist={props.stagedChanges.length > 0}
-          mergeConflictsExist={props.mergeConflicts.length > 0}
+          stagedChangesExist={(props.stagedChanges ?? []).length > 0}
+          mergeConflictsExist={(props.mergeConflicts ?? []).length > 0}
           prepareToCommit={props.prepareToCommit}
           commit={props.commit}
           abortMerge={props.abortMerge}
@@ -214,7 +364,7 @@ export default function GitTabView(props) {
     <div
       class={classNames()}
       tabIndex="-1"
-      ref={props.refRoot}
+      ref={refRoot}
     >
       <GitTabHeaderController
         getCommitter={repo().getCommitter.bind(props.repository)}
@@ -258,7 +408,7 @@ export default function GitTabView(props) {
           </div>
         </Match>
 
-        <Match when={repo().hasDirectory() && !isValidWorkdir(repo().getWorkingDirectoryPath())}>
+        <Match when={repo().hasDirectory() && !hasValidWorkdir()}>
           <p>in home directory</p>
           <div class="github-Git unsupported-directory">
             <div class="github-Git-LargeIcon icon icon-alert" />

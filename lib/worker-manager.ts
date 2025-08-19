@@ -1,3 +1,4 @@
+/* global emit */
 import * as path from 'path';
 import querystring from 'querystring';
 
@@ -6,52 +7,60 @@ import { remote, ipcRenderer as ipc } from 'electron';
 const { BrowserWindow, getCurrentWebContents } = remote;
 import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
 
+type BrowserWindow = any & {
+  webContents: any
+};
+
 import { autobind, getPackageRoot } from './helpers';
+import { MarkerTiming } from './views/git-timings-view';
+import { IGitResult } from 'dugite';
+import { Task } from 'atom';
 
 export default class WorkerManager {
-  static instance = null;
+  static instance: WorkerManager | null = null;
 
-  static getInstance () {
+  static getInstance() {
     this.instance ??= new WorkerManager();
     return this.instance;
   }
 
-  static reset (force) {
+  static reset(force) {
     this.instance?.destroy(force);
     this.instance = null;
   }
 
-  workers = new Set();
-  activeWorker = null;
+  destroyed: boolean = false;
+  workers = new Set<Worker>();
+  activeWorker: Worker | null = null;
 
   constructor() {
     autobind(this, 'onDestroyed', 'onCrashed', 'onSick');
     this.createNewWorker();
   }
 
-  isReady () {
+  isReady() {
     return this.activeWorker?.isReady() ?? false;
   }
 
-  request (data) {
-    if (this.destroyed) {
+  request(data) {
+    if (this.destroyed || this.activeWorker === null) {
       throw new Error('Worker is destroyed');
     }
 
-    let operation;
-    const requestPromise = new Promise((resolve, reject) => {
+    let operation: Operation;
+    const requestPromise = new Promise<IGitResult>((resolve, reject) => {
       operation = new Operation(data, resolve, reject);
-      this.activeWorker.executeOperation(operation);
+      this.activeWorker?.executeOperation(operation);
     });
-    operation.setPromise(requestPromise);
+    operation!.setPromise(requestPromise);
 
     return {
-      cancel: () => this.activeWorker.cancelOperation(operation),
+      cancel: () => this.activeWorker!.cancelOperation(operation),
       promise: requestPromise
     };
   }
 
-  createNewWorker ({ operationCountLimit = 10 } = {}) {
+  createNewWorker({ operationCountLimit = 10 } = {}) {
     if (this.destroyed) return;
 
     this.activeWorker = new Worker({
@@ -68,13 +77,15 @@ export default class WorkerManager {
   }
 
   onCrashed(crashedWorker) {
+    let activeWorker = this.activeWorker;
+    if (!activeWorker) throw new Error('Missing worker');
     if (crashedWorker === this.getActiveWorker()) {
       this.createNewWorker({
         operationCountLimit: crashedWorker.getOperationCountLimit()
       });
     }
     crashedWorker.getRemainingOperations().forEach(
-      operation => this.activeWorker.executeOperation(operation)
+      operation => activeWorker.executeOperation(operation)
     );
   }
 
@@ -102,28 +113,58 @@ export default class WorkerManager {
   }
 
   getReadyPromise() {
-    return this.activeWorker.getReadyPromise();
+    let { activeWorker } = this;
+    if (!activeWorker) throw new Error('Missing worker');
+    activeWorker.getReadyPromise();
   }
 
-  destroy(force) {
+  destroy(force = false) {
     this.destroyed = true;
-    this.workers.forEach(worker => worker.destroy(force));
+    for (let worker of this.workers) {
+      worker.destroy(force);
+    }
   }
 }
 
-export class Worker {
-  static channelName = 'github:renderer-ipc';
+type WorkerOptions = {
+  operationCountLimit: number;
+  onSick: (sickWorker: Worker) => void;
+  onCrashed: (crashedWorker: Worker) => void;
+  onDestroyed: (destroyedWorker: Worker) => void;
+}
 
-  operationsById = new Map();
+type EnhancedMarkerTiming = MarkerTiming & {
+  ipcTime: number;
+}
+
+type MarkerTimingOperation = Operation<
+  { timing: MarkerTiming },
+  { timing: EnhancedMarkerTiming }
+>;
+
+export class Worker {
+  static channelName = 'github:ipc';
+
+  operationsById = new Map<number, MarkerTimingOperation>();
   completedOperationCount = 0;
   sick = false;
+
+  operationCountLimit: number;
+  onSick: (w: Worker) => void;
+  onCrashed: (w: Worker) => void;
+  onDestroyed: (w: Worker) => void;
+
+  workerProcess: RendererProcess | NodeProcess;
+
+  // rendererProcess?: RendererProcess;
+  // nodeProcess?: NodeProcess;
 
   constructor({
     operationCountLimit,
     onSick,
     onCrashed,
     onDestroyed
-  }) {
+  }: WorkerOptions) {
     autobind(
       this,
       'handleDataReceived', 'onOperationComplete', 'handleCancelled',
@@ -136,7 +177,8 @@ export class Worker {
     this.onCrashed = onCrashed;
     this.onDestroyed = onDestroyed;
 
-    this.rendererProcess = new RendererProcess({
+    this.workerProcess = new RendererProcess({
+      workerPath: path.join(getPackageRoot(), 'worker', 'worker.js'),
       loadUrl: this.getLoadUrl(operationCountLimit),
       onData: this.handleDataReceived,
       onCancelled: this.handleCancelled,
@@ -150,12 +192,12 @@ export class Worker {
   }
 
   isReady() {
-    return this.rendererProcess?.isReady() ?? false;
+    return this.workerProcess?.isReady() ?? false;
   }
 
   getLoadUrl(operationCountLimit) {
     let htmlPath = path.join(getPackageRoot(), 'lib', 'renderer.html');
-    let rendererJsPath = path.join(getPackageRoot(), 'lib', 'worker.js');
+    let rendererJsPath = path.join(getPackageRoot(), 'worker', 'worker.js');
     let qs = querystring.stringify({
       js: rendererJsPath,
       managerWebContentsId: this.getWebContentsId(),
@@ -172,16 +214,17 @@ export class Worker {
   executeOperation(operation) {
     this.operationsById.set(operation.id, operation);
     operation.onComplete(this.onOperationComplete);
-    return this.rendererProcess.executeOperation(operation);
+    return this.workerProcess.executeOperation(operation);
   }
 
   cancelOperation(operation) {
-    return this.rendererProcess.cancelOperation(operation);
+    return this.workerProcess.cancelOperation(operation);
   }
 
-  handleDataReceived({ id, results }) {
+  handleDataReceived({ id, results }: { id: number, results: unknown }) {
     const operation = this.operationsById.get(id);
-    operation.complete(results, data => {
+    if (!operation) throw new Error('Unrecognized operation');
+    operation.complete<EnhancedMarkerTiming>(results, data => {
       const { timing } = data;
       const totalInternalTime = timing.execTime + timing.spawnTime;
       const ipcTime = operation.getExecutionTime() - totalInternalTime;
@@ -199,7 +242,7 @@ export class Worker {
     }
   }
 
-  handleCancelled({ id }) {
+  handleCancelled({ id }: { id: number }) {
     const operation = this.operationsById.get(id);
     if (operation) {
       // handleDataReceived() can be received before handleCancelled()
@@ -207,18 +250,21 @@ export class Worker {
     }
   }
 
-  handleExecStarted({ id }) {
+  handleExecStarted({ id }: { id: number }) {
     const operation = this.operationsById.get(id);
+    if (!operation) throw new Error('Missing operation');
     operation.setInProgress();
   }
 
-  handleSpawnError({ id, err }) {
+  handleSpawnError({ id, err }: { id: number, err: Error }) {
     const operation = this.operationsById.get(id);
+    if (!operation) throw new Error('Missing operation');
     operation.error(err);
   }
 
-  handleStdinError({ id, err }) {
+  handleStdinError({ id, err }: { id: number, err: Error }) {
     const operation = this.operationsById.get(id);
+    if (!operation) throw new Error('Missing operation');
     operation.error(err);
   }
 
@@ -245,25 +291,61 @@ export class Worker {
   }
 
   getPid() {
-    return this.rendererProcess.getPid();
+    return this.workerProcess.getPid();
   }
 
   getReadyPromise() {
-    return this.rendererProcess.getReadyPromise();
+    return this.workerProcess.getReadyPromise();
   }
 
-  async destroy(force) {
+  async destroy(force = false) {
     this.onDestroyed(this);
     if (this.operationsById.size > 0 && !force) {
       const remainingOperationPromises = this.getRemainingOperations()
         .map(operation => operation.getPromise().catch(() => null));
       await Promise.all(remainingOperationPromises);
     }
-    this.rendererProcess.destroy();
+    this.workerProcess.destroy();
   }
 }
 
+type RendererProcessOptions = {
+  workerPath?: string;
+  loadUrl: string;
+  onCrashed: (...args: unknown[]) => void;
+  onDestroyed: (force: boolean) => void;
+  onSick: (data: { id: number; }) => void;
+  onData: (data: { id: number; results: unknown }) => void;
+  onCancelled: (data: { id: number; }) => void;
+  onSpawnError: (data: { id: number; err: Error; }) => void;
+  onStdinError: (data: { id: number; err: Error; }) => void;
+  onExecStarted: (data: { id: number; }) => void;
+}
+
 export class RendererProcess {
+  onCrashed: (...args: unknown[]) => void;
+  onDestroyed: (w: Worker) => void;
+  onSick: (data: { id: number; }) => void;
+  onData: (data: { id: number; results: unknown }) => void;
+  onCancelled: (data: { id: number; }) => void;
+  onSpawnError: (data: { id: number; err: Error; }) => void;
+  onStdinError: (data: { id: number; err: Error; }) => void;
+  onExecStarted: (data: { id: number; }) => void;
+
+  win: BrowserWindow;
+  webContents: BrowserWindow['webContents'];
+
+  pid?: number;
+
+  destroyed: boolean = false;
+
+  ready: boolean = false;
+  readyPromise: Promise<void>;
+  resolveReady!: (value: void | PromiseLike<void>) => void;
+
+  emitter = new Emitter();
+  subscriptions = new CompositeDisposable();
+
   constructor({
     loadUrl,
     onDestroyed,
@@ -274,7 +356,7 @@ export class RendererProcess {
     onSpawnError,
     onStdinError,
     onExecStarted
-  }) {
+  }: RendererProcessOptions) {
     autobind(this, 'handleDestroy');
     this.onDestroyed = onDestroyed;
     this.onCrashed = onCrashed;
@@ -291,8 +373,6 @@ export class RendererProcess {
     });
     this.webContents = this.win.webContents;
 
-    this.emitter = new Emitter();
-    this.subscriptions = new CompositeDisposable();
     this.registerListeners();
 
     this.win.loadURL(loadUrl);
@@ -309,8 +389,7 @@ export class RendererProcess {
       this.emitter
     );
 
-    this.ready = false;
-    this.readyPromise = new Promise(resolve => {
+    this.readyPromise = new Promise<void>(resolve => {
       this.resolveReady = resolve;
     });
   }
@@ -319,12 +398,13 @@ export class RendererProcess {
     return this.ready;
   }
 
-  handleDestroy(...args) {
+  handleDestroy(...args: unknown[]) {
     this.destroy();
     this.onCrashed(...args);
   }
 
   registerListeners() {
+    // @ts-ignore
     const handleMessages = (_event, { sourceWebContentsId, type, data }) => {
       if (sourceWebContentsId === this.win.webContents.id) {
         this.emitter.emit(type, data);
@@ -332,6 +412,7 @@ export class RendererProcess {
     };
 
     ipc.on(Worker.channelName, handleMessages);
+    // @ts-ignore
     this.emitter.on('renderer-ready', ({ pid }) => {
       this.pid = pid;
       this.ready = true;
@@ -390,7 +471,7 @@ export class RendererProcess {
   }
 }
 
-export class Operation {
+export class Operation<TData extends object = object, TTransformedData extends TData = TData> {
   static status = {
     PENDING: Symbol('pending'),
     INPROGRESS: Symbol('in-progress'),
@@ -401,14 +482,19 @@ export class Operation {
 
   static id = 0;
 
+  id: number;
+  data: TData;
+  resolve: (data: unknown) => void;
+  reject: (error: Error) => void;
+
   emitter = new Emitter();
   status = Operation.status.PENDING;
-  startTime = null;
-  endTime = null;
-  results = null;
+  startTime?: number | null = null;
+  endTime?: number | null = null;
+  results: unknown | null = null;
 
-  promise = null;
-  cancellationResolve = (_) => {};
+  promise: Promise<void> | null = null;
+  cancellationResolve = () => {};
 
   constructor(data, resolve, reject) {
     this.id = Operation.id++;
@@ -442,10 +528,14 @@ export class Operation {
     }
   }
 
-  complete(results, mutate = data => data) {
+  complete<TTransformedData = unknown>(
+    results: TData,
+    mutate: (d: TData) => TTransformedData = ((data) => data as unknown as TTransformedData)
+  ) {
     this.endTime = performance.now();
     this.results = results;
-    this.resolve(mutate(results));
+    let transformedData = mutate(results) as unknown as TTransformedData;
+    this.resolve(transformedData);
     this.cancellationResolve();
     this.status = Operation.status.COMPLETE;
     this.emitter.emit('complete', this);
@@ -476,5 +566,104 @@ export class Operation {
       this.cancellationResolve = resolve;
       execFn({ id: this.id });
     });
+  }
+}
+
+class NodeProcess {
+  onCrashed: (...args: unknown[]) => void;
+  onDestroyed: (force: boolean) => void;
+  onSick: (data: { id: number; }) => void;
+  onData: (data: { id: number; results: unknown }) => void;
+  onCancelled: (data: { id: number; }) => void;
+  onSpawnError: (data: { id: number; err: Error; }) => void;
+  onStdinError: (data: { id: number; err: Error; }) => void;
+  onExecStarted: (data: { id: number; }) => void;
+
+  task: Task;
+
+  ready: boolean = false;
+  readyPromise: Promise<void>;
+  resolveReady!: () => void;
+
+  destroyed: boolean = false;
+  subscriptions = new CompositeDisposable();
+
+  constructor({
+    workerPath,
+    onDestroyed,
+    onCrashed,
+    onSick,
+    onData,
+    onCancelled,
+    onSpawnError,
+    onStdinError,
+    onExecStarted
+  }: RendererProcessOptions) {
+    autobind(this, 'handleDestroy');
+    this.onDestroyed = onDestroyed;
+    this.onCrashed = onCrashed;
+    this.onSick = onSick;
+    this.onData = onData;
+    this.onCancelled = onCancelled;
+    this.onSpawnError = onSpawnError;
+    this.onStdinError = onStdinError;
+    this.onExecStarted = onExecStarted;
+
+    if (!workerPath) throw new Error('NodeProcess: workerPath option required')
+    this.task = new Task(workerPath);
+
+    this.readyPromise = this.startTask();
+  }
+
+  startTask() {
+    let promise = new Promise<void>((r) => {
+      this.resolveReady = r;
+      this.task.start();
+    });
+  }
+
+  isReady() {
+    return this.ready;
+  }
+
+  getReadyPromise() {
+    return this.readyPromise;
+  }
+
+  executeOperation(operation: Operation) {
+    return operation.execute(payload => {
+      if (this.destroyed) return null;
+      let bundle = JSON.stringify({ type: 'git:exec', data: payload })
+      return this.task.send(bundle);
+    });
+  }
+
+  cancelOperation(operation: Operation) {
+    return operation.cancel(payload => {
+      if (this.destroyed) return null;
+      let bundle = JSON.stringify({ type: 'git:cancel', data: payload });
+      return this.task.send(bundle);
+    });
+  }
+
+  handleDestroy(args: unknown[]) {
+    this.destroy();
+    this.onCrashed(...args);
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.subscriptions.dispose();
+  }
+
+  registerListeners() {
+    this.subscriptions.add(
+      this.task.on('git:reply', this.onData),
+      this.task.on('git:cancelled', this.onCancelled),
+      this.task.on('git:spawn-error', this.onSpawnError),
+      this.task.on('git:stdin-error', this.onStdinError),
+      this.task.on('git:slow-spawns', this.onSick),
+      this.task.on('git:ready', () => this.resolveReady())
+    );
   }
 }

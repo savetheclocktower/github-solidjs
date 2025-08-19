@@ -1,7 +1,8 @@
-import { For } from 'solid-js';
+import { createEffect, For } from 'solid-js';
 import path from 'path';
 
 import Octicon from '../atom/octicon';
+import { AbstractAuthor } from '../models/author';
 
 // committer: AuthorPropType.isRequired,
 //
@@ -16,7 +17,21 @@ import Octicon from '../atom/octicon';
 // handleAvatarClick: PropTypes.func,
 // handleWorkDirSelect: PropTypes.func,
 // handleLockToggle: PropTypes.func,
-export default function GitTabHeaderView(props) {
+
+interface GitTabHeaderViewProps {
+  committer: AbstractAuthor
+  workdir?: string
+  workdirs: Iterable<string>
+  contextLocked: boolean
+  changingWorkDir: boolean
+  changingLock: boolean
+
+  handleAvatarClick: (event: MouseEvent) => unknown
+  handleWorkDirSelect: (event: Event) => unknown
+  handleLockToggle: (event: Event) => unknown
+}
+
+export default function GitTabHeaderView(props: GitTabHeaderViewProps) {
   let lockIcon = () => props.contextLocked ? 'lock' : 'unlock';
   let lockToggleTitle = () => props.contextLocked ?
     'Change repository with the dropdown' :
@@ -25,7 +40,9 @@ export default function GitTabHeaderView(props) {
   let avatarUrl = () => props.committer.getAvatarUrl();
   let name = () => props.committer.getFullName();
 
-  console.log('GitTabHeaderView!', props.workdirs, props);
+  createEffect(() => {
+    console.log('[GitTabHeaderView] workdirs:', Array.from(props.workdirs));
+  });
 
   return (
     <header class="github-Project">
