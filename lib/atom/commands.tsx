@@ -11,7 +11,7 @@ import { CommandRegistry, CommandRegistryListener, Disposable } from 'atom';
 // target: string | DOMNode
 // children: Command | Command[]
 
-type CommandTarget = Parameters<CommandRegistry['add']>[0];
+type CommandTarget = string | Node; // Parameters<CommandRegistry['add']>[0];
 
 interface CommandsProps {
   registry: CommandRegistry
@@ -67,11 +67,19 @@ export function Command (props: CommandProps) {
   createEffect(() => {
     if (!inheritedProps.registry || !inheritedProps.target) return;
     subCommand?.dispose();
-    subCommand = inheritedProps.registry.add(
-      inheritedProps.target,
-      props.command,
-      props.callback
-    );
+    if (typeof inheritedProps.target === 'string') {
+      subCommand = inheritedProps.registry.add<string>(
+        inheritedProps.target,
+        props.command,
+        props.callback
+      )
+    } else {
+      subCommand = inheritedProps.registry.add<Node>(
+        inheritedProps.target,
+        props.command,
+        props.callback
+      );
+    }
   });
 
   return null;

@@ -9,7 +9,15 @@ import {
   splitProps
 } from 'solid-js';
 import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
-import type { CursorPositionChangedEvent, Selection, SelectionChangedEvent, TextEditorElement } from 'atom';
+
+import type { 
+  CursorPositionChangedEvent,
+  Selection,
+  SelectionChangedEvent,
+  TextEditorElement,
+  Workspace
+} from 'atom';
+
 import { EMPTY_FUNCTION } from '../helpers';
 
 interface TextEditorUpdateProps {
@@ -104,6 +112,8 @@ interface ExtraTextEditorProps {
    * marker layers, and decorations.
    */
   children?: JSX.Element
+
+  workspace?: Workspace
 }
 
 type TextEditorProps = &
@@ -127,7 +137,7 @@ const MODEL_PROPS: Array<keyof TextEditorUpdateProps> = [
 
 const EMPTY_CLASS = 'github-AtomTextEditor-empty';
 
-export const TextEditorContext = createContext<TextEditor>();
+export const TextEditorContext = createContext<{ editor: TextEditor }>();
 
 /**
  * Construct an instance of `TextEditor`.
@@ -253,7 +263,7 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
   return (
     <>
       <div class="github-AtomTextEditor-container" ref={refParent} />
-      <TextEditorContext.Provider value={refEditor}>
+      <TextEditorContext.Provider value={{ editor: refEditor }}>
         {props.children}
       </TextEditorContext.Provider>
     </>

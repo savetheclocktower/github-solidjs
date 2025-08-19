@@ -64,8 +64,8 @@ interface BareMarkerPropsExtra {
   markable?: Markable
   children?: JSX.Element
   onDidChange?(event: AugmentedMarkerChangedEvent): unknown
-  handleID(id: string): unknown
-  handleMarker(marker: DisplayMarker): unknown
+  handleID?(id: string): unknown
+  handleMarker?(marker: DisplayMarker): unknown
 }
 
 type BareMarkerProps = BareMarkerPropsExtra & NativeMarkerProps;
@@ -203,7 +203,11 @@ type MarkerProps = BareMarkerProps & {
  */
 export default function Marker(props: MarkerProps) {
   const layer = useContext(MarkerLayerContext);
-  const editor = useContext(TextEditorContext);
+  const editorContextValue = useContext(TextEditorContext);
+  if (!editorContextValue) {
+    throw new Error(`Marker must descend from AtomTextEditor component`);
+  }
+  let { editor } = editorContextValue;
   const markable = () => layer ?? editor;
   return (
     <BareMarker {...props} markable={markable()} />

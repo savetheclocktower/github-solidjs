@@ -320,7 +320,7 @@ interface PaneItemContextValue {
   /**
    * Any overrides that were known at build time.
    */
-  initialOverrides: PaneItemOverrides | (() => PaneItemOverrides);
+  initialOverrides: PaneItemOverrides | (() => PaneItemOverrides) | undefined;
 }
 
 export const PaneItemContext = createContext<PaneItemContextValue>();
@@ -377,7 +377,7 @@ interface PaneItemProps {
    * Any overrides that are known at build time. These will be mixed into the
    * returned `PaneItem` via `Proxy`.
    */
-  overrides: PaneItemOverrides | (() => PaneItemOverrides)
+  overrides?: PaneItemOverrides | (() => PaneItemOverrides)
 }
 
 /**

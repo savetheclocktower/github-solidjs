@@ -226,21 +226,27 @@ type DecorationProps = DecorationOptions & ExtraDecorationProps
  * {@link MarkerLayer}.
  */
 export default function Decoration(props: DecorationProps) {
-  const editor = useContext(TextEditorContext);
+  const editorContextValue = useContext(TextEditorContext);
   const decorable = useContext(DecorableContext);
+  // const decorable = useContext(DecorableContext);
   const markerLayer = useContext(MarkerLayerContext);
 
-  if (!editor) {
-    throw new Error(`Decoration must be a descendant of an AtomTextEditor`);
+  if (!editorContextValue) {
+    throw new Error(`Decoration must descend from AtomTextEditor component`);
   }
+  const { editor } = editorContextValue;
+
+  // if (!editor) {
+  //   throw new Error(`Decoration must be a descendant of an AtomTextEditor`);
+  // }
 
   let { layerRef, markerRef, decorateMethod } = (decorable ?? {});
 
   let layer = () => markerLayer ?? layerRef;
 
-  if (!layer()) {
-    throw new Error('Decoration must be a descendant of either Marker or MarkerLayer');
-  }
+  // if (!layer()) {
+  //   throw new Error('Decoration must be a descendant of either Marker or MarkerLayer');
+  // }
 
   return (
     <BareDecoration

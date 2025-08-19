@@ -31,7 +31,8 @@ function buildGutterOptions(props) {
   if (typeof result.name !== 'string') {
     throw new Error('Invalid gutter options!');
   }
-  if (!('priority' in result) || 'type' in result) {
+  if (!('priority' in result) || !('type' in result)) {
+    console.log('[Gutter] RESULT:', result);
     throw new Error('Missing required properties!')
   }
   return result as GutterOptions;
@@ -80,10 +81,11 @@ function BareGutter(rawProps: BareGutterProps) {
 }
 
 export default function Gutter(props: GutterOptions) {
-  const editor = useContext(TextEditorContext);
-  if (!editor) {
+  const editorContextValue = useContext(TextEditorContext);
+  if (!editorContextValue) {
     throw new Error(`Gutter must be a descendant of an AtomTextEditor`);
   }
+  const { editor } = editorContextValue;
 
   return (
     <BareGutter {...props} editor={editor} />

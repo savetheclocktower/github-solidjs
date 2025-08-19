@@ -107,7 +107,11 @@ type MarkerLayerProps = Omit<BareMarkerLayerProps, 'editor'>;
  * {@link Decoration} component as a direct child of this component.
  */
 function MarkerLayer(props: MarkerLayerProps) {
-  const editor = useContext(TextEditorContext);
+  const editorContextValue = useContext(TextEditorContext);
+  if (!editorContextValue) {
+    throw new Error('MarkerLayer must descend from an AtomTextEditor component');
+  }
+  const { editor } = editorContextValue;
   return (
     <BareMarkerLayer editor={editor} {...props} />
   );

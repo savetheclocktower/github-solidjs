@@ -8,7 +8,7 @@ import MultiFilePatch from './multi-file-patch';
 import { SimpleDiff, SimpleHunk } from '../../git-shell-out-strategy';
 import { Marker } from 'atom';
 
-type BuildFilePatchOptions = {
+export type BuildFilePatchOptions = {
   largeDiffThreshold: number;
   renderStatusOverrides: Record<string, RenderStatus>;
   patchBuffer: PatchBuffer | null;
@@ -59,7 +59,7 @@ export function buildFilePatch(
 
 export function buildMultiFilePatch(
   diffs: SimpleDiff[],
-  options: Partial<BuildFilePatchOptions>
+  options: Partial<BuildFilePatchOptions> = {}
 ): MultiFilePatch {
   const opts: BuildFilePatchOptions = { ...DEFAULT_OPTIONS, ...options };
 
