@@ -10,7 +10,7 @@ import {
 } from 'solid-js';
 import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
 
-import type { 
+import type {
   CursorPositionChangedEvent,
   Selection,
   SelectionChangedEvent,
@@ -18,7 +18,7 @@ import type {
   Workspace
 } from 'atom';
 
-import { EMPTY_FUNCTION } from '../helpers';
+import { assignRef, EMPTY_FUNCTION } from '../helpers';
 
 interface TextEditorUpdateProps {
   /**
@@ -63,7 +63,7 @@ interface TextEditorConstructorProps {
    * The buffer that determines the contents of the editor. You may load a file
    * from disk or create an ad-hoc buffer to hold arbitrary text.
    */
-  buffer: TextBuffer
+  buffer?: TextBuffer
   /**
    * Determines the order in which this editor is visited when the user presses
    * the <kbd>Tab</kbd> key.
@@ -98,10 +98,10 @@ interface ExtraTextEditorProps {
    * on mount. Use this if you need to call some methods on `TextEditor`
    * imperatively.
    */
-  ref?: Ref<TextEditor>
+  refModel?: Ref<TextEditor>
 
   /** A ref for setting the editor’s custom element. */
-  refElement?: Ref<TextEditorElement>
+  ref?: Ref<TextEditorElement>
 
   /** Any custom class names you want to set on the element. */
   class?: string
@@ -167,7 +167,7 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
 
   let refParent: HTMLDivElement | undefined;
   let refElement: TextEditorElement | undefined;
-  let refEditor: TextEditor | undefined;
+  let refModel: TextEditor | undefined;
 
   const observeSelections = (selection) => {
     let selectionSubs = new CompositeDisposable(
@@ -183,8 +183,8 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
   };
 
   const observeEmptiness = () => {
-    if (!refEditor || !refElement) return;
-    if (refEditor.isEmpty() && props.hideEmptiness) {
+    if (!refModel || !refElement) return;
+    if (refModel.isEmpty() && props.hideEmptiness) {
       refElement.classList.add(EMPTY_CLASS);
     } else {
       refElement.classList.remove(EMPTY_CLASS);
@@ -201,21 +201,17 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
 
   // `buffer` can be specified at construction time, but it cannot be passed
   // to `TextEditor#update`.
-  refEditor = new TextEditor({ ...modelProps, buffer: props.buffer });
+  refModel = new TextEditor({ ...modelProps, buffer: props.buffer });
 
-  if (typeof props.ref === 'function') {
-    props.ref(refEditor);
-  } else {
-    props.ref = refEditor;
+  if (props.refModel) {
+    assignRef(props.refModel, refModel);
   }
 
-  refEditor.getElement().tabIndex = props.tabIndex;
-  refElement = refEditor.getElement();
+  refModel.getElement().tabIndex = props.tabIndex;
+  refElement = refModel.getElement();
 
-  if (typeof props.refElement === 'function') {
-    props.refElement(refElement);
-  } else {
-    props.refElement = refElement;
+  if (props.ref) {
+    assignRef(props.ref, refElement);
   }
 
   if (props.class) {
@@ -223,17 +219,17 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
   }
 
   if (props.preselect) {
-    refEditor.selectAll();
+    refModel.selectAll();
   }
 
   subs.add(
-    refEditor.onDidChangeCursorPosition(props.didChangeCursorPosition),
-    refEditor.observeSelections(observeSelections),
-    refEditor.onDidChange(observeEmptiness)
+    refModel.onDidChangeCursorPosition(props.didChangeCursorPosition),
+    refModel.observeSelections(observeSelections),
+    refModel.onDidChange(observeEmptiness)
   );
 
   if (props.hideEmptiness) {
-    if (refEditor.isEmpty()) {
+    if (refModel.isEmpty()) {
       refElement.classList.add(EMPTY_CLASS);
     } else {
       refElement.classList.remove(EMPTY_CLASS);
@@ -241,15 +237,15 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
   }
 
   onMount(() => {
-    refParent!.appendChild(refEditor.getElement());
+    refParent!.appendChild(refModel.getElement());
   });
 
   // Update the `TextEditor` instance whenever the model props themselves
   // change.
-  createEffect(() => refEditor.update(modelProps));
+  createEffect(() => refModel.update(modelProps));
 
   onCleanup(() => {
-    refEditor?.destroy();
+    refModel?.destroy();
     subs?.dispose();
   });
 
@@ -263,7 +259,7 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
   return (
     <>
       <div class="github-AtomTextEditor-container" ref={refParent} />
-      <TextEditorContext.Provider value={{ editor: refEditor }}>
+      <TextEditorContext.Provider value={{ editor: refModel }}>
         {props.children}
       </TextEditorContext.Provider>
     </>

@@ -1,47 +1,57 @@
-import { createSignal, mergeProps, onMount, splitProps, Show } from 'solid-js';
+import { createSignal, mergeProps, onMount, splitProps, Show, Component, createEffect, on } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import Commands, { Command } from '../atom/commands';
 import AtomTextEditor from '../atom/atom-text-editor';
+import TabGroup from '../tab-group';
+import { CommandRegistry } from 'atom';
 
-// component: Component
-// tabGroup: TabGroup
-// autofocus?: boolean
-// commands: Commands['registry']
-// passCommands?: boolean
-export function TabbableWrapper (rawProps) {
-  const props = mergeProps({
-    autofocus: false
+interface TabbableProps {
+  component: Component;
+  tabGroup: TabGroup;
+  commands: CommandRegistry;
+
+  autofocus?: boolean;
+  passCommands?: boolean;
+}
+export function TabbableWrapper (rawProps: TabbableProps) {
+  const props: Required<TabbableProps> = mergeProps({
+    autofocus: false,
+    passCommands: false
   }, rawProps);
 
   // All except `component` get passed along to the child component.
   const [_, rest] = splitProps(props, ['component']);
 
-  let [element, setElement] = createSignal(null);
+  let [element, setElement] = createSignal<HTMLElement | undefined>();
+
+  createEffect(
+    on(element, (el, lastEl) => {
+      if (el) el.tabIndex = -1;
+      if (lastEl) {
+        props.tabGroup.removeElement(lastEl);
+      }
+      addToTabGroup();
+    })
+  );
 
   const focusNext = (event) => {
-    if (!element()) return;
-    props.tabGroup.focusAfter(element);
+    let el = element();
+    if (!el) return;
+    props.tabGroup.focusAfter(el);
     event.stopPropagation();
   };
 
   const focusPrevious = (event) => {
-    if (!element()) return;
-    props.tabGroup.focusBefore(element);
+    let el = element();
+    if (!el) return;
+    props.tabGroup.focusBefore(el);
     event.stopPropagation();
   };
 
-  const onDidSetElement = (element) => {
-    setElement(element);
-    addToTabGroup();
-  };
-
-  const setRef = (element) => {
-    onDidSetElement(element);
-  };
-
   const addToTabGroup = () => {
-    if (!element() || props.tabGroup.hasElement(element())) return false;
-    props.tabGroup.appendElement(element, props.autofocus);
+    let el = element();
+    if (!el || props.tabGroup.hasElement(el)) return false;
+    props.tabGroup.appendElement(el, props.autofocus);
     return true;
   };
 
@@ -50,16 +60,14 @@ export function TabbableWrapper (rawProps) {
   return (
     <>
       <Show when={!!element()}>
-        <Commands registry={props.commands} target={element}>
+        <Commands registry={props.commands} target={element()!}>
           <Command command="core:focus-next" callback={focusNext} />
           <Command command="core:focus-previous" callback={focusPrevious} />
         </Commands>
       </Show>
       <Dynamic
-        ref={setRef}
+        ref={setElement}
         component={props.component}
-        tabIndex={-1}
-        setElement={onDidSetElement}
         {...rest}
       />
     </>

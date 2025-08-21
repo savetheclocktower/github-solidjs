@@ -1,9 +1,9 @@
-import { For, Show, createEffect, createSignal, mergeProps, onCleanup, onMount, splitProps } from 'solid-js';
+import { For, Ref, Show, createEffect, createSignal, mergeProps, on, onCleanup, onMount, splitProps } from 'solid-js';
 import cx from 'classnames';
 import { CommandRegistry, Config, DecorationOptions, KeymapManager, Point, PointCompatible, Range, RangeCompatible, TextEditor, TooltipManager, Workspace } from 'atom';
 import { CompositeDisposable, Disposable } from 'event-kit';
 
-import { NBSP_CHARACTER, blankLabel, pluralizeWord } from '../helpers';
+import { NBSP_CHARACTER, assignRef, blankLabel, pluralizeWord } from '../helpers';
 import AtomTextEditor from '../atom/atom-text-editor';
 import Marker from '../atom/marker';
 import MarkerLayer from '../atom/marker-layer';
@@ -57,7 +57,6 @@ interface MiscellaneousDecorationsProps {
 }
 
 function MiscellaneousDecorations(props: MiscellaneousDecorationsProps) {
-  console.log('[MiscellaneousDecorations] props:', props);
   return (
     <>
       <Show when={props.line}>
@@ -227,7 +226,7 @@ interface MultiFilePatchViewProps {
   onWillUpdatePatch?(): void;
 
   // External refs
-  refEditor?: TextEditor
+  refEditor?: Ref<TextEditor>
   refInitialFocus?: HTMLElement
 
   // For navigating the PR "changed files" tab
@@ -252,6 +251,8 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   }, rawProps);
 
   let [showDiffIconGutter, setShowDiffIconGutter] = createSignal<boolean>(false);
+
+  // let [editor, setEditor] = createSignal<TextEditor>();
 
   // The root `div` of this component.
   let refRoot: HTMLDivElement | undefined;
@@ -281,9 +282,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     refEditor?.setSelectedBufferRange(firstHunk.getRange());
 
     subs.add(
-      props.config.onDidChange<boolean>(
+      props.config.onDidChange(
         'github.showDiffIconGutter',
-        ({ newValue }) => setShowDiffIconGutter(newValue)
+        ({ newValue }) => setShowDiffIconGutter(newValue as boolean)
       )
     );
 
@@ -297,6 +298,10 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     if (props.onOpenFilesTab) {
       subs.add(props.onOpenFilesTab(scrollToFile));
     }
+
+    if (props.refEditor && !!refEditor) {
+      assignRef(props.refEditor, refEditor);
+    }
   });
 
   onCleanup(() => {
@@ -306,20 +311,16 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     performance.clearMeasures();
   });
 
-  let refLineDecorations;
+  const [lineDecorationsLayer, setLineDecorationsLayer] = createSignal<MarkerLayer | undefined>();
 
-  createEffect(() => {
-    console.log('multiFilePatch changed!');
-    if (props.multiFilePatch) {
-      nextSelectionMode = null;
-    }
-  })
-
-  createEffect((prevMultiFilePatch) => {
-    if (prevMultiFilePatch !== props.multiFilePatch) {
-      nextSelectionMode = null;
-    }
-  }, props.multiFilePatch);
+  createEffect(
+    on(
+      () => props.multiFilePatch,
+      (prev, curr) => {
+        if (prev !== curr) nextSelectionMode = null;
+      }
+    )
+  );
 
   subs.add(
     props.onWillUpdatePatch(() => {
@@ -960,7 +961,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         {/* NON-EMPTY PATCH */}
         <Show when={props.multiFilePatch.anyPresent()}>
           <AtomTextEditor
-            ref={refEditor}
+            refModel={refEditor}
             workspace={props.workspace}
 
             buffer={props.multiFilePatch.getBuffer()}
@@ -1092,9 +1093,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                       >
                         <FilePatchHeaderView
                           itemType={props.itemType}
-                          relPath={filePatch.getPath()}
-                          newPath={filePatch.getStatus() === 'renamed' ? filePatch.getNewPath() : null}
-                          stagingStatus={props.stagingStatus}
+                          relPath={filePatch.getPath()!}
+                          newPath={filePatch.getStatus() === 'renamed' ? filePatch.getNewPath() ?? undefined : undefined}
+                          stagingStatus={props.stagingStatus!}
                           isPartiallyStaged={props.isPartiallyStaged}
                           hasUndoHistory={props.hasUndoHistory}
                           hasMultipleFileSelections={props.hasMultipleFileSelections}
@@ -1115,7 +1116,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                         <Show when={filePatch.hasSymlink()}>
                           <FilePatchMetaView
                             title={titleForFilePatchSymlinkView(filePatch)}
-                            actionId={props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up'}
+                            actionIcon={props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up'}
                             actionText={props.stagingStatus === 'unstaged' ? 'Stage Symlink Change' : 'Unstage Symlink Change'}
                             itemType={props.itemType}
                             action={() => props.toggleSymlinkChange?.(filePatch)}
@@ -1252,7 +1253,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
 
             {/* LINE DECORATIONS (green/red backgrounds for deletions/additions) */}
             <Show when={lineDecorationRanges().length > 0}>
-              <MarkerLayer handleLayer={refLineDecorations}>
+              <MarkerLayer handleLayer={setLineDecorationsLayer}>
                 <For each={lineDecorationRanges()}>
                   {(range) => <Marker bufferRange={range} invalidate="never" />}
                 </For>

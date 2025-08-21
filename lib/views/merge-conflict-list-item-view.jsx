@@ -36,8 +36,8 @@ export default function MergeConflictListItemView (props) {
   let statusClassNames = cx(
     'github-FilePatchListView-icon',
     'icon',
-    `icon-diff-${fileStatus}`,
-    `status-${fileStatus}`
+    `icon-diff-${fileStatus()}`,
+    `status-${fileStatus()}`
   );
 
   return (
