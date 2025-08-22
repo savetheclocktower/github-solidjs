@@ -101,7 +101,7 @@ export default class URIPattern {
   /**
    * Return whether the given string matches the URI pattern.
    */
-  matches(string) {
+  matches(string): MinimalURIMatch {
     if (string === undefined || string === null) {
       return nonURIMatch;
     }

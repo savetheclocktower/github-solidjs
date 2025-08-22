@@ -12,7 +12,7 @@ interface ObserveModelProps<
 > {
   model: TModel,
   fetchData(model: TModel, ...other: TOtherParams): Promise<TData>
-  fetchParams: TOtherParams
+  fetchParams?: TOtherParams
   children(data: TData): JSX.Element
 }
 export default function ObserveModel<

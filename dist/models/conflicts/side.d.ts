@@ -1,0 +1,34 @@
+import { DisplayMarker, PointCompatible, TextEditor } from 'atom';
+import { Source } from './source';
+import { Position } from './position';
+import Banner from './banner';
+export default class Side {
+    editor: TextEditor;
+    marker: DisplayMarker;
+    blockMarker: DisplayMarker;
+    source: Source;
+    position: Position;
+    banner: Banner;
+    originalText: string;
+    constructor(editor: TextEditor, marker: DisplayMarker, blockMarker: DisplayMarker, source: Source, position: Position, banner: Banner, originalText: string);
+    getMarker(): DisplayMarker;
+    getBannerMarker(): DisplayMarker;
+    getSource(): Source;
+    getBlockMarker(): DisplayMarker;
+    getBlockPosition(): "head" | "before" | "after" | "tail" | undefined;
+    getLineCSSClass(): string;
+    getBannerCSSClass(): string;
+    getBlockCSSClasses(): string;
+    getPosition(): Position;
+    getRange(): import("atom").Range;
+    includesPoint(point: PointCompatible): boolean;
+    getText(): string;
+    isBannerModified(): boolean;
+    isModified(): boolean;
+    isEmpty(): boolean;
+    revertBanner(): void;
+    revert(): void;
+    deleteBanner(): void;
+    delete(): void;
+    appendText(text: string): import("atom").Range;
+}

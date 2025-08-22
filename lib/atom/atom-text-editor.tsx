@@ -1,15 +1,4 @@
-import {
-  createContext,
-  createEffect,
-  JSX,
-  mergeProps,
-  onCleanup,
-  onMount,
-  Ref,
-  splitProps
-} from 'solid-js';
 import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
-
 import type {
   CursorPositionChangedEvent,
   Selection,
@@ -17,45 +6,66 @@ import type {
   TextEditorElement,
   Workspace
 } from 'atom';
+import {
+  JSX,
+  Ref,
+  createContext,
+  createEffect,
+  mergeProps,
+  onCleanup,
+  onMount,
+  splitProps
+} from 'solid-js';
 
-import { assignRef, EMPTY_FUNCTION } from '../helpers';
+import { EMPTY_FUNCTION, assignRef } from '../helpers';
 
 interface TextEditorUpdateProps {
   /**
    * Whether the editor is a “mini” editor — i.e., one line. Defaults to
    * `false`.
    */
-  mini?: boolean
+  mini?: boolean;
   /**
    * Whether the editor is read-only. Defaults to `false`.
    */
-  readOnly?: boolean
+  readOnly?: boolean;
   /**
    * Placeholder text to set within the editor; will disappear once the user
    * enters text.
    */
-  placeholderText?: string
+  placeholderText?: string;
   /**
    * Whether the gutter that displays line numbers should be shown. Defaults to
    * `true`.
    */
-  lineNumberGutterVisible?: boolean
+  lineNumberGutterVisible?: boolean;
   /**
    * Whether the editor should determine its own height. Defaults to `true`.
    */
-  autoWidth?: boolean
+  autoWidth?: boolean;
   /**
    * Whether the editor should wrap long lines. Defaults to `false`, meaning
    * long lines of text will overflow the editor along the X-axis and trigger a
    * horizontal scrollbar.
    */
-  autoHeight?: boolean
+  autoHeight?: boolean;
 
   /**
    * Whether the editor should wrap long lines of text. Defaults to `false`,
    * meaning that long lines will trigger a horizontal scrollbar.
    */
-  softWrapped?: boolean
+  softWrapped?: boolean;
+
+  /**
+   * Whether the editor should show invisible characters. Defaults to `false`.
+   */
+  showInvisibles?: boolean;
+
+  /**
+   * Whether the editor should be scrollable past the end of the content.
+   * Defaults to `false`.
+   */
+  scrollPastEnd?: boolean;
 }
 
 interface TextEditorConstructorProps {
@@ -63,33 +73,33 @@ interface TextEditorConstructorProps {
    * The buffer that determines the contents of the editor. You may load a file
    * from disk or create an ad-hoc buffer to hold arbitrary text.
    */
-  buffer?: TextBuffer
+  buffer?: TextBuffer;
   /**
    * Determines the order in which this editor is visited when the user presses
    * the <kbd>Tab</kbd> key.
    */
-  tabIndex?: number
+  tabIndex?: number;
   /**
    * Whether to add a special “empty” class name onto the editor element when
    * the editor contents are empty.
    */
-  hideEmptiness?: boolean
+  hideEmptiness?: boolean;
   /**
    * Whether to create the editor with all its text contents initially
    * selected.
    */
-  preselect?: boolean
+  preselect?: boolean;
   /** Fires when the cursor position changes. */
-  didChangeCursorPosition?: (event: CursorPositionChangedEvent) => unknown
+  didChangeCursorPosition?: (event: CursorPositionChangedEvent) => unknown;
   /** Fires when a new cursor or selection is added to the editor. */
-  didAddSelection?: (event: Selection) => unknown
+  didAddSelection?: (event: Selection) => unknown;
   /** Fires when the range of an editor selection changes. */
-  didChangeSelectionRange?: (event: SelectionChangedEvent) => unknown
+  didChangeSelectionRange?: (event: SelectionChangedEvent) => unknown;
   /**
    * Fires when a specific selection is destroyed — for instance, when multiple
    * cursors are reduced to a single cursor.
    */
-  didDestroySelection?: (selection: Selection) => unknown
+  didDestroySelection?: (selection: Selection) => unknown;
 }
 
 interface ExtraTextEditorProps {
@@ -98,28 +108,27 @@ interface ExtraTextEditorProps {
    * on mount. Use this if you need to call some methods on `TextEditor`
    * imperatively.
    */
-  refModel?: Ref<TextEditor>
+  refModel?: Ref<TextEditor>;
 
   /** A ref for setting the editor’s custom element. */
-  ref?: Ref<TextEditorElement>
+  ref?: Ref<TextEditorElement>;
 
   /** Any custom class names you want to set on the element. */
-  class?: string
+  class?: string;
 
   /**
    * Any children to render. These children _will not_ be used to determine the
    * content of the text editor; they can only be used to create markers,
    * marker layers, and decorations.
    */
-  children?: JSX.Element
+  children?: JSX.Element;
 
-  workspace?: Workspace
+  workspace?: Workspace;
 }
 
-type TextEditorProps = &
-  TextEditorUpdateProps &
+type TextEditorProps = TextEditorUpdateProps &
   TextEditorConstructorProps &
-  ExtraTextEditorProps
+  ExtraTextEditorProps;
 
 // Props on the view component that correspond exactly to properties on the
 // `TextEditor` instance. When any of these change, we should automatically
@@ -149,16 +158,19 @@ export const TextEditorContext = createContext<{ editor: TextEditor }>();
  * by using the {@link Marker}, {@link MarkerLayer}, and {@link Decoration}
  * components as descendants of `AtomTextEditor`.
  */
-export default function AtomTextEditor (rawProps: TextEditorProps) {
-  const props = mergeProps({
-    didChangeCursorPosition: EMPTY_FUNCTION,
-    didAddSelection: EMPTY_FUNCTION,
-    didChangeSelectionRange: EMPTY_FUNCTION,
-    didDestroySelection: EMPTY_FUNCTION,
-    hideEmptiness: false,
-    preselect: false,
-    tabIndex: 0
-  }, rawProps);
+export default function AtomTextEditor(rawProps: TextEditorProps) {
+  const props = mergeProps(
+    {
+      didChangeCursorPosition: EMPTY_FUNCTION,
+      didAddSelection: EMPTY_FUNCTION,
+      didChangeSelectionRange: EMPTY_FUNCTION,
+      didDestroySelection: EMPTY_FUNCTION,
+      hideEmptiness: false,
+      preselect: false,
+      tabIndex: 0
+    },
+    rawProps
+  );
 
   // Split off the props that can be updated directly via `TextEditor#update`.
   const [modelProps] = splitProps(props, MODEL_PROPS);
@@ -263,5 +275,5 @@ export default function AtomTextEditor (rawProps: TextEditorProps) {
         {props.children}
       </TextEditorContext.Provider>
     </>
-  )
+  );
 }

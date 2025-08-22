@@ -31,7 +31,7 @@ export default class RemoteSet {
     return this.byName.size;
   }
 
-  withName(name: string) {
+  withName(name: string): AbstractRemote {
     return this.byName.get(name) || NULL_REMOTE;
   }
 

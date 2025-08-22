@@ -10,7 +10,7 @@ import ResolutionProgress from '../models/conflicts/resolution-progress';
 import { RootControllerProps } from '../controllers/root-controller';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
-interface GitTabItemViewProps {
+export interface GitTabItemViewProps {
   workspace: Workspace
   commands: CommandRegistry
   notificationManager: NotificationManager
@@ -28,10 +28,13 @@ interface GitTabItemViewProps {
   changeWorkingDirectory: RootControllerProps['changeWorkingDirectory']
   setContextLock: RootControllerProps['setContextLock']
   openInitializeDialog: (dirPath: string | undefined) => Promise<void>
-  ensureGitTab: () => void
-  openFiles: (filePaths: string[], repository?: Repository) => object[];
+  ensureGitTab: () => Promise<boolean>
+  openFiles: (filePaths: string[], repository?: Repository) => Promise<object[]>;
   discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
-  undoLastDiscard: (partialDiscardFilePath: string | null, repository?: Repository) => Promise<void>;
+  undoLastDiscard: (
+    partialDiscardFilePath?: string | null,
+    repository?: Repository
+  ) => Promise<void>;
   refreshResolutionProgress: (fullPath: string) => Promise<void>;
   currentWorkDir: RootControllerProps['currentWorkDir'];
   getCurrentWorkDirs: () => string[];
@@ -41,14 +44,18 @@ interface GitTabItemViewProps {
 }
 
 function GitTabItemView (props: GitTabItemViewProps) {
-  const { openItem: item } = useContext(PaneItemContext);
+  const paneItemContextValue = useContext(PaneItemContext);
+  if (!paneItemContextValue) {
+    throw new Error('Must exist beneath a PaneItem component');
+  }
+  // const { openItem: item } = paneItemContextValue;
   // let [_, rest] = splitProps(props, ['paneItem']);
 
-  let refStagingView: HTMLElement;
-  let refCommitController: HTMLElement;
-  let refRecentCommitsController: HTMLElement;
+  // let refStagingView: HTMLElement;
+  // let refCommitController: HTMLElement;
+  // let refRecentCommitsController: HTMLElement;
 
-  console.log('GitTabItemView ref:', props.ref, performance.now());
+  // console.log('GitTabItemView ref:', props.ref, performance.now());
 
   createEffect(() => {
     console.log('[GitTabItemView] props.repository:', props.repository);
@@ -61,7 +68,7 @@ function GitTabItemView (props: GitTabItemViewProps) {
   const getWorkingDirectory = () => props.repository.getWorkingDirectoryPath();
 
   useOverridePaneItem({
-    ... GitTabPaneItem.OVERRIDES,
+    ...GitTabPaneItem.OVERRIDES,
     getWorkingDirectory () {
       return getWorkingDirectory();
     }
@@ -112,56 +119,53 @@ const GitTabPaneItem = {
 };
 
 
-class _GitTabPaneItem extends OpenItem {
-  static URI_PATTERN = 'atomx-github-solidjs://dock-item/git';
-
-  static buildURI () {
-    return this.URI_PATTERN;
-  }
-
-  static View = GitTabItemView;
-
-  constructor() {
-    super();
-    this.element ??= document.createElement('div');
-    this.element.classList.add('git-tab-item-solidjs');
-  }
-
-  /** @override */
-  getTitle () {
-    return 'Git';
-  }
-
-  getIconName () {
-    return 'git-commit';
-  }
-
-  getDefaultLocation () {
-    return 'right';
-  }
-
-  getPreferredWidth () {
-    return 400;
-  }
-
-  getWorkingDirectory () {
-    // TODO
-    // return this.props.repository.getWorkingDirectoryPath();
-  }
-
-  /** @override */
-  // serialize () {
-  //   console.log('Serialize:');
-  //   return {
-  //     deserializer: 'GitDockItem',
-  //     uri: this.getURI()
-  //   };
-  // }
-
-  /** @override */
-  getURI () {
-    return GitTabPaneItem.URI_PATTERN;
-  }
-}
-
+// class _GitTabPaneItem extends OpenItem {
+//   static URI_PATTERN = 'atomx-github-solidjs://dock-item/git';
+//
+//   static buildURI () {
+//     return this.URI_PATTERN;
+//   }
+//
+//   static View = GitTabItemView;
+//
+//   constructor() {
+//     super();
+//     this.element ??= document.createElement('div');
+//     this.element.classList.add('git-tab-item-solidjs');
+//   }
+//
+//   getTitle () {
+//     return 'Git';
+//   }
+//
+//   getIconName () {
+//     return 'git-commit';
+//   }
+//
+//   getDefaultLocation () {
+//     return 'right';
+//   }
+//
+//   getPreferredWidth () {
+//     return 400;
+//   }
+//
+//   getWorkingDirectory () {
+//     // TODO
+//     // return this.props.repository.getWorkingDirectoryPath();
+//   }
+//
+//   // serialize () {
+//   //   console.log('Serialize:');
+//   //   return {
+//   //     deserializer: 'GitDockItem',
+//   //     uri: this.getURI()
+//   //   };
+//   // }
+//
+//   getURI () {
+//     return GitTabPaneItem.URI_PATTERN;
+//   }
+// }
+//
 export default GitTabPaneItem;

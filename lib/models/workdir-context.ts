@@ -7,12 +7,13 @@ import WorkspaceChangeObserver from './workspace-change-observer';
 import { autobind } from '../helpers';
 import { Workspace } from 'atom';
 import ActionPipelineManager from '../action-pipeline';
+import RepositoryState from './repository-states/state';
 
 const createRepoSym = Symbol('createRepo');
 
 let absentWorkdirContext: AbsentWorkdirContext | null = null;
 
-type WorkdirContextOptions = Partial<{
+export type WorkdirContextOptions = Partial<{
   window: Window;
   workspace: Workspace;
   pipelineManager: ActionPipelineManager;
@@ -171,11 +172,11 @@ export default class WorkdirContext {
     return this.emitter.on('did-start-observer', callback);
   }
 
-  onDidChangeWorkdirOrHead(callback) {
+  onDidChangeWorkdirOrHead(callback: () => unknown) {
     return this.emitter.on('did-change-workdir-or-head', callback);
   }
 
-  onDidChangeRepositoryState(callback) {
+  onDidChangeRepositoryState(callback: (event: { from: RepositoryState, to: RepositoryState }) => unknown) {
     return this.emitter.on('did-change-repository-state', callback);
   }
 

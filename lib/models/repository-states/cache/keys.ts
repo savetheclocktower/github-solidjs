@@ -1,8 +1,12 @@
-import { CacheEntry } from "../present";
+import { Cache } from '../present';
 
 export type CacheOrGroupKey = CacheKey | GroupKey;
 
-export class CacheKey {
+export interface AbstractCacheKey {
+  removeFromCache(cache: Cache): void;
+}
+
+export class CacheKey implements AbstractCacheKey {
   primary: string;
   groups: string[];
 
@@ -19,7 +23,7 @@ export class CacheKey {
     return this.groups;
   }
 
-  removeFromCache(cache: Cache, withoutGroup: Set<CacheEntry<unknown>> | null = null) {
+  removeFromCache(cache: Cache, withoutGroup: string | null = null) {
     cache.removePrimary(this.getPrimary());
 
     const groups = this.getGroups();
@@ -38,12 +42,14 @@ export class CacheKey {
   }
 }
 
-class GroupKey {
-  constructor(group) {
+export class GroupKey implements AbstractCacheKey {
+  group: string;
+
+  constructor(group: string) {
     this.group = group;
   }
 
-  removeFromCache(cache) {
+  removeFromCache(cache: Cache) {
     for (const matchingKey of cache.keysInGroup(this.group)) {
       matchingKey.removeFromCache(cache, this.group);
     }
@@ -61,9 +67,13 @@ export const Keys = {
   stagedChanges: new CacheKey('staged-changes'),
 
   filePatch: {
-    _optKey: ({staged}) => (staged ? 's' : 'u'),
+    _optKey: ({ staged }: { staged?: boolean }) => (staged ? 's' : 'u'),
 
-    oneWith: (fileName, options) => { // <-- Keys.filePatch
+    oneWith: (
+      fileName: string,
+      options: { staged?: boolean; baseCommit?: string }
+    ) => {
+      // <-- Keys.filePatch
       const optKey = Keys.filePatch._optKey(options);
       const baseCommit = options.baseCommit || 'head';
 
@@ -79,35 +89,48 @@ export const Keys = {
         'file-patch',
         `file-patch:opt-${optKey}`,
         `file-patch:opt-${optKey}:path-${fileName}`,
-        ...extraGroups,
+        ...extraGroups
       ]);
     },
 
-    eachWithFileOpts: (fileNames, opts) => {
+    eachWithFileOpts: (fileNames: string[], opts: any) => {
       const keys = [];
       for (let i = 0; i < fileNames.length; i++) {
         for (let j = 0; j < opts.length; j++) {
-          keys.push(new GroupKey(`file-patch:opt-${Keys.filePatch._optKey(opts[j])}:path-${fileNames[i]}`));
+          keys.push(
+            new GroupKey(
+              `file-patch:opt-${Keys.filePatch._optKey(opts[j])}:path-${
+                fileNames[i]
+              }`
+            )
+          );
         }
       }
       return keys;
     },
 
-    eachNonHeadWithFiles: fileNames => {
-      return fileNames.map(fileName => new GroupKey(`file-patch:base-nonhead:path-${fileName}`));
+    eachNonHeadWithFiles: (fileNames: string[]) => {
+      return fileNames.map(
+        (fileName: string) =>
+          new GroupKey(`file-patch:base-nonhead:path-${fileName}`)
+      );
     },
 
     allAgainstNonHead: new GroupKey('file-patch:base-nonhead'),
 
-    eachWithOpts: (...opts) => opts.map(opt => new GroupKey(`file-patch:opt-${Keys.filePatch._optKey(opt)}`)),
+    eachWithOpts: (...opts: any[]) =>
+      opts.map(
+        (opt: any) =>
+          new GroupKey(`file-patch:opt-${Keys.filePatch._optKey(opt)}`)
+      ),
 
-    all: new GroupKey('file-patch'),
+    all: new GroupKey('file-patch')
   },
 
   index: {
-    oneWith: fileName => new CacheKey(`index:${fileName}`, ['index']),
+    oneWith: (fileName: string) => new CacheKey(`index:${fileName}`, ['index']),
 
-    all: new GroupKey('index'),
+    all: new GroupKey('index')
   },
 
   lastCommit: new CacheKey('last-commit'),
@@ -123,48 +146,51 @@ export const Keys = {
   remotes: new CacheKey('remotes'),
 
   config: {
-    _optKey: options => (options.local ? 'l' : ''),
+    _optKey: (options: { local?: boolean }) => (options.local ? 'l' : ''),
 
-    oneWith: (setting, options) => {
+    oneWith: (setting: string, options: any) => {
       const optKey = Keys.config._optKey(options);
-      return new CacheKey(`config:${optKey}:${setting}`, ['config', `config:${optKey}`]);
+      return new CacheKey(`config:${optKey}:${setting}`, [
+        'config',
+        `config:${optKey}`
+      ]);
     },
 
-    eachWithSetting: setting => [
-      Keys.config.oneWith(setting, {local: true}),
-      Keys.config.oneWith(setting, {local: false}),
+    eachWithSetting: (setting: string) => [
+      Keys.config.oneWith(setting, { local: true }),
+      Keys.config.oneWith(setting, { local: false })
     ],
 
-    all: new GroupKey('config'),
+    all: new GroupKey('config')
   },
 
   blob: {
-    oneWith: sha => new CacheKey(`blob:${sha}`, ['blob']),
+    oneWith: (sha: string) => new CacheKey(`blob:${sha}`, ['blob'])
   },
 
   // Common collections of keys and patterns for use with invalidate().
 
-  workdirOperationKeys: fileNames => [
+  workdirOperationKeys: (fileNames: string[]) => [
     Keys.statusBundle,
-    ...Keys.filePatch.eachWithFileOpts(fileNames, [{staged: false}]),
+    ...Keys.filePatch.eachWithFileOpts(fileNames, [{ staged: false }])
   ],
 
-  cacheOperationKeys: fileNames => [
+  cacheOperationKeys: (fileNames: string[]) => [
     ...Keys.workdirOperationKeys(fileNames),
-    ...Keys.filePatch.eachWithFileOpts(fileNames, [{staged: true}]),
+    ...Keys.filePatch.eachWithFileOpts(fileNames, [{ staged: true }]),
     ...fileNames.map(Keys.index.oneWith),
-    Keys.stagedChanges,
+    Keys.stagedChanges
   ],
 
   headOperationKeys: () => [
     Keys.headDescription,
     Keys.branches,
-    ...Keys.filePatch.eachWithOpts({staged: true}),
+    ...Keys.filePatch.eachWithOpts({ staged: true }),
     Keys.filePatch.allAgainstNonHead,
     Keys.stagedChanges,
     Keys.lastCommit,
     Keys.recentCommits,
     Keys.authors,
-    Keys.statusBundle,
-  ],
+    Keys.statusBundle
+  ]
 };

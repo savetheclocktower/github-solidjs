@@ -10,6 +10,12 @@ const { remote, ipcRenderer: ipc } = require('electron');
 const { GitProcess } = require('dugite');
 
 /**
+ * @typedef Timing
+ * @property {number} execTime
+ * @property {number} spawnTime
+ */
+
+/**
  * Tracks the average value over the last N entries of a series.
  */
 class AverageTracker {
@@ -58,7 +64,7 @@ const operationCountLimit = parseInt(query.operationCountLimit, 10);
 const averageTracker = new AverageTracker({ limit: operationCountLimit });
 const childPidsById = new Map();
 
-function destroyRenderer () {
+function destroyRenderer() {
   if (!managerWebContents.isDestroyed()) {
     managerWebContents.removeListener('crashed', destroyRenderer);
     managerWebContents.removeListener('destroyed', destroyRenderer);
@@ -67,7 +73,7 @@ function destroyRenderer () {
     remote.getCurrentWebContents()
   );
   if (win && !win.isDestroyed()) win.destroy();
-};
+}
 
 const managerWebContentsId = parseInt(query.managerWebContentsId, 10);
 const managerWebContents = remote.webContents.fromId(managerWebContentsId);
@@ -80,7 +86,7 @@ if (managerWebContents && !managerWebContents.isDestroyed()) {
   };
 }
 
-function setCommand (text) {
+function setCommand(text) {
   document.getElementById('command').textContent = text;
 }
 
@@ -92,10 +98,10 @@ ipc.on(channelName, (event, { type, data }) => {
       setCommand(`git ${args.join(' ')}`);
     }
 
-    options.processCallback = child => {
+    options.processCallback = (child) => {
       childPidsById.set(id, child.pid);
 
-      child.on('error', err => {
+      child.on('error', (err) => {
         event.sender.sendTo(managerWebContentsId, channelName, {
           sourceWebContentsId,
           type: 'git-spawn-error',
@@ -103,7 +109,7 @@ ipc.on(channelName, (event, { type, data }) => {
         });
       });
 
-      child.stdin.on('error', err => {
+      child.stdin.on('error', (err) => {
         event.sender.sendTo(managerWebContentsId, channelName, {
           sourceWebContentsId,
           type: 'git-stdin-error',
@@ -113,11 +119,12 @@ ipc.on(channelName, (event, { type, data }) => {
     };
 
     const spawnStart = performance.now();
-    GitProcess.exec(args, workingDir, options)
-      .then(({ stdout, stderr, exitCode }) => {
+    GitProcess.exec(args, workingDir, options).then(
+      ({ stdout, stderr, exitCode }) => {
+        /** @type {Timing} */
         const timing = {
           spawnTime: spawnEnd - spawnStart,
-          execTime: performance.now() - spawnEnd,
+          execTime: performance.now() - spawnEnd
         };
         childPidsById.delete(id);
         event.sender.sendTo(managerWebContentsId, channelName, {
@@ -129,7 +136,9 @@ ipc.on(channelName, (event, { type, data }) => {
             results: { stdout, stderr, exitCode, timing }
           }
         });
-      }, (err) => {
+      },
+      (err) => {
+        /** @type {Timing} */
         const timing = {
           spawnTime: spawnEnd - spawnStart,
           execTime: performance.now() - spawnEnd
@@ -150,7 +159,8 @@ ipc.on(channelName, (event, { type, data }) => {
             }
           }
         });
-      });
+      }
+    );
     const spawnEnd = performance.now();
     averageTracker.addValue(spawnEnd - spawnStart);
 

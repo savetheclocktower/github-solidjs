@@ -1,0 +1,160 @@
+import { Show } from 'solid-js';
+import path from 'path';
+
+// import cx from 'classnames';
+
+import Octicon from '../atom/octicon';
+
+import { pluralizeWord, titleize } from '../helpers';
+import Button, { ButtonGroup } from '../atom/button';
+import { TooltipManager } from 'atom';
+
+interface FilePatchHeaderViewProps {
+  relPath: string;
+  newPath?: string;
+  stagingStatus: 'unstaged' | 'staged';
+  isPartiallyStaged?: boolean;
+  hasUndoHistory?: boolean;
+  hasMultipleFileSelections?: boolean;
+
+  tooltips: TooltipManager;
+
+  undoLastDiscard(): unknown;
+  diveIntoMirrorPatch(): unknown;
+  openFile(): unknown;
+  toggleFile(): unknown;
+
+  itemType: string;
+
+  isCollapsed: boolean;
+  triggerExpand(): unknown;
+  triggerCollapse(): unknown;
+}
+
+
+function Path(props) {
+  let dirname = () => path.dirname(props.filePath);
+  let basename = () => path.basename(props.filePath);
+
+  let isDot = () => dirname() === '.';
+
+  return (
+    <>
+      <Show when={isDot()}>
+        <span class="github-FilePatchHeaderView-basename">{basename()}</span>
+      </Show>
+      <Show when={!isDot()}>
+        <span>
+          {dirname()}{path.sep}<span class="github-FilePatchHeaderView-basename">{basename()}</span>
+        </span>
+      </Show>
+    </>
+  );
+}
+
+
+// newPath, relPath
+function DisplayPath(props) {
+  let hasTwoPaths = () => props.newPath && props.newPath !== props.relPath;
+  return (
+    <>
+      <Show when={hasTwoPaths()}>
+        <span>
+          <Path filePath={props.oldPath} />
+          <span>→</span>
+          <Path filePath={props.newPath} />
+        </span>
+      </Show>
+      <Show when={!hasTwoPaths()}>
+        <Path filePath={props.relPath} />
+      </Show>
+    </>
+  )
+}
+
+export default function FilePatchHeaderView(props: FilePatchHeaderViewProps) {
+  const isCommitOrIssueishDetailItem = () => {
+    return ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
+  };
+  const isChangedFileItem = () => props.itemType === 'ChangedFileItem';
+
+  const hasUnstagedChangedFileItem = () => {
+    return props.itemType === 'ChangedFileItem' && props.stagingStatus === 'unstaged';
+  };
+
+  const togglePatchCollapse = () => {
+    if (props.isCollapsed) {
+      props.triggerExpand();
+    } else {
+      props.triggerCollapse();
+    }
+  };
+
+  return (
+    <header class="github-FilePatchView-header">
+      <Show when={!isChangedFileItem()}>
+        <button
+          class="github-FilePatchView-collapseButton"
+          onClick={togglePatchCollapse}>
+          <Octicon
+            class="github-FilePatchView-collapseButtonIcon"
+            icon={props.isCollapsed ? 'chevron-right' : 'chevron-down'}
+          />
+        </button>
+      </Show>
+      <span class="github-FilePatchView-title">
+        <Show when={isChangedFileItem()}>
+          <span>
+            {titleize(props.stagingStatus)}
+            Changes for <DisplayPath relPath={props.relPath} newPath={props.newPath} />
+          </span>
+        </Show>
+        <Show when={!isChangedFileItem()}>
+          <DisplayPath relPath={props.relPath} newPath={props.newPath} />
+        </Show>
+      </span>
+      {/* BUTTON GROUP */}
+      <Show when={!isCommitOrIssueishDetailItem()}>
+        <ButtonGroup>
+          {/* "Undo Discard" button */}
+          <Show when={hasUnstagedChangedFileItem()}>
+            <Button icon="history" onClick={props.undoLastDiscard}>
+              Undo Discard
+            </Button>
+          </Show>
+
+          {/* "View Staged/Unstaged" button */}
+          <Show when={props.isPartiallyStaged}>
+            <Button
+              icon={props.stagingStatus === 'unstaged' ? 'tasklist' : 'list-unordered'}
+              onClick={props.diveIntoMirrorPatch}
+            >
+              {props.stagingStatus === 'unstaged' ? 'View Staged' : 'View Unstaged'}
+            </Button>
+          </Show>
+
+          {/* "Open File" button */}
+          <Button
+            class="github-FilePatchHeaderView-jumpToFileButton"
+            icon="code"
+            onClick={props.openFile}
+          >
+            {pluralizeWord(
+              props.hasMultipleFileSelections ? 0 : 1,
+              'Jump To File',
+              'Jump To Files'
+            )}
+          </Button>
+
+          {/* "Toggle File" button */}
+          <Button
+            icon={props.stagingStatus === 'unstaged' ? 'move-down' : 'move-up'}
+            onClick={props.toggleFile}
+          >
+            {props.stagingStatus === 'unstaged' ? 'Stage File' : 'Unstage File'}
+          </Button>
+        </ButtonGroup>
+      </Show>
+    </header>
+  );
+}

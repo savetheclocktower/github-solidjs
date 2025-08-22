@@ -3,10 +3,15 @@ import * as path from 'path';
 import * as fs from 'fs-extra';
 import temp from 'temp';
 
-import Author from './models/author';
+import Author, { AbstractAuthor } from './models/author';
 
 import marked from 'marked';
 import createDOMPurify from 'dompurify';
+import { TextEditor, Workspace } from 'atom';
+import Repository from './models/repository';
+import ChangedFileItem from './items/changed-file-item';
+import { AbstractPaneItem } from './atom/pane-item';
+import { Ref } from 'solid-js';
 
 const domPurify = createDOMPurify();
 marked.setOptions({
@@ -65,6 +70,18 @@ export const classNameForStatus = {
   equivalent: 'ignored',
 }
 
+function isPresentInClassNameForStatus(status: string): status is keyof typeof classNameForStatus {
+  if (!(status in classNameForStatus)) {
+    return false;
+  }
+  return true;
+}
+
+export function getClassNameForStatus (status: string) {
+  if (!isPresentInClassNameForStatus(status)) return '';
+  return classNameForStatus[status];
+}
+
 export const reactionTypeToEmoji = {
   THUMBS_UP: '👍',
   THUMBS_DOWN: '👎',
@@ -83,50 +100,6 @@ export function autobind(self, ...methods: string[]) {
     }
     self[method] = self[method].bind(self);
   }
-}
-
-// Extract a subset of props chosen from a propTypes object from a component's props to pass to a different API.
-//
-// Usage:
-//
-// ```js
-// const apiProps = {
-//   zero: PropTypes.number.isRequired,
-//   one: PropTypes.string,
-//   two: PropTypes.object,
-// };
-//
-// class Component extends React.Component {
-//   static propTypes = {
-//     ...apiProps,
-//     extra: PropTypes.func,
-//   }
-//
-//   action() {
-//     const options = extractProps(this.props, apiProps);
-//     // options contains zero, one, and two, but not extra
-//   }
-// }
-// ```
-export function extractProps(props, propTypes, nameMap = {}) {
-  return Object.keys(propTypes).reduce((opts, propName) => {
-    if (props[propName] !== undefined) {
-      const destPropName = nameMap[propName] || propName;
-      opts[destPropName] = props[propName];
-    }
-    return opts;
-  }, {});
-}
-
-// The opposite of extractProps. Return a subset of props that do *not* appear
-// in a component's prop types.
-export function unusedProps(props, propTypes) {
-  return Object.keys(props).reduce((opts, propName) => {
-    if (propTypes[propName] === undefined) {
-      opts[propName] = props[propName];
-    }
-    return opts;
-  }, {});
 }
 
 export function getPackageRoot() {
@@ -361,7 +334,7 @@ export function normalizeGitHelperPath(inPath) {
  * \-delimited paths so that Atom unifromly treats paths with native path
  * separators.
  */
-export function toNativePathSep(rawPath): string {
+export function toNativePathSep(rawPath: string): string {
   if (process.platform !== 'win32') {
     return rawPath;
   } else {
@@ -372,7 +345,7 @@ export function toNativePathSep(rawPath): string {
 /**
  * Convert Windows paths back to /-delimited paths to be presented to git.
  */
-export function toGitPathSep(rawPath) {
+export function toGitPathSep(rawPath: string) {
   if (process.platform !== 'win32') {
     return rawPath;
   } else {
@@ -380,7 +353,7 @@ export function toGitPathSep(rawPath) {
   }
 }
 
-export function filePathEndsWith(filePath, ...segments) {
+export function filePathEndsWith(filePath: string, ...segments: string[]) {
   return filePath.endsWith(path.join(...segments));
 }
 
@@ -394,7 +367,7 @@ export function filePathEndsWith(filePath, ...segments) {
  *
  * Oxford comma included because you're wrong, shut up.
  */
-export function toSentence(array) {
+export function toSentence(array: string[]) {
   const len = array.length;
   if (len === 1) {
     return `${array[0]}`;
@@ -402,7 +375,7 @@ export function toSentence(array) {
     return `${array[0]} and ${array[1]}`;
   }
 
-  return array.reduce((acc, item, idx) => {
+  return array.reduce<string>((acc, item, idx) => {
     if (idx === 0) {
       return `${item}`;
     } else if (idx === len - 1) {
@@ -413,7 +386,7 @@ export function toSentence(array) {
   }, '');
 }
 
-export function pushAtKey(map, key, value) {
+export function pushAtKey<K, V>(map: Map<K, V[]>, key: K, value: V) {
   let existing = map.get(key);
   if (!existing) {
     existing = [];
@@ -423,21 +396,28 @@ export function pushAtKey(map, key, value) {
 }
 
 // Repository and workspace helpers
-export function getCommitMessagePath(repository) {
-  return path.join(repository.getGitDirectoryPath(), 'ATOM_COMMIT_EDITMSG');
+export function getCommitMessagePath(repository: Repository) {
+  let workdir = repository.getGitDirectoryPath();
+  if (!workdir) throw new Error('No path for git repository');
+  return path.join(workdir, 'ATOM_COMMIT_EDITMSG');
 }
 
-export function getCommitMessageEditors(repository, workspace) {
+export function getCommitMessageEditors(repository: Repository, workspace: Workspace) {
   if (!repository.isPresent()) {
     return [];
   }
-  return workspace.getTextEditors().filter(editor => editor.getPath() === getCommitMessagePath(repository));
+  return workspace.getTextEditors().filter(
+    editor => editor.getPath() === getCommitMessagePath(repository)
+  );
 }
 
-export function getFilePatchPaneItems({ onlyStaged = undefined, empty = undefined } = {}, workspace) {
+export function getFilePatchPaneItems(
+  { onlyStaged, empty }: { onlyStaged?: boolean, empty?: boolean } = {},
+  workspace: Workspace
+) {
   return workspace.getPaneItems().filter(item => {
     // TEMP
-    const isFilePatchItem = item.name === 'ChangedFileItem';
+    const isFilePatchItem = ChangedFileItem.is(item);
     if (onlyStaged) {
       return isFilePatchItem && item.stagingStatus === 'staged';
     } else if (empty) {
@@ -445,22 +425,25 @@ export function getFilePatchPaneItems({ onlyStaged = undefined, empty = undefine
     } else {
       return isFilePatchItem;
     }
-  });
+  }) as AbstractPaneItem[];
 }
 
-export function destroyFilePatchPaneItems({ onlyStaged = true } = {}, workspace) {
+export function destroyFilePatchPaneItems(
+  { onlyStaged = true }: { onlyStaged?: boolean } = {},
+  workspace: Workspace
+) {
   const itemsToDestroy = getFilePatchPaneItems({ onlyStaged }, workspace);
   itemsToDestroy.forEach(item => item.destroy());
 }
 
-export function destroyEmptyFilePatchPaneItems(workspace) {
+export function destroyEmptyFilePatchPaneItems(workspace: Workspace) {
   const itemsToDestroy = getFilePatchPaneItems({ empty: true }, workspace);
   itemsToDestroy.forEach(item => item.destroy());
 }
 
-export function extractCoAuthorsAndRawCommitMessage(commitMessage) {
-  const messageLines = [];
-  const coAuthors = [];
+export function extractCoAuthorsAndRawCommitMessage(commitMessage: string) {
+  const messageLines: string[] = [];
+  const coAuthors: AbstractAuthor[] = [];
 
   for (const line of commitMessage.split(LINE_ENDING_REGEX)) {
     const match = line.match(CO_AUTHOR_REGEX);
@@ -474,55 +457,6 @@ export function extractCoAuthorsAndRawCommitMessage(commitMessage) {
   }
 
   return { message: messageLines.join('\n'), coAuthors };
-}
-
-// Atom API pane item manipulation.
-
-export function createItem(node, componentHolder = null, uri = null, extra = {}) {
-  const holder = componentHolder || new RefHolder();
-
-  /** @type {any} */
-  const override = {
-    getElement: () => node,
-
-    getRealItem: () => holder.getOr(null),
-
-    getRealItemPromise: () => holder.getPromise(),
-
-    ...extra,
-  };
-
-  if (uri) {
-    override.getURI = () => uri;
-  }
-
-  if (componentHolder) {
-    return new Proxy(override, {
-      get(target, name) {
-        if (Reflect.has(target, name)) {
-          return target[name];
-        }
-
-        // The {value: ...} wrapper prevents .map() from flattening a returned RefHolder.
-        // If component[name] is a RefHolder, we want to return that RefHolder as-is.
-        const { value } = holder.map(component => ({ value: component[name] })).getOr({ value: undefined });
-        return value;
-      },
-
-      set(_target, name, value) {
-        return holder.map(component => {
-          component[name] = value;
-          return true;
-        }).getOr(true);
-      },
-
-      has(target, name) {
-        return holder.map(component => Reflect.has(component, name)).getOr(false) || Reflect.has(target, name);
-      },
-    });
-  } else {
-    return override;
-  }
 }
 
 // Set functions
@@ -572,3 +506,37 @@ export function isErrorWithCode (item: unknown): item is ErrorWithCode {
   if (!('code' in item) || (typeof item.code !== 'string' && typeof item.code !== 'number')) return false;
   return true;
 }
+
+export function isTextEditor (item: any): item is TextEditor {
+  return item instanceof TextEditor;
+}
+
+function isRefSetter<T>(ref: Ref<T>): ref is (val: T) => void {
+  return typeof ref === 'function' && ref.length === 1;
+}
+
+export function assignRef<T extends Exclude<unknown, Function>>(ref: Ref<T>, value: T) {
+  if (isRefSetter(ref)) {
+    ref(value);
+  } else {
+    ref = value;
+  }
+}
+
+export function debounce<
+  TReturnType extends unknown,
+  TParameters extends unknown[]
+>(
+  fn: (...args: TParameters) => TReturnType,
+  waitMs: number
+) {
+  let timeout: ReturnType<typeof setTimeout>;
+  return (...args: Parameters<typeof fn>) => {
+    return new Promise<TReturnType>(resolve => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        resolve(fn(...args));
+      }, waitMs);
+    });
+  };
+};

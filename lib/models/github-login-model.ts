@@ -71,7 +71,7 @@ export default class GithubLoginModel {
     return this._strategy;
   }
 
-  async getToken(account) {
+  async getToken(account: string): Promise<string | PasswordOutcome> {
     const strategy = await this.getStrategy();
     if (!strategy) {
       throw new Error('No strategy');

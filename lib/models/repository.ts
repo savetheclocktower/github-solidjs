@@ -2,17 +2,19 @@ import path from 'path';
 
 import { Emitter } from 'event-kit';
 import fs from 'fs-extra';
-import yubikiri from 'yubikiri';
+import pProps from 'p-props';
 
 import ActionPipelineManager, { getNullActionPipelineManager } from '../action-pipeline';
 import CompositeGitStrategy, { GitStrategy } from '../composite-git-strategy';
 import Author, { NULL_AUTHOR } from './author';
-import Branch from './branch';
+import Branch, { AbstractBranch } from './branch';
 import { Loading, Absent, LoadingGuess, AbsentGuess } from './repository-states';
 
 import type RepositoryState from './repository-states/state';
 import { isErrorWithCode } from '../helpers';
 import { PromptCallback } from './workdir-context-pool';
+import { AbstractRemote } from './remote';
+import { CacheKey } from './repository-states/cache/keys';
 
 const MERGE_MARKER_REGEX = /^(>|<){7} \S+$/m;
 
@@ -29,6 +31,11 @@ type RepositoryConstructorOptions = {
 type DidChangeStateEvent = {
   from: RepositoryState
   to: RepositoryState
+}
+
+export type SimpleFilePatch = {
+  filePath: string;
+  status: string;
 }
 
 class Repository {
@@ -177,7 +184,7 @@ class Repository {
     return this.emitter.on('did-update', callback);
   }
 
-  onDidGloballyInvalidate(callback) {
+  onDidGloballyInvalidate(callback: (spec: () => CacheKey[]) => unknown) {
     return this.emitter.on('did-globally-invalidate', callback);
   }
 
@@ -270,7 +277,7 @@ class Repository {
   //
   // Accessor methods for data derived from other, state-provided getters.
 
-  async getCurrentBranch() {
+  async getCurrentBranch(): Promise<AbstractBranch> {
     const branches = await this.getBranches();
     const head = branches.getHeadBranch();
     if (head.isPresent()) {
@@ -281,18 +288,22 @@ class Repository {
     return Branch.createDetached(description || 'no branch');
   }
 
-  async getUnstagedChanges() {
+  async getUnstagedChanges(): Promise<SimpleFilePatch[]> {
     const { unstagedFiles } = await this.getStatusBundle();
     return Object.keys(unstagedFiles)
       .sort()
-      .map(filePath => { return { filePath, status: unstagedFiles[filePath] }; });
+      .map(filePath => {
+        return { filePath, status: unstagedFiles[filePath] };
+      });
   }
 
-  async getStagedChanges() {
+  async getStagedChanges(): Promise<SimpleFilePatch[]> {
     const { stagedFiles } = await this.getStatusBundle();
     return Object.keys(stagedFiles)
       .sort()
-      .map(filePath => { return { filePath, status: stagedFiles[filePath] }; });
+      .map(filePath => {
+        return { filePath, status: stagedFiles[filePath] };
+      });
   }
 
   async getMergeConflicts() {
@@ -312,8 +323,9 @@ class Repository {
       (u === 'deleted' && s === 'modified');
   }
 
-  async getRemoteForBranch(branchName) {
-    const name = await this.getConfig(`branch.${branchName}.remote`);
+  async getRemoteForBranch(branchName: string): Promise<AbstractRemote | null> {
+    const name: string | null = await this.getConfig(`branch.${branchName}.remote`);
+    if (!name) return null;
     return (await this.getRemotes()).withName(name);
   }
 
@@ -330,7 +342,7 @@ class Repository {
   }
 
   async getCommitter(options = {}) {
-    const committer = await yubikiri({
+    const committer = await pProps({
       email: this.getConfig('user.email', options),
       name: this.getConfig('user.name', options),
     });
@@ -489,6 +501,7 @@ interface Repository {
   showGitTabInit: RepositoryState['showGitTabInit'];
   showGitTabInitInProgress: RepositoryState['showGitTabInitInProgress'];
   showGitTabLoading: RepositoryState['showGitTabLoading'];
+  showStatusBarTiles: RepositoryState['showStatusBarTiles'];
   hasDirectory: RepositoryState['hasDirectory'];
   isPublishable: RepositoryState['isPublishable'];
 
@@ -529,7 +542,7 @@ interface Repository {
   createBlob: RepositoryState['createBlob'];
   expandBlobToFile: RepositoryState['expandBlobToFile'];
 
-  createDiscardHistoryBlob: RepositoryState['createDiscardHistoryBlob'];
+  createDiscardHistoryBlob: string; // RepositoryState['createDiscardHistoryBlob'];
   updateDiscardHistory: RepositoryState['updateDiscardHistory'];
   storeBeforeAndAfterBlobs: RepositoryState['storeBeforeAndAfterBlobs'];
   restoreLastDiscardInTempFiles: RepositoryState['restoreLastDiscardInTempFiles'];
@@ -578,7 +591,7 @@ interface Repository {
   getCommitMessage: RepositoryState['getCommitMessage'];
   fetchCommitMessageTemplate: RepositoryState['fetchCommitMessageTemplate'];
   getCache: RepositoryState['getCache'];
-  // acceptInvitation: State['acceptInvitation'];
+  acceptInvalidation: RepositoryState['acceptInvalidation'];
   [key: string]: unknown;
 }
 

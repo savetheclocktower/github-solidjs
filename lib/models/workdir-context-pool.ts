@@ -1,9 +1,7 @@
 import compareSets from 'compare-sets';
-
 import { Emitter } from 'event-kit';
-import WorkdirContext from './workdir-context';
-import ActionPipelineManager from '../action-pipeline';
-import { Workspace } from 'atom';
+
+import WorkdirContext, { WorkdirContextOptions } from './workdir-context';
 
 export type DidChangeContextEvent = {
   added?: Set<string>;
@@ -13,18 +11,16 @@ export type DidChangeContextEvent = {
 
 export type PromptCallback = (query: string) => unknown;
 
-export type WorkdirContextOptions = {
-  window: Window;
-  workspace: Workspace;
-  promptCallback: PromptCallback;
-  pipelineManager: ActionPipelineManager
+export type DidChangeContextsEvent = {
+  added?: Set<string>;
+  removed?: Set<string>;
+  altered?: Set<string>;
 };
 
 /**
  * Manage a `WorkdirContext` for each open directory.
  */
 export default class WorkdirContextPool {
-
   options: WorkdirContextOptions;
   emitter = new Emitter();
   contexts = new Map<string, WorkdirContext>();
@@ -45,8 +41,9 @@ export default class WorkdirContextPool {
    */
   getContext(directory) {
     const { pipelineManager } = this.options;
-    return this.contexts.get(directory) ||
-      WorkdirContext.absent({ pipelineManager });
+    return (
+      this.contexts.get(directory) || WorkdirContext.absent({ pipelineManager })
+    );
   }
 
   /**
@@ -58,16 +55,24 @@ export default class WorkdirContextPool {
   async getMatchingContext(host, owner, repo) {
     const matches = await Promise.all(
       this.withResidentContexts(async (_workdir, context) => {
-        const match = await context.getRepository().hasGitHubRemote(host, owner, repo);
+        const match = await context
+          .getRepository()
+          .hasGitHubRemote(host, owner, repo);
         return match ? context : null;
-      }),
+      })
     );
     const filtered = matches.filter(Boolean);
 
-    return filtered.length === 1 ? filtered[0] : WorkdirContext.absent({ ...this.options });
+    return filtered.length === 1
+      ? filtered[0]
+      : WorkdirContext.absent({ ...this.options });
   }
 
-  add(directory, options = {}, silenceEmitter = false) {
+  add(
+    directory: string,
+    options: WorkdirContextOptions = {},
+    silenceEmitter = false
+  ) {
     if (this.contexts.has(directory)) {
       return this.getContext(directory);
     }
@@ -80,25 +85,36 @@ export default class WorkdirContextPool {
 
     const disposable = context.subs;
 
-    const forwardEvent = (subMethod, emitEventName) => {
-      const emit = () => this.emitter.emit(emitEventName, context);
-      disposable.add((context as any)[subMethod](emit));
-    };
+    // Observe the context for these events and relay them to the
+    // `WorkdirContextPool`.
+    context.subs.add(
+      context.onDidStartObserver(() =>
+        this.emitter.emit('did-start-observer', context)
+      ),
+      context.onDidChangeWorkdirOrHead(() =>
+        this.emitter.emit('did-change-workdir-or-head', context)
+      ),
+      context.onDidChangeRepositoryState(() =>
+        this.emitter.emit('did-change-repository-state', context)
+      ),
+      context.onDidUpdateRepository(() =>
+        this.emitter.emit('did-update-repository', context)
+      ),
+      context.onDidDestroyRepository(() =>
+        this.emitter.emit('did-destroy-repository', context)
+      )
+    );
 
-    forwardEvent('onDidStartObserver', 'did-start-observer');
-    forwardEvent('onDidChangeWorkdirOrHead', 'did-change-workdir-or-head');
-    forwardEvent('onDidChangeRepositoryState', 'did-change-repository-state');
-    forwardEvent('onDidUpdateRepository', 'did-update-repository');
-    forwardEvent('onDidDestroyRepository', 'did-destroy-repository');
-
-    // Propagate global cache invalidations across all resident contexts
-    disposable.add(context.getRepository().onDidGloballyInvalidate(spec => {
-      this.withResidentContexts((_workdir, eachContext) => {
-        if (eachContext !== context) {
-          eachContext.getRepository().acceptInvalidation(spec);
-        }
-      });
-    }));
+    // Propagate global cache invalidations across all resident contexts.
+    disposable.add(
+      context.getRepository().onDidGloballyInvalidate((spec) => {
+        this.withResidentContexts((_workdir, eachContext) => {
+          if (eachContext !== context) {
+            eachContext.getRepository().acceptInvalidation(spec);
+          }
+        });
+      })
+    );
 
     if (!silenceEmitter) {
       this.emitter.emit('did-change-contexts', { added: new Set([directory]) });
@@ -112,7 +128,9 @@ export default class WorkdirContextPool {
     this.add(directory, options, true);
 
     if (!silenceEmitter) {
-      this.emitter.emit('did-change-contexts', { altered: new Set([directory]) });
+      this.emitter.emit('did-change-contexts', {
+        altered: new Set([directory])
+      });
     }
   }
 
@@ -124,12 +142,14 @@ export default class WorkdirContextPool {
       existing.destroy();
 
       if (!silenceEmitter) {
-        this.emitter.emit('did-change-contexts', { removed: new Set([directory]) });
+        this.emitter.emit('did-change-contexts', {
+          removed: new Set([directory])
+        });
       }
     }
   }
 
-  set(directories, options = {}) {
+  set(directories: Set<string>, options = {}) {
     const previous = new Set(this.contexts.keys());
     const { added, removed } = compareSets(previous, directories);
 
@@ -146,10 +166,12 @@ export default class WorkdirContextPool {
   }
 
   getCurrentWorkDirs() {
-    return this.contexts.keys();
+    return Array.from(this.contexts.keys());
   }
 
-  withResidentContexts(callback) {
+  withResidentContexts<TReturnValue>(
+    callback: (workdir: string, context: WorkdirContext) => TReturnValue
+  ): TReturnValue[] {
     const results = [];
     for (const [workdir, context] of this.contexts) {
       results.push(callback(workdir, context));
@@ -157,34 +179,36 @@ export default class WorkdirContextPool {
     return results;
   }
 
-  onDidStartObserver(callback) {
-    return this.emitter.on('did-start-observer', callback);
-  }
-
-  onDidChangePoolContexts(callback) {
+  onDidChangePoolContexts(
+    callback: (event: DidChangeContextsEvent) => unknown
+  ) {
     return this.emitter.on('did-change-contexts', callback);
   }
 
-  onDidChangeWorkdirOrHead(callback) {
+  onDidStartObserver(callback: (context: WorkdirContext) => unknown) {
+    return this.emitter.on('did-start-observer', callback);
+  }
+
+  onDidChangeWorkdirOrHead(callback: (context: WorkdirContext) => unknown) {
     return this.emitter.on('did-change-workdir-or-head', callback);
   }
 
-  onDidChangeRepositoryState(callback) {
+  onDidChangeRepositoryState(callback: (context: WorkdirContext) => unknown) {
     return this.emitter.on('did-change-repository-state', callback);
   }
 
-  onDidUpdateRepository(callback) {
+  onDidUpdateRepository(callback: (context: WorkdirContext) => unknown) {
     return this.emitter.on('did-update-repository', callback);
   }
 
-  onDidDestroyRepository(callback) {
+  onDidDestroyRepository(callback: (context: WorkdirContext) => unknown) {
     return this.emitter.on('did-destroy-repository', callback);
   }
 
   clear() {
     const workdirs = new Set();
 
-    this.withResidentContexts(workdir => {
+    this.withResidentContexts((workdir) => {
       this.remove(workdir, true);
       workdirs.add(workdir);
     });

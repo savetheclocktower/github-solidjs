@@ -1,0 +1,270 @@
+import { createSignal } from 'solid-js';
+import path from 'path';
+
+import { equalSets, isTextEditor } from '../helpers';
+import ChangedFileItem from '../items/changed-file-item';
+import MultiFilePatchView, { ItemType, ReviewCommentThread } from '../views/multi-file-patch-view';
+import { CommandRegistry, Config, KeymapManager, PointCompatible, TooltipManager, Workspace } from 'atom';
+import MultiFilePatch from '../models/patch/multi-file-patch';
+import FilePatch from '../models/patch/file-patch';
+import RepositoryState from '../models/repository-states/state';
+import Repository from '../models/repository';
+
+export interface MultiFilePatchControllerProps {
+  repository: Repository;
+  multiFilePatch: MultiFilePatch;
+  stagingStatus: 'staged' | 'unstaged';
+  hasUndoHistory?: boolean;
+  itemType: ItemType;
+
+  reviewCommentsLoading?: boolean;
+  reviewCommentThreads?: ReviewCommentThread[];
+
+  commands: CommandRegistry;
+  config: Config;
+  keymaps: KeymapManager;
+  tooltips: TooltipManager;
+  workspace: Workspace;
+
+  destroy(): unknown;
+  discardLines?(
+    multiFilePatch: MultiFilePatch,
+    lines: Set<number>,
+    repository?: Repository
+  ): unknown;
+  undoLastDiscard?(
+    filePatchPath: string,
+    repository: Repository
+  ): unknown;
+  surface?(): unknown;
+  switchToIssueish?(): unknown;
+}
+
+export default function MultiFilePatchController(props: MultiFilePatchControllerProps) {
+  const [selectionMode, setSelectionMode] = createSignal<'line' | 'hunk'>('hunk');
+  const [selectedRows, setSelectedRows] = createSignal<Set<number>>(new Set());
+  const [hasMultipleFileSelections, setHasMultipleFileSelections] = createSignal(false);
+
+  let mouseSelectionInProgress: boolean = false;
+  let stagingOperationInProgress: boolean = false;
+
+  let lastPatchString: string | null = null;
+
+  let resolvePatchChangePromise;
+  let patchChangePromise = new Promise(
+    r => resolvePatchChangePromise = r
+  );
+
+  const undoLastDiscard = (filePatch) => {
+    return props.undoLastDiscard?.(filePatch.getPath(), props.repository);
+  };
+
+  const diveIntoMirrorPatch = (filePatch) => {
+    const mirrorStatus = withStagingStatus({
+      staged: 'unstaged',
+      unstaged: 'staged'
+    });
+    const workingDirectory = props.repository.getWorkingDirectoryPath();
+    const uri = ChangedFileItem.buildURI(
+      filePatch.getPath(), workingDirectory, mirrorStatus
+    );
+
+    props.destroy();
+    return props.workspace.open(uri);
+  };
+
+  const openFile = async (
+    filePatch: FilePatch,
+    positions: PointCompatible[],
+    pending: boolean
+  ) => {
+    let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) {
+      throw new Error('No workdir for repository');
+    }
+    let filePath = filePatch.getPath();
+    if (!filePath) {
+      throw new Error('File has no path');
+    }
+    const absolutePath = path.join(workdir, filePath);
+    const editor = await props.workspace.open(absolutePath, { pending });
+    if (!isTextEditor(editor)) {
+      throw new Error(`Could not open text editor for path: ${absolutePath}`)
+    }
+    if (positions.length > 0) {
+      editor.setCursorBufferPosition(positions[0], { autoscroll: false });
+      for (const position of positions.slice(1)) {
+        editor.addCursorAtBufferPosition(position);
+      }
+      editor.scrollToBufferPosition(
+        positions[positions.length - 1],
+        { center: true }
+      );
+    }
+    return editor;
+  };
+
+  const toggleFile = (filePatch: FilePatch) => {
+    return stagingOperation(() => {
+      let filePath = filePatch.getPath();
+      if (!filePath) throw new Error('Invalid file path');
+      let paths = [filePath];
+      const methodName: keyof RepositoryState = withStagingStatus({
+        staged: 'unstageFiles',
+        unstaged: 'stageFiles'
+      });
+      if (methodName === 'unstageFiles') {
+        return props.repository.unstageFiles(paths);
+      } else {
+        return props.repository.stageFiles(paths);
+      }
+    });
+  };
+
+  const toggleRows = (
+    rowSet: Set<number>,
+    nextSelectionMode: 'line' | 'hunk'
+  ) => {
+    let chosenRows = rowSet;
+    if (chosenRows) {
+      let nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
+      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
+    } else {
+      chosenRows = selectedRows();
+    }
+
+    if (chosenRows.size === 0) return Promise.resolve();
+
+    return stagingOperation(() => {
+      let mfp = props.multiFilePatch;
+      const patch = withStagingStatus({
+        staged: () => mfp.getUnstagePatchForLines(chosenRows),
+        unstaged: () => mfp.getStagePatchForLines(chosenRows)
+      });
+      return props.repository.applyPatchToIndex(patch);
+    });
+  };
+
+  const toggleModeChange = (filePatch) => {
+    return stagingOperation(() => {
+      let targetMode = withStagingStatus({
+        unstaged: filePatch.getNewMode(),
+        staged: filePatch.getOldMode()
+      });
+      return props.repository.stageFileModeChange(
+        filePatch.getPath(),
+        targetMode
+      );
+    })
+  };
+
+  const toggleSymlinkChange = (filePatch) => {
+    return stagingOperation(() => {
+      let relPath = filePatch.getPath();
+      let repo = props.repository;
+      return withStagingStatus({
+        unstaged() {
+          if (filePatch.hasTypechange() && filePatch.getStatus() === 'added') {
+            return repo.stageFileSymlinkChange(relPath);
+          }
+          return repo.stageFiles([relPath]);
+        },
+
+        staged() {
+          if (filePatch.hasTypechange() && filePatch.getStatus() === 'deleted') {
+            return repo.stageFileSymlinkChange(relPath);
+          }
+          return repo.unstageFiles([relPath]);
+        }
+      });
+    });
+  };
+
+  const discardRows = async (rowSet, nextSelectionMode) => {
+    // (kuychaco) For now we only support discarding rows for
+    // `MultiFilePatches` that contain a single file patch.
+    //
+    // The only way to access this method from the UI is to be in a
+    // `ChangedFileItem`, which only has a single file patch. This check is
+    // duplicated in `RootController#discardLines`. We also want it here to
+    // prevent us from sending metrics unnecessarily.
+    if (props.multiFilePatch.getFilePatches().length !== 1) {
+      return Promise.resolve(null);
+    }
+
+    let chosenRows = rowSet;
+    if (chosenRows) {
+      const nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
+      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
+    } else {
+      chosenRows = selectedRows();
+    }
+
+    return props.discardLines?.(
+      props.multiFilePatch,
+      chosenRows,
+      props.repository
+    );
+  }
+
+  const selectedRowsChanged = (
+    rows,
+    nextSelectionMode,
+    nextMultipleFileSelections
+  ) => {
+    if (
+      equalSets(selectedRows(), rows) &&
+      selectionMode() === nextSelectionMode &&
+      hasMultipleFileSelections === nextMultipleFileSelections
+    ) {
+      return;
+    }
+
+    setSelectedRows(rows);
+    setSelectionMode(nextSelectionMode);
+    setHasMultipleFileSelections(nextMultipleFileSelections);
+  };
+
+  const withStagingStatus = (callbacks) => {
+    let callback = callbacks[props.stagingStatus];
+    if (!callback) {
+      throw new Error(`Unknown staging status: ${props.stagingStatus}`);
+    }
+    return typeof callback === 'function' ? callback() : callback;
+  };
+
+  const stagingOperation = (fn) => {
+    if (stagingOperationInProgress) return null;
+    stagingOperationInProgress = true;
+    lastPatchString = props.multiFilePatch.toString();
+
+    let operationPromise = fn();
+    operationPromise
+      .then(() => patchChangePromise)
+      .then(() => {
+        stagingOperationInProgress = false;
+        lastPatchString = null;
+      });
+
+    return operationPromise;
+  };
+
+  return (
+    <MultiFilePatchView
+      {...props}
+      selectedRows={selectedRows()}
+      selectionMode={selectionMode()}
+      hasMultipleFileSelections={hasMultipleFileSelections()}
+      selectedRowsChanged={selectedRowsChanged}
+      diveIntoMirrorPatch={diveIntoMirrorPatch}
+      openFile={openFile}
+      toggleFile={toggleFile}
+      toggleRows={toggleRows}
+      toggleModeChange={toggleModeChange}
+      toggleSymlinkChange={toggleSymlinkChange}
+      undoLastDiscard={undoLastDiscard}
+      discardRows={discardRows}
+      switchToIssueish={props.switchToIssueish}
+    />
+  );
+}

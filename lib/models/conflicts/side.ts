@@ -1,4 +1,4 @@
-import { DisplayMarker, PointCompatible, TextEditor } from 'atom';
+import { DisplayMarker, PointCompatible, SharedDecorationOptions, TextEditor } from 'atom';
 import { deleteMarkerIn } from './marker-tools';
 import { Source } from './source';
 import { Position } from './position';
@@ -50,7 +50,7 @@ export default class Side {
   }
 
   getBlockPosition() {
-    return this.position.when({
+    return this.position.when<SharedDecorationOptions['position']>({
       top: () => 'before',
       middle: () => 'before',
       bottom: () => 'after'

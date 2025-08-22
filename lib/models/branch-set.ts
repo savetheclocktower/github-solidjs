@@ -10,8 +10,8 @@ export default class BranchSet {
   all: AbstractBranch[] = [];
   head: AbstractBranch = NULL_BRANCH;
 
-  byUpstreamRef = new Map<string, AbstractBranch>();
-  byPushRef = new Map<string, AbstractBranch>();
+  byUpstreamRef = new Map<string, AbstractBranch[]>();
+  byPushRef = new Map<string, AbstractBranch[]>();
 
   constructor(all = []) {
     this.all = [];
@@ -62,8 +62,8 @@ export default class BranchSet {
    * _upstream_ and takes into account the current `branch.remote` setting and
    * `remote.<name>.fetch` refspec.
    */
-  getPullTargets(remoteName, remoteRefName) {
-    return this.byUpstreamRef.get(`${remoteName}\0${remoteRefName}`) || [];
+  getPullTargets(remoteName, remoteRefName): AbstractBranch[] {
+    return this.byUpstreamRef.get(`${remoteName}\0${remoteRefName}`) ?? [];
   }
 
   /**
@@ -71,7 +71,7 @@ export default class BranchSet {
    * an unqualified `git push`. This accounts for the current
    * `branch.pushRemote` setting and `remote.<name>.push` refspec.
    */
-  getPushSources(remoteName, remoteRefName) {
+  getPushSources(remoteName, remoteRefName): AbstractBranch[] {
     return this.byPushRef.get(`${remoteName}\0${remoteRefName}`) || [];
   }
 

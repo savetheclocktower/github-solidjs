@@ -1,4 +1,9 @@
-function partial(fn, ...args: unknown[]) {
+import Repository from './models/repository';
+
+function partial<T = unknown, P extends unknown[] = unknown[]>(
+  fn: (...args: P) => T,
+  ...args: P
+) {
   return function wrapped() {
     return fn(...args);
   };
@@ -6,30 +11,40 @@ function partial(fn, ...args: unknown[]) {
 
 class ActionPipeline {
   actionKey: symbol;
-  middleware: Array<{name: string, fn: () => any }>;
+  middleware: Array<{ name: string; fn: () => any }>;
 
-  constructor(actionKey) {
+  constructor(actionKey: symbol) {
     this.actionKey = actionKey;
     this.middleware = [];
   }
 
-  run (fn, repository, ...args: unknown[]) {
+  run<T = unknown, P extends unknown[] = unknown[]>(
+    fn: (...args: P) => T,
+    repository: Repository,
+    ...args: P
+  ): T {
     let pipelineFn = this.middleware
-      .map(m => m.fn)
-      .reduceRight((acc, nextFn) => (
-        partial(nextFn, acc, repository, ...args),
-        partial(fn, ...args)
-      ));
+      .map((m) => m.fn)
+      .reduceRight(
+        (acc, nextFn) => (
+          partial<ReturnType<typeof nextFn>>(nextFn, acc, repository, ...args),
+          partial<ReturnType<typeof fn>>(fn, ...args)
+        )
+      );
     // @ts-ignore
     return pipelineFn(...args);
   }
 
-  addMiddleware (name, fn) {
+  addMiddleware(name: string, fn: () => unknown) {
     if (!name) {
-      throw new Error('Middleware must be registered with a unique middleware name');
+      throw new Error(
+        'Middleware must be registered with a unique middleware name'
+      );
     }
-    if (this.middleware.find(m => m.name === name)) {
-      throw new Error(`A middleware with the name ${name} is already registered`);
+    if (this.middleware.find((m) => m.name === name)) {
+      throw new Error(
+        `A middleware with the name ${name} is already registered`
+      );
     }
 
     this.middleware.push({ name, fn });
@@ -40,7 +55,7 @@ export default class ActionPipelineManager {
   pipelines = new Map<symbol, ActionPipeline>();
   actionKeys: Record<string, symbol> = {};
 
-  constructor({ actionNames = [] } = {}) {
+  constructor({ actionNames = [] }: { actionNames?: string[] } = {}) {
     for (let actionName of actionNames) {
       let actionKey = Symbol(actionName);
       this.actionKeys[actionName] = actionKey;
@@ -48,7 +63,7 @@ export default class ActionPipelineManager {
     }
   }
 
-  getPipeline (actionKey: symbol): ActionPipeline {
+  getPipeline(actionKey: symbol): ActionPipeline {
     let pipeline = this.pipelines.get(actionKey);
     if (actionKey && pipeline) {
       return pipeline;
@@ -59,8 +74,11 @@ export default class ActionPipelineManager {
 }
 
 class NullActionPipeline extends ActionPipeline {
-  run(fn, _repository, ...args: unknown[]) {
-    // @ts-ignore
+  run<T = unknown, P extends unknown[] = unknown[]>(
+    fn: (...args: P) => T,
+    _repository: Repository,
+    ...args: P
+  ): T {
     return fn(...args);
   }
 

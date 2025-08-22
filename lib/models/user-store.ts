@@ -1,4 +1,4 @@
-import yubikiri from 'yubikiri';
+import pProps from 'p-props';
 import { Emitter, CompositeDisposable } from 'event-kit';
 
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
@@ -76,7 +76,7 @@ export default class UserStore {
   committer: AbstractAuthor = NULL_AUTHOR;
 
   last: {
-    source: DataSource,
+    source?: DataSource,
     repository: Repository | null,
     excludedUsers: Set<string>
   }
@@ -103,7 +103,7 @@ export default class UserStore {
     };
 
     this.repositoryObserver = new ModelObserver({
-      fetchData: r => yubikiri({
+      fetchData: r => pProps({
         committer: r.getCommitter(),
         authors: r.getAuthors({ max: MAX_COMMITS }),
         remotes: r.getRemotes(),
@@ -248,7 +248,7 @@ export default class UserStore {
     this.cache.set(remote, remoteUsers);
   }
 
-  addUsers(users: AbstractAuthor[], nextSource: DataSource) {
+  addUsers(users: AbstractAuthor[], nextSource?: DataSource) {
     let changed = false;
 
     if (

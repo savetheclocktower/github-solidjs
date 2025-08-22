@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { TextBuffer } from 'atom';
 
 import TabGroup from '../tab-group';
@@ -30,7 +30,7 @@ export default function InitDialog (props) {
     let sub = destinationPathBuffer.onDidChange(() => {
       setDestinationValue(destinationPathBuffer.getText());
     });
-    return () => sub.dispose();
+    onCleanup(() => sub.dispose());
   });
 
   let accept = () => {

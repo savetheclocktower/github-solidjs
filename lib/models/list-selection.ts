@@ -2,31 +2,34 @@ import { autobind } from '../helpers';
 
 const COPY = Symbol('copy');
 
-type ListSelectionOptions<TItem = unknown> = {
-  _copy?: never,
-  items?: TItem[]
-  isItemSelectable?: (item: TItem) => boolean,
-} | {
-  _copy: typeof COPY,
-  isItemSelectable: (item: TItem) => boolean,
-  items: TItem[],
-  selections: SelectionSpec[]
-}
+type ListSelectionOptions<TItem = unknown> =
+  | {
+      _copy?: never;
+      items?: TItem[];
+      isItemSelectable?: (item: TItem) => boolean;
+    }
+  | {
+      _copy: typeof COPY;
+      isItemSelectable: (item: TItem) => boolean;
+      items: TItem[];
+      selections: SelectionSpec[];
+    };
 
-type ListSelectionOptionsOnCopy<TItem = unknown> = ListSelectionOptions<TItem> & {
-  selections?: SelectionSpec[]
-}
+type ListSelectionOptionsOnCopy<TItem = unknown> =
+  ListSelectionOptions<TItem> & {
+    selections?: SelectionSpec[];
+  };
 
 export type SelectionSpec = {
-  head: number,
-  tail: number,
-  negate?: boolean
+  head: number;
+  tail: number;
+  negate?: boolean;
 };
 
-export default class ListSelection<TItem = unknown> {
+export default class ListSelection<TItem extends unknown = unknown> {
   options: {
-    isItemSelectable: (item: TItem) => boolean
-  }
+    isItemSelectable: (item: TItem) => boolean;
+  };
 
   items: TItem[];
   selections: SelectionSpec[];
@@ -36,7 +39,7 @@ export default class ListSelection<TItem = unknown> {
 
     if (options._copy !== COPY) {
       this.options = {
-        isItemSelectable: options.isItemSelectable || (item => !!item),
+        isItemSelectable: options.isItemSelectable || ((item) => !!item)
       };
 
       this.items = options.items || [];
@@ -44,7 +47,7 @@ export default class ListSelection<TItem = unknown> {
     } else {
       // Copy; these properties will exist.
       this.options = {
-        isItemSelectable: options.isItemSelectable,
+        isItemSelectable: options.isItemSelectable
       };
       this.items = options.items!;
       this.selections = options.selections!;
@@ -54,17 +57,18 @@ export default class ListSelection<TItem = unknown> {
   copy(options: ListSelectionOptionsOnCopy<TItem> = {}) {
     return new ListSelection({
       _copy: COPY,
-      isItemSelectable: options.isItemSelectable ?? this.options.isItemSelectable,
+      isItemSelectable:
+        options.isItemSelectable ?? this.options.isItemSelectable,
       items: options.items || this.items,
-      selections: options.selections || this.selections,
+      selections: options.selections || this.selections
     });
   }
 
-  isItemSelectable(item) {
+  isItemSelectable(item: TItem) {
     return this.options.isItemSelectable(item);
   }
 
-  setItems(items) {
+  setItems(items: TItem[]) {
     let newSelectionIndex;
     if (this.selections.length > 0) {
       const [{ head, tail }] = this.selections;
@@ -73,7 +77,10 @@ export default class ListSelection<TItem = unknown> {
       newSelectionIndex = 0;
     }
 
-    const newSelections = items.length > 0 ? [{ head: newSelectionIndex, tail: newSelectionIndex }] : [];
+    const newSelections =
+      items.length > 0
+        ? [{ head: newSelectionIndex, tail: newSelectionIndex }]
+        : [];
     return this.copy({ items, selections: newSelections });
   }
 
@@ -109,7 +116,7 @@ export default class ListSelection<TItem = unknown> {
     return this.selectFirstItem().selectLastItem(true);
   }
 
-  selectNextItem(preserveTail) {
+  selectNextItem(preserveTail: boolean = false) {
     if (this.selections.length === 0) {
       return this.selectFirstItem();
     }
@@ -146,9 +153,11 @@ export default class ListSelection<TItem = unknown> {
     return this.selectItem(this.items[previousItemIndex], preserveTail);
   }
 
-  selectItem(item, preserveTail = false, addOrSubtract = false) {
+  selectItem(item: TItem, preserveTail = false, addOrSubtract = false) {
     if (addOrSubtract && preserveTail) {
-      throw new Error('addOrSubtract and preserveTail cannot both be true at the same time');
+      throw new Error(
+        'addOrSubtract and preserveTail cannot both be true at the same time'
+      );
     }
 
     const itemIndex = this.items.indexOf(item);
@@ -159,7 +168,7 @@ export default class ListSelection<TItem = unknown> {
           tail: this.selections[0].tail,
           negate: this.selections[0].negate
         },
-        ...this.selections.slice(1),
+        ...this.selections.slice(1)
       ];
       return this.copy({ selections: newSelections });
     } else {
@@ -180,7 +189,7 @@ export default class ListSelection<TItem = unknown> {
     }
   }
 
-  addOrSubtractSelection(item) {
+  addOrSubtractSelection(item: TItem) {
     return this.selectItem(item, false, true);
   }
 
@@ -197,7 +206,7 @@ export default class ListSelection<TItem = unknown> {
       mostRecentStart--;
     }
     while (
-      mostRecentEnd < (this.items.length - 1) &&
+      mostRecentEnd < this.items.length - 1 &&
       !this.isItemSelectable(this.items[mostRecentEnd + 1])
     ) {
       mostRecentEnd++;
@@ -205,24 +214,37 @@ export default class ListSelection<TItem = unknown> {
 
     let changed = false;
     const newSelections = [mostRecent];
-    for (let i = 1; i < this.selections.length;) {
+    for (let i = 1; i < this.selections.length; ) {
       const current = this.selections[i];
       const currentStart = Math.min(current.head, current.tail);
       const currentEnd = Math.max(current.head, current.tail);
-      if (mostRecentStart <= currentEnd + 1 && currentStart - 1 <= mostRecentEnd) {
+      if (
+        mostRecentStart <= currentEnd + 1 &&
+        currentStart - 1 <= mostRecentEnd
+      ) {
         if (mostRecent.negate) {
           if (current.head > current.tail) {
-            if (currentEnd > mostRecentEnd) { // suffix
+            if (currentEnd > mostRecentEnd) {
+              // suffix
               newSelections.push({ tail: mostRecentEnd + 1, head: currentEnd });
             }
-            if (currentStart < mostRecentStart) { // prefix
-              newSelections.push({ tail: currentStart, head: mostRecentStart - 1 });
+            if (currentStart < mostRecentStart) {
+              // prefix
+              newSelections.push({
+                tail: currentStart,
+                head: mostRecentStart - 1
+              });
             }
           } else {
-            if (currentStart < mostRecentStart) { // prefix
-              newSelections.push({ head: currentStart, tail: mostRecentStart - 1 });
+            if (currentStart < mostRecentStart) {
+              // prefix
+              newSelections.push({
+                head: currentStart,
+                tail: mostRecentStart - 1
+              });
             }
-            if (currentEnd > mostRecentEnd) { // suffix
+            if (currentEnd > mostRecentEnd) {
+              // suffix
               newSelections.push({ head: mostRecentEnd + 1, tail: currentEnd });
             }
           }
@@ -256,7 +278,7 @@ export default class ListSelection<TItem = unknown> {
   }
 
   getSelectedItems() {
-    const selectedItems = new Set();
+    const selectedItems = new Set<TItem>();
     for (const { head, tail, negate } of this.selections.slice().reverse()) {
       const start = Math.min(head, tail);
       const end = Math.max(head, tail);
@@ -275,7 +297,9 @@ export default class ListSelection<TItem = unknown> {
   }
 
   getHeadItem() {
-    return this.selections.length > 0 ? this.items[this.selections[0].head] : null;
+    return this.selections.length > 0
+      ? this.items[this.selections[0].head]
+      : null;
   }
 
   getMostRecentSelectionStartIndex() {

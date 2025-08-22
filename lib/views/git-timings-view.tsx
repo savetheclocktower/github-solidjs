@@ -1,31 +1,44 @@
-import { createMemo, createSignal, For, JSX, onCleanup, Show, splitProps } from 'solid-js';
-import { render } from 'solid-js/web';
 import { Disposable, Emitter, TextBuffer } from 'atom';
 // @ts-ignore
 import { remote } from 'electron';
-const { dialog } = remote;
-import memoize from 'lodash.memoize';
 import fs from 'fs-extra';
+import memoize from 'lodash.memoize';
+import {
+  For,
+  JSX,
+  Show,
+  createMemo,
+  createSignal,
+  onCleanup,
+  splitProps
+} from 'solid-js';
+import { render } from 'solid-js/web';
 
 import Octicon from '../atom/octicon';
 
-const genArray = memoize(function genArray(interval, count) {
-  const arr = [];
-  for (let i = 1; i <= count; i++) {
-    arr.push(interval * i);
-  }
-  return arr;
-}, (interval, count) => `${interval}:${count}`);
+const { dialog } = remote;
+
+const genArray = memoize(
+  function genArray(interval, count) {
+    const arr = [];
+    for (let i = 1; i <= count; i++) {
+      arr.push(interval * i);
+    }
+    return arr;
+  },
+  (interval, count) => `${interval}:${count}`
+);
 
 type MarkerItem = {
   name: string;
   start: number;
-}
+  execTime: number;
+  spawnTime: number;
+};
 
 export type MarkerTiming = MarkerItem & { end?: number };
 
 export class Marker {
-
   static deserialize(data) {
     const marker = new Marker(data.label, () => {});
     marker.end = data.end;
@@ -38,7 +51,7 @@ export class Marker {
   label: string;
   didUpdate?: () => void;
 
-  constructor(label: string, didUpdate: (() => void) = () => {}) {
+  constructor(label: string, didUpdate: () => void = () => {}) {
     this.label = label;
     this.didUpdate = didUpdate;
   }
@@ -54,7 +67,10 @@ export class Marker {
   mark(sectionName: string, start?: number) {
     this.markers.push({
       name: sectionName,
-      start: start || performance.now()
+      start: start || performance.now(),
+      // TODO
+      execTime: 0,
+      spawnTime: 0
     });
   }
 
@@ -76,7 +92,7 @@ export class Marker {
     return {
       label: this.label,
       end: this.end,
-      markers: this.markers.slice(),
+      markers: this.markers.slice()
     };
   }
 }
@@ -95,14 +111,16 @@ function MarkerTooltip(props: MarkerTooltipProps) {
   let ulStyles = { paddingLeft: '20px', marginTop: '10px' };
   return (
     <div style={divStyles}>
-      <strong><code>{props.marker.label}</code></strong>
+      <strong>
+        <code>{props.marker.label}</code>
+      </strong>
       <ul style={ulStyles}>
         {props.marker.getTimings().map(({ name, start, end }) => {
           if (!end) return null;
           let duration = end - start;
           return (
             <li>
-              {name}: {Math.floor(duration * 100 / 100)}ms
+              {name}: {Math.floor((duration * 100) / 100)}ms
             </li>
           );
         })}
@@ -116,15 +134,14 @@ const COLORS = {
   prepare: 'cyan',
   nexttick: 'yellow',
   execute: 'green',
-  ipc: 'pink',
+  ipc: 'pink'
 };
 
 // marker: PropTypes.instanceOf(Marker).isRequired,
 interface MarkerSpanProps {
   marker: Marker;
-  class?: string
-  style?: JSX.CSSProperties
-
+  class?: string;
+  style?: JSX.CSSProperties;
 }
 function MarkerSpan(props: MarkerSpanProps) {
   const [_, others] = splitProps(props, ['marker']);
@@ -138,11 +155,11 @@ function MarkerSpan(props: MarkerSpanProps) {
   };
 
   let percentages = timings().map(({ name, start, end }) => {
-    let duration = (end == null || start == null) ? -1 : (end - start);
+    let duration = end == null || start == null ? -1 : end - start;
     return {
       // @ts-ignore
       color: COLORS[name],
-      percent: duration / totalTime() * 100
+      percent: (duration / totalTime()) * 100
     };
   });
 
@@ -152,10 +169,7 @@ function MarkerSpan(props: MarkerSpanProps) {
   let handleMouseOver = () => {
     if (!ref) return;
     let elem = document.createElement('div');
-    render(
-      () => <MarkerTooltip marker={props.marker} />,
-      elem
-    );
+    render(() => <MarkerTooltip marker={props.marker} />, elem);
     tooltipDisposable?.dispose();
     tooltipDisposable = atom.tooltips.add(ref, {
       item: elem,
@@ -172,7 +186,6 @@ function MarkerSpan(props: MarkerSpanProps) {
   let handleMouseOut = () => closeTooltip();
   onCleanup(() => closeTooltip());
 
-
   return (
     <span
       {...others}
@@ -182,9 +195,7 @@ function MarkerSpan(props: MarkerSpanProps) {
     >
       {percentages.map(({ color, percent }) => {
         let style = { width: `${percent}%`, background: color };
-        return (
-          <span class="waterfall-marker-section" style={style} />
-        );
+        return <span class="waterfall-marker-section" style={style} />;
       })}
     </span>
   );
@@ -193,7 +204,6 @@ function MarkerSpan(props: MarkerSpanProps) {
 // markers: PropTypes.arrayOf(PropTypes.instanceOf(Marker)).isRequired,
 // zoomFactor: PropTypes.number.isRequired,
 function Waterfall(props) {
-
   let state = createMemo(() => {
     let firstMarker = props.markers[0];
     let lastMarker = props.markers[props.markers.length - 1];
@@ -212,7 +222,10 @@ function Waterfall(props) {
       timelineMarkInterval = 100;
     }
 
-    const timelineMarks = genArray(timelineMarkInterval, Math.ceil(totalDuration / timelineMarkInterval));
+    const timelineMarks = genArray(
+      timelineMarkInterval,
+      Math.ceil(totalDuration / timelineMarkInterval)
+    );
 
     return {
       firstMarker,
@@ -221,19 +234,24 @@ function Waterfall(props) {
       endTime,
       totalDuration,
       timelineMarks
-    }
+    };
   });
 
   return (
     <div class="waterfall-scroller">
       <div class="waterfall-container">
-
         <div class="waterfall-time-markers">
           <For each={state().timelineMarks}>
             {(time) => {
               const leftPos = time * props.zoomFactor;
               const style = { left: `${leftPos}px` };
-              return <span class="waterfall-time-marker" style={style} data-key={`tm:${time}`} />;
+              return (
+                <span
+                  class="waterfall-time-marker"
+                  style={style}
+                  data-key={`tm:${time}`}
+                />
+              );
             }}
           </For>
         </div>
@@ -243,17 +261,22 @@ function Waterfall(props) {
             {(time) => {
               const leftPos = time * props.zoomFactor;
               const style = { left: `${leftPos}px` };
-              return <span class="waterfall-timeline-label" style={style} data-key={`tl:${time}`}>{time}ms</span>;
+              return (
+                <span
+                  class="waterfall-timeline-label"
+                  style={style}
+                  data-key={`tl:${time}`}
+                >
+                  {time}ms
+                </span>
+              );
             }}
           </For>
         </div>
 
         <For each={props.markers}>
           {(marker, i) => {
-            if (
-              marker.getStart() === null ||
-              marker.getEnd() === null
-            ) {
+            if (marker.getStart() === null || marker.getEnd() === null) {
               return <div data-key={i} />;
             }
 
@@ -270,10 +293,7 @@ function Waterfall(props) {
 
             return (
               <div class="waterfall-row">
-                <span
-                  class="waterfall-row-label"
-                  style={spanStyle}
-                >
+                <span class="waterfall-row-label" style={spanStyle}>
                   {marker.label}
                 </span>
                 <MarkerSpan
@@ -282,16 +302,13 @@ function Waterfall(props) {
                   marker={marker}
                 />
               </div>
-            )
+            );
           }}
         </For>
-
       </div>
     </div>
   );
-
 }
-
 
 // markers: PropTypes.arrayOf(PropTypes.instanceOf(Marker)).isRequired,
 function WaterfallWidget(props) {
@@ -313,13 +330,13 @@ function WaterfallWidget(props) {
   const handleExportClick = async (e) => {
     e.preventDefault();
     const json = JSON.stringify(
-      props.markers.map(m => m.serialize()),
+      props.markers.map((m) => m.serialize()),
       null,
       '  '
     );
     const buffer = new TextBuffer({ text: json });
     const { filePath } = await dialog.showSaveDialog({
-      defaultPath: 'git-timings.json',
+      defaultPath: 'git-timings.json'
     });
     if (!filePath) return;
     buffer.saveAs(filePath);
@@ -330,17 +347,19 @@ function WaterfallWidget(props) {
     <div class="waterfall-widget inset-panel">
       <div class="waterfall-header">
         <div class="waterfall-header-text">
-          <span
-            onClick={handleCollapseClick}
-            class="collapse-toggle"
-          >{collapsed() ? '\u25b6' : '\u25bc'}</span>
+          <span onClick={handleCollapseClick} class="collapse-toggle">
+            {collapsed() ? '\u25b6' : '\u25bc'}
+          </span>
           {props.markers.length} event(s) over {Math.floor(duration())}ms
         </div>
 
         <div class="waterfall-header-controls">
           <button
             class="waterfall-export-button btn btn-sm"
-            onClick={handleExportClick}>Export</button>
+            onClick={handleExportClick}
+          >
+            Export
+          </button>
           <Octicon icon="search" />
           <input
             type="range"
@@ -369,7 +388,7 @@ function GitTimingsViewComponent() {
   const handleImportClick = async (e) => {
     e.preventDefault();
     const { filePaths } = await dialog.showOpenDialog({
-      properties: ['openFile'],
+      properties: ['openFile']
     });
     if (!filePaths.length) {
       return;
@@ -378,7 +397,7 @@ function GitTimingsViewComponent() {
     try {
       const contents = await fs.readFile(filename, { encoding: 'utf8' });
       const data = JSON.parse(contents);
-      const restoredMarkers = data.map(item => Marker.deserialize(item));
+      const restoredMarkers = data.map((item) => Marker.deserialize(item));
       GitTimingsView.restoreGroup(restoredMarkers);
     } catch (_err) {
       atom.notifications.addError(`Could not import timings from ${filename}`);
@@ -388,21 +407,21 @@ function GitTimingsViewComponent() {
   return (
     <div class="github-GitTimingsView" data-key={key()}>
       <div class="github-GitTimingsView-header">
-        <button class="import-button btn" onClick={handleImportClick}>Import</button>
+        <button class="import-button btn" onClick={handleImportClick}>
+          Import
+        </button>
       </div>
       <For each={groups()}>
-        {(group) => (
-          <WaterfallWidget key={group.id} markers={group.markers} />
-        )}
+        {(group) => <WaterfallWidget key={group.id} markers={group.markers} />}
       </For>
     </div>
-  )
+  );
 }
 
 type GitTimingsViewGroup = {
   id: number;
   markers: Marker[];
-}
+};
 
 class GitTimingsView {
   static markers: Marker[] | null = null;
@@ -414,7 +433,7 @@ class GitTimingsView {
 
   static URI_PATTERN = 'atomx-github-solidjs://debug/timings';
 
-  static buildURI () {
+  static buildURI() {
     return this.URI_PATTERN;
   }
 
@@ -442,17 +461,19 @@ class GitTimingsView {
     this.groupId++;
     this.groups.unshift({ id: this.groupId, markers: group });
     GitTimingsView.scheduleUpdate();
-
   }
 
   static scheduleUpdate(immediate = false) {
     if (this.updateTimer) {
       clearTimeout(this.updateTimer);
     }
-    this.updateTimer = setTimeout(() => {
-      this.updateTimer = null;
-      this.emitter.emit('did-update')
-    }, immediate ? 0 : 1000);
+    this.updateTimer = setTimeout(
+      () => {
+        this.updateTimer = null;
+        this.emitter.emit('did-update');
+      },
+      immediate ? 0 : 1000
+    );
   }
 
   static onDidUpdate(callback) {
@@ -460,7 +481,6 @@ class GitTimingsView {
   }
 
   static View = GitTimingsViewComponent;
-
 }
 
 // const GitTimingsView = {

@@ -2,6 +2,7 @@ import babel from '@rollup/plugin-babel';
 import nodeResolve from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 import json from '@rollup/plugin-json';
+import typescript from '@rollup/plugin-typescript';
 
 export default {
   input: 'lib/index.jsx',
@@ -18,7 +19,7 @@ export default {
   ],
   plugins: [
     nodeResolve({
-      extensions: ['.js', '.jsx', '.json'],
+      extensions: ['.js', '.jsx', '.json', '.ts', '.tsx'],
       browser: true,
       preferBuiltins: true,
     }),
@@ -26,23 +27,17 @@ export default {
     json(),
     commonjs(),
 
+    typescript({
+      jsx: 'preserve',
+      declaration: true,
+      exclude: ['node_modules/**']
+    }),
+
     babel({
-      extensions: ['.js', '.jsx'],
+      extensions: ['.js', '.jsx', '.ts', '.tsx'],
       babelHelpers: 'bundled',
       exclude: 'node_modules/**',
       presets: ['solid'],
-    }),
-  ],
+    })
+  ]
 };
-
-// import withSolid from 'rollup-preset-solid';
-// import commonjs from '@rollup/plugin-commonjs';
-//
-// export default withSolid({
-//   input: 'lib/index.jsx',
-//   output: {
-//     file: 'dist/bundle.js',
-//     format: 'cjs'
-//   },
-//   treeshake: false
-// });

@@ -219,42 +219,67 @@ interface ExtraDecorationProps {
   children?: JSX.Element
 }
 
-type DecorationProps = DecorationOptions & ExtraDecorationProps
+type DecorationProps = DecorationOptions & ExtraDecorationProps & {
+  editor?: TextEditor;
+  decorable?: DisplayMarker | DisplayMarkerLayer;
+}
 
 /**
- * Apply decorations to the nearest ancestor {@link Marker} or
- * {@link MarkerLayer}.
+ * Apply decorations to the nearest ancestor {@link DisplayMarker} or
+ * {@link DisplayMarkerLayer}.
+ *
+ * You may also apply a decoration to a pre-existing {@link DisplayMarker} or
+ * {@link DisplayMarkerLayer} by passing it as the `decorable` prop.
  */
 export default function Decoration(props: DecorationProps) {
   const editorContextValue = useContext(TextEditorContext);
   const decorable = useContext(DecorableContext);
-  // const decorable = useContext(DecorableContext);
   const markerLayer = useContext(MarkerLayerContext);
 
-  if (!editorContextValue) {
-    throw new Error(`Decoration must descend from AtomTextEditor component`);
-  }
-  const { editor } = editorContextValue;
-
-  // if (!editor) {
-  //   throw new Error(`Decoration must be a descendant of an AtomTextEditor`);
-  // }
-
-  let { layerRef, markerRef, decorateMethod } = (decorable ?? {});
+  const { editor: editorFromContext } = editorContextValue ?? {};
+  let {
+    layerRef,
+    markerRef,
+    decorateMethod: decorateMethodFromContext
+  } = (decorable ?? {});
 
   let layer = () => markerLayer ?? layerRef;
+  let editor = () => editorFromContext ?? props.editor;
 
-  // if (!layer()) {
-  //   throw new Error('Decoration must be a descendant of either Marker or MarkerLayer');
-  // }
+  let marker = () => {
+    if (isDisplayMarker(props.decorable)) {
+      return props.decorable;
+    } else if (markerRef) {
+      return markerRef;
+    }
+  };
+
+  if (!editor) {
+    throw new Error('Decoration must designate a TextEditor via either props or context');
+  }
+
+  const decorateMethod = () => {
+    if (decorateMethodFromContext) {
+      return decorateMethodFromContext;
+    } else if (layer()) {
+      return 'decorateMarkerLayer';
+    } else {
+      return 'decorateMarker';
+    }
+  };
 
   return (
     <BareDecoration
       {...props}
-      editor={editor}
+      editor={editor()!}
       layer={layer()}
-      marker={markerRef}
-      decorateMethod={decorateMethod}
+      marker={marker()}
+      decorateMethod={decorateMethod()}
     />
   );
+}
+
+function isDisplayMarker(decorable: any): decorable is DisplayMarker {
+  if (!decorable) return false;
+  return decorable.constructor.name === 'DisplayMarker';
 }

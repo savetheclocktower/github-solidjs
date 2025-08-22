@@ -1,21 +1,22 @@
-import path from 'path';
-import os from 'os';
 import fs from 'fs-extra';
-
 import mkdirp from 'mkdirp';
+import os from 'os';
+import path from 'path';
+
+import { fileExists, getTempDir } from '../helpers';
 
 import {
   type HistorySnapshotWithFilePath,
   PartialFileDiscardHistory,
-  WholeFileDiscardHistory
+  PartialHistorySnapshotsByFilePath,
+  WholeFileDiscardHistory,
+  WholeHistorySnapshotsByFilePath
 } from './discard-history-stores';
-
-import { getTempDir, fileExists } from '../helpers';
 
 const emptyFilePath = path.join(os.tmpdir(), 'empty-file.txt');
 const emptyFilePromise = fs.writeFile(emptyFilePath, '');
 
-type FilePathBundle = {
+export type DiscardFilePathBundle = {
   filePath: string;
   commonBasePath: string | null;
   theirsPath: string | null;
@@ -24,23 +25,37 @@ type FilePathBundle = {
   commonBaseSha: string;
 };
 
-type MergeResult = {
+export type MergeResult = {
   filePath: string;
   resultPath: string | null;
   deleted?: boolean;
   conflict: boolean;
-}
+};
+
+export type DiscardFilePathBundleWithMergeResult = DiscardFilePathBundle &
+  MergeResult;
 
 type WholeFileHistory = Record<string, WholeFileHistorySnapshot>;
-type TentativeWholeFileHistory = Record<string, Partial<WholeFileHistorySnapshot>>;
+type TentativeWholeFileHistory = Record<
+  string,
+  Partial<WholeFileHistorySnapshot>
+>;
 
 type WholeFileHistorySnapshot = {
-  beforeSha: string
-  afterSha: string
+  beforeSha: string;
+  afterSha: string;
+};
+
+export type SerializedDiscardHistory = {
+  partialFileHistory: PartialHistorySnapshotsByFilePath;
+  wholeFileHistory: WholeHistorySnapshotsByFilePath[];
 };
 
 export default class DiscardHistory {
-  createBlob: (opts: { filePath?: string, stdin?: string }) => string | Promise<string | null>;
+  createBlob: (opts: {
+    filePath?: string;
+    stdin?: string;
+  }) => string | Promise<string | null>;
   expandBlobToFile: (blob: string, sha: string) => Promise<string>;
   mergeFile: (
     filePath: string,
@@ -54,9 +69,10 @@ export default class DiscardHistory {
   wholeFileHistory: WholeFileDiscardHistory;
 
   constructor(
-    createBlob: (
-      opts: { filePath?: string, stdin?: string }
-    ) => string | Promise<string | null>,
+    createBlob: (opts: {
+      filePath?: string;
+      stdin?: string;
+    }) => string | Promise<string | null>,
     expandBlobToFile: (blob: string, sha: string) => Promise<string>,
     mergeFile: (
       filePath: string,
@@ -75,11 +91,15 @@ export default class DiscardHistory {
     this.wholeFileHistory = new WholeFileDiscardHistory(maxHistoryLength);
   }
 
-  getLastSnapshots(partialDiscardFilePath: string): HistorySnapshotWithFilePath | null;
+  getLastSnapshots(
+    partialDiscardFilePath: string
+  ): HistorySnapshotWithFilePath | null;
   getLastSnapshots(partialDiscardFilePath: null): HistorySnapshotWithFilePath[];
   getLastSnapshots(partialDiscardFilePath: string | null = null) {
     if (partialDiscardFilePath) {
-      return this.partialFileHistory.getLastSnapshotsForPath(partialDiscardFilePath);
+      return this.partialFileHistory.getLastSnapshotsForPath(
+        partialDiscardFilePath
+      );
     } else {
       return this.wholeFileHistory.getLastSnapshots();
     }
@@ -114,7 +134,7 @@ export default class DiscardHistory {
     }
   }
 
-  updateHistory(history) {
+  updateHistory(history: SerializedDiscardHistory) {
     this.partialFileHistory.setHistory(history.partialFileHistory || {});
     this.wholeFileHistory.setHistory(history.wholeFileHistory || []);
   }
@@ -122,17 +142,32 @@ export default class DiscardHistory {
   async createHistoryBlob() {
     const histories = {
       wholeFileHistory: this.wholeFileHistory.getHistory(),
-      partialFileHistory: this.partialFileHistory.getHistory(),
+      partialFileHistory: this.partialFileHistory.getHistory()
     };
-    const historySha = await this.createBlob({ stdin: JSON.stringify(histories) });
+    const historySha = await this.createBlob({
+      stdin: JSON.stringify(histories)
+    });
     return historySha;
   }
 
-  async storeBeforeAndAfterBlobs(filePaths, isSafe, destructiveAction, partialDiscardFilePath = null) {
+  async storeBeforeAndAfterBlobs(
+    filePaths: string[],
+    isSafe: () => boolean | Promise<boolean>,
+    destructiveAction: () => unknown,
+    partialDiscardFilePath: string | null = null
+  ) {
     if (partialDiscardFilePath) {
-      return await this.storeBlobsForPartialFileHistory(partialDiscardFilePath, isSafe, destructiveAction);
+      return await this.storeBlobsForPartialFileHistory(
+        partialDiscardFilePath,
+        isSafe,
+        destructiveAction
+      );
     } else {
-      return await this.storeBlobsForWholeFileHistory(filePaths, isSafe, destructiveAction);
+      return await this.storeBlobsForWholeFileHistory(
+        filePaths,
+        isSafe,
+        destructiveAction
+      );
     }
   }
 
@@ -151,25 +186,33 @@ export default class DiscardHistory {
     // `null`. In practice, this was always possible, but never seemed to
     // happen, so I'm fine with just picking an arbitrary behavior to make
     // TypeScript happy.
-    if (!afterSha) return null;
+    if (!afterSha) throw new Error('No afterSha');
     const snapshots = { beforeSha, afterSha };
     this.partialFileHistory.addHistory(filePath, snapshots);
     return snapshots;
   }
 
-  async storeBlobsForWholeFileHistory(filePaths, isSafe, destructiveAction) {
+  async storeBlobsForWholeFileHistory(
+    filePaths: string[],
+    isSafe: () => boolean | Promise<boolean>,
+    destructiveAction: () => unknown
+  ) {
     const snapshotsByPath: TentativeWholeFileHistory = {};
-    const beforePromises = filePaths.map(async filePath => {
+    const beforePromises = filePaths.map(async (filePath) => {
       snapshotsByPath[filePath] = {
         beforeSha: (await this.createBlob({ filePath }))!
       };
     });
     await Promise.all(beforePromises);
     const isNotSafe = !(await isSafe());
-    if (isNotSafe) { return null; }
+    if (isNotSafe) {
+      return null;
+    }
     await destructiveAction();
-    const afterPromises = filePaths.map(async filePath => {
-      snapshotsByPath[filePath].afterSha = (await this.createBlob({ filePath }))!;
+    const afterPromises = filePaths.map(async (filePath) => {
+      snapshotsByPath[filePath].afterSha = (await this.createBlob({
+        filePath
+      }))!;
     });
     await Promise.all(afterPromises);
     this.wholeFileHistory.addHistory(snapshotsByPath as WholeFileHistory);
@@ -180,7 +223,6 @@ export default class DiscardHistory {
     isSafe: () => boolean,
     partialDiscardFilePath: string | null = null
   ) {
-    // let lastDiscardSnapshot = this.getLastSnapshots(partialDiscardFilePath);
     let lastDiscardSnapshots: HistorySnapshotWithFilePath[] = [];
     if (partialDiscardFilePath) {
       let result = this.getLastSnapshots(partialDiscardFilePath);
@@ -188,34 +230,58 @@ export default class DiscardHistory {
     } else {
       lastDiscardSnapshots = this.getLastSnapshots(null);
     }
-    const tempFolderPaths = await this.expandBlobsToFilesInTempFolder(lastDiscardSnapshots);
+    const tempFolderPaths = await this.expandBlobsToFilesInTempFolder(
+      lastDiscardSnapshots
+    );
     if (!isSafe()) return [];
     return await this.mergeFiles(tempFolderPaths);
   }
 
   async expandBlobsToFilesInTempFolder(
     snapshots: HistorySnapshotWithFilePath[]
-  ): Promise<FilePathBundle[]> {
-    const tempFolderPath = await getTempDir({ prefix: 'github-discard-history-' });
-    const pathPromises = snapshots.map(async ({ filePath, beforeSha, afterSha }) => {
-      const dir = path.dirname(path.join(tempFolderPath, filePath));
-      await mkdirp(dir);
-      let theirsPath: string | null = null;
-      let commonBasePath: string | null = null;
-      if (beforeSha) {
-        theirsPath = await this.expandBlobToFile(path.join(tempFolderPath, `${filePath}-before-discard`), beforeSha);
-      }
-      if (afterSha) {
-        commonBasePath = await this.expandBlobToFile(path.join(tempFolderPath, `${filePath}-after-discard`), afterSha);
-      }
-
-      const resultPath = path.join(dir, `~${path.basename(filePath)}-merge-result`);
-      return { filePath, commonBasePath, theirsPath, resultPath, theirsSha: beforeSha, commonBaseSha: afterSha };
+  ): Promise<DiscardFilePathBundle[]> {
+    const tempFolderPath = await getTempDir({
+      prefix: 'github-discard-history-'
     });
+    const pathPromises = snapshots.map(
+      async ({ filePath, beforeSha, afterSha }) => {
+        const dir = path.dirname(path.join(tempFolderPath, filePath));
+        await mkdirp(dir);
+        let theirsPath: string | null = null;
+        let commonBasePath: string | null = null;
+        if (beforeSha) {
+          theirsPath = await this.expandBlobToFile(
+            path.join(tempFolderPath, `${filePath}-before-discard`),
+            beforeSha
+          );
+        }
+        if (afterSha) {
+          commonBasePath = await this.expandBlobToFile(
+            path.join(tempFolderPath, `${filePath}-after-discard`),
+            afterSha
+          );
+        }
+
+        const resultPath = path.join(
+          dir,
+          `~${path.basename(filePath)}-merge-result`
+        );
+        return {
+          filePath,
+          commonBasePath,
+          theirsPath,
+          resultPath,
+          theirsSha: beforeSha,
+          commonBaseSha: afterSha
+        };
+      }
+    );
     return await Promise.all(pathPromises);
   }
 
-  async mergeFiles(filePathBundles: FilePathBundle[]) {
+  async mergeFiles(
+    filePathBundles: DiscardFilePathBundle[]
+  ): Promise<MergeResult[]> {
     const mergeFilePromises = filePathBundles.map(async (filePathInfo) => {
       const {
         filePath,
@@ -228,27 +294,50 @@ export default class DiscardHistory {
       const currentSha = await this.createBlob({ filePath });
       let mergeResult: MergeResult;
       if (theirsPath && commonBasePath) {
-        mergeResult = await this.mergeFile(filePath, commonBasePath, theirsPath, resultPath);
-      } else if (!theirsPath && commonBasePath) { // deleted file
+        mergeResult = await this.mergeFile(
+          filePath,
+          commonBasePath,
+          theirsPath,
+          resultPath
+        );
+      } else if (!theirsPath && commonBasePath) {
+        // deleted file
         const oursSha = await this.createBlob({ filePath });
-        if (oursSha === commonBaseSha) { // no changes since discard, mark file to be deleted
-          mergeResult = { filePath, resultPath: null, deleted: true, conflict: false };
-        } else { // changes since discard result in conflict
+        if (oursSha === commonBaseSha) {
+          // no changes since discard, mark file to be deleted
+          mergeResult = {
+            filePath,
+            resultPath: null,
+            deleted: true,
+            conflict: false
+          };
+        } else {
+          // changes since discard result in conflict
           await fs.copy(path.join(this.workdirPath, filePath), resultPath);
           mergeResult = { filePath, resultPath, conflict: true };
         }
-      } else if (theirsPath && !commonBasePath) { // added file
-        const fileDoesExist = await fileExists(path.join(this.workdirPath, filePath));
+      } else if (theirsPath && !commonBasePath) {
+        // added file
+        const fileDoesExist = await fileExists(
+          path.join(this.workdirPath, filePath)
+        );
         if (!fileDoesExist) {
           await fs.copy(theirsPath, resultPath);
           mergeResult = { filePath, resultPath, conflict: false };
         } else {
           await emptyFilePromise;
-          mergeResult = await this.mergeFile(filePath, emptyFilePath, theirsPath, resultPath);
+          mergeResult = await this.mergeFile(
+            filePath,
+            emptyFilePath,
+            theirsPath,
+            resultPath
+          );
         }
       } else {
-        throw new Error('One of the following must be defined - theirsPath:' +
-          `${theirsPath} or commonBasePath: ${commonBasePath}`);
+        throw new Error(
+          'One of the following must be defined - theirsPath:' +
+            `${theirsPath} or commonBasePath: ${commonBasePath}`
+        );
       }
       return { ...mergeResult, theirsSha, commonBaseSha, currentSha };
     });

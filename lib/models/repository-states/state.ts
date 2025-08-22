@@ -1,13 +1,20 @@
 import path from 'path';
-import { AbstractCommit, NULL_COMMIT } from '../commit';
-import BranchSet from '../branch-set';
-import RemoteSet from '../remote-set';
-import OperationStates, { NULL_OPERATION_STATES } from '../operation-states';
-import MultiFilePatch from '../patch/multi-file-patch';
+
 import CompositeGitStrategy from '../../composite-git-strategy';
-import { CacheKey, Keys } from './cache/keys';
-import Repository from '../repository';
+import { SimpleDiff } from '../../git-shell-out-strategy';
 import { AbstractAuthor } from '../author';
+import BranchSet from '../branch-set';
+import { AbstractCommit, NULL_COMMIT } from '../commit';
+import { MergeResult } from '../discard-history';
+import OperationStates, { NULL_OPERATION_STATES } from '../operation-states';
+import { BuildFilePatchOptions } from '../patch/builder';
+import MultiFilePatch from '../patch/multi-file-patch';
+import PatchBuffer from '../patch/patch-buffer';
+import Remote, { AbstractRemote } from '../remote';
+import RemoteSet from '../remote-set';
+import Repository from '../repository';
+
+import { CacheKey, Keys } from './cache/keys';
 
 export abstract class AbstractState {
   abstract fetchCommitMessageTemplate(): Promise<string>;
@@ -16,50 +23,86 @@ export abstract class AbstractState {
   abstract clone(remoteUrl?: string, remoteName?: string): Promise<void>;
   abstract destroy(): Promise<void>;
 
-  abstract stageFiles (paths: string[]): Promise<string>;
-  abstract unstageFiles (paths: string[]): Promise<string>;
+  abstract stageFiles(paths: string[]): Promise<string>;
+  abstract unstageFiles(paths: string[]): Promise<string>;
   abstract stageFilesFromParentCommit(paths: string[]): Promise<string>;
-  abstract stageFileModeChange(fileName: string, newMode: string): Promise<string>;
+  abstract stageFileModeChange(
+    fileName: string,
+    newMode: string
+  ): Promise<string>;
 
   abstract getCache(): Cache | null;
 }
 
 export type StatusCode = 'A' | 'M' | 'D' | 'U' | 'T' | 'R' | 'C';
-export type StatusName = 'added' | 'modified' | 'deleted' | 'typechange' | 'renamed' | 'created';
+export type StatusName =
+  | 'added'
+  | 'modified'
+  | 'deleted'
+  | 'unmerged'
+  | 'typechange'
+  | 'renamed'
+  | 'created';
+
+const STATUS_MAP: Record<StatusCode, StatusName> = {
+  A: 'added',
+  M: 'modified',
+  D: 'deleted',
+  U: 'unmerged',
+  T: 'typechange',
+  R: 'renamed',
+  C: 'created'
+};
+
+export function statusNameForStatusCode(code: StatusCode) {
+  return STATUS_MAP[code];
+}
+
+export function isStatusCode(item: any): item is StatusCode {
+  if (typeof item !== 'string') return false;
+  return item in STATUS_MAP;
+}
 
 export type RawStatusEntry = {
-  filePath: string,
-  origFilePath?: string
-  stagedStatus: StatusCode,
-  unstagedStatus: StatusCode
-}
+  filePath: string;
+  origFilePath?: string;
+  stagedStatus: StatusCode;
+  unstagedStatus: StatusCode;
+};
 
 type RawStatusEntryWithOrigFilePath = RawStatusEntry & {
-  origFilePath: string
-}
+  origFilePath: string;
+};
 
 export type RawStatusParseResult = {
   branch?: {
     aheadBehind: {
       ahead: number | null;
       behind: number | null;
-    }
-  },
+    };
+  };
   changedEntries?: RawStatusEntry[];
   untrackedEntries?: RawStatusEntry[];
   renamedEntries?: RawStatusEntryWithOrigFilePath[];
   unmergedEntries?: RawStatusEntry[];
   ignoredEntries?: RawStatusEntry[];
-}
+};
+
+type MergeConflictStatus = {
+  file: string;
+  ours: StatusName;
+  theirs: StatusName;
+};
+
+export type SimpleMergeConflictItem = {
+  filePath: string;
+  status: MergeConflictStatus;
+};
 
 export type StatusBundle = RawStatusParseResult & {
   unstagedFiles: Record<string, string>;
   stagedFiles: Record<string, string>;
-  mergeConflictFiles: Record<string,{
-    ours: StatusName,
-    theirs: StatusName,
-    file: string
-  }>;
+  mergeConflictFiles: Record<string, MergeConflictStatus>;
   branch?: {
     oid?: string | null;
     head?: string | null;
@@ -67,10 +110,9 @@ export type StatusBundle = RawStatusParseResult & {
     aheadBehind: {
       ahead: number | null;
       behind: number | null;
-    }
-  }
+    };
+  };
 };
-
 
 type Statuses = Pick<
   StatusBundle,
@@ -244,10 +286,10 @@ export default class State implements AbstractState {
   async commit(
     _message: string,
     _options: {
-      verbatim?: boolean
-      coAuthors?: AbstractAuthor[]
-      amend?: boolean
-      allowEmpty?: boolean
+      verbatim?: boolean;
+      coAuthors?: AbstractAuthor[];
+      amend?: boolean;
+      allowEmpty?: boolean;
     } = {}
   ): Promise<any> {
     return unsupportedOperationPromise(this, 'commit');
@@ -263,7 +305,7 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise(this, 'abortMerge');
   }
 
-  async checkoutSide(_side: string, _paths: string) {
+  async checkoutSide(_side: string, _paths: string[]) {
     return unsupportedOperationPromise(this, 'checkoutSide');
   }
 
@@ -287,17 +329,11 @@ export default class State implements AbstractState {
 
   // Checkout
 
-  checkout(
-    _revision: string,
-    _options = {}
-  ) {
+  checkout(_revision: string, _options = {}) {
     return unsupportedOperationPromise(this, 'checkout');
   }
 
-  checkoutPathsAtRevision(
-    _paths: string[],
-    _revision = 'HEAD'
-  ) {
+  checkoutPathsAtRevision(_paths: string[], _revision = 'HEAD') {
     return unsupportedOperationPromise(this, 'checkoutPathsAtRevision');
   }
 
@@ -309,15 +345,31 @@ export default class State implements AbstractState {
 
   // Remote interactions
 
-  fetch(_branchName: string, _options: unknown) {
+  fetch(_branchName: string, _options: { remoteName?: string } = {}) {
     return unsupportedOperationPromise(this, 'fetch');
   }
 
-  pull(_branchName: string) {
+  pull(
+    _branchName: string,
+    _options: {
+      remoteName?: string;
+      refSpec?: string;
+      ffOnly?: boolean;
+    } = {}
+  ) {
     return unsupportedOperationPromise(this, 'pull');
   }
 
-  push(_branchName: string) {
+  push(
+    _branchName: string,
+    _options: {
+      refSpec?: string;
+      ffOnly?: boolean;
+      setUpstream?: boolean;
+      force?: boolean;
+      remote?: AbstractRemote;
+    } = {}
+  ) {
     return unsupportedOperationPromise(this, 'push');
   }
 
@@ -327,11 +379,15 @@ export default class State implements AbstractState {
     optionName: string,
     value: string,
     options: {
-      replaceAll?: boolean
-      global?: boolean
+      replaceAll?: boolean;
+      global?: boolean;
     } = {}
   ) {
-    let result = await this.workdirlessGit().setConfig(optionName, value, options);
+    let result = await this.workdirlessGit().setConfig(
+      optionName,
+      value,
+      options
+    );
     this.didUpdate();
     if (options.global) {
       this.didGloballyInvalidate(() => Keys.config.eachWithSetting(optionName));
@@ -345,9 +401,7 @@ export default class State implements AbstractState {
 
   // Direct blob interactions
 
-  createBlob(
-    _options: { filePath?: string, stdin?: string } = {}
-  ): any {
+  createBlob(_options: { filePath?: string; stdin?: string } = {}): any {
     return unsupportedOperationPromise(this, 'createBlob');
   }
 
@@ -357,7 +411,7 @@ export default class State implements AbstractState {
 
   // Discard history
 
-  createDiscardHistoryBlob() {
+  createDiscardHistoryBlob(): Promise<any> {
     return unsupportedOperationPromise(this, 'createDiscardHistoryBlob');
   }
 
@@ -366,18 +420,18 @@ export default class State implements AbstractState {
   }
 
   storeBeforeAndAfterBlobs(
-    _filePaths,
-    _isSafe,
-    _destructiveAction,
-    _partialDiscardFilePath = null
+    _filePaths: string[],
+    _isSafe: () => boolean | Promise<boolean>,
+    _destructiveAction: () => unknown,
+    _partialDiscardFilePath: string | null = null
   ) {
     return unsupportedOperationPromise(this, 'storeBeforeAndAfterBlobs');
   }
 
-  restoreLastDiscardInTempFiles(
+  async restoreLastDiscardInTempFiles(
     _isSafe: () => boolean,
     _partialDiscardFilePath: string | null = null
-  ) {
+  ): Promise<MergeResult[]> {
     return unsupportedOperationPromise(this, 'restoreLastDiscardInTempFiles');
   }
 
@@ -389,7 +443,7 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise(this, 'clearDiscardHistory');
   }
 
-  discardWorkDirChangesForPaths(_paths) {
+  discardWorkDirChangesForPaths(_paths: string[]) {
     return unsupportedOperationPromise(this, 'discardWorkDirChangesForPaths');
   }
 
@@ -420,7 +474,7 @@ export default class State implements AbstractState {
     return Promise.resolve<Statuses>({
       stagedFiles: {},
       unstagedFiles: {},
-      mergeConflictFiles: {},
+      mergeConflictFiles: {}
     });
   }
 
@@ -429,16 +483,25 @@ export default class State implements AbstractState {
   }
 
   getDiffsForFilePath(_filePath: string, _options: unknown) {
-    return Promise.resolve([]);
+    return Promise.resolve<SimpleDiff[]>([]);
   }
 
-  getStagedChangesPatch() {
+  getStagedChangesPatch(
+    _options: {
+      builder?: Partial<BuildFilePatchOptions>;
+      patchBuffer?: PatchBuffer;
+      before?: () => unknown;
+      after?: (patch: MultiFilePatch, payload: unknown) => void;
+    } = {}
+  ) {
     return Promise.resolve(MultiFilePatch.createNull());
   }
 
   readFileFromIndex(filePath: string): Promise<string> {
     return Promise.reject(
-      new Error(`fatal: Path ${filePath} does not exist (neither on disk nor in the index).`)
+      new Error(
+        `fatal: Path ${filePath} does not exist (neither on disk nor in the index).`
+      )
     );
   }
 
@@ -454,10 +517,10 @@ export default class State implements AbstractState {
 
   async getRecentCommits(
     _options: {
-      max?: number
-      ref?: string
-      includeUnborn?: boolean
-      includePatch?: boolean
+      max?: number;
+      ref?: string;
+      includeUnborn?: boolean;
+      includePatch?: boolean;
     } = {}
   ): Promise<AbstractCommit[]> {
     return [];
@@ -470,7 +533,7 @@ export default class State implements AbstractState {
   // Author information
 
   async getAuthors(
-    _options: { max?: number, ref?: string } = {}
+    _options: { max?: number; ref?: string } = {}
   ): Promise<AbstractAuthor[]> {
     return [];
   }
@@ -501,7 +564,7 @@ export default class State implements AbstractState {
     return Promise.resolve(new RemoteSet([]));
   }
 
-  addRemote(_name: string, _url: string) {
+  addRemote(_name: string, _url: string): Promise<Remote> {
     return unsupportedOperationPromise(this, 'addRemote');
   }
 
@@ -513,10 +576,7 @@ export default class State implements AbstractState {
     return Promise.resolve(0);
   }
 
-  getConfig(
-    optionName: string,
-    options: { local?: boolean } = {}
-  ) {
+  getConfig(optionName: string, options: { local?: boolean } = {}) {
     return this.workdirlessGit().getConfig(optionName, options);
   }
 
@@ -546,7 +606,10 @@ export default class State implements AbstractState {
     return NULL_OPERATION_STATES;
   }
 
-  setCommitMessage(_message: string): void {
+  setCommitMessage(
+    _message: string,
+    _options: { suppressUpdate?: boolean } = {}
+  ): void {
     // unsupportedOperationPromise(this, 'setCommitMessage');
   }
 
@@ -566,7 +629,7 @@ export default class State implements AbstractState {
 
   acceptInvalidation(
     _spec: () => CacheKey[],
-    _options: unknown
+    _options: { globally?: boolean } = {}
   ) {
     return;
   }
@@ -617,7 +680,9 @@ export default class State implements AbstractState {
     const StateConstructor = stateConstructors.get(stateName);
     /* istanbul ignore if */
     if (StateConstructor === undefined) {
-      throw new Error(`Attempt to transition to unrecognized state ${stateName}`);
+      throw new Error(
+        `Attempt to transition to unrecognized state ${stateName}`
+      );
     }
     return this.repository.transition(this, StateConstructor, ...payload);
   }
@@ -670,10 +735,10 @@ export default class State implements AbstractState {
   async directClone(
     _remoteUrl: string,
     _options?: {
-      noLocal?: boolean
-      bare?: boolean
-      recursive?: boolean
-      sourceRemoteName?: string
+      noLocal?: boolean;
+      bare?: boolean;
+      recursive?: boolean;
+      sourceRemoteName?: string;
     }
   ): Promise<any> {
     // No-op
@@ -694,10 +759,10 @@ export default class State implements AbstractState {
   doClone(
     remoteUrl: string,
     options: {
-      noLocal?: boolean
-      bare?: boolean
-      recursive?: boolean
-      sourceRemoteName?: string
+      noLocal?: boolean;
+      bare?: boolean;
+      recursive?: boolean;
+      sourceRemoteName?: string;
     }
   ) {
     return this.current()?.directClone(remoteUrl, options);
@@ -705,7 +770,9 @@ export default class State implements AbstractState {
 
   // Parse a DiscardHistory payload from the SHA recorded in config.
   async loadHistoryPayload() {
-    const historySha = await this.current()?.directGetConfig('atomGithub.historySha');
+    const historySha = await this.current()?.directGetConfig(
+      'atomGithub.historySha'
+    );
     if (!historySha) {
       return {};
     }
@@ -714,7 +781,7 @@ export default class State implements AbstractState {
     try {
       blob = (await this.current()?.directGetBlobContents(historySha)) ?? '';
       if (blob === '') {
-        throw new Error('Invalid blob')
+        throw new Error('Invalid blob');
       }
     } catch (e) {
       // @ts-ignore
@@ -739,6 +806,11 @@ export default class State implements AbstractState {
   }
 }
 
-function unsupportedOperationPromise<TReturnType = unknown>(self, opName): Promise<TReturnType> {
-  return Promise.reject(new Error(`${opName} is not available in ${self} state`));
+function unsupportedOperationPromise<TReturnType = unknown>(
+  self,
+  opName
+): Promise<TReturnType> {
+  return Promise.reject(
+    new Error(`${opName} is not available in ${self} state`)
+  );
 }

@@ -1,10 +1,14 @@
 import { Emitter } from 'event-kit';
 import { For, JSX, createContext, createEffect, createSignal, onMount, useContext } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import { type PaneItem, CompositeDisposable, Workspace } from 'atom';
+import { type PaneItem, CompositeDisposable, TextEditor, Workspace } from 'atom';
 import URIPattern, { MinimalURIMatch, nonURIMatch } from './uri-pattern';
 import StubItem from '../items/stub-item';
 // import { createItem } from '../helpers';
+
+export type AbstractPaneItem = OpenItem & {
+  [key: string]: any;
+};
 
 class Holder<T extends Record <string | symbol, unknown> = Record <string | symbol, unknown>> {
   resolver: ((value: T) => void) | null = null;
@@ -134,7 +138,7 @@ type OpenItemDidChangeNodeEvent = {
  */
 export class OpenItem {
   static nextId = 0;
-  static NODES_FOR_ITEMS = new Map();
+  static NODES_FOR_ITEMS = new Map<OpenItem, HTMLElement>();
   static emitter = new Emitter();
 
   static setNodeForItem(item, node) {
@@ -155,13 +159,26 @@ export class OpenItem {
     return OpenItem.NODES_FOR_ITEMS.get(item);
   }
 
+  static didChangePaneItems() {
+    console.log('[???!!!] didChangePaneItems');
+    return this.emitter.emit('did-change-pane-items', [...OpenItem.NODES_FOR_ITEMS.values()]);
+  }
+
+  static onDidChangePaneItems(callback: (openItems: OpenItem[]) => unknown) {
+    console.log('[???!!!] onDidChangePaneItems', callback);
+    return this.emitter.on('did-change-pane-items', callback);
+  }
+
   handle = new Holder();
-  paneItem = null;
+  paneItem: AbstractPaneItem | null = null;
 
   isOpenItem = true;
+  isDestroyed = false;
 
-  private id: number;
-  private emitter: Emitter = new Emitter();
+  embeddedEditor?: TextEditor;
+
+  public id: number;
+  emitter: Emitter = new Emitter();
 
   element: HTMLElement;
   subscriptions: CompositeDisposable;
@@ -178,7 +195,6 @@ export class OpenItem {
     stub: StubItem | null = null
   ) {
     this.id = OpenItem.nextId++;
-    this.emitter = new Emitter();
 
     this.element = element ?? document.createElement('div');
     this.subscriptions = new CompositeDisposable();
@@ -200,6 +216,20 @@ export class OpenItem {
     if (!this.stubItem) return;
     this.stubItem.setRealItem(this.create(extra));
     this.stubItem = null;
+  }
+
+  getPaneItem() {
+    return this.paneItem;
+  }
+
+  setPaneItem(item: AbstractPaneItem) {
+    this.paneItem = item;
+    this.emitter.emit('did-change-pane-item', item);
+    OpenItem.didChangePaneItems();
+  }
+
+  onDidChangePaneItem (callback: (item: AbstractPaneItem) => unknown) {
+    return this.emitter.on('did-change-pane-item', callback);
   }
 
   setOverrides (rawOverrides) {
@@ -257,6 +287,7 @@ export class OpenItem {
 
   destroy () {
     this.subscriptions.dispose();
+    this.isDestroyed = true;
   }
 
   getURI() {
@@ -309,7 +340,7 @@ interface PaneItemContextValue {
   /**
    * The augmented pane item that inherits most of its members from `OpenItem`.
    */
-  item: OpenItem;
+  item: AbstractPaneItem | null;
 
   /**
    * Any URL params that were present in the pane's URI.
@@ -374,10 +405,10 @@ interface PaneItemProps {
   uriPattern: URIPattern | string
 
   /**
-   * Any overrides that are known at build time. These will be mixed into the
-   * returned `PaneItem` via `Proxy`.
+   * Any overrides that are known at build time or creation time. These will be
+   * mixed into the returned `PaneItem` via `Proxy`.
    */
-  overrides?: PaneItemOverrides | (() => PaneItemOverrides)
+  overrides?: PaneItemOverrides | ((item: OpenItem) => PaneItemOverrides)
 }
 
 /**
@@ -439,9 +470,23 @@ export default function PaneItem(props: PaneItemProps) {
 
   const subscriptions = new CompositeDisposable();
 
+  // One instance of `PaneItem` managers an arbitrary number of the same kind
+  // of view. When this collection changes, we re-render.
   const [currentlyOpen, setCurrentlyOpen] = createSignal<OpenItem[]>(initialCurrentlyOpenValue);
 
-  let paneItem: OpenItem;
+  const handleDidChangePaneItems = (_openItems: OpenItem[]) => {
+    console.log('[???!!!] handleDidChangePaneItems:', _openItems);
+    setCurrentlyOpen(prev => [...prev]);
+    forceUpdate();
+  };
+
+  const [key, setKey] = createSignal<number>(0);
+
+  const forceUpdate = () => setKey(prev => prev + 1);
+
+  subscriptions.add(
+    OpenItem.onDidChangePaneItems(handleDidChangePaneItems)
+  );
 
   // The opener function that runs against all URIs that Pulsar requests to
   // open. Will match against the given `uriPattern` and respond to the opener
@@ -467,9 +512,12 @@ export default function PaneItem(props: PaneItemProps) {
       }
     );
 
-    paneItem = openItem.create({
+    let paneItem = openItem.create({
       copy: () => copyOpenItem(openItem)
     });
+
+    console.warn('[???!!!] setting paneItem', paneItem, 'on OpenItem', openItem.id, openItem);
+    openItem.setPaneItem(paneItem);
 
     registerCloseListener(paneItem, openItem);
 
@@ -539,9 +587,7 @@ export default function PaneItem(props: PaneItemProps) {
   // the possible children.
 
   onMount(() => {
-    console.log('[PaneItem] Mounted! Adding opener…', props.class, opener);
-
-    // When we mount, we'll add an opener for this pane item's URI pattern.
+    // When we mount, we add an opener for this pane item's URI pattern.
     subscriptions.add(
       props.workspace.onDidAddPaneItem(
         ({ item }) => {
@@ -598,7 +644,7 @@ export default function PaneItem(props: PaneItemProps) {
           // multiple of a given kind of pane item, so context is used for the
           // values that will vary between instances.
           const contextValue = {
-            item: paneItem,
+            item: item.getPaneItem(),
             openItem: item,
             initialOverrides: props.overrides,
             params: match.getParams()

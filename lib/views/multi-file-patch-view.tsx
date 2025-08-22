@@ -22,7 +22,7 @@ import Hunk from '../models/patch/hunk';
 
 const IS_WINDOWS = process.platform === 'win32';
 
-export type ItemType = 'ChangedFileItem' | 'CommitDetailItem' | 'IssueishDetailItem';
+export type ItemType = 'ChangedFileItem' | 'CommitDetailItem' | 'IssueishDetailItem' | 'CommitPreviewItem';
 export type SelectionMode = 'hunk' | 'line'
 
 const executableText = {
@@ -94,7 +94,7 @@ function MiscellaneousDecorations(props: MiscellaneousDecorationsProps) {
   )
 }
 
-type ReviewCommentThread = {
+export type ReviewCommentThread = {
   comments: ReviewComment[],
   thread: {
     id: string

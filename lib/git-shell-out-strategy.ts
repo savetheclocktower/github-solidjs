@@ -1,17 +1,45 @@
-import * as path from 'path';
-import * as os from 'os';
-import * as fs from 'fs-extra';
 import * as childProcess from 'child_process';
-import * as util from 'util';
-
+import { ChildProcess } from 'child_process';
+import { GitProcess, IGitResult } from 'dugite';
 // @ts-ignore
 import { remote } from 'electron';
-
 import { CompositeDisposable } from 'event-kit';
-import { GitProcess, IGitResult } from 'dugite';
+import * as fs from 'fs-extra';
+import * as os from 'os';
+import * as path from 'path';
+import * as util from 'util';
+import { parse as _parseDiff } from 'what-the-diff';
+import { parse as _parseStatus } from 'what-the-status';
 
-import { parse as parseDiff } from 'what-the-diff';
-import { parse as parseStatus } from 'what-the-status';
+import AsyncQueue from './async-queue';
+import GitPromptServer from './git-prompt-server';
+import GitTempDir from './git-temp-dir';
+import {
+  CO_AUTHOR_REGEX,
+  LINE_ENDING_REGEX,
+  extractCoAuthorsAndRawCommitMessage,
+  fileExists,
+  getAtomHelperPath,
+  getDugitePath,
+  getSharedModulePath,
+  isBinary,
+  isFileExecutable,
+  isFileSymlink,
+  normalizeGitHelperPath,
+  toGitPathSep,
+  toNativePathSep
+} from './helpers';
+import Author, { AbstractAuthor } from './models/author';
+import File from './models/patch/file';
+import {
+  RawStatusEntry,
+  RawStatusParseResult,
+  StatusName,
+  isStatusCode,
+  statusNameForStatusCode
+} from './models/repository-states/state';
+import GitTimingsView, { Marker } from './views/git-timings-view';
+import WorkerManager from './worker-manager';
 
 export type SimpleHunk = {
   oldStartLine: number;
@@ -20,53 +48,43 @@ export type SimpleHunk = {
   newLineCount: number;
   lines: string[];
   heading?: string;
-}
+};
 
 export type SimpleDiff = {
-  oldPath: string;
+  oldPath: string | null;
   newPath: string;
-  oldMode: string;
+  oldMode: string | null;
   newMode: string;
   status: string;
   hunks: SimpleHunk[];
-}
-
-import GitPromptServer from './git-prompt-server';
-import GitTempDir from './git-temp-dir';
-import AsyncQueue from './async-queue';
+};
 
 export type PlainAuthor = {
-  name: string
-  email: string
+  name: string;
+  email: string;
 };
+
+function parseDiff(diff: string): SimpleDiff[] {
+  let result = _parseDiff(diff) as SimpleDiff[];
+  return result;
+}
+
+async function parseStatus(status: string): Promise<RawStatusParseResult> {
+  let result = await _parseStatus(status);
+  return result as RawStatusParseResult;
+}
 
 type Timing = {
   execTime: number;
   spawnTime: number;
-  ipcTime?: number
-}
-
-import {
-  getDugitePath,
-  getSharedModulePath,
-  getAtomHelperPath,
-  extractCoAuthorsAndRawCommitMessage,
-  fileExists,
-  isFileExecutable,
-  isFileSymlink,
-  isBinary,
-  normalizeGitHelperPath,
-  toNativePathSep,
-  toGitPathSep,
-  LINE_ENDING_REGEX,
-  CO_AUTHOR_REGEX
-} from './helpers';
+  ipcTime?: number;
+};
 
 type GetBranchesRemote = {
   trackingRef?: string;
   remoteName?: string;
   remoteRef?: string;
-}
+};
 
 type GetAuthorsResult = Record<string, string>;
 type GetBranchesResult = {
@@ -75,20 +93,23 @@ type GetBranchesResult = {
   head: boolean;
   upstream?: GetBranchesRemote;
   push?: GetBranchesRemote;
-}
+};
 
 // TODO
 type BeforeRunEvent = {
   args: string[];
   opts: ExecuteGitCommandOptions;
-}
+};
 
 type GitShellOutStrategyOptions = {
   parallelism?: number;
   queue?: AsyncQueue;
-  prompt?: (arg: unknown) => Promise<void>;
-  workerManager?: WorkerManager
-}
+  prompt: (query: {
+    prompt: unknown;
+    includeUsername: boolean;
+  }) => Promise<{ username?: string; password: String }>;
+  workerManager?: WorkerManager;
+};
 
 type GitShellOutStrategyExecOptions = {
   stdin?: string | null;
@@ -96,16 +117,15 @@ type GitShellOutStrategyExecOptions = {
   useGpgWrapper?: boolean;
   useGpgAtomPrompt?: boolean;
   writeOperation?: boolean;
-  beforeRun?(event: BeforeRunEvent): Promise<BeforeRunEvent>
-}
+  beforeRun?(event: BeforeRunEvent): Promise<BeforeRunEvent>;
+};
 
 type ExecuteGitCommandOptions = {
   env: typeof process.env;
   stdin: string;
   stdinEncoding: string;
   processCallback: (child: ChildProcess) => void;
-}
-
+};
 
 export type RawCommit = {
   sha: string;
@@ -113,49 +133,29 @@ export type RawCommit = {
   authorDate?: number;
   messageSubject: string;
   messageBody: string;
-  coAuthors?: Author[];
+  coAuthors?: AbstractAuthor[];
   unbornRef: boolean;
   patch?: SimpleDiff[];
 };
 
-import File from './models/patch/file';
-import Author, { AbstractAuthor } from './models/author';
-
-import GitTimingsView, { Marker } from './views/git-timings-view';
-import WorkerManager from './worker-manager';
-import { ChildProcess } from 'child_process';
-
 const MAX_STATUS_OUTPUT_LENGTH = 1024 * 1024 * 10;
-
-export type StatusShort = 'A' | 'M' | 'D' | 'U';
-export type StatusLong = 'added' | 'modified' | 'deleted' | 'unmerged';
-
-const STATUS_MAP: Record<StatusShort, StatusLong> = {
-  A: 'added',
-  M: 'modified',
-  D: 'deleted',
-  U: 'unmerged',
-};
-
-function isStatusShort (item: any): item is StatusShort {
-  if (typeof item !== 'string') return false;
-  return item in STATUS_MAP;
-}
 
 let headless: boolean | null = null;
 let execPathPromise: Promise<string | null> | null = null;
 
-function exposeControlCharacters(raw) {
-  if (!raw) { return ''; }
+function exposeControlCharacters(raw: string | undefined) {
+  if (!raw) {
+    return '';
+  }
 
-  return raw
-    .replace(/\u0000/ug, '<NUL>\n')
-    .replace(/\u001F/ug, '<SEP>');
+  return raw.replace(/\u0000/gu, '<NUL>\n').replace(/\u001F/gu, '<SEP>');
 }
 
+/**
+ * A shared error class with extra metadata defined.
+ */
 export class GitError extends Error {
-
-  static is(error: any) {
+  static is(error: any): error is GitError {
     return error instanceof GitError;
   }
 
@@ -163,22 +163,37 @@ export class GitError extends Error {
 
   stdErr: string;
   stdOut: string;
-  command: string[];
-  code: number;
+  command: string;
+  code: number | string;
+  path?: string;
+  userMessage?: string;
 
-  constructor(message, extra) {
+  constructor(
+    message: string,
+    extra: {
+      code?: number | string;
+      stdErr?: string;
+      stdOut?: string;
+      command?: string;
+    }
+  ) {
     super(message);
     this.message = message;
     this.stack = new Error().stack;
 
-    this.code = extra.code;
-    this.stdErr = extra.stdErr;
-    this.stdOut = extra.stdout;
-    this.command = extra.command;
+    this.code = extra.code ?? '';
+    this.stdErr = extra.stdErr ?? '';
+    this.stdOut = extra.stdOut ?? '';
+    this.command = extra.command ?? '';
   }
 }
 
-function buildAddedFilePatch(filePath, contents, mode, realpath) {
+function buildAddedFilePatch(
+  filePath: string,
+  contents: string,
+  mode: string,
+  realpath: string
+) {
   const hunks = [];
   if (contents) {
     let noNewLine;
@@ -188,7 +203,10 @@ function buildAddedFilePatch(filePath, contents, mode, realpath) {
       lines = [`+${toGitPathSep(realpath)}`, '\\ No newline at end of file'];
     } else {
       noNewLine = contents[contents.length - 1] !== '\n';
-      lines = contents.trim().split(LINE_ENDING_REGEX).map(line => `+${line}`);
+      lines = contents
+        .trim()
+        .split(LINE_ENDING_REGEX)
+        .map((line) => `+${line}`);
     }
     if (noNewLine) {
       lines.push('\\ No newline at end of file');
@@ -199,7 +217,7 @@ function buildAddedFilePatch(filePath, contents, mode, realpath) {
       oldLineCount: 0,
       newStartLine: 1,
       heading: '',
-      newLineCount: noNewLine ? lines.length - 1 : lines.length,
+      newLineCount: noNewLine ? lines.length - 1 : lines.length
     });
   }
   return {
@@ -208,7 +226,7 @@ function buildAddedFilePatch(filePath, contents, mode, realpath) {
     oldMode: null,
     newMode: mode,
     status: 'added',
-    hunks,
+    hunks
   };
 }
 
@@ -222,12 +240,15 @@ export class LargeRepoError extends Error {
 }
 
 const DISABLE_COLOR_FLAGS = [
-  'branch', 'diff', 'showBranch', 'status', 'ui',
+  'branch',
+  'diff',
+  'showBranch',
+  'status',
+  'ui'
 ].reduce<string[]>((acc, type) => {
   acc.unshift('-c', `color.${type}=false`);
   return acc;
 }, []);
-
 
 /**
  * Expand config path name per
@@ -258,9 +279,12 @@ export default class GitShellOutStrategy {
   commandQueue: AsyncQueue;
   workerManager?: WorkerManager;
 
-  prompt: (arg: unknown) => Promise<void>;
+  prompt: (query: {
+    prompt: unknown;
+    includeUsername: boolean;
+  }) => Promise<{ username?: string; password: String }>;
 
-  constructor(workingDir: string, options: GitShellOutStrategyOptions = {}) {
+  constructor(workingDir: string, options: GitShellOutStrategyOptions) {
     this.workingDir = workingDir;
     if (options.queue) {
       this.commandQueue = options.queue;
@@ -269,7 +293,7 @@ export default class GitShellOutStrategy {
       this.commandQueue = new AsyncQueue({ parallelism });
     }
 
-    this.prompt = options.prompt ?? (_ => Promise.reject());
+    this.prompt = options.prompt;
     this.workerManager = options.workerManager;
 
     headless ??= !remote.getCurrentWindow().isVisible();
@@ -283,7 +307,12 @@ export default class GitShellOutStrategy {
    * includeUsername}` and returns a Promise that either resolves with a result
    * object `{[username], password}` or rejects on cancellation.
    */
-  setPromptCallback(prompt) {
+  setPromptCallback(
+    prompt: (query: {
+      prompt: unknown;
+      includeUsername: boolean;
+    }) => Promise<{ username?: string; password: String }>
+  ) {
     this.prompt = prompt;
   }
 
@@ -291,7 +320,7 @@ export default class GitShellOutStrategy {
    * Execute a command and read the output using the embedded Git environment.
    */
   async exec(
-    args,
+    args: string[],
     options: GitShellOutStrategyExecOptions = GitShellOutStrategy.defaultExecArgs
   ): Promise<string> {
     /* eslint-disable no-console, no-control-regex */
@@ -303,7 +332,9 @@ export default class GitShellOutStrategy {
       writeOperation
     } = { ...GitShellOutStrategy.defaultExecArgs, ...options };
     const subscriptions = new CompositeDisposable();
-    const diagnosticsEnabled = process.env.ATOM_GITHUB_GIT_DIAGNOSTICS || atom.config.get('github.gitDiagnostics');
+    const diagnosticsEnabled =
+      process.env.ATOM_GITHUB_GIT_DIAGNOSTICS ||
+      atom.config.get('github.gitDiagnostics');
 
     const formattedArgs = `git ${args.join(' ')} in ${this.workingDir}`;
     const timingMarker = GitTimingsView.generateMarker(`git ${args.join(' ')}`);
@@ -313,7 +344,7 @@ export default class GitShellOutStrategy {
 
     if (execPathPromise === null) {
       // Attempt to collect the --exec-path from a native git installation.
-      execPathPromise = new Promise<string | null>(resolve => {
+      execPathPromise = new Promise<string | null>((resolve) => {
         childProcess.exec('git --exec-path', (error, stdout) => {
           if (error) {
             // Oh well
@@ -326,150 +357,167 @@ export default class GitShellOutStrategy {
     }
     const execPath = await execPathPromise;
 
-    return this.commandQueue.push(async () => {
-      timingMarker.mark('prepare');
-      let gitPromptServer: GitPromptServer;
+    return this.commandQueue.push(
+      async () => {
+        timingMarker.mark('prepare');
+        let gitPromptServer: GitPromptServer;
 
-      const pathParts = [];
-      if (process.env.PATH) {
-        pathParts.push(process.env.PATH);
-      }
-      if (execPath) {
-        pathParts.push(execPath);
-      }
-
-      // Inherit variables from the current environment.
-      const env: typeof process.env = {
-        ...process.env,
-        GIT_TERMINAL_PROMPT: '0',
-        GIT_OPTIONAL_LOCKS: '0',
-        PATH: pathParts.join(path.delimiter)
-      };
-
-      const gitTempDir = new GitTempDir();
-
-      if (useGpgWrapper) {
-        await gitTempDir.ensure();
-        args.unshift('-c', `gpg.program=${gitTempDir.getGpgWrapperSh()}`);
-      }
-
-      if (useGitPromptServer) {
-        gitPromptServer = new GitPromptServer(gitTempDir);
-        await gitPromptServer.start(this.prompt);
-
-        env.ATOM_GITHUB_TMP = gitTempDir.getRootPath();
-        env.ATOM_GITHUB_ASKPASS_PATH = normalizeGitHelperPath(gitTempDir.getAskPassJs());
-        env.ATOM_GITHUB_CREDENTIAL_PATH = normalizeGitHelperPath(gitTempDir.getCredentialHelperJs());
-        env.ATOM_GITHUB_ELECTRON_PATH = normalizeGitHelperPath(getAtomHelperPath());
-        env.ATOM_GITHUB_SOCK_ADDR = gitPromptServer.getAddress();
-
-        env.ATOM_GITHUB_WORKDIR_PATH = this.workingDir;
-        env.ATOM_GITHUB_DUGITE_PATH = getDugitePath();
-        env.ATOM_GITHUB_KEYTAR_STRATEGY_PATH = getSharedModulePath('keytar-strategy');
-
-        // "ssh" won't respect `SSH_ASKPASS` unless
-        //
-        // (a) it's running without a tty;
-        // (b) `DISPLAY` is set to something nonempty.
-        //
-        // But on macOS, `DISPLAY` is unset. Ensure that it is present so our
-        // `SSH_ASKPASS` is respected.
-        if (!process.env.DISPLAY || process.env.DISPLAY.length === 0) {
-          env.DISPLAY = 'atom-github-placeholder';
+        const pathParts = [];
+        if (process.env.PATH) {
+          pathParts.push(process.env.PATH);
+        }
+        if (execPath) {
+          pathParts.push(execPath);
         }
 
-        env.ATOM_GITHUB_ORIGINAL_PATH = process.env.PATH || '';
-        env.ATOM_GITHUB_ORIGINAL_GIT_ASKPASS = process.env.GIT_ASKPASS || '';
-        env.ATOM_GITHUB_ORIGINAL_SSH_ASKPASS = process.env.SSH_ASKPASS || '';
-        env.ATOM_GITHUB_ORIGINAL_GIT_SSH_COMMAND = process.env.GIT_SSH_COMMAND || '';
-        env.ATOM_GITHUB_SPEC_MODE = atom.inSpecMode() ? 'true' : 'false';
+        // Inherit variables from the current environment.
+        const env: typeof process.env = {
+          ...process.env,
+          GIT_TERMINAL_PROMPT: '0',
+          GIT_OPTIONAL_LOCKS: '0',
+          PATH: pathParts.join(path.delimiter)
+        };
 
-        env.SSH_ASKPASS = normalizeGitHelperPath(gitTempDir.getAskPassSh());
-        env.GIT_ASKPASS = normalizeGitHelperPath(gitTempDir.getAskPassSh());
+        const gitTempDir = new GitTempDir();
 
-        if (process.platform === 'linux') {
-          env.GIT_SSH_COMMAND = gitTempDir.getSshWrapperSh();
-        } else if (process.env.GIT_SSH_COMMAND) {
-          env.GIT_SSH_COMMAND = process.env.GIT_SSH_COMMAND;
-        } else {
-          env.GIT_SSH = process.env.GIT_SSH;
+        if (useGpgWrapper) {
+          await gitTempDir.ensure();
+          args.unshift('-c', `gpg.program=${gitTempDir.getGpgWrapperSh()}`);
         }
 
-        const credentialHelperSh = normalizeGitHelperPath(gitTempDir.getCredentialHelperSh());
-        args.unshift('-c', `credential.helper=${credentialHelperSh}`);
-      }
+        if (useGitPromptServer) {
+          gitPromptServer = new GitPromptServer(gitTempDir);
+          await gitPromptServer.start(this.prompt);
 
-      if (useGpgWrapper && useGitPromptServer && useGpgAtomPrompt) {
-        env.ATOM_GITHUB_GPG_PROMPT = 'true';
-      }
+          env.ATOM_GITHUB_TMP = gitTempDir.getRootPath();
+          env.ATOM_GITHUB_ASKPASS_PATH = normalizeGitHelperPath(
+            gitTempDir.getAskPassJs()
+          );
+          env.ATOM_GITHUB_CREDENTIAL_PATH = normalizeGitHelperPath(
+            gitTempDir.getCredentialHelperJs()
+          );
+          env.ATOM_GITHUB_ELECTRON_PATH = normalizeGitHelperPath(
+            getAtomHelperPath()
+          );
+          env.ATOM_GITHUB_SOCK_ADDR = gitPromptServer.getAddress();
 
-      if (diagnosticsEnabled) {
-        env.GIT_TRACE = 'true';
-        env.GIT_TRACE_CURL = 'true';
-      }
+          env.ATOM_GITHUB_WORKDIR_PATH = this.workingDir;
+          env.ATOM_GITHUB_DUGITE_PATH = getDugitePath();
+          env.ATOM_GITHUB_KEYTAR_STRATEGY_PATH =
+            getSharedModulePath('keytar-strategy');
 
-      let opts: Partial<ExecuteGitCommandOptions> = { env };
+          // "ssh" won't respect `SSH_ASKPASS` unless
+          //
+          // (a) it's running without a tty;
+          // (b) `DISPLAY` is set to something nonempty.
+          //
+          // But on macOS, `DISPLAY` is unset. Ensure that it is present so our
+          // `SSH_ASKPASS` is respected.
+          if (!process.env.DISPLAY || process.env.DISPLAY.length === 0) {
+            env.DISPLAY = 'atom-github-placeholder';
+          }
 
-      if (stdin) {
-        opts.stdin = stdin;
-        opts.stdinEncoding = 'utf8';
-      }
+          env.ATOM_GITHUB_ORIGINAL_PATH = process.env.PATH || '';
+          env.ATOM_GITHUB_ORIGINAL_GIT_ASKPASS = process.env.GIT_ASKPASS || '';
+          env.ATOM_GITHUB_ORIGINAL_SSH_ASKPASS = process.env.SSH_ASKPASS || '';
+          env.ATOM_GITHUB_ORIGINAL_GIT_SSH_COMMAND =
+            process.env.GIT_SSH_COMMAND || '';
+          env.ATOM_GITHUB_SPEC_MODE = atom.inSpecMode() ? 'true' : 'false';
 
-      if (process.env.PRINT_GIT_TIMES) {
-        console.time(`git:${formattedArgs}`);
-      }
+          env.SSH_ASKPASS = normalizeGitHelperPath(gitTempDir.getAskPassSh());
+          env.GIT_ASKPASS = normalizeGitHelperPath(gitTempDir.getAskPassSh());
 
-      return new Promise(async (resolve, reject) => {
-        if (options.beforeRun) {
-          const newArgsOpts = await options.beforeRun({
-            args,
-            opts: opts as ExecuteGitCommandOptions
-          });
-          args = newArgsOpts.args;
-          opts = newArgsOpts.opts;
+          if (process.platform === 'linux') {
+            env.GIT_SSH_COMMAND = gitTempDir.getSshWrapperSh();
+          } else if (process.env.GIT_SSH_COMMAND) {
+            env.GIT_SSH_COMMAND = process.env.GIT_SSH_COMMAND;
+          } else {
+            env.GIT_SSH = process.env.GIT_SSH;
+          }
+
+          const credentialHelperSh = normalizeGitHelperPath(
+            gitTempDir.getCredentialHelperSh()
+          );
+          args.unshift('-c', `credential.helper=${credentialHelperSh}`);
         }
-        const { promise, cancel } = this.executeGitCommand(
-          args,
-          opts as ExecuteGitCommandOptions,
-          timingMarker
-        );
 
-        let expectCancel = false;
+        if (useGpgWrapper && useGitPromptServer && useGpgAtomPrompt) {
+          env.ATOM_GITHUB_GPG_PROMPT = 'true';
+        }
 
-        if (gitPromptServer) {
-          subscriptions.add(gitPromptServer.onDidCancel(async ({ handlerPid }) => {
-            expectCancel = true;
-            await cancel();
+        if (diagnosticsEnabled) {
+          env.GIT_TRACE = 'true';
+          env.GIT_TRACE_CURL = 'true';
+        }
 
-            // On Windows, the `SSH_ASKPASS` handler is executed as a non-child
-            // process, so the `bin\git-askpass-atom.sh` process does not
-            // terminate when the git process is killed.
-            //
-            // Kill the handler process *after* the git process has been killed
-            // to ensure that git doesn't have a chance to fall back to
-            // `GIT_ASKPASS` from the credential handler.
-            await new Promise<void>((resolveKill, rejectKill) => {
-              // @ts-ignore
-              require('tree-kill')(handlerPid, 'SIGTERM', err => {
-                if (err) { rejectKill(err); } else { resolveKill(); }
-              });
+        let opts: Partial<ExecuteGitCommandOptions> = { env };
+
+        if (stdin) {
+          opts.stdin = stdin;
+          opts.stdinEncoding = 'utf8';
+        }
+
+        if (process.env.PRINT_GIT_TIMES) {
+          console.time(`git:${formattedArgs}`);
+        }
+
+        return new Promise(async (resolve, reject) => {
+          if (options.beforeRun) {
+            const newArgsOpts = await options.beforeRun({
+              args,
+              opts: opts as ExecuteGitCommandOptions
             });
-          }));
-        }
+            args = newArgsOpts.args;
+            opts = newArgsOpts.opts;
+          }
+          const { promise, cancel } = this.executeGitCommand(
+            args,
+            opts as ExecuteGitCommandOptions,
+            timingMarker
+          );
 
-        const {
-          stdout = undefined,
-          stderr = undefined,
-          exitCode = undefined,
-          signal = undefined,
-          timing = undefined
-        }: {
-          signal?: AbortSignal
-          stdout?: string
-          stderr?: string
-          exitCode?: number
-          timing?: Timing
-        } = await promise.catch(err => {
+          let expectCancel = false;
+
+          if (gitPromptServer) {
+            subscriptions.add(
+              gitPromptServer.onDidCancel(async ({ handlerPid }) => {
+                expectCancel = true;
+                await cancel();
+
+                // On Windows, the `SSH_ASKPASS` handler is executed as a non-child
+                // process, so the `bin\git-askpass-atom.sh` process does not
+                // terminate when the git process is killed.
+                //
+                // Kill the handler process *after* the git process has been killed
+                // to ensure that git doesn't have a chance to fall back to
+                // `GIT_ASKPASS` from the credential handler.
+                await new Promise<void>((resolveKill, rejectKill) => {
+                  // @ts-ignore
+                  require('tree-kill')(handlerPid, 'SIGTERM', (err) => {
+                    if (err) {
+                      rejectKill(err);
+                    } else {
+                      resolveKill();
+                    }
+                  });
+                });
+              })
+            );
+          }
+
+          const {
+            stdout = undefined,
+            stderr = undefined,
+            exitCode = undefined,
+            signal = undefined,
+            timing = undefined
+          }: {
+            signal?: AbortSignal;
+            stdout?: string;
+            stderr?: string;
+            exitCode?: number;
+            timing?: Timing;
+          } = await promise.catch((err) => {
             if (err.signal) {
               return {
                 stdout: undefined,
@@ -489,106 +537,119 @@ export default class GitShellOutStrategy {
             };
           });
 
-        if (timing) {
-          const { execTime, spawnTime, ipcTime = 0 } = timing;
-          const now = performance.now();
-          timingMarker.mark('nexttick', now - execTime - spawnTime - ipcTime);
-          timingMarker.mark('execute', now - execTime - ipcTime);
-          timingMarker.mark('ipc', now - ipcTime);
-        }
-        timingMarker.finalize();
-
-        if (process.env.PRINT_GIT_TIMES) {
-          console.timeEnd(`git:${formattedArgs}`);
-        }
-
-        gitPromptServer?.terminate();
-        subscriptions.dispose();
-
-        if (diagnosticsEnabled) {
-          if (headless) {
-            let summary = `git:${formattedArgs}\n`;
-            if (exitCode !== undefined) {
-              summary += `exit status: ${exitCode}\n`;
-            } else if (signal) {
-              summary += `exit signal: ${signal}\n`;
-            }
-            if (stdin && stdin.length !== 0) {
-              summary += `stdin:\n${exposeControlCharacters(stdin)}\n`;
-            }
-            summary += 'stdout:';
-            if ((stdout ?? '').length === 0) {
-              summary += ' <empty>\n';
-            } else {
-              summary += `\n${exposeControlCharacters(stdout)}\n`;
-            }
-            summary += 'stderr:';
-            if ((stderr ?? '').length === 0) {
-              summary += ' <empty>\n';
-            } else {
-              summary += `\n${exposeControlCharacters(stderr)}\n`;
-            }
-
-            console.log(summary);
-          } else {
-            const headerStyle = 'font-weight: bold; color: blue;';
-
-            console.groupCollapsed(`git:${formattedArgs}`);
-            if (exitCode !== undefined) {
-              console.log('%cexit status%c %d', headerStyle, 'font-weight: normal; color: black;', exitCode);
-            } else if (signal) {
-              console.log('%cexit signal%c %s', headerStyle, 'font-weight: normal; color: black;', signal);
-            }
-            console.log(
-              '%cfull arguments%c %s',
-              headerStyle, 'font-weight: normal; color: black;',
-              util.inspect(args, { breakLength: Infinity }),
-            );
-            if (stdin && stdin.length !== 0) {
-              console.log('%cstdin', headerStyle);
-              console.log(exposeControlCharacters(stdin));
-            }
-            console.log('%cstdout', headerStyle);
-            console.log(exposeControlCharacters(stdout));
-            console.log('%cstderr', headerStyle);
-            console.log(exposeControlCharacters(stderr));
-            console.groupEnd();
+          if (timing) {
+            const { execTime, spawnTime, ipcTime = 0 } = timing;
+            const now = performance.now();
+            timingMarker.mark('nexttick', now - execTime - spawnTime - ipcTime);
+            timingMarker.mark('execute', now - execTime - ipcTime);
+            timingMarker.mark('ipc', now - ipcTime);
           }
-        }
+          timingMarker.finalize();
 
-        if (exitCode !== 0 && !expectCancel) {
-          const err = new GitError(
-            `${formattedArgs} exited with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`,
-            {
-              code: exitCode,
-              stdErr: stderr,
-              stdOut: stdout,
-              command: formattedArgs
+          if (process.env.PRINT_GIT_TIMES) {
+            console.timeEnd(`git:${formattedArgs}`);
+          }
+
+          gitPromptServer?.terminate();
+          subscriptions.dispose();
+
+          if (diagnosticsEnabled) {
+            if (headless) {
+              let summary = `git:${formattedArgs}\n`;
+              if (exitCode !== undefined) {
+                summary += `exit status: ${exitCode}\n`;
+              } else if (signal) {
+                summary += `exit signal: ${signal}\n`;
+              }
+              if (stdin && stdin.length !== 0) {
+                summary += `stdin:\n${exposeControlCharacters(stdin)}\n`;
+              }
+              summary += 'stdout:';
+              if ((stdout ?? '').length === 0) {
+                summary += ' <empty>\n';
+              } else {
+                summary += `\n${exposeControlCharacters(stdout)}\n`;
+              }
+              summary += 'stderr:';
+              if ((stderr ?? '').length === 0) {
+                summary += ' <empty>\n';
+              } else {
+                summary += `\n${exposeControlCharacters(stderr)}\n`;
+              }
+
+              console.log(summary);
+            } else {
+              const headerStyle = 'font-weight: bold; color: blue;';
+
+              console.groupCollapsed(`git:${formattedArgs}`);
+              if (exitCode !== undefined) {
+                console.log(
+                  '%cexit status%c %d',
+                  headerStyle,
+                  'font-weight: normal; color: black;',
+                  exitCode
+                );
+              } else if (signal) {
+                console.log(
+                  '%cexit signal%c %s',
+                  headerStyle,
+                  'font-weight: normal; color: black;',
+                  signal
+                );
+              }
+              console.log(
+                '%cfull arguments%c %s',
+                headerStyle,
+                'font-weight: normal; color: black;',
+                util.inspect(args, { breakLength: Infinity })
+              );
+              if (stdin && stdin.length !== 0) {
+                console.log('%cstdin', headerStyle);
+                console.log(exposeControlCharacters(stdin));
+              }
+              console.log('%cstdout', headerStyle);
+              console.log(exposeControlCharacters(stdout));
+              console.log('%cstderr', headerStyle);
+              console.log(exposeControlCharacters(stderr));
+              console.groupEnd();
             }
-          );
-          reject(err);
-        }
+          }
 
-        resolve(stdout);
-      });
-    }, { parallel: !writeOperation });
+          if (exitCode !== 0 && !expectCancel) {
+            const err = new GitError(
+              `${formattedArgs} exited with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`,
+              {
+                code: exitCode,
+                stdErr: stderr,
+                stdOut: stdout,
+                command: formattedArgs
+              }
+            );
+            reject(err);
+          }
+
+          resolve(stdout ?? '');
+        });
+      },
+      { parallel: !writeOperation }
+    );
   }
 
-  async gpgExec(args, options) {
+  async gpgExec(args: string[], options: GitShellOutStrategyExecOptions) {
     try {
       return await this.exec(args.slice(), {
         useGpgWrapper: true,
         useGpgAtomPrompt: false,
-        ...options,
+        ...options
       });
     } catch (e) {
       if (!GitError.is(e)) throw e;
-      if (/gpg failed/.test(e.stdErr)) {
+      if (/gpg failed/.test(e.stdErr ?? '')) {
         return await this.exec(args, {
           useGitPromptServer: true,
           useGpgWrapper: true,
           useGpgAtomPrompt: true,
-          ...options,
+          ...options
         });
       } else {
         throw e;
@@ -608,12 +669,15 @@ export default class GitShellOutStrategy {
       marker?.mark('nexttick');
 
       let childPid: number | undefined;
-      options.processCallback = child => {
+      options.processCallback = (child) => {
         childPid = child.pid;
 
-        child.stdin?.on('error', err => {
+        child.stdin?.on('error', (err) => {
           throw new Error(
-            `Error writing to stdin: git ${args.join(' ')} in ${this.workingDir}\n${options.stdin}\n${err}`);
+            `Error writing to stdin: git ${args.join(' ')} in ${
+              this.workingDir
+            }\n${options.stdin}\n${err}`
+          );
         });
       };
 
@@ -629,18 +693,22 @@ export default class GitShellOutStrategy {
 
           return new Promise<void>((resolve, reject) => {
             // @ts-ignore
-            require('tree-kill')(childPid, 'SIGTERM', err => {
-              if (err) { reject(err); } else { resolve(); }
+            require('tree-kill')(childPid, 'SIGTERM', (err) => {
+              if (err) {
+                reject(err);
+              } else {
+                resolve();
+              }
             });
           });
-        },
+        }
       };
     } else {
       const workerManager = this.workerManager || WorkerManager.getInstance();
       return workerManager?.request({
         args,
         workingDir: this.workingDir,
-        options,
+        options
       });
     }
   }
@@ -667,14 +735,18 @@ export default class GitShellOutStrategy {
   /**
    * Staging/Unstaging files and patches and committing
    */
-  stageFiles(paths) {
-    if (paths.length === 0) { return Promise.resolve(null); }
+  stageFiles(paths: string[]) {
+    if (paths.length === 0) {
+      return Promise.resolve(null);
+    }
     const args = ['add'].concat(paths.map(toGitPathSep));
     return this.exec(args, { writeOperation: true });
   }
 
-  unstageFiles(paths, commit = 'HEAD') {
-    if (paths.length === 0) { return Promise.resolve(null); }
+  unstageFiles(paths: string[], commit = 'HEAD') {
+    if (paths.length === 0) {
+      return Promise.resolve(null);
+    }
     const args = ['reset', commit, '--'].concat(paths.map(toGitPathSep));
     return this.exec(args, { writeOperation: true });
   }
@@ -687,18 +759,22 @@ export default class GitShellOutStrategy {
 
     const homeDir = os.homedir();
 
-    templatePath = templatePath.trim().replace(EXPAND_TILDE_REGEX, (_, user) => {
-      // if no user is specified, fall back to using the home directory.
-      return `${user ? path.join(path.dirname(homeDir), user) : homeDir}/`;
-    });
+    templatePath = templatePath
+      .trim()
+      .replace(EXPAND_TILDE_REGEX, (_, user) => {
+        // if no user is specified, fall back to using the home directory.
+        return `${user ? path.join(path.dirname(homeDir), user) : homeDir}/`;
+      });
     templatePath = toNativePathSep(templatePath);
 
     if (!path.isAbsolute(templatePath)) {
       templatePath = path.join(this.workingDir, templatePath);
     }
 
-    if (!await fileExists(templatePath)) {
-      throw new Error(`Invalid commit template path set in Git config: ${templatePath}`);
+    if (!(await fileExists(templatePath))) {
+      throw new Error(
+        `Invalid commit template path set in Git config: ${templatePath}`
+      );
     }
     return await fs.readFile(templatePath, { encoding: 'utf8' });
   }
@@ -720,38 +796,35 @@ export default class GitShellOutStrategy {
               `${newMode},${oid},${fileName}`
             ]
           };
-        },
+        }
       }
     );
   }
 
-  stageFileSymlinkChange(filename) {
-    return this.exec(
-      ['rm', '--cached', filename],
-      { writeOperation: true }
-    );
+  stageFileSymlinkChange(fileName: string) {
+    return this.exec(['rm', '--cached', fileName], { writeOperation: true });
   }
 
-  applyPatch(
-    patch: string,
-    { index }: { index?: boolean } = {}) {
+  applyPatch(patch: string, { index }: { index?: boolean } = {}) {
     const args = ['apply', '-'];
-    if (index) { args.splice(1, 0, '--cached'); }
+    if (index) {
+      args.splice(1, 0, '--cached');
+    }
     return this.exec(args, { stdin: patch, writeOperation: true });
   }
 
   async commit(
-    rawMessage,
+    rawMessage: string,
     {
       allowEmpty,
       amend,
       coAuthors,
       verbatim
     }: {
-      verbatim?: boolean
-      coAuthors?: AbstractAuthor[]
-      amend?: boolean
-      allowEmpty?: boolean
+      verbatim?: boolean;
+      coAuthors?: AbstractAuthor[];
+      amend?: boolean;
+      allowEmpty?: boolean;
     } = {}
   ) {
     const args = ['commit'];
@@ -760,7 +833,8 @@ export default class GitShellOutStrategy {
     // If we're amending and no new message is passed, use the last commit's
     // message. Ensure that we don't mangle it in the process.
     if (amend && rawMessage.length === 0) {
-      const { unbornRef, messageBody, messageSubject } = await this.getHeadCommit();
+      const { unbornRef, messageBody, messageSubject } =
+        await this.getHeadCommit();
       if (unbornRef) {
         msg = rawMessage;
       } else {
@@ -780,9 +854,10 @@ export default class GitShellOutStrategy {
       //
       // https://git-scm.com/docs/git-config#git-config-corecommentChar
       let commentChar = (await this.getConfig('core.commentChar')) ?? '#';
-      msg = msg.split('\n').filter(
-        line => !line.startsWith(commentChar)
-      ).join('\n');
+      msg = msg
+        .split('\n')
+        .filter((line) => !line.startsWith(commentChar))
+        .join('\n');
     }
 
     // Determine the cleanup mode.
@@ -790,7 +865,8 @@ export default class GitShellOutStrategy {
       args.push('--cleanup=verbatim');
     } else {
       const configured = await this.getConfig('commit.cleanup');
-      const mode = (configured && configured !== 'default') ? configured : 'strip';
+      const mode =
+        configured && configured !== 'default' ? configured : 'strip';
       args.push(`--cleanup=${mode}`);
     }
 
@@ -801,16 +877,20 @@ export default class GitShellOutStrategy {
 
     args.push('-m', msg.trim());
 
-    if (amend) { args.push('--amend'); }
-    if (allowEmpty) { args.push('--allow-empty'); }
+    if (amend) {
+      args.push('--amend');
+    }
+    if (allowEmpty) {
+      args.push('--allow-empty');
+    }
     return this.gpgExec(args, { writeOperation: true });
   }
 
   addCoAuthorsToMessage(message: string, coAuthors: AbstractAuthor[] = []) {
-    const trailers = coAuthors.map(author => {
+    const trailers = coAuthors.map((author) => {
       return {
         token: 'Co-Authored-By',
-        value: `${author.getFullName()} <${author.getEmail()}>`,
+        value: `${author.getFullName()} <${author.getEmail()}>`
       };
     });
 
@@ -841,16 +921,20 @@ export default class GitShellOutStrategy {
     const results = await parseStatus(output);
 
     for (const entryType in results) {
-      if (Array.isArray(results[entryType])) {
-        this.updateNativePathSepForEntries(results[entryType]);
+      if (Array.isArray(results[entryType as keyof typeof results])) {
+        // TODO: ????????
+        let value = results[
+          entryType as keyof typeof results
+        ] as RawStatusEntry[];
+        this.updateNativePathSepForEntries(value);
       }
     }
 
     return results;
   }
 
-  updateNativePathSepForEntries(entries) {
-    entries.forEach(entry => {
+  updateNativePathSepForEntries(entries: RawStatusEntry[]) {
+    entries.forEach((entry) => {
       // Normally we would avoid mutating responses from other package's APIs,
       // but we control the `what-the-status` module and know there are no side
       // effects. This is a hot code path and by mutating we avoid creating new
@@ -864,26 +948,35 @@ export default class GitShellOutStrategy {
     });
   }
 
-  async diffFileStatus(options: {
-    staged?: boolean
-    target?: string
-  } = {}) {
+  async diffFileStatus(
+    options: {
+      staged?: boolean;
+      target?: string;
+    } = {}
+  ) {
     const args = ['diff', '--name-status', '--no-renames'];
-    if (options.staged) { args.push('--staged'); }
-    if (options.target) { args.push(options.target); }
+    if (options.staged) {
+      args.push('--staged');
+    }
+    if (options.target) {
+      args.push(options.target);
+    }
     const output = await this.exec(args);
 
-    const fileStatuses: Record<string, StatusLong> = {};
-    (output ?? '').trim().split(LINE_ENDING_REGEX).forEach(line => {
-      const [status, rawFilePath] = line.split('\t');
-      if (!isStatusShort(status)) return;
-      const filePath = toNativePathSep(rawFilePath);
-      fileStatuses[filePath] = STATUS_MAP[status];
-    });
+    const fileStatuses: Record<string, StatusName> = {};
+    (output ?? '')
+      .trim()
+      .split(LINE_ENDING_REGEX)
+      .forEach((line) => {
+        const [status, rawFilePath] = line.split('\t');
+        if (!isStatusCode(status)) return;
+        const filePath = toNativePathSep(rawFilePath);
+        fileStatuses[filePath] = statusNameForStatusCode(status);
+      });
 
     if (!options.staged) {
       const untracked = await this.getUntrackedFiles();
-      untracked.forEach(filePath => {
+      untracked.forEach((filePath) => {
         fileStatuses[filePath] = 'added';
       });
     }
@@ -897,17 +990,19 @@ export default class GitShellOutStrategy {
       '--exclude-standard'
     ]);
     if (output.trim() === '') return [];
-    return output.trim()
-      .split(LINE_ENDING_REGEX)
-      .map(toNativePathSep);
+    return output.trim().split(LINE_ENDING_REGEX).map(toNativePathSep);
   }
 
   async getDiffsForFilePath(
     filePath: string,
-    { staged, baseCommit }: {
-      staged?: boolean
-      baseCommit?: string
-    } = {}) {
+    {
+      staged,
+      baseCommit
+    }: {
+      staged?: boolean;
+      baseCommit?: string;
+    } = {}
+  ) {
     let args = [
       'diff',
       '--no-prefix',
@@ -915,15 +1010,20 @@ export default class GitShellOutStrategy {
       '--no-renames',
       '--diff-filter=u'
     ];
-    if (staged) { args.push('--staged'); }
-    if (baseCommit) { args.push(baseCommit); }
+    if (staged) {
+      args.push('--staged');
+    }
+    if (baseCommit) {
+      args.push(baseCommit);
+    }
     args = args.concat(['--', toGitPathSep(filePath)]);
     const output = await this.exec(args);
 
-    let rawDiffs = [];
+    let rawDiffs: SimpleDiff[] = [];
     if (output) {
-      rawDiffs = parseDiff(output)
-        .filter(rawDiff => rawDiff.status !== 'unmerged');
+      rawDiffs = parseDiff(output).filter(
+        (rawDiff) => rawDiff.status !== 'unmerged'
+      );
 
       for (let i = 0; i < rawDiffs.length; i++) {
         const rawDiff = rawDiffs[i];
@@ -959,7 +1059,9 @@ export default class GitShellOutStrategy {
       );
     }
     if (rawDiffs.length > 2) {
-      throw new Error(`Expected between 0 and 2 diffs for ${filePath} but got ${rawDiffs.length}`);
+      throw new Error(
+        `Expected between 0 and 2 diffs for ${filePath} but got ${rawDiffs.length}`
+      );
     }
     return rawDiffs;
   }
@@ -992,25 +1094,29 @@ export default class GitShellOutStrategy {
    * Miscellaneous getters
    */
   async getCommit(ref: string) {
-    const [commit] = await this.getCommits(
-      { max: 1, ref, includeUnborn: true }
-    );
+    const [commit] = await this.getCommits({
+      max: 1,
+      ref,
+      includeUnborn: true
+    });
     return commit;
   }
 
   async getHeadCommit() {
-    const [headCommit] = await this.getCommits(
-      { max: 1, ref: 'HEAD', includeUnborn: true }
-    );
+    const [headCommit] = await this.getCommits({
+      max: 1,
+      ref: 'HEAD',
+      includeUnborn: true
+    });
     return headCommit;
   }
 
   async getCommits(
     options: {
-      max?: number
-      ref?: string
-      includeUnborn?: boolean
-      includePatch?: boolean
+      max?: number;
+      ref?: string;
+      includeUnborn?: boolean;
+      includePatch?: boolean;
     } = {}
   ): Promise<RawCommit[]> {
     const { max, ref, includeUnborn, includePatch } = {
@@ -1018,7 +1124,7 @@ export default class GitShellOutStrategy {
       ref: 'HEAD',
       includeUnborn: false,
       includePatch: false,
-      ...options,
+      ...options
     };
 
     // https://git-scm.com/docs/git-log#_pretty_formats
@@ -1046,8 +1152,11 @@ export default class GitShellOutStrategy {
       args.push('--patch', '-m', '--first-parent');
     }
 
-    const output = await this.exec(args.concat('--')).catch(err => {
-      if (/unknown revision/.test(err.stdErr) || /bad revision 'HEAD'/.test(err.stdErr)) {
+    const output = await this.exec(args.concat('--')).catch((err) => {
+      if (
+        /unknown revision/.test(err.stdErr) ||
+        /bad revision 'HEAD'/.test(err.stdErr)
+      ) {
         return '';
       } else {
         throw err;
@@ -1055,7 +1164,9 @@ export default class GitShellOutStrategy {
     });
 
     if (output === '') {
-      return includeUnborn ? [{ sha: '', messageSubject: '', messageBody: '', unbornRef: true }] : [];
+      return includeUnborn
+        ? [{ sha: '', messageSubject: '', messageBody: '', unbornRef: true }]
+        : [];
     }
 
     const fields = output.trim().split('\0');
@@ -1063,13 +1174,14 @@ export default class GitShellOutStrategy {
 
     for (let i = 0; i < fields.length; i += 7) {
       const body = fields[i + 5].trim();
-      let patch = [];
+      let patch: SimpleDiff[] = [];
       if (includePatch) {
         const diffs = fields[i + 6];
         patch = parseDiff(diffs.trim());
       }
 
-      const { message: messageBody, coAuthors } = extractCoAuthorsAndRawCommitMessage(body);
+      const { message: messageBody, coAuthors } =
+        extractCoAuthorsAndRawCommitMessage(body);
 
       let bundle: RawCommit = {
         sha: fields[i]?.trim(),
@@ -1089,7 +1201,7 @@ export default class GitShellOutStrategy {
   }
 
   async getAuthors(
-    options: { max?: number, ref?: string } = {}
+    options: { max?: number; ref?: string } = {}
   ): Promise<GetAuthorsResult> {
     const { max, ref } = { max: 1, ref: 'HEAD', ...options };
 
@@ -1110,33 +1222,44 @@ export default class GitShellOutStrategy {
 
     try {
       const output = await this.exec([
-        'log', `--format=${format}`, '-z', '-n', String(max), ref, '--'
+        'log',
+        `--format=${format}`,
+        '-z',
+        '-n',
+        String(max),
+        ref,
+        '--'
       ]);
 
-      return output.split('\0')
-        .reduce<GetAuthorsResult>((acc, line) => {
-          if (line.length === 0) { return acc; }
-
-          // Author name, author email, committer name, committer email,
-          // trailers.
-          const [an, ae, cn, ce, trailers] = line.split(delimiterString);
-
-          let operativeTrailers = trailers.split('\n')
-            .map(trailer => trailer.match(CO_AUTHOR_REGEX))
-            .filter(match => match !== null);
-
-          for (let [_, name, email] of operativeTrailers) {
-            acc[email] = name;
-          }
-
-          acc[ae] = an;
-          acc[ce] = cn;
-
+      return output.split('\0').reduce<GetAuthorsResult>((acc, line) => {
+        if (line.length === 0) {
           return acc;
-        }, {});
+        }
+
+        // Author name, author email, committer name, committer email,
+        // trailers.
+        const [an, ae, cn, ce, trailers] = line.split(delimiterString);
+
+        let operativeTrailers = trailers
+          .split('\n')
+          .map((trailer) => trailer.match(CO_AUTHOR_REGEX))
+          .filter((match) => match !== null);
+
+        for (let [_, name, email] of operativeTrailers) {
+          acc[email] = name;
+        }
+
+        acc[ae] = an;
+        acc[ce] = cn;
+
+        return acc;
+      }, {});
     } catch (err) {
       if (!GitError.is(err)) throw err;
-      if (/unknown revision/.test(err.stdErr) || /bad revision 'HEAD'/.test(err.stdErr)) {
+      if (
+        /unknown revision/.test(err.stdErr) ||
+        /bad revision 'HEAD'/.test(err.stdErr)
+      ) {
         return {};
       } else {
         throw err;
@@ -1144,7 +1267,10 @@ export default class GitShellOutStrategy {
     }
   }
 
-  mergeTrailers(commitMessage, trailers) {
+  mergeTrailers(
+    commitMessage: string,
+    trailers: Array<{ token: string; value: string }>
+  ) {
     const args = ['interpret-trailers'];
     for (const trailer of trailers) {
       args.push('--trailer', `${trailer.token}=${trailer.value}`);
@@ -1152,18 +1278,18 @@ export default class GitShellOutStrategy {
     return this.exec(args, { stdin: commitMessage });
   }
 
-  readFileFromIndex(filePath) {
+  readFileFromIndex(filePath: string) {
     return this.exec(['show', `:${toGitPathSep(filePath)}`]);
   }
 
   /**
    * Merge
    */
-  merge(branchName) {
+  merge(branchName: string) {
     return this.gpgExec(['merge', branchName], { writeOperation: true });
   }
 
-  isMerging(dotGitDir) {
+  isMerging(dotGitDir: string) {
     return fileExists(path.join(dotGitDir, 'MERGE_HEAD')).catch(() => false);
   }
 
@@ -1171,7 +1297,7 @@ export default class GitShellOutStrategy {
     return this.exec(['merge', '--abort'], { writeOperation: true });
   }
 
-  checkoutSide(side, paths) {
+  checkoutSide(side: string, paths: string[]) {
     if (paths.length === 0) {
       return Promise.resolve();
     }
@@ -1182,23 +1308,26 @@ export default class GitShellOutStrategy {
   /*
    * Rebase
    */
-  async isRebasing(dotGitDir) {
+  async isRebasing(dotGitDir: string) {
     const results = await Promise.all([
       fileExists(path.join(dotGitDir, 'rebase-merge')),
-      fileExists(path.join(dotGitDir, 'rebase-apply')),
+      fileExists(path.join(dotGitDir, 'rebase-apply'))
     ]);
-    return results.some(r => r);
+    return results.some((r) => r);
   }
 
   /*
    * Remote interactions
    */
-  clone(remoteUrl, options: {
-    noLocal?: boolean
-    bare?: boolean
-    recursive?: boolean
-    sourceRemoteName?: string
-  } = {}) {
+  clone(
+    remoteUrl: string,
+    options: {
+      noLocal?: boolean;
+      bare?: boolean;
+      recursive?: boolean;
+      sourceRemoteName?: string;
+    } = {}
+  ) {
     const args = ['clone'];
     if (options.noLocal) args.push('--no-local');
     if (options.bare) args.push('--bare');
@@ -1214,22 +1343,22 @@ export default class GitShellOutStrategy {
     });
   }
 
-  fetch(remoteName, branchName) {
-    return this.exec(
-      ['fetch', remoteName, branchName],
-      { useGitPromptServer: true, writeOperation: true }
-    );
+  fetch(remoteName: string, branchName: string) {
+    return this.exec(['fetch', remoteName, branchName], {
+      useGitPromptServer: true,
+      writeOperation: true
+    });
   }
 
-  pull(remoteName, branchName, options: {
-    refSpec?: string;
-    ffOnly?: boolean
-  } = {}) {
-    const args = [
-      'pull',
-      remoteName,
-      options.refSpec || branchName
-    ];
+  pull(
+    remoteName: string,
+    branchName: string,
+    options: {
+      refSpec?: string;
+      ffOnly?: boolean;
+    } = {}
+  ) {
+    const args = ['pull', remoteName, options.refSpec || branchName];
     if (options.ffOnly) {
       args.push('--ff-only');
     }
@@ -1239,12 +1368,16 @@ export default class GitShellOutStrategy {
     });
   }
 
-  push(remoteName, branchName, options: {
-    refSpec?: string;
-    ffOnly?: boolean;
-    setUpstream?: boolean;
-    force?: boolean
-  } = {}) {
+  push(
+    remoteName: string,
+    branchName: string,
+    options: {
+      refSpec?: string;
+      ffOnly?: boolean;
+      setUpstream?: boolean;
+      force?: boolean;
+    } = {}
+  ) {
     const args = [
       'push',
       remoteName || 'origin',
@@ -1258,33 +1391,40 @@ export default class GitShellOutStrategy {
   /**
    * Undo Operations
    */
-  reset(type, revision = 'HEAD') {
+  reset(type: string, revision = 'HEAD') {
     const validTypes = ['soft'];
     if (!validTypes.includes(type)) {
-      throw new Error(`Invalid type ${type}. Must be one of: ${validTypes.join(', ')}`);
+      throw new Error(
+        `Invalid type ${type}. Must be one of: ${validTypes.join(', ')}`
+      );
     }
     return this.exec(['reset', `--${type}`, revision]);
   }
 
-  deleteRef(ref) {
+  deleteRef(ref: string) {
     return this.exec(['update-ref', '-d', ref]);
   }
 
   /**
    * Branches
    */
-  checkout(branchName, options: {
-    createNew?: boolean;
-    startPoint?: string;
-    track?: boolean;
-  } = {}) {
+  checkout(
+    branchName: string,
+    options: {
+      createNew?: boolean;
+      startPoint?: string;
+      track?: boolean;
+    } = {}
+  ) {
     const args = ['checkout'];
     if (options.createNew) {
       args.push('-b');
     }
     args.push(branchName);
     if (options.startPoint) {
-      if (options.track) { args.push('--track'); }
+      if (options.track) {
+        args.push('--track');
+      }
       args.push(options.startPoint);
     }
 
@@ -1293,9 +1433,15 @@ export default class GitShellOutStrategy {
 
   async getBranches(): Promise<GetBranchesResult[]> {
     const format = [
-      '%(objectname)', '%(HEAD)', '%(refname:short)',
-      '%(upstream)', '%(upstream:remotename)', '%(upstream:remoteref)',
-      '%(push)', '%(push:remotename)', '%(push:remoteref)',
+      '%(objectname)',
+      '%(HEAD)',
+      '%(refname:short)',
+      '%(upstream)',
+      '%(upstream:remotename)',
+      '%(upstream:remoteref)',
+      '%(push)',
+      '%(push:remotename)',
+      '%(push:remoteref)'
     ].join('%00');
 
     const output = await this.exec([
@@ -1304,30 +1450,46 @@ export default class GitShellOutStrategy {
       'refs/heads/**'
     ]);
 
-    return output.trim().split(LINE_ENDING_REGEX).map(line => {
-      const [
-        sha, head, name,
-        upstreamTrackingRef, upstreamRemoteName, upstreamRemoteRef,
-        pushTrackingRef, pushRemoteName, pushRemoteRef,
-      ] = line.split('\0');
+    return output
+      .trim()
+      .split(LINE_ENDING_REGEX)
+      .map((line) => {
+        const [
+          sha,
+          head,
+          name,
+          upstreamTrackingRef,
+          upstreamRemoteName,
+          upstreamRemoteRef,
+          pushTrackingRef,
+          pushRemoteName,
+          pushRemoteRef
+        ] = line.split('\0');
 
-      const branch: GetBranchesResult = { name, sha, head: head === '*' };
-      if (upstreamTrackingRef || upstreamRemoteName || upstreamRemoteRef) {
-        branch.upstream = {
-          trackingRef: upstreamTrackingRef,
-          remoteName: upstreamRemoteName,
-          remoteRef: upstreamRemoteRef,
-        };
-      }
-      if (branch.upstream || pushTrackingRef || pushRemoteName || pushRemoteRef) {
-        branch.push = {
-          trackingRef: pushTrackingRef,
-          remoteName: pushRemoteName || (branch.upstream && branch.upstream.remoteName),
-          remoteRef: pushRemoteRef || (branch.upstream && branch.upstream.remoteRef),
-        };
-      }
-      return branch;
-    });
+        const branch: GetBranchesResult = { name, sha, head: head === '*' };
+        if (upstreamTrackingRef || upstreamRemoteName || upstreamRemoteRef) {
+          branch.upstream = {
+            trackingRef: upstreamTrackingRef,
+            remoteName: upstreamRemoteName,
+            remoteRef: upstreamRemoteRef
+          };
+        }
+        if (
+          branch.upstream ||
+          pushTrackingRef ||
+          pushRemoteName ||
+          pushRemoteRef
+        ) {
+          branch.push = {
+            trackingRef: pushTrackingRef,
+            remoteName:
+              pushRemoteName || (branch.upstream && branch.upstream.remoteName),
+            remoteRef:
+              pushRemoteRef || (branch.upstream && branch.upstream.remoteRef)
+          };
+        }
+        return branch;
+      });
   }
 
   async getBranchesWithCommit(
@@ -1336,7 +1498,8 @@ export default class GitShellOutStrategy {
       showLocal?: boolean;
       showRemote?: boolean;
       pattern?: string;
-    } = {}) {
+    } = {}
+  ) {
     const args = ['branch', '--format=%(refname)', '--contains', sha];
     if (options.showLocal && options.showRemote) {
       args.splice(1, 0, '--all');
@@ -1349,17 +1512,15 @@ export default class GitShellOutStrategy {
     return (await this.exec(args)).trim().split(LINE_ENDING_REGEX);
   }
 
-  async checkoutFiles(
-    paths: string[],
-    revision?: string
-  ) {
+  async checkoutFiles(paths: string[], revision?: string) {
     if (paths.length === 0) return null;
     const args = ['checkout'];
-    if (revision) { args.push(revision); }
-    return this.exec(
-      args.concat('--', paths.map(toGitPathSep)),
-      { writeOperation: true }
-    );
+    if (revision) {
+      args.push(revision);
+    }
+    return this.exec(args.concat('--', paths.map(toGitPathSep)), {
+      writeOperation: true
+    });
   }
 
   async describeHead() {
@@ -1373,13 +1534,20 @@ export default class GitShellOutStrategy {
     return result.trim();
   }
 
-  async getConfig(option, { local }: {
-    local?: boolean
-  } = {}) {
+  async getConfig(
+    option: string | string[],
+    {
+      local
+    }: {
+      local?: boolean;
+    } = {}
+  ) {
     let output;
     try {
-      let args = ['config'];
-      if (local) { args.push('--local'); }
+      let args: string[] = ['config'];
+      if (local) {
+        args.push('--local');
+      }
       args = args.concat(option);
       output = await this.exec(args);
     } catch (err) {
@@ -1398,84 +1566,119 @@ export default class GitShellOutStrategy {
   setConfig(
     option: string,
     value: string,
-    { replaceAll, global }: {
-      replaceAll?: boolean,
-      global?: boolean
-    } = {}) {
+    {
+      replaceAll,
+      global
+    }: {
+      replaceAll?: boolean;
+      global?: boolean;
+    } = {}
+  ) {
     let args = ['config'];
-    if (replaceAll) { args.push('--replace-all'); }
-    if (global) { args.push('--global'); }
+    if (replaceAll) {
+      args.push('--replace-all');
+    }
+    if (global) {
+      args.push('--global');
+    }
     args = args.concat(option, value);
     return this.exec(args, { writeOperation: true });
   }
 
-  unsetConfig(option) {
+  unsetConfig(option: string) {
     return this.exec(['config', '--unset', option], { writeOperation: true });
   }
 
   async getRemotes() {
-    let output = await this.getConfig(
-      ['--get-regexp', '^remote\\..*\\.url$'],
-      { local: true }
-    );
-    if (!output) { return []; }
+    let output = await this.getConfig(['--get-regexp', '^remote\\..*\\.url$'], {
+      local: true
+    });
+    if (!output) {
+      return [];
+    }
 
     output = output.trim();
-    if (!output.length) { return []; }
-    return output.split('\n').map(line => {
-      const [_, name, url] = line.match(/^remote\.(.*)\.url (.*)$/) ??
-        ['', '', ''];
+    if (!output.length) {
+      return [];
+    }
+    return output.split('\n').map((line) => {
+      const [_, name, url] = line.match(/^remote\.(.*)\.url (.*)$/) ?? [
+        '',
+        '',
+        ''
+      ];
       return { name, url };
     });
   }
 
-  addRemote(name, url) {
+  addRemote(name: string, url: string) {
     return this.exec(['remote', 'add', name, url]);
   }
 
-  async createBlob(
-    { filePath, stdin }: { filePath?: string, stdin?: string } = {}
-  ) {
+  async createBlob({
+    filePath,
+    stdin
+  }: { filePath?: string; stdin?: string } = {}) {
     let output;
     if (filePath) {
       try {
-        output = (await this.exec(
-          ['hash-object', '-w', filePath],
-          { writeOperation: true }
-        )).trim();
+        output = (
+          await this.exec(['hash-object', '-w', filePath], {
+            writeOperation: true
+          })
+        ).trim();
       } catch (e) {
         if (!GitError.is(e)) throw e;
-        if (e.stdErr && e.stdErr.match(/fatal: Cannot open .*: No such file or directory/)) {
+        if (
+          e.stdErr &&
+          e.stdErr.match(/fatal: Cannot open .*: No such file or directory/)
+        ) {
           output = null;
         } else {
           throw e;
         }
       }
     } else if (stdin) {
-      output = (await this.exec(
-        ['hash-object', '-w', '--stdin'],
-        { stdin, writeOperation: true }
-      )).trim();
+      output = (
+        await this.exec(['hash-object', '-w', '--stdin'], {
+          stdin,
+          writeOperation: true
+        })
+      ).trim();
     } else {
       throw new Error('Must supply file path or stdin');
     }
     return output;
   }
 
-  async expandBlobToFile(absFilePath, sha) {
+  async expandBlobToFile(absFilePath: string, sha: string) {
     const output = await this.exec(['cat-file', '-p', sha]);
     await fs.writeFile(absFilePath, output, { encoding: 'utf8' });
     return absFilePath;
   }
 
-  async getBlobContents(sha) {
+  async getBlobContents(sha: string) {
     return await this.exec(['cat-file', '-p', sha]);
   }
 
-  async mergeFile(oursPath, commonBasePath, theirsPath, resultPath) {
+  async mergeFile(
+    oursPath: string,
+    commonBasePath: string,
+    theirsPath: string,
+    resultPath: string
+  ) {
     const args = [
-      'merge-file', '-p', oursPath, commonBasePath, theirsPath,
-      '-L', 'current', '-L', 'after discard', '-L', 'before discard',
+      'merge-file',
+      '-p',
+      oursPath,
+      commonBasePath,
+      theirsPath,
+      '-L',
+      'current',
+      '-L',
+      'after discard',
+      '-L',
+      'before discard'
     ];
     let output;
     let conflict = false;
@@ -1498,7 +1701,12 @@ export default class GitShellOutStrategy {
     return { filePath: oursPath, resultPath, conflict };
   }
 
-  async writeMergeConflictToIndex(filePath, commonBaseSha, oursSha, theirsSha) {
+  async writeMergeConflictToIndex(
+    filePath: string,
+    commonBaseSha: string,
+    oursSha: string,
+    theirsSha: string
+  ) {
     const gitFilePath = toGitPathSep(filePath);
     const fileMode = await this.getFileMode(filePath);
     let indexInfo = `0 0000000000000000000000000000000000000000\t${gitFilePath}\n`;
@@ -1511,21 +1719,28 @@ export default class GitShellOutStrategy {
     if (theirsSha) {
       indexInfo += `${fileMode} ${theirsSha} 3\t${gitFilePath}\n`;
     }
-    return this.exec(
-      ['update-index', '--index-info'],
-      { stdin: indexInfo, writeOperation: true }
-    );
+    return this.exec(['update-index', '--index-info'], {
+      stdin: indexInfo,
+      writeOperation: true
+    });
   }
 
-  async getFileMode(filePath) {
-    const output = await this.exec(
-      ['ls-files', '--stage', '--', toGitPathSep(filePath)]
-    );
+  async getFileMode(filePath: string) {
+    const output = await this.exec([
+      'ls-files',
+      '--stage',
+      '--',
+      toGitPathSep(filePath)
+    ]);
     if (output) {
       return output.slice(0, 6);
     } else {
-      const isExecutable = await isFileExecutable(path.join(this.workingDir, filePath));
-      const isSymlink = await isFileSymlink(path.join(this.workingDir, filePath));
+      const isExecutable = await isFileExecutable(
+        path.join(this.workingDir, filePath)
+      );
+      const isSymlink = await isFileSymlink(
+        path.join(this.workingDir, filePath)
+      );
       if (isSymlink) {
         return File.modes.SYMLINK;
       } else if (isExecutable) {

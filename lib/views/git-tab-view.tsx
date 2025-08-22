@@ -1,4 +1,4 @@
-import { Match, Ref, Switch, createEffect, onCleanup, onMount } from 'solid-js';
+import { Match, Ref, Switch, createEffect, mergeProps, onCleanup, onMount } from 'solid-js';
 import cx from 'classnames';
 import { CommandRegistry, CompositeDisposable, Config, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
 
@@ -7,136 +7,115 @@ import GitIdentityView from './git-identity-view';
 import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import CommitController from '../controllers/commit-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
-import { isValidWorkdir } from '../helpers';
+import { assignRef, isValidWorkdir } from '../helpers';
 import { getFocusManagerForElement } from '../hooks/use-focus-management';
 
 import { focus as focusRecentCommits } from './recent-commits-view';
-import Repository from '../models/repository';
-import Commit from '../models/commit';
+import Repository, { SimpleFilePatch } from '../models/repository';
+import { AbstractCommit } from '../models/commit';
 import UserStore from '../models/user-store';
-import Author from '../models/author';
+import { AbstractAuthor } from '../models/author';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
-
-// refRoot: RefHolderPropType,
-// refStagingView: RefHolderPropType,
-//
-// repository: PropTypes.object.isRequired,
-// isLoading: PropTypes.bool.isRequired,
-// editingIdentity: PropTypes.bool.isRequired,
-//
-// usernameBuffer: PropTypes.object.isRequired,
-// emailBuffer: PropTypes.object.isRequired,
-// lastCommit: PropTypes.object.isRequired,
-// currentBranch: PropTypes.object,
-// recentCommits: PropTypes.arrayOf(PropTypes.object).isRequired,
-// isMerging: PropTypes.bool,
-// isRebasing: PropTypes.bool,
-// hasUndoHistory: PropTypes.bool,
-// unstagedChanges: PropTypes.arrayOf(PropTypes.object),
-// stagedChanges: PropTypes.arrayOf(PropTypes.object),
-// mergeConflicts: PropTypes.arrayOf(PropTypes.object),
-// workingDirectoryPath: PropTypes.string,
-// mergeMessage: PropTypes.string,
-// userStore: UserStorePropType.isRequired,
-// selectedCoAuthors: PropTypes.arrayOf(AuthorPropType),
-// updateSelectedCoAuthors: PropTypes.func.isRequired,
-//
-// workspace: PropTypes.object.isRequired,
-// commands: PropTypes.object.isRequired,
-// grammars: PropTypes.object.isRequired,
-// resolutionProgress: PropTypes.object.isRequired,
-// notificationManager: PropTypes.object.isRequired,
-// config: PropTypes.object.isRequired,
-// project: PropTypes.object.isRequired,
-// tooltips: PropTypes.object.isRequired,
-//
-// toggleIdentityEditor: PropTypes.func.isRequired,
-// setLocalIdentity: PropTypes.func.isRequired,
-// setGlobalIdentity: PropTypes.func.isRequired,
-// closeIdentityEditor: PropTypes.func.isRequired,
-// openInitializeDialog: PropTypes.func.isRequired,
-// abortMerge: PropTypes.func.isRequired,
-// commit: PropTypes.func.isRequired,
-// undoLastCommit: PropTypes.func.isRequired,
-// prepareToCommit: PropTypes.func.isRequired,
-// resolveAsOurs: PropTypes.func.isRequired,
-// resolveAsTheirs: PropTypes.func.isRequired,
-// undoLastDiscard: PropTypes.func.isRequired,
-// attemptStageAllOperation: PropTypes.func.isRequired,
-// attemptFileStageOperation: PropTypes.func.isRequired,
-// discardWorkDirChangesForPaths: PropTypes.func.isRequired,
-// openFiles: PropTypes.func.isRequired,
-// contextLocked: PropTypes.bool.isRequired,
-// changeWorkingDirectory: PropTypes.func.isRequired,
-// setContextLock: PropTypes.func.isRequired,
-// onDidChangeWorkDirs: PropTypes.func.isRequired,
-// getCurrentWorkDirs: PropTypes.func.isRequired,
+import { SimpleMergeConflictItem } from '../models/repository-states/state';
+import { AbstractBranch } from '../models/branch';
+import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
 const FOCUS_STATES = [
   focusRecentCommits.states.RECENT_COMMIT
 ];
 
 interface GitTabViewProps {
-  refRoot: Ref<HTMLElement>
-  refStagingView: Ref<HTMLElement>
+  refRoot: Ref<HTMLElement>;
+  refStagingView: Ref<HTMLElement>;
 
-  repository: Repository
-  isLoading: boolean
-  editingIdentity: boolean
+  repository: Repository;
+  isLoading: boolean;
+  editingIdentity: boolean;
 
-  usernameBuffer: TextBuffer
-  emailBuffer: TextBuffer
-  lastCommit: Commit
-  currentBranch?: object
-  recentCommits: Commit[]
-  isMerging?: boolean
-  isRebasing?: boolean
-  hasUndoHistory?: boolean
-  unstagedChanges?: object[]
-  stagedChanges?: object[]
-  mergeConflicts?: object[]
-  workingDirectoryPath?: string
-  mergeMessage?: string
-  userStore: UserStore
-  selectedCoAuthors?: Author[]
-  updateSelectedCoAuthors: () => void
+  usernameBuffer: TextBuffer;
+  emailBuffer: TextBuffer;
+  lastCommit: AbstractCommit;
+  currentBranch: AbstractBranch;
+  recentCommits: AbstractCommit[];
+  isMerging?: boolean;
+  isRebasing?: boolean;
+  hasUndoHistory?: boolean;
+  unstagedChanges?: SimpleFilePatch[];
+  stagedChanges?: SimpleFilePatch[];
+  mergeConflicts?: SimpleMergeConflictItem[];
+  workingDirectoryPath?: string;
+  mergeMessage?: string;
+  userStore: UserStore;
+  selectedCoAuthors?: AbstractAuthor[];
+  updateSelectedCoAuthors(
+    selectedCoAuthors: AbstractAuthor[],
+    newAuthor?: AbstractAuthor
+  ): void;
 
-  workspace: Workspace
-  commands: CommandRegistry
-  grammars: GrammarRegistry
-  resolutionProgress: ResolutionProgress
-  notificationManager: NotificationManager
-  config: Config
-  project: Project
-  tooltips: TooltipManager
+  commands: CommandRegistry;
+  config: Config;
+  grammars: GrammarRegistry;
+  notificationManager: NotificationManager;
+  project: Project;
+  resolutionProgress: ResolutionProgress;
+  tooltips: TooltipManager;
+  workspace: Workspace;
 
-  toggleIdentityEditor(): void
-  setLocalIdentity(): void
-  setGlobalIdentity(): void
-  closeIdentityEditor(): void
-  openInitializeDialog(workdir: string | null): void
-  abortMerge(): void
-  commit(): void
-  undoLastCommit(): void
-  prepareToCommit(): void
-  resolveAsOurs(): void
-  resolveAsTheirs(): void
-  undoLastDiscard(): void
-  attemptStageAllOperation(): void
-  attemptFileStageOperation(): void
-  discardWorkDirChangesForPaths(): void
-  openFiles(): void
-  contextLocked(): void
-  changeWorkingDirectory(): void
-  setContextLock(): void
-  onDidChangeWorkDirs(): void
-  getCurrentWorkDirs(): void
+  toggleIdentityEditor(): void;
+  setLocalIdentity(): void;
+  setGlobalIdentity(): void;
+  closeIdentityEditor(): void;
+  openInitializeDialog(workdir?: string): void;
+  abortMerge(): void;
+  commit(message: string, options: {
+    amend?: boolean,
+    verbatim?: boolean,
+    coAuthors: AbstractAuthor[]
+  }): void;
+  undoLastCommit(): void;
+  prepareToCommit(): void;
+  resolveAsOurs(filePaths: string[]): void;
+  resolveAsTheirs(filePaths: string[]): void;
+  undoLastDiscard(
+    partialDiscardFilePath?: string | null,
+    repository?: Repository
+  ): void;
+  attemptStageAllOperation(stageStatus: string): void;
+  attemptFileStageOperation(
+    filePaths: string[],
+    stageStatus: 'staged' | 'unstaged'
+  ): void;
+  discardWorkDirChangesForPaths(filePaths: string[]): Promise<void>;
+  openFiles(
+    filePaths: string[],
+    repository: Repository
+  ): Promise<object[]>;
+  changeWorkingDirectory(newWorkDir: string): Promise<void>;
+  contextLocked: boolean;
+  setContextLock(workDir: string, lock?: boolean | null): void;
+  onDidChangeWorkDirs(
+    callback: (event: DidChangeContextEvent) => unknown
+  ): void;
+  getCurrentWorkDirs(): void;
+  checkout(
+    branchName: string,
+    options: { createNew?: boolean, track?: boolean, startPoint?: string }
+  ): void;
+  confirm: typeof atom.confirm;
 }
 
-export default function GitTabView(props: GitTabViewProps) {
+export default function GitTabView(rawProps: GitTabViewProps) {
   const subs = new CompositeDisposable();
+  const props = mergeProps({
+    stagedChanges: [] as SimpleFilePatch[],
+    unstagedChanges: [] as SimpleFilePatch[],
+    mergeConflicts: [] as SimpleMergeConflictItem[],
+    hasUndoHistory: false,
+    isMerging: false,
+    selectedCoAuthors: [] as AbstractAuthor[],
+  }, rawProps);
 
-  let refRoot;
+  let refRoot: HTMLDivElement | undefined;
   let refStagingView;
   let refCommitController;
   let refRecentCommitsController;
@@ -145,7 +124,8 @@ export default function GitTabView(props: GitTabViewProps) {
   // FOCUS MANAGEMENT
   // ================
 
-  const getFocus = (element) => {
+  const getFocus = (element: Element | null) => {
+    if (!element) return null;
     for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
       // @ts-ignore
       let focus = ref?.getFocus(element) ?? null;
@@ -154,7 +134,7 @@ export default function GitTabView(props: GitTabViewProps) {
     return null;
   };
 
-  const advanceFocus = async (evt) => {
+  const advanceFocus = async (evt: KeyboardEvent) => {
     const currentFocus = getFocus(document.activeElement);
     let nextSeen = false;
 
@@ -201,34 +181,13 @@ export default function GitTabView(props: GitTabViewProps) {
         }
       }
     }
-  }
-
-  // onMount(() => {
-  //   props.commands.add(refRoot, {
-  //     'tool-panel:unfocus': blur,
-  //     'core:focus-next': advanceFocus,
-  //     'core:focus-previous': retreatFocus,
-  //   })
-  // })
-
-  // createEffect(() => {
-  //   console.log('GitTabView refRoot:', props.refRoot);
-  // });
-
-  createEffect(() => {
-    console.error('[GitTabView] Repository:', props.repository);
-  });
-
-  createEffect(() => {
-    console.error('[GitTabView] Unstaged changes:', props.unstagedChanges);
-  });
+  };
 
   onMount(() => {
-    if (props.refRoot) {
-      console.log('[GitTabView] refRoot exists:', props.refRoot);
+    if (refRoot) {
+      assignRef(props.refRoot, refRoot);
       subs.add(
-        // @ts-ignore
-        props.commands.add(props.refRoot, {
+        props.commands.add(refRoot, {
           'tool-panel:unfocus': handleBlur,
           'core:focus-next': (event) => handleMoveFocus(event, 1),
           'core:focus-previous': (event) => handleMoveFocus(event, -1)
@@ -241,7 +200,8 @@ export default function GitTabView(props: GitTabViewProps) {
 
   const initializeRepo = (event) => {
     event?.preventDefault();
-    let workdir = repo().isAbsent() ? null : repo().getWorkingDirectoryPath();
+    let workdir = repo().isAbsent() ? undefined :
+      repo().getWorkingDirectoryPath() ?? undefined;
     return props.openInitializeDialog(workdir);
   };
 
@@ -249,16 +209,16 @@ export default function GitTabView(props: GitTabViewProps) {
     props.workspace.getCenter().activate();
   };
 
-  const handleMoveFocus = (event, delta) => {
+  const handleMoveFocus = (_event: Event, _delta: number) => {
     if (!props.refRoot) return;
     // TODO: Filter to be one of staging view, commit field, recent commits
     // list
-    let currentFocus = document.activeElement;
+    // let currentFocus = document.activeElement;
     // if (!props.refRoot.contains(currentFocus)) {
     //   currentFocus = undefined;
     // }
 
-    let nextSeen = false;
+    // let nextSeen = false;
 
     // TODO
   };
@@ -291,10 +251,8 @@ export default function GitTabView(props: GitTabViewProps) {
   let repo = () => props.repository;
 
   const hasValidWorkdir = () => {
-    console.log('[GitTabView] hasValidWorkdir Repo:', repo());
-    let workdirPath = repo().getWorkingDirectoryPath();
-    console.log('[GitTabView] hasValidWorkdir workdirPath:', workdirPath);
-    return isValidWorkdir(repo().getWorkingDirectoryPath() ?? '');
+    let workdir = repo().getWorkingDirectoryPath();
+    return isValidWorkdir(workdir);
   };
 
   const normalView = () => {
@@ -315,13 +273,9 @@ export default function GitTabView(props: GitTabViewProps) {
           attemptFileStageOperation={props.attemptFileStageOperation}
           attemptStageAllOperation={props.attemptStageAllOperation}
           undoLastDiscard={props.undoLastDiscard}
-          abortMerge={props.abortMerge}
           resolveAsOurs={props.resolveAsOurs}
           resolveAsTheirs={props.resolveAsTheirs}
-          lastCommit={props.lastCommit}
-          isLoading={props.isLoading}
           hasUndoHistory={props.hasUndoHistory}
-          isMerging={props.isMerging}
         />
         <CommitController
           ref={refCommitController}
@@ -335,7 +289,7 @@ export default function GitTabView(props: GitTabViewProps) {
           currentBranch={props.currentBranch}
           workspace={props.workspace}
           commands={props.commands}
-          notificationManager={props.notificationManager}
+          notifications={props.notificationManager}
           grammars={props.grammars}
           mergeMessage={props.mergeMessage}
           isMerging={props.isMerging}

@@ -302,8 +302,8 @@ export default class Conflict {
   /**
    * Return the number of conflict markers present in a streamed file.
    */
-  static countFromStream(stream, isRebase) {
-    return new Promise((resolve, reject) => {
+  static countFromStream(stream, isRebase = false) {
+    return new Promise<number>((resolve, reject) => {
       let count = 0;
       let lastResult: Result | null = null;
       let lastPartialMarker = '';

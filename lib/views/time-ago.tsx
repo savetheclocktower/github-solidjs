@@ -48,10 +48,11 @@ function getTimeDisplay(time, now, style) {
 // ]),
 // displayStyle: PropTypes.oneOf(['short', 'long']),
 interface TimeAgoProps {
-  type: string | (() => JSX.Element)
-  time: string | Date
-  displayStyle: 'short' | 'long'
-  class?: string
+  type: string | (() => JSX.Element);
+  time: string | Date;
+  title: string;
+  displayStyle: 'short' | 'long';
+  class?: string;
 }
 export default function TimeAgo (rawProps: TimeAgoProps) {
   let props = mergeProps({

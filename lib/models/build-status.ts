@@ -1,6 +1,8 @@
 // Commit or pull request build status, unified from those derived from the
 // Checks API and the Status API.
 
+import { CheckRun } from "../views/check-run-view";
+
 interface BuildStatus {
   icon: string;
   classSuffix: string;
@@ -49,7 +51,7 @@ const STATUS_CONTEXT_MAP: Record<StatusContextName, BuildStatus> = {
   FAILURE
 };
 
-type StatusContextName = 'EXPECTED' | 'PENDING' | 'SUCCESS' | 'ERROR' | 'FAILURE';
+export type StatusContextName = 'EXPECTED' | 'PENDING' | 'SUCCESS' | 'ERROR' | 'FAILURE';
 
 export function buildStatusFromStatusContext(
   { state }: { state: StatusContextName }
@@ -57,20 +59,21 @@ export function buildStatusFromStatusContext(
   return STATUS_CONTEXT_MAP[state] || DEFAULT;
 }
 
-type PendingCheckName = 'QUEUED' | 'IN_PROGRESS' | 'REQUESTED';
+export type PendingCheckStatusName = 'QUEUED' | 'IN_PROGRESS' | 'REQUESTED';
+export type CheckStatusName = PendingCheckStatusName | 'COMPLETED'
 
-const PENDING_CHECK_STATUSES = new Set<string>(
+const PENDING_CHECK_STATUSES = new Set<PendingCheckStatusName>(
   ['QUEUED', 'IN_PROGRESS', 'REQUESTED']
 );
 
-// function isPendingCheckName (name: string): name is PendingCheckName {
-//   return PENDING_CHECK_STATUSES.has(name);
-// }
+function isPendingCheckName (name: any): name is PendingCheckStatusName {
+  return PENDING_CHECK_STATUSES.has(name);
+}
 
-type CompletedCheckName = 'SUCCESS' | 'FAILURE' | 'TIMED_OUT' | 'CANCELLED' |
+export type CheckConclusion = 'SUCCESS' | 'FAILURE' | 'TIMED_OUT' | 'CANCELLED' |
   'ACTION_REQUIRED' | 'NEUTRAL';
 
-const COMPLETED_CHECK_CONCLUSION_MAP: Record<CompletedCheckName, BuildStatus> = {
+const COMPLETED_CHECK_CONCLUSION_MAP: Record<CheckConclusion, BuildStatus> = {
   SUCCESS,
   FAILURE,
   TIMED_OUT: ERROR,
@@ -80,15 +83,12 @@ const COMPLETED_CHECK_CONCLUSION_MAP: Record<CompletedCheckName, BuildStatus> = 
 };
 
 export function buildStatusFromCheckResult(
-  { status, conclusion }: {
-    status: PendingCheckName | 'COMPLETED',
-    conclusion: CompletedCheckName
-  }
+  checkRun: CheckRun
 ) {
-  if (PENDING_CHECK_STATUSES.has(status)) {
+  if (isPendingCheckName(checkRun.status)) {
     return PENDING;
-  } else if (status === 'COMPLETED') {
-    return COMPLETED_CHECK_CONCLUSION_MAP[conclusion] || DEFAULT;
+  } else if (checkRun.status === 'COMPLETED' && checkRun.conclusion) {
+    return COMPLETED_CHECK_CONCLUSION_MAP[checkRun.conclusion] || DEFAULT;
   } else {
     return DEFAULT;
   }

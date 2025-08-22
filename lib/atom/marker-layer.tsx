@@ -1,9 +1,9 @@
-import { createContext, createEffect, JSX, mergeProps, splitProps, useContext } from 'solid-js';
+import { createContext, createEffect, JSX, mergeProps, Ref, splitProps, useContext } from 'solid-js';
 import { CompositeDisposable, Disposable } from 'atom';
 import { TextEditorContext } from './atom-text-editor';
 import { DecorableContext, DecorableContextValue } from './marker';
 
-import { EMPTY_FUNCTION } from '../helpers';
+import { assignRef, EMPTY_FUNCTION } from '../helpers';
 
 import type {
   DisplayMarkerLayer,
@@ -16,7 +16,7 @@ interface ExtraBareMarkerLayerProps {
   external?: DisplayMarkerLayer | MarkerLayer
   children?: JSX.Element
   handleID?(id?: number): void
-  handleLayer?(layer?: DisplayMarkerLayer): void
+  handleLayer?: Ref<DisplayMarkerLayer | undefined>
 }
 
 interface NativeMarkerLayerProps {
@@ -62,14 +62,13 @@ function BareMarkerLayer(rawProps: BareMarkerLayerProps) {
       layerSub = new Disposable();
     } else {
       layerRef = props.editor.addMarkerLayer(markerLayerProps);
-      console.log('[BareMarkerLayer] Created marker layer:', layerRef);
       layerSub = new Disposable(() => {
         layerRef?.destroy();
-        props.handleLayer(undefined);
+        assignRef(props.handleLayer, undefined);
         props.handleID(undefined);
       });
     }
-    props.handleLayer(layerRef);
+    assignRef(props.handleLayer, layerRef);
     props.handleID(Number(layerRef.id));
     subs.add(layerSub);
   };
@@ -112,6 +111,9 @@ function MarkerLayer(props: MarkerLayerProps) {
     throw new Error('MarkerLayer must descend from an AtomTextEditor component');
   }
   const { editor } = editorContextValue;
+  createEffect(() => {
+    console.log('In MarkerLayer with handleLayer value:', props.handleLayer);
+  })
   return (
     <BareMarkerLayer editor={editor} {...props} />
   );

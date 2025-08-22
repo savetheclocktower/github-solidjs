@@ -1,0 +1,26 @@
+{
+  "context-menu": {
+    "atom-text-editor": [
+      {
+        "label": "Toggle github-solidjs",
+        "command": "github-solidjs:toggle"
+      }
+    ]
+  },
+  "menu": [
+    {
+      "label": "Packages",
+      "submenu": [
+        {
+          "label": "github-solidjs",
+          "submenu": [
+            {
+              "label": "Toggle",
+              "command": "github-solidjs:toggle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

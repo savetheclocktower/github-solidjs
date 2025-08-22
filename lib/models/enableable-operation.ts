@@ -7,7 +7,7 @@ const NO_REASON = Symbol('no-reason');
 
 type Enabled = typeof ENABLED;
 type NoReason = typeof NO_REASON;
-type Reason = NoReason | string;
+type Reason = NoReason | string | unknown;
 type DisabledWithMessage = { message: string, reason: Reason };
 
 type Disablement = Enabled | DisabledWithMessage;

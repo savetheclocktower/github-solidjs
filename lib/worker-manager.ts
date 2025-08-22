@@ -1,22 +1,36 @@
 /* global emit */
+import { Task } from 'atom';
+import { IGitResult } from 'dugite';
+// @ts-ignore
+import { ipcRenderer as ipc, remote } from 'electron';
+import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
 import * as path from 'path';
 import querystring from 'querystring';
 
-// @ts-ignore
-import { remote, ipcRenderer as ipc } from 'electron';
-const { BrowserWindow, getCurrentWebContents } = remote;
-import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
-
-type BrowserWindow = any & {
-  webContents: any
-};
-
 import { autobind, getPackageRoot } from './helpers';
 import { MarkerTiming } from './views/git-timings-view';
-import { IGitResult } from 'dugite';
-import { Task } from 'atom';
+
+const { BrowserWindow, getCurrentWebContents } = remote;
+
+type BrowserWindow = ReturnType<typeof atom.getCurrentWindow> & {
+  loadURL(url: string): void;
+  webContents: any;
+  isDestroyed(): boolean;
+  destroy(): void;
+};
+
+type ResultWithTimingData<TRawResult> = TRawResult & { timing: MarkerTiming };
+type ResultWithEnhancedTimingData<TRawResult> = TRawResult & {
+  timing: EnhancedMarkerTiming;
+};
+
+type WorkerResult = ResultWithTimingData<IGitResult>;
+type EnhancedWorkerResult = ResultWithEnhancedTimingData<IGitResult>;
+
+type GitWorker = Worker<object, WorkerResult>;
 
 export default class WorkerManager {
+  // Singleton.
   static instance: WorkerManager | null = null;
 
   static getInstance() {
@@ -24,14 +38,14 @@ export default class WorkerManager {
     return this.instance;
   }
 
-  static reset(force) {
+  static reset(force: boolean = false) {
     this.instance?.destroy(force);
     this.instance = null;
   }
 
   destroyed: boolean = false;
-  workers = new Set<Worker>();
-  activeWorker: Worker | null = null;
+  workers = new Set<GitWorker>();
+  activeWorker: GitWorker | null = null;
 
   constructor() {
     autobind(this, 'onDestroyed', 'onCrashed', 'onSick');
@@ -42,14 +56,18 @@ export default class WorkerManager {
     return this.activeWorker?.isReady() ?? false;
   }
 
-  request(data) {
+  request(data: object) {
     if (this.destroyed || this.activeWorker === null) {
       throw new Error('Worker is destroyed');
     }
 
-    let operation: Operation;
-    const requestPromise = new Promise<IGitResult>((resolve, reject) => {
-      operation = new Operation(data, resolve, reject);
+    let operation: Operation<object, WorkerResult, EnhancedWorkerResult>;
+    const requestPromise = new Promise<WorkerResult>((resolve, reject) => {
+      operation = new Operation<object, WorkerResult, EnhancedWorkerResult>(
+        data,
+        resolve,
+        reject
+      );
       this.activeWorker?.executeOperation(operation);
     });
     operation!.setPromise(requestPromise);
@@ -63,7 +81,7 @@ export default class WorkerManager {
   createNewWorker({ operationCountLimit = 10 } = {}) {
     if (this.destroyed) return;
 
-    this.activeWorker = new Worker({
+    this.activeWorker = new Worker<object, WorkerResult, EnhancedWorkerResult>({
       operationCountLimit,
       onDestroyed: this.onDestroyed,
       onCrashed: this.onCrashed,
@@ -72,11 +90,11 @@ export default class WorkerManager {
     this.workers.add(this.activeWorker);
   }
 
-  onDestroyed(destroyedWorker) {
+  onDestroyed(destroyedWorker: GitWorker) {
     this.workers.delete(destroyedWorker);
   }
 
-  onCrashed(crashedWorker) {
+  onCrashed(crashedWorker: GitWorker) {
     let activeWorker = this.activeWorker;
     if (!activeWorker) throw new Error('Missing worker');
     if (crashedWorker === this.getActiveWorker()) {
@@ -84,26 +102,33 @@ export default class WorkerManager {
         operationCountLimit: crashedWorker.getOperationCountLimit()
       });
     }
-    crashedWorker.getRemainingOperations().forEach(
-      operation => activeWorker.executeOperation(operation)
-    );
+    crashedWorker
+      .getRemainingOperations()
+      .forEach((operation) => activeWorker.executeOperation(operation));
   }
 
-  onSick(sickWorker) {
+  onSick(sickWorker: GitWorker) {
     if (!atom.inSpecMode()) {
       // eslint-disable-next-line no-console
       console.warn(`Sick worker detected.
         operationCountLimit: ${sickWorker.getOperationCountLimit()},
         completed operation count: ${sickWorker.getCompletedOperationCount()}`);
     }
-    const operationCountLimit = this.calculateNewOperationCountLimit(sickWorker);
+    const operationCountLimit =
+      this.calculateNewOperationCountLimit(sickWorker);
     return this.createNewWorker({ operationCountLimit });
   }
 
-  calculateNewOperationCountLimit(lastWorker) {
+  calculateNewOperationCountLimit(lastWorker: GitWorker) {
     let operationCountLimit = 10;
-    if (lastWorker.getOperationCountLimit() >= lastWorker.getCompletedOperationCount()) {
-      operationCountLimit = Math.min(lastWorker.getOperationCountLimit() * 2, 100);
+    if (
+      lastWorker.getOperationCountLimit() >=
+      lastWorker.getCompletedOperationCount()
+    ) {
+      operationCountLimit = Math.min(
+        lastWorker.getOperationCountLimit() * 2,
+        100
+      );
     }
     return operationCountLimit;
   }
@@ -126,35 +151,75 @@ export default class WorkerManager {
   }
 }
 
-type WorkerOptions = {
+type WorkerOptions<
+  TData extends object = object,
+  TRawResult extends unknown = unknown
+> = {
   operationCountLimit: number;
-  onSick: (sickWorker: Worker) => void;
-  onCrashed: (crashedWorker: Worker) => void;
-  onDestroyed: (destroyedWorker: Worker) => void;
-}
+  onSick: (sickWorker: Worker<TData, TRawResult>) => void;
+  onCrashed: (crashedWorker: Worker<TData, TRawResult>) => void;
+  onDestroyed: (destroyedWorker: Worker<TData, TRawResult>) => void;
+};
 
 type EnhancedMarkerTiming = MarkerTiming & {
   ipcTime: number;
-}
+};
 
 type MarkerTimingOperation = Operation<
   { timing: MarkerTiming },
   { timing: EnhancedMarkerTiming }
 >;
 
-export class Worker {
+export class WorkerError extends Error {
+  lineNumber?: number;
+  fileName?: string;
+  name = 'WorkerError';
+
+  static is(error: any): error is WorkerError {
+    return error instanceof WorkerError;
+  }
+
+  constructor(message: string, fileName?: string, lineNumber?: number) {
+    super(message);
+    this.fileName = fileName;
+    this.lineNumber = lineNumber;
+  }
+}
+
+type WorkerOperation<TData extends object, TRawResult> = Operation<
+  TData,
+  ResultWithEnhancedTimingData<TRawResult>,
+  ResultWithTimingData<TRawResult>
+>;
+
+export class Worker<
+  /** The type of the parameters. */
+  TData extends object = object,
+  /** The type of the eventual resolved data. */
+  TRawResult extends unknown = unknown
+> {
   static channelName = 'github:ipc';
 
-  operationsById = new Map<number, MarkerTimingOperation>();
+  operationsById = new Map<number, WorkerOperation<TData, TRawResult>>();
   completedOperationCount = 0;
   sick = false;
 
   operationCountLimit: number;
-  onSick: (w: Worker) => void;
-  onCrashed: (w: Worker) => void;
-  onDestroyed: (w: Worker) => void;
+  onSick: (w: Worker<TData, TRawResult>) => void;
+  onCrashed: (w: Worker<TData, TRawResult>) => void;
+  onDestroyed: (w: Worker<TData, TRawResult>) => void;
 
-  workerProcess: RendererProcess | NodeProcess;
+  workerProcess:
+    | RendererProcess<
+        TData,
+        ResultWithEnhancedTimingData<TRawResult>,
+        ResultWithTimingData<TRawResult>
+      >
+    | NodeProcess<
+        TData,
+        ResultWithEnhancedTimingData<TRawResult>,
+        ResultWithTimingData<TRawResult>
+      >;
 
   // rendererProcess?: RendererProcess;
   // nodeProcess?: NodeProcess;
@@ -164,12 +229,17 @@ export class Worker {
     onSick,
     onCrashed,
     onDestroyed
-  }: WorkerOptions) {
+  }: WorkerOptions<TData, TRawResult>) {
     autobind(
       this,
-      'handleDataReceived', 'onOperationComplete', 'handleCancelled',
-      'handleExecStarted', 'handleSpawnError', 'handleStdinError',
-      'handleSick', 'handleCrashed'
+      'handleDataReceived',
+      'onOperationComplete',
+      'handleCancelled',
+      'handleExecStarted',
+      'handleSpawnError',
+      'handleStdinError',
+      'handleSick',
+      'handleCrashed'
     );
 
     this.operationCountLimit = operationCountLimit;
@@ -187,7 +257,7 @@ export class Worker {
       onStdinError: this.handleStdinError,
       onSick: this.handleSick,
       onCrashed: this.handleCrashed,
-      onDestroyed: this.destroy
+      onDestroyed: () => this.destroy
     });
   }
 
@@ -195,14 +265,14 @@ export class Worker {
     return this.workerProcess?.isReady() ?? false;
   }
 
-  getLoadUrl(operationCountLimit) {
+  getLoadUrl(operationCountLimit: number) {
     let htmlPath = path.join(getPackageRoot(), 'lib', 'renderer.html');
     let rendererJsPath = path.join(getPackageRoot(), 'worker', 'worker.js');
     let qs = querystring.stringify({
       js: rendererJsPath,
       managerWebContentsId: this.getWebContentsId(),
       operationCountLimit,
-      channelName: Worker.channelName,
+      channelName: Worker.channelName
     });
     return `file://${htmlPath}?${qs}`;
   }
@@ -211,29 +281,33 @@ export class Worker {
     return getCurrentWebContents().id;
   }
 
-  executeOperation(operation) {
+  executeOperation(operation: WorkerOperation<TData, TRawResult>) {
     this.operationsById.set(operation.id, operation);
     operation.onComplete(this.onOperationComplete);
     return this.workerProcess.executeOperation(operation);
   }
 
-  cancelOperation(operation) {
+  cancelOperation(operation: WorkerOperation<TData, TRawResult>) {
     return this.workerProcess.cancelOperation(operation);
   }
 
-  handleDataReceived({ id, results }: { id: number, results: unknown }) {
+  // TODO: Fix type
+  handleDataReceived({ id, result }: { id: number; result: TRawResult }) {
     const operation = this.operationsById.get(id);
     if (!operation) throw new Error('Unrecognized operation');
-    operation.complete<EnhancedMarkerTiming>(results, data => {
+    // @ts-ignore I give up
+    operation.complete(results, (rawData) => {
+      let data = rawData as { timing: MarkerTiming };
       const { timing } = data;
       const totalInternalTime = timing.execTime + timing.spawnTime;
       const ipcTime = operation.getExecutionTime() - totalInternalTime;
-      data.timing.ipcTime = ipcTime;
-      return data;
+      let enhancedTiming = data.timing as EnhancedMarkerTiming;
+      enhancedTiming.ipcTime = ipcTime;
+      return { timing: enhancedTiming };
     });
   }
 
-  onOperationComplete(operation) {
+  onOperationComplete(operation: WorkerOperation<TData, TRawResult>) {
     this.completedOperationCount++;
     this.operationsById.delete(operation.id);
 
@@ -256,13 +330,13 @@ export class Worker {
     operation.setInProgress();
   }
 
-  handleSpawnError({ id, err }: { id: number, err: Error }) {
+  handleSpawnError({ id, err }: { id: number; err: Error }) {
     const operation = this.operationsById.get(id);
     if (!operation) throw new Error('Missing operation');
     operation.error(err);
   }
 
-  handleStdinError({ id, err }: { id: number, err: Error }) {
+  handleStdinError({ id, err }: { id: number; err: Error }) {
     const operation = this.operationsById.get(id);
     if (!operation) throw new Error('Missing operation');
     operation.error(err);
@@ -301,36 +375,45 @@ export class Worker {
   async destroy(force = false) {
     this.onDestroyed(this);
     if (this.operationsById.size > 0 && !force) {
-      const remainingOperationPromises = this.getRemainingOperations()
-        .map(operation => operation.getPromise().catch(() => null));
+      const remainingOperationPromises = this.getRemainingOperations().map(
+        (operation) => operation.getPromise().catch(() => null)
+      );
       await Promise.all(remainingOperationPromises);
     }
     this.workerProcess.destroy();
   }
 }
 
-type RendererProcessOptions = {
+type RendererProcessOptions<
+  TData extends object = object,
+  TResult extends unknown = unknown,
+  TRawResult = TResult
+> = {
   workerPath?: string;
   loadUrl: string;
   onCrashed: (...args: unknown[]) => void;
-  onDestroyed: (force: boolean) => void;
-  onSick: (data: { id: number; }) => void;
-  onData: (data: { id: number; results: unknown }) => void;
-  onCancelled: (data: { id: number; }) => void;
-  onSpawnError: (data: { id: number; err: Error; }) => void;
-  onStdinError: (data: { id: number; err: Error; }) => void;
-  onExecStarted: (data: { id: number; }) => void;
-}
+  onDestroyed: (w: Worker) => void;
+  onSick: (data: { id: number }) => void;
+  onData: (data: { id: number; result: TRawResult }) => void;
+  onCancelled: (data: { id: number }) => void;
+  onSpawnError: (data: { id: number; err: Error }) => void;
+  onStdinError: (data: { id: number; err: Error }) => void;
+  onExecStarted: (data: { id: number }) => void;
+};
 
-export class RendererProcess {
+export class RendererProcess<
+  TData extends object = object,
+  TResult extends unknown = unknown,
+  TRawResult = TResult
+> {
   onCrashed: (...args: unknown[]) => void;
   onDestroyed: (w: Worker) => void;
-  onSick: (data: { id: number; }) => void;
-  onData: (data: { id: number; results: unknown }) => void;
-  onCancelled: (data: { id: number; }) => void;
-  onSpawnError: (data: { id: number; err: Error; }) => void;
-  onStdinError: (data: { id: number; err: Error; }) => void;
-  onExecStarted: (data: { id: number; }) => void;
+  onSick: (data: { id: number }) => void;
+  onData: (data: { id: number; result: TRawResult }) => void;
+  onCancelled: (data: { id: number }) => void;
+  onSpawnError: (data: { id: number; err: Error }) => void;
+  onStdinError: (data: { id: number; err: Error }) => void;
+  onExecStarted: (data: { id: number }) => void;
 
   win: BrowserWindow;
   webContents: BrowserWindow['webContents'];
@@ -356,7 +439,7 @@ export class RendererProcess {
     onSpawnError,
     onStdinError,
     onExecStarted
-  }: RendererProcessOptions) {
+  }: RendererProcessOptions<TData, TResult, TRawResult>) {
     autobind(this, 'handleDestroy');
     this.onDestroyed = onDestroyed;
     this.onCrashed = onCrashed;
@@ -389,7 +472,7 @@ export class RendererProcess {
       this.emitter
     );
 
-    this.readyPromise = new Promise<void>(resolve => {
+    this.readyPromise = new Promise<void>((resolve) => {
       this.resolveReady = resolve;
     });
   }
@@ -437,8 +520,8 @@ export class RendererProcess {
     );
   }
 
-  executeOperation(operation) {
-    return operation.execute(payload => {
+  executeOperation(operation: Operation<TData, TResult, TRawResult>) {
+    return operation.execute((payload: unknown) => {
       if (this.destroyed) return null;
       return this.webContents.send(Worker.channelName, {
         type: 'git-exec',
@@ -447,8 +530,8 @@ export class RendererProcess {
     });
   }
 
-  cancelOperation(operation) {
-    return operation.cancel(payload => {
+  cancelOperation(operation: Operation<TData, TResult, TRawResult>) {
+    return operation.cancel((payload: unknown) => {
       if (this.destroyed) return null;
       return this.webContents.send(Worker.channelName, {
         type: 'git-cancel',
@@ -471,47 +554,64 @@ export class RendererProcess {
   }
 }
 
-export class Operation<TData extends object = object, TTransformedData extends TData = TData> {
+export class Operation<
+  /** The type of the parameters. */
+  TData extends object = object,
+  /** The type of the eventual resolved data. */
+  TResult extends unknown = unknown,
+  /**
+   * The type that is provided to the {@link Operation#complete} method, if
+   * that type differs from `TResult`.
+   */
+  TRawResult = TResult
+> {
   static status = {
     PENDING: Symbol('pending'),
     INPROGRESS: Symbol('in-progress'),
     COMPLETE: Symbol('complete'),
     CANCELLING: Symbol('cancelling'),
-    CANCELLED: Symbol('canceled'),
-  }
+    CANCELLED: Symbol('canceled')
+  };
 
   static id = 0;
 
   id: number;
   data: TData;
-  resolve: (data: unknown) => void;
+  resolve: (data: TResult) => void;
   reject: (error: Error) => void;
 
   emitter = new Emitter();
   status = Operation.status.PENDING;
   startTime?: number | null = null;
   endTime?: number | null = null;
-  results: unknown | null = null;
+  result: unknown | null = null;
 
-  promise: Promise<void> | null = null;
+  promise: Promise<TResult> | null = null;
   cancellationResolve = () => {};
 
-  constructor(data, resolve, reject) {
+  constructor(
+    data: TData,
+    resolve: (data: TResult) => void,
+    reject: (error: Error) => void
+  ) {
     this.id = Operation.id++;
     this.data = data;
     this.resolve = resolve;
     this.reject = reject;
   }
 
-  onComplete(cb) {
+  onComplete(cb: (op: Operation) => unknown) {
     return this.emitter.on('complete', cb);
   }
 
-  setPromise(promise) {
+  setPromise(promise: Promise<TResult>) {
     this.promise = promise;
   }
 
   getPromise() {
+    if (!this.promise) {
+      throw new Error('Must set promise before calling getPromise');
+    }
     return this.promise;
   }
 
@@ -528,13 +628,35 @@ export class Operation<TData extends object = object, TTransformedData extends T
     }
   }
 
-  complete<TTransformedData = unknown>(
-    results: TData,
-    mutate: (d: TData) => TTransformedData = ((data) => data as unknown as TTransformedData)
-  ) {
+  /**
+   * Complete the operation with the given data.
+   *
+   * Accepts an optional `mutate` parameter for cases where the raw data needs
+   * processing before finishing. This is why `TRawResult` and `TResult` can
+   * possibly be different types.
+   *
+   * If omitted, though, `mutate` is simply an identity function. Hence
+   * `mutate` is a mandatory parameter when `TRawResult` and `TResult` differ,
+   * but optional when they are the same.
+   */
+  complete(result: TResult): void;
+  complete(result: TRawResult, mutate: (d: TRawResult) => TResult): void;
+  complete(result: TRawResult | TResult, mutate?: (d: TRawResult) => TResult) {
     this.endTime = performance.now();
-    this.results = results;
-    let transformedData = mutate(results) as unknown as TTransformedData;
+    this.result = result;
+    let transformedData: TResult;
+    if (mutate) {
+      transformedData = mutate(result as TRawResult);
+      console.log(
+        '[WorkerManager] Mutated data:',
+        result,
+        'into:',
+        transformedData
+      );
+    } else {
+      transformedData = result as TResult;
+      console.log('[WorkerManager] Preserved data without mutation:', result);
+    }
     this.resolve(transformedData);
     this.cancellationResolve();
     this.status = Operation.status.COMPLETE;
@@ -547,21 +669,50 @@ export class Operation<TData extends object = object, TTransformedData extends T
     this.cancellationResolve();
   }
 
-  error(results) {
+  error(rawError: {
+    message?: string;
+    fileName?: string;
+    lineNumber?: string | number;
+    stack?: string;
+  }) {
     this.endTime = performance.now();
-    // @ts-ignore
-    const err = new Error(results.message, results.fileName, results.lineNumber);
-    err.stack = results.stack;
+    let lineNumber =
+      typeof rawError.lineNumber === 'string'
+        ? Number(rawError.lineNumber)
+        : rawError.lineNumber;
+    const err = new WorkerError(
+      rawError.message ?? 'Unknown error',
+      rawError.fileName,
+      lineNumber
+    );
+    err.stack = rawError.stack;
     this.reject(err);
   }
 
-  execute(execFn) {
+  /**
+   * Start the operation.
+   *
+   * Accepts a function that will pass data to the asynchronous task and
+   * trigger the background processing.
+   *
+   * When the operation finishes, the manager will call {@link complete}
+   * with the preliminary data of type `TRawResult`.
+   */
+  execute(execFn: (data: TData) => unknown): void {
     this.startTime = performance.now();
-    return execFn({ ...this.data, id: this.id });
+    execFn({ ...this.data, id: this.id });
   }
 
-  cancel(execFn) {
-    return new Promise(resolve => {
+  /**
+   * Cancel the operation.
+   *
+   * Accepts a function that will signal the cancellation to the worker.
+   *
+   * Returns a promise that resolves when this operation's state changes to
+   * {@link Operation.status.CANCELLED}.
+   */
+  cancel(execFn: (data: { id: number }) => void | Promise<void>) {
+    return new Promise<void>((resolve) => {
       this.status = Operation.status.CANCELLING;
       this.cancellationResolve = resolve;
       execFn({ id: this.id });
@@ -569,17 +720,29 @@ export class Operation<TData extends object = object, TTransformedData extends T
   }
 }
 
-class NodeProcess {
+class NodeProcess<
+  /** The type of the parameters. */
+  TData extends object = object,
+  /** The type of the eventual resolved data. */
+  TResult extends unknown = unknown,
+  /**
+   * The type that is provided to the {@link Operation#complete} method, if
+   * that type differs from `TResult`.
+   */
+  TRawResult = TResult
+> {
   onCrashed: (...args: unknown[]) => void;
-  onDestroyed: (force: boolean) => void;
-  onSick: (data: { id: number; }) => void;
-  onData: (data: { id: number; results: unknown }) => void;
-  onCancelled: (data: { id: number; }) => void;
-  onSpawnError: (data: { id: number; err: Error; }) => void;
-  onStdinError: (data: { id: number; err: Error; }) => void;
-  onExecStarted: (data: { id: number; }) => void;
+  onDestroyed: (w: Worker) => void;
+  onSick: (data: { id: number }) => void;
+  onData: (data: { id: number; result: TRawResult }) => void;
+  onCancelled: (data: { id: number }) => void;
+  onSpawnError: (data: { id: number; err: Error }) => void;
+  onStdinError: (data: { id: number; err: Error }) => void;
+  onExecStarted: (data: { id: number }) => void;
 
   task: Task;
+
+  pid?: number;
 
   ready: boolean = false;
   readyPromise: Promise<void>;
@@ -598,7 +761,7 @@ class NodeProcess {
     onSpawnError,
     onStdinError,
     onExecStarted
-  }: RendererProcessOptions) {
+  }: RendererProcessOptions<TData, TResult, TRawResult>) {
     autobind(this, 'handleDestroy');
     this.onDestroyed = onDestroyed;
     this.onCrashed = onCrashed;
@@ -609,17 +772,18 @@ class NodeProcess {
     this.onStdinError = onStdinError;
     this.onExecStarted = onExecStarted;
 
-    if (!workerPath) throw new Error('NodeProcess: workerPath option required')
+    if (!workerPath) throw new Error('NodeProcess: workerPath option required');
     this.task = new Task(workerPath);
 
     this.readyPromise = this.startTask();
   }
 
-  startTask() {
+  async startTask() {
     let promise = new Promise<void>((r) => {
       this.resolveReady = r;
       this.task.start();
     });
+    return promise;
   }
 
   isReady() {
@@ -630,19 +794,26 @@ class NodeProcess {
     return this.readyPromise;
   }
 
-  executeOperation(operation: Operation) {
-    return operation.execute(payload => {
-      if (this.destroyed) return null;
-      let bundle = JSON.stringify({ type: 'git:exec', data: payload })
-      return this.task.send(bundle);
+  getPid() {
+    return this.pid;
+  }
+
+  executeOperation(operation: Operation<TData, TResult, TRawResult>) {
+    // TODO: Figure out types.
+    return operation.execute((payload: object) => {
+      if (this.destroyed) return {};
+      let bundle = JSON.stringify({ type: 'git:exec', data: payload });
+      this.task.send(bundle);
+      return {};
     });
   }
 
-  cancelOperation(operation: Operation) {
-    return operation.cancel(payload => {
-      if (this.destroyed) return null;
+  cancelOperation(operation: Operation<TData, TResult, TRawResult>) {
+    // TODO: Figure out types.
+    return operation.cancel((payload: { id: number }) => {
+      if (this.destroyed) return;
       let bundle = JSON.stringify({ type: 'git:cancel', data: payload });
-      return this.task.send(bundle);
+      this.task.send(bundle);
     });
   }
 

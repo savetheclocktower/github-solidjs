@@ -1,0 +1,1053 @@
+import { CommandRegistry, NotificationManager, Pane, Workspace } from 'atom';
+import cx from 'classnames';
+// @ts-ignore
+import { remote } from 'electron';
+import { CompositeDisposable, Disposable } from 'event-kit';
+import * as fs from 'fs-extra';
+import path from 'path';
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  mergeProps,
+  on,
+  onCleanup,
+  onMount
+} from 'solid-js';
+
+import Commands, { Command } from '../atom/commands';
+
+import CompositeListSelection from '../models/composite-list-selection';
+import ResolutionProgress from '../models/conflicts/resolution-progress';
+import ListSelection from '../models/list-selection';
+import FilePatch from '../models/patch/file-patch';
+import Repository, { SimpleFilePatch } from '../models/repository';
+import { SimpleMergeConflictItem } from '../models/repository-states/state';
+
+import { debounce } from '../helpers';
+// import CommitView from './commit-view';
+import ChangedFileItem from '../items/changed-file-item';
+import StubItem from '../items/stub-item';
+
+import FilePatchListItemView from './file-patch-list-item-view';
+// import ObserveModel from './observe-model';
+import MergeConflictListItemView from './merge-conflict-list-item-view';
+
+const { Menu, MenuItem } = remote;
+
+const IS_WINDOWS = process.platform === 'win32';
+
+const focusStates = {
+  STAGING: Symbol('staging')
+};
+
+export const focus = {
+  states: focusStates,
+  firstFocus: focusStates.STAGING,
+  lastFocus: focusStates.STAGING
+};
+
+type ChangeLists = {
+  unstagedChanges: SimpleFilePatch[];
+  stagedChanges: SimpleFilePatch[];
+  mergeConflicts: SimpleMergeConflictItem[];
+};
+
+type TruncatedChanges = TruncatedList<ChangeLists>;
+type ChangeListKeys = keyof ChangeLists;
+
+type TruncatedList<TListType extends Record<string, Array<any>>> = {
+  [K in keyof TListType]: TListType[K];
+} & { source: TListType };
+
+function calculateTruncatedLists<TItemType extends Record<string, any>>(
+  lists: TItemType
+): TruncatedList<TItemType> {
+  return Object.keys(lists).reduce<any>(
+    (acc, key) => {
+      const list = lists[key];
+      acc.source[key] = list;
+      if (list.length <= MAXIMUM_LISTED_ENTRIES) {
+        acc[key] = list;
+      } else {
+        acc[key] = list.slice(0, MAXIMUM_LISTED_ENTRIES);
+      }
+      return acc;
+    },
+    { source: {} }
+  ) as TruncatedList<TItemType>;
+}
+
+const MAXIMUM_LISTED_ENTRIES = 1000;
+
+function TruncatedMessage(props) {
+  return (
+    <Show when={props.count > MAXIMUM_LISTED_ENTRIES}>
+      <div class="github-StagingView-group-truncatedMsg">
+        List truncated to the first {MAXIMUM_LISTED_ENTRIES} items
+      </div>
+    </Show>
+  );
+}
+
+interface StagingViewProps {
+  unstagedChanges: SimpleFilePatch[];
+  stagedChanges: SimpleFilePatch[];
+  mergeConflicts?: SimpleMergeConflictItem[];
+  workingDirectoryPath?: string;
+  resolutionProgress?: ResolutionProgress;
+  hasUndoHistory: boolean;
+
+  commands: CommandRegistry;
+  notifications: NotificationManager;
+  workspace: Workspace;
+
+  openFiles(filePaths: string[], repository?: Repository): Promise<object[]>;
+  attemptFileStageOperation(filePaths: string[], selectedItem: string): unknown;
+  attemptStageAllOperation(stagingStatus: 'staged' | 'unstaged'): unknown;
+  discardWorkDirChangesForPaths(filePaths: string[]): unknown;
+  undoLastDiscard(): void;
+  resolveAsOurs(filePaths: string[]): unknown;
+  resolveAsTheirs(filePaths: string[]): unknown;
+}
+
+type StagingViewCompositeListSelectionType = {
+  unstaged: SimpleFilePatch[];
+  conflicts: SimpleMergeConflictItem[];
+  staged: SimpleFilePatch[];
+};
+
+export default function StagingView(rawProps: StagingViewProps) {
+  let props = mergeProps(
+    {
+      mergeConflicts: [] as SimpleMergeConflictItem[],
+      resolutionProgress: new ResolutionProgress()
+    },
+    rawProps
+  );
+
+  const rawMergeConflicts = createMemo<SimpleMergeConflictItem[]>(() => {
+    return props.mergeConflicts ?? [];
+  });
+
+  let initialSelection =
+    new CompositeListSelection<StagingViewCompositeListSelectionType>({
+      listsByKey: [
+        ['unstaged', props.unstagedChanges],
+        ['conflicts', rawMergeConflicts()],
+        ['staged', props.stagedChanges]
+      ],
+      idForItem: (item) => item.filePath
+    });
+
+  let [selection, setSelection] = createSignal<
+    CompositeListSelection<StagingViewCompositeListSelectionType> | undefined
+  >(initialSelection);
+
+  let [mouseSelectionInProgress, setMouseSelectionInProgress] =
+    createSignal(false);
+
+  let refRoot: HTMLDivElement | undefined;
+
+  const setFocus = (currentFocus) => {
+    if (currentFocus === focus.states.STAGING) {
+      if (!refRoot) return false;
+      refRoot.focus();
+      return true;
+    }
+
+    return false;
+  };
+
+  const getFocus = (element) => {
+    if (!refRoot) return null;
+    return refRoot.contains(element) ? focus.states.STAGING : null;
+  };
+
+  let debouncedDidChangeSelectedItems:
+    | ((openNew?: boolean) => void)
+    | undefined;
+
+  const didChangeSelectedItems = (openNew: boolean = false) => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = Array.from(sel.getSelectedItems());
+    if (selectedItems.length === 1) {
+      didSelectSingleItem(selectedItems[0], openNew);
+    }
+  };
+
+  let subs = new CompositeDisposable(
+    atom.config.observe('github.keyboardNavigationDelay', (value) => {
+      if (value === 0) {
+        debouncedDidChangeSelectedItems = didChangeSelectedItems;
+      } else {
+        debouncedDidChangeSelectedItems = debounce<
+          void,
+          Parameters<typeof didChangeSelectedItems>
+        >(didChangeSelectedItems, value);
+      }
+    })
+  );
+
+  const getFocusClass = (listKey) => {
+    return selection()?.getActiveListKey() === listKey ? 'is-focused' : '';
+  };
+
+  createEffect(() => {
+    console.error(`[StagingView][wtf] unstagedChanges:`, props.unstagedChanges);
+  });
+
+  createEffect(
+    on(
+      [() => props.workingDirectoryPath, selection],
+      ([cWorkDirPath, cSelection], prevValues) => {
+        if (!prevValues) return;
+        let [pWorkDirPath, pSelection] = prevValues;
+        console.log(
+          'CHANGED! comparing old',
+          pWorkDirPath,
+          'to new',
+          cWorkDirPath
+        );
+        console.log('CHANGED! comparing old', pSelection, 'to new', cSelection);
+
+        let isRepoSame = pWorkDirPath === cWorkDirPath;
+        let hasSelectionsPresent =
+          (pSelection?.getSelectedItems().size ?? 0) > 0 &&
+          (cSelection?.getSelectedItems().size ?? 0) > 0;
+        let selectionChanged = pSelection !== cSelection;
+
+        // Detect when the selection changes because of action by the user,
+        // rather than implicitly when the repo itself changes.
+        if (isRepoSame && hasSelectionsPresent && selectionChanged) {
+          debouncedDidChangeSelectedItems?.();
+        }
+
+        let headItem = cSelection?.getHeadItem();
+        if (headItem) {
+          let element = listElementsByItem.get(headItem);
+          if (element.scrollIntoViewIfNeeded) {
+            element.scrollIntoViewIfNeeded();
+          } else {
+            console.warn('INTUITIONS! no scrollIntoViewIfNeeded on', element);
+          }
+        }
+
+        if (!pWorkDirPath && !pSelection) {
+          syncWithWorkspace();
+        }
+      }
+    )
+  );
+
+  onCleanup(() => subs.dispose());
+
+  let truncatedLists = createMemo<TruncatedChanges>(() => {
+    return calculateTruncatedLists({
+      unstagedChanges: props.unstagedChanges,
+      stagedChanges: props.stagedChanges,
+      mergeConflicts: rawMergeConflicts()
+    });
+  });
+
+  createEffect(
+    on(
+      [
+        () => props.unstagedChanges,
+        () => props.stagedChanges,
+        () => props.mergeConflicts,
+        truncatedLists
+      ],
+      (
+        [cUnstaged, cStaged, cConflicts, _cList],
+        prevValues
+        // [cUnstaged, pUnstaged],
+        // [cStaged, pStaged],
+        // [cConflicts, pConflicts],
+        // [cList, pList]
+      ) => {
+        if (!prevValues) return;
+        let [_pUnstaged, _pStaged, _pConflicts, pList] = prevValues;
+        let nextProps = {
+          unstagedChanges: cUnstaged,
+          stagedChanges: cStaged,
+          mergeConflicts: cConflicts
+        };
+        let keys: ChangeListKeys[] = [
+          'unstagedChanges',
+          'stagedChanges',
+          'mergeConflicts'
+        ];
+        if (!keys.some((key) => pList.source[key] !== nextProps[key])) {
+          return;
+        }
+
+        let nextLists = calculateTruncatedLists({
+          unstagedChanges: cUnstaged,
+          stagedChanges: cStaged,
+          mergeConflicts: cConflicts
+        });
+
+        setSelection((prev) => {
+          return prev?.updateLists([
+            ['unstaged', nextLists.unstagedChanges],
+            ['staged', nextLists.stagedChanges],
+            ['conflicts', nextLists.mergeConflicts]
+          ]);
+        });
+      }
+    )
+  );
+
+  // createEffect(() => {
+  //   console.log('[StagingView] truncatedLists is now:', truncatedLists());
+  //
+  //   let {
+  //     unstagedChanges,
+  //     mergeConflicts,
+  //     stagedChanges
+  //   } = truncatedLists();
+  //   setSelection(prev => {
+  //     return prev?.updateLists([
+  //       ['unstaged', unstagedChanges],
+  //       ['conflicts', mergeConflicts],
+  //       ['staged', stagedChanges]
+  //     ])
+  //   });
+  // });
+
+  const listElementsByItem = new WeakMap();
+
+  let mouseUpAbortController = new AbortController();
+
+  onMount(() => {
+    window.addEventListener('mouseup', handleMouseUp, {
+      signal: mouseUpAbortController.signal
+    });
+    subs.add(
+      new Disposable(() => mouseUpAbortController.abort()),
+      props.workspace.onDidChangeActivePaneItem(() => syncWithWorkspace())
+    );
+    // TODO: syncWithWorkspace?
+  });
+
+  let classNames = () =>
+    cx('github-StagingView', {
+      [`${selection()?.getActiveListKey() ?? ''}-changes-focused`]:
+        !!selection()
+    });
+
+  let unstagedChangesClassNames = () =>
+    cx(
+      'github-StagingView-group',
+      'github-UnstagedChanges',
+      getFocusClass('unstaged')
+    );
+
+  let mergeConflictsClassNames = () =>
+    cx(
+      'github-StagingView-group',
+      'github-MergeConflictPaths',
+      getFocusClass('conflicts')
+    );
+
+  let stagedChangesClassNames = () =>
+    cx(
+      'github-StagingView-group',
+      'github-StagedChanges',
+      getFocusClass('staged')
+    );
+
+  let unstagedChanges = () => truncatedLists().unstagedChanges;
+  let stagedChanges = () => truncatedLists().stagedChanges;
+  let mergeConflicts = () => truncatedLists().mergeConflicts;
+
+  let hasMergeConflicts = () => (mergeConflicts()?.length ?? 0) > 0;
+
+  let anyMergeConflictsUnresolved = createMemo(() => {
+    if (!hasMergeConflicts()) return false;
+    let workdirPath = props.workingDirectoryPath;
+    if (!workdirPath) return false;
+    return mergeConflicts()
+      .map((c) => path.join(workdirPath, c.filePath))
+      .some((cPath) => props.resolutionProgress.getRemaining(cPath) !== 0);
+  });
+
+  let selectedItems = () => {
+    return selection()?.getSelectedItems() ?? new Set();
+  };
+
+  const changedFileExists = (filePath, stagingStatus) => {
+    let sel = selection();
+    if (!sel) return false;
+    return sel.findItem((item, key) => {
+      return key === stagingStatus && item.filePath === filePath;
+    });
+  };
+
+  const getPanesWithStalePendingFilePatchItem = () => {
+    // "Stale" means there is no longer a changed file associated with item due
+    // to changes being fully staged/unstaged/stashed/deleted.
+    return props.workspace.getPanes().filter((pane) => {
+      const pendingItem = pane.getPendingItem();
+      if (!pendingItem) return false;
+
+      // TODO: Fix this.
+      if (!StubItem.is(pendingItem)) return false;
+      const realItem = pendingItem.getRealItem();
+      if (!realItem || !ChangedFileItem.is(realItem)) {
+        return false;
+      }
+
+      // We only want to update pending diff views for the currently active
+      // repo.
+      const isInActiveRepo =
+        realItem.getWorkingDirectory() === props.workingDirectoryPath;
+      const isStale = !changedFileExists(
+        realItem.getFilePath(),
+        realItem.getStagingStatus()
+      );
+      return isInActiveRepo && isStale;
+    });
+  };
+
+  // TODO: Not used now; may be used as part of focus management?
+  const getSelectedItems = () => {
+    let sel = selection();
+    if (!sel) return [];
+    let stagingStatus = sel.getActiveListKey();
+    return Array.from(sel.getSelectedItems(), (item) => ({
+      filePath: item.filePath,
+      stagingStatus
+    }));
+  };
+
+  const showBulkResolveMenu = (event) => {
+    event.preventDefault();
+    let conflictPaths = rawMergeConflicts().map((c) => c.filePath);
+    let menu = new Menu();
+
+    menu.append(
+      new MenuItem({
+        label: 'Resolve All as Ours',
+        click: () => props.resolveAsOurs(conflictPaths)
+      })
+    );
+
+    menu.append(
+      new MenuItem({
+        label: 'Resolve All as Theirs',
+        click: () => props.resolveAsTheirs(conflictPaths)
+      })
+    );
+
+    menu.popup(remote.getCurrentWindow());
+  };
+
+  const showActionsMenu = (event) => {
+    event.preventDefault();
+
+    const menu = new Menu();
+
+    const selectedItemCount = selection()?.getSelectedItems().size ?? 0;
+    const pluralization = selectedItemCount > 1 ? 's' : '';
+
+    menu.append(
+      new MenuItem({
+        label: 'Discard All Changes',
+        click: () => discardAll(),
+        enabled: props.unstagedChanges.length > 0
+      })
+    );
+
+    menu.append(
+      new MenuItem({
+        label: 'Discard Changes in Selected File' + pluralization,
+        click: () => discardChanges(),
+        enabled: !!(props.unstagedChanges.length && selectedItemCount)
+      })
+    );
+
+    menu.append(
+      new MenuItem({
+        label: 'Undo Last Discard',
+        click: () => undoLastDiscard(),
+        enabled: props.hasUndoHistory
+      })
+    );
+
+    menu.popup(remote.getCurrentWindow());
+  };
+
+  // TODO
+  let hasFocus = () => true;
+
+  const didSelectSingleItem = async (selectedItem, openNew = false) => {
+    if (!hasFocus()) return;
+    let sel = selection();
+    if (!sel) return;
+
+    if (sel.getActiveListKey() === 'conflicts') {
+      if (openNew) {
+        await showMergeConflictFileForPath(selectedItem.filePath, {
+          activate: true
+        });
+      }
+    } else {
+      if (openNew) {
+        // User explicitly asked to view diff, such as via click.
+        await showFilePatchItem(
+          selectedItem.filePath,
+          sel.getActiveListKey()!,
+          { activate: false }
+        );
+      } else {
+        const panesWithStaleItemsToUpdate =
+          getPanesWithStalePendingFilePatchItem();
+        if (panesWithStaleItemsToUpdate.length > 0) {
+          // Update stale items to reflect new selection.
+          let promises = panesWithStaleItemsToUpdate.map((pane) => {
+            return showFilePatchItem(
+              selectedItem.filePath,
+              sel.getActiveListKey()!,
+              { activate: false, pane }
+            );
+          });
+          await Promise.all(promises);
+        } else {
+          // Selection was changed via keyboard navigation, update pending item in active pane
+          const activePane = props.workspace.getCenter().getActivePane();
+          const activePendingItem = activePane.getPendingItem();
+
+          const activePaneHasPendingFilePatchItem =
+            activePendingItem &&
+            StubItem.is(activePendingItem) &&
+            ChangedFileItem.is(activePendingItem.getRealItem());
+
+          if (activePaneHasPendingFilePatchItem) {
+            await showFilePatchItem(
+              selectedItem.filePath,
+              sel.getActiveListKey()!,
+              { activate: false, pane: activePane }
+            );
+          }
+        }
+      }
+    }
+  };
+
+  const showFilePatchItem = async (
+    filePath: string,
+    stagingStatus: string,
+    { activate = false, pane }: { activate?: boolean; pane?: Pane } = {}
+  ) => {
+    let uri = ChangedFileItem.buildURI(
+      filePath,
+      props.workingDirectoryPath,
+      stagingStatus
+    );
+    const changedFileItem = await props.workspace.open(uri, {
+      pending: true,
+      activatePane: activate,
+      activateItem: activate,
+      pane
+    });
+
+    if (!ChangedFileItem.is(changedFileItem)) {
+      throw new Error('A very confusing thing has happened');
+    }
+
+    if (activate) {
+      let itemRoot = changedFileItem.getElement();
+      let focusRoot = itemRoot.querySelector('[tabIndex]');
+      // TODO
+      // focusRoot?.focus();
+    } else {
+      // TODO: Fix.
+      props.workspace
+        .paneForItem(changedFileItem)
+        ?.activateItem(changedFileItem as any);
+    }
+  };
+
+  const showMergeConflictFileForPath = async (
+    relativeFilePath,
+    { activate = false } = {}
+  ) => {
+    if (!props.workingDirectoryPath) return;
+    let absolutePath = path.join(props.workingDirectoryPath, relativeFilePath);
+    if (await fs.exists(absolutePath)) {
+      return props.workspace.open(absolutePath, {
+        activatePane: activate,
+        activateItem: activate,
+        pending: true
+      });
+    } else {
+      props.notifications.addInfo('File has been deleted');
+      return null;
+    }
+  };
+
+  // HANDLERS
+  const dblclickOnItem = (_event, item) => {
+    let listKey = selection()?.listKeyForItem(item);
+    if (!listKey) return;
+    return props.attemptFileStageOperation([item.filePath], listKey);
+  };
+
+  const mousedownOnItem = (event, item) => {
+    if (event.ctrlKey && IS_WINDOWS) return; // Open context menu instead.
+    if (event.button !== 0) return;
+
+    setMouseSelectionInProgress(true);
+
+    let isAdditionOrSubtraction =
+      event.metaKey || (IS_WINDOWS && event.ctrlKey);
+
+    setSelection((prev) => {
+      if (isAdditionOrSubtraction) {
+        return prev?.addOrSubtractSelection(item);
+      } else {
+        return prev?.selectItem(item, event.shiftKey);
+      }
+    });
+  };
+
+  const mousemoveOnItem = (_event, item) => {
+    if (!mouseSelectionInProgress()) return;
+    setSelection((prev) => prev?.selectItem(item, true));
+  };
+
+  const handleMouseUp = () => {
+    let hadSelectionInProgress = mouseSelectionInProgress();
+    setMouseSelectionInProgress(false);
+    setSelection((prev) => prev?.coalesce());
+
+    if (hadSelectionInProgress) {
+      didChangeSelectedItems(true);
+    }
+  };
+
+  const resolveCurrentAsOurs = () =>
+    props.resolveAsOurs(getSelectedConflictPaths());
+  const resolveCurrentAsTheirs = () =>
+    props.resolveAsTheirs(getSelectedConflictPaths());
+
+  const getSelectedItemFilePaths = () => {
+    return Array.from(
+      selection()?.getSelectedItems() ?? [],
+      (item) => item.filePath
+    );
+  };
+
+  const getSelectedConflictPaths = () => {
+    if (selection()?.getActiveListKey() !== 'conflicts') return [];
+    return getSelectedItemFilePaths();
+  };
+
+  const openFile = () => props.openFiles(getSelectedItemFilePaths());
+
+  const discardChanges = () => {
+    const filePaths = getSelectedItemFilePaths();
+    return props.discardWorkDirChangesForPaths(filePaths);
+  };
+
+  const undoLastDiscard = () => {
+    if (!props.hasUndoHistory) return;
+    props.undoLastDiscard();
+  };
+
+  const activateNextList = () => {
+    let advanced = false;
+    setSelection((prev) => {
+      let next = prev?.activateNextSelection();
+      if (prev === next) return undefined;
+      advanced = true;
+      return next?.coalesce();
+    });
+    return advanced;
+  };
+
+  const activatePreviousList = () => {
+    let retreated = false;
+    setSelection((prev) => {
+      let next = prev?.activatePreviousSelection();
+      if (prev === next) return undefined;
+      retreated = true;
+      return next?.coalesce();
+    });
+    return retreated;
+  };
+
+  // TODO: Not used now; may be used as part of focus management?
+  const activateLastList = () => {
+    let emptySelection = false;
+    setSelection((prev) => {
+      let next = prev?.activateLastSelection();
+      emptySelection = (next?.getSelectedItems().size ?? 0) > 0;
+      if (prev === next) return undefined;
+      return next?.coalesce();
+    });
+    return emptySelection;
+  };
+
+  const stageAll = () => {
+    if (props.unstagedChanges.length === 0) return null;
+    return props.attemptStageAllOperation('unstaged');
+  };
+
+  const unstageAll = () => {
+    if (props.stagedChanges.length === 0) return null;
+    return props.attemptStageAllOperation('staged');
+  };
+
+  const stageAllMergeConflicts = () => {
+    if (props.mergeConflicts.length === 0) return null;
+    let filePaths = props.mergeConflicts.map((c) => c.filePath);
+    return props.attemptFileStageOperation(filePaths, 'unstaged');
+  };
+
+  const discardAll = () => {
+    if (props.unstagedChanges.length === 0) return null;
+    let filePaths = props.unstagedChanges.map((fp) => fp.filePath);
+    return props.discardWorkDirChangesForPaths(filePaths);
+  };
+
+  const discardChangesFromCommand = () => discardChanges();
+
+  const discardAllFromCommand = () => discardAll();
+
+  const confirmSelectedItems = async () => {
+    let itemPaths = getSelectedItemFilePaths();
+    let sel = selection();
+    if (!sel) return;
+    await props.attemptFileStageOperation(itemPaths, sel.getActiveListKey()!);
+    setSelection((prev) => prev?.coalesce());
+  };
+
+  const selectPrevious = (preserveTail = false) => {
+    setSelection((prev) => prev?.selectPreviousItem(preserveTail).coalesce());
+  };
+
+  const selectNext = (preserveTail = false) => {
+    setSelection((prev) => prev?.selectNextItem(preserveTail).coalesce());
+  };
+
+  const selectAll = () => {
+    setSelection((prev) => prev?.selectAllItems().coalesce());
+  };
+
+  const selectFirst = (preserveTail: boolean = false) => {
+    setSelection((prev) => prev?.selectFirstItem(preserveTail).coalesce());
+  };
+
+  const selectLast = (preserveTail: boolean = false) => {
+    setSelection((prev) => prev?.selectLastItem(preserveTail).coalesce());
+  };
+
+  const diveIntoSelection = async () => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = sel.getSelectedItems();
+    if (selectedItems.size !== 1) return;
+
+    let selectedItem = selectedItems.values().next().value; // ???
+    let stagingStatus = sel.getActiveListKey();
+
+    if (!selectedItem) return;
+
+    if (stagingStatus === 'conflicts') {
+      showMergeConflictFileForPath(selectedItem.filePath, { activate: true });
+    } else {
+      await showFilePatchItem(selectedItem.filePath, sel.getActiveListKey()!, {
+        activate: true
+      });
+    }
+  };
+
+  const quietlySelectItem = (filePath, stagingStatus) => {
+    setSelection((prev) => {
+      let item = prev?.findItem(
+        (each, key) => each.filePath === filePath && key === stagingStatus
+      );
+      if (!item) {
+        // FIXME: make staging view display no selected item
+        // eslint-disable-next-line no-console
+        console.log(
+          `Unable to find item at path ${filePath} with staging status ${stagingStatus}`
+        );
+        return undefined;
+      }
+      return prev?.selectItem(item);
+    });
+  };
+
+  const syncWithWorkspace = async () => {
+    let item = props.workspace.getActivePaneItem();
+    if (!item || !StubItem.is(item)) return;
+
+    const realItemPromise =
+      item.getRealItemPromise && item.getRealItemPromise();
+    const realItem = await realItemPromise;
+    if (!realItem) return;
+
+    const isMatch =
+      ChangedFileItem.is(realItem) &&
+      realItem.getWorkingDirectory &&
+      realItem.getWorkingDirectory() === props.workingDirectoryPath;
+
+    if (isMatch) {
+      quietlySelectItem(realItem.getFilePath(), realItem.getStagingStatus());
+    }
+  };
+
+  const showDiffView = async () => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = sel.getSelectedItems();
+    if (selectedItems.size !== 1) return;
+
+    let selectedItem = selectedItems.values().next().value; // ???
+    let stagingStatus = sel.getActiveListKey();
+
+    if (!selectedItem) return;
+
+    if (stagingStatus === 'conflicts') {
+      showMergeConflictFileForPath(selectedItem.filePath);
+    } else {
+      await showFilePatchItem(selectedItem.filePath, stagingStatus!);
+    }
+  };
+
+  const contextMenuOnItem = (event, item) => {
+    let sel = selection();
+    if (!sel) return;
+    if (sel.getSelectedItems().has(item)) return;
+
+    event.stopPropagation();
+    // event.persist(); // WAT?
+
+    setSelection((prev) => {
+      return prev?.selectItem(item, event.shiftKey);
+    });
+
+    let newEvent = new MouseEvent(event.type, event);
+    requestAnimationFrame(() => {
+      if (!event.target.parentNode) return;
+      event.target.parentNode.dispatchEvent(newEvent);
+    });
+  };
+
+  const registerItemElement = (item, element) => {
+    console.log('[StagingView] registerItemElement:', item, element);
+    listElementsByItem.set(item, element);
+    return new Disposable(() => listElementsByItem.delete(item));
+  };
+
+  if (!props.resolutionProgress) return null;
+  const workdir = () => props.workingDirectoryPath;
+  return (
+    <div class={classNames()} tabIndex="-1" ref={refRoot}>
+      <Commands registry={props.commands} target=".github-StagingView">
+        <Command command="core:move-up" callback={() => selectPrevious()} />
+        <Command command="core:move-down" callback={() => selectNext()} />
+        <Command command="core:move-left" callback={diveIntoSelection} />
+        <Command
+          command="github-solidjs:show-diff-view"
+          callback={showDiffView}
+        />
+        <Command
+          command="core:select-up"
+          callback={() => selectPrevious(true)}
+        />
+        <Command command="core:select-down" callback={() => selectNext(true)} />
+        <Command command="core:select-all" callback={selectAll} />
+        <Command command="core:move-to-top" callback={() => selectFirst()} />
+        <Command command="core:move-to-bottom" callback={() => selectLast()} />
+        <Command
+          command="core:select-to-top"
+          callback={() => selectFirst(true)}
+        />
+        <Command
+          command="core:select-to-bottom"
+          callback={() => selectLast(true)}
+        />
+        <Command command="core:confirm" callback={confirmSelectedItems} />
+        <Command
+          command="github-solidjs:activate-next-list"
+          callback={() => void activateNextList()}
+        />
+        <Command
+          command="github-solidjs:activate-previous-list"
+          callback={() => void activatePreviousList()}
+        />
+        <Command
+          command="github-solidjs:jump-to-file"
+          callback={() => void openFile()}
+        />
+        <Command
+          command="github-solidjs:resolve-file-as-ours"
+          callback={() => void resolveCurrentAsOurs()}
+        />
+        <Command
+          command="github-solidjs:resolve-file-as-theirs"
+          callback={() => void resolveCurrentAsTheirs()}
+        />
+        <Command
+          command="github-solidjs:discard-changes-in-selected-files"
+          callback={() => void discardChangesFromCommand()}
+        />
+        <Command command="core:undo" callback={undoLastDiscard} />
+      </Commands>
+
+      <Commands registry={props.commands} target="atom-workspace">
+        <Command
+          command="github-solidjs:stage-all-changes"
+          callback={() => void stageAll()}
+        />
+        <Command
+          command="github-solidjs:unstage-all-changes"
+          callback={() => void unstageAll()}
+        />
+        <Command
+          command="github-solidjs:discard-all-changes"
+          callback={() => void discardAllFromCommand()}
+        />
+        <Command
+          command="github-solidjs:undo-last-discard-in-git-tab"
+          callback={undoLastDiscard}
+        />
+      </Commands>
+
+      {/* UNSTAGED CHANGES */}
+      <div class={unstagedChangesClassNames()}>
+        <header class="github-StagingView-header">
+          <span class="icon icon-list-unordered"></span>
+          <span class="github-StagingView-title">Unstaged Changes</span>
+          <Show when={props.unstagedChanges.length || props.hasUndoHistory}>
+            <button
+              class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses"
+              onClick={showActionsMenu}
+            />
+          </Show>
+
+          <button
+            class="github-StagingView-headerButton icon icon-move-down"
+            disabled={props.unstagedChanges.length === 0}
+            onClick={stageAll}
+          >
+            Stage All
+          </button>
+        </header>
+        <div class="github-StagingView-list github-FilePatchListView github-StagingView-unstaged">
+          <For each={unstagedChanges()}>
+            {(filePatch) => (
+              <FilePatchListItemView
+                registerItemElement={registerItemElement}
+                filePatch={filePatch}
+                onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
+                onMouseDown={(event) => mousedownOnItem(event, filePatch)}
+                onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
+                selected={selectedItems().has(filePatch)}
+              />
+            )}
+          </For>
+          <TruncatedMessage count={unstagedChanges().length} />
+        </div>
+      </div>
+
+      {/* MERGE CONFLICTS */}
+      <Show when={(mergeConflicts()?.length ?? 0) > 0}>
+        <div class={mergeConflictsClassNames()}>
+          <header class="github-StagingView-header">
+            <span
+              class={
+                'github-FilePatchListView-icon icon icon-alert status-modified'
+              }
+            />
+            <span class="github-StagingView-title">Merge Conflicts</span>
+            <Show when={anyMergeConflictsUnresolved()}>
+              <span
+                class="inline-block icon icon-ellipses"
+                onClick={showBulkResolveMenu}
+              />
+            </Show>
+            <button
+              class="github-StagingView-headerButton icon icon-move-down"
+              disabled={anyMergeConflictsUnresolved()}
+              onClick={stageAllMergeConflicts}
+            >
+              Stage All
+            </button>
+          </header>
+
+          <div class="github-StagingView-list github-FilePatchListView github-StagingView-merge">
+            <For each={mergeConflicts()}>
+              {(mergeConflict) => {
+                let fullPath = path.join(workdir()!, mergeConflict.filePath);
+                return (
+                  <MergeConflictListItemView
+                    mergeConflict={mergeConflict}
+                    remainingConflicts={props.resolutionProgress.getRemaining(
+                      fullPath
+                    )}
+                    registerItemElement={registerItemElement}
+                    onDoubleClick={(event) =>
+                      dblclickOnItem(event, mergeConflict)
+                    }
+                    onContextMenu={(event) =>
+                      contextMenuOnItem(event, mergeConflict)
+                    }
+                    onMouseDown={(event) =>
+                      mousedownOnItem(event, mergeConflict)
+                    }
+                    onMouseMove={(event) =>
+                      mousemoveOnItem(event, mergeConflict)
+                    }
+                    selected={selectedItems().has(mergeConflict)}
+                  />
+                );
+              }}
+            </For>
+            <TruncatedMessage count={mergeConflicts().length} />
+          </div>
+        </div>
+      </Show>
+
+      {/* STAGED CHANGES */}
+      <div class={stagedChangesClassNames()}>
+        <header class="github-StagingView-header">
+          <span class="icon icon-tasklist" />
+          <span class="github-StagingView-title">Staged Changes</span>
+          <button
+            class="github-StagingView-headerButton icon icon-move-up"
+            disabled={props.stagedChanges.length === 0}
+            onClick={unstageAll}
+          >
+            Unstage All
+          </button>
+        </header>
+        <div class="github-StagingView-list github-FilePatchListView github-StagingView-staged">
+          <For each={stagedChanges()}>
+            {(filePatch) => (
+              <FilePatchListItemView
+                filePatch={filePatch}
+                registerItemElement={registerItemElement}
+                onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
+                onMouseDown={(event) => mousedownOnItem(event, filePatch)}
+                onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
+                selected={selectedItems().has(filePatch)}
+              />
+            )}
+          </For>
+        </div>
+        <TruncatedMessage count={stagedChanges().length} />
+      </div>
+    </div>
+  );
+}

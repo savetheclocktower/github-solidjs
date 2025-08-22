@@ -1,29 +1,33 @@
-import path from 'path';
 import { Emitter } from 'event-kit';
 import fs from 'fs-extra';
+import path from 'path';
 
-import State, { StatusBundle, StatusCode, StatusName } from './state';
-import { CacheKey, CacheOrGroupKey, Keys } from './cache/keys';
-
-import GitShellOutStrategy, { GitError, LargeRepoError } from '../../git-shell-out-strategy';
-import { FOCUS } from '../workspace-change-observer';
-import { buildFilePatch, buildMultiFilePatch } from '../patch';
-import DiscardHistory from '../discard-history';
-import Branch, { AbstractBranch, NULL_BRANCH } from '../branch';
-import Author, { AbstractAuthor } from '../author';
-import BranchSet from '../branch-set';
-import Remote from '../remote';
-import RemoteSet from '../remote-set';
-import Commit from '../commit';
-import OperationStates from '../operation-states';
+import GitShellOutStrategy, {
+  GitError,
+  LargeRepoError
+} from '../../git-shell-out-strategy';
 import { filePathEndsWith } from '../../helpers';
-import PatchBuffer from '../patch/patch-buffer';
+import Author, { AbstractAuthor } from '../author';
+import Branch, { AbstractBranch, NULL_BRANCH } from '../branch';
+import BranchSet from '../branch-set';
+import Commit from '../commit';
+import DiscardHistory, { SerializedDiscardHistory } from '../discard-history';
+import OperationStates from '../operation-states';
+import { buildFilePatch, buildMultiFilePatch } from '../patch';
 import { BuildFilePatchOptions } from '../patch/builder';
 import MultiFilePatch from '../patch/multi-file-patch';
+import PatchBuffer from '../patch/patch-buffer';
+import Remote, { AbstractRemote } from '../remote';
+import RemoteSet from '../remote-set';
+import Repository from '../repository';
+import { FOCUS } from '../workspace-change-observer';
+
+import { AbstractCacheKey, CacheKey, GroupKey, Keys } from './cache/keys';
+import State, { StatusBundle, StatusCode, StatusName } from './state';
 
 type FileSystemEvent = {
-  path: string
-  action: 'created' | 'updated' | 'deleted' | 'renamed'
+  path: string;
+  action: 'created' | 'updated' | 'deleted' | 'renamed';
 };
 
 /**
@@ -39,7 +43,7 @@ export default class Present extends State {
   commitMessage: string = '';
   commitMessageTemplate: string | null = '';
 
-  constructor(repository, history) {
+  constructor(repository: Repository, history?: SerializedDiscardHistory) {
     super(repository);
 
     this.discardHistory = new DiscardHistory(
@@ -49,7 +53,7 @@ export default class Present extends State {
       // The fact that we're in the `Present` state is proof that this will
       // return a string rather than `null`.
       this.workdir()!,
-      { maxHistoryLength: 60 },
+      { maxHistoryLength: 60 }
     );
 
     this.operationStates = new OperationStates({
@@ -65,7 +69,7 @@ export default class Present extends State {
 
   setCommitMessage(
     message: string,
-    { suppressUpdate }: { suppressUpdate: boolean } = { suppressUpdate: false }
+    { suppressUpdate = false }: { suppressUpdate?: boolean } = {}
   ) {
     this.commitMessage = message;
     if (!suppressUpdate) {
@@ -77,7 +81,7 @@ export default class Present extends State {
     await super.start();
   }
 
-  setCommitMessageTemplate(template) {
+  setCommitMessageTemplate(template: string) {
     this.commitMessageTemplate = template;
   }
 
@@ -124,7 +128,7 @@ export default class Present extends State {
   }
 
   acceptInvalidation(
-    spec: () => CacheOrGroupKey[],
+    spec: () => AbstractCacheKey[],
     { globally }: { globally?: boolean } = {}
   ) {
     this.cache.invalidate(spec());
@@ -134,11 +138,12 @@ export default class Present extends State {
     }
   }
 
-  invalidateCacheAfterFilesystemChange(events) {
+  // TODO: Typedefs for filesystem change events
+  invalidateCacheAfterFilesystemChange(events: any) {
     let workdir = this.workdir();
     if (!workdir) return;
-    const paths = events.map(e => e.special || e.path);
-    const keys = new Set();
+    const paths = events.map((e: any) => e.special || e.path);
+    const keys = new Set<CacheKey | GroupKey>();
     for (let i = 0; i < paths.length; i++) {
       const fullPath = paths[i];
 
@@ -150,7 +155,8 @@ export default class Present extends State {
         continue;
       }
 
-      const includes = (...segments: string[]) => fullPath.includes(path.join(...segments));
+      const includes = (...segments: string[]) =>
+        fullPath.includes(path.join(...segments));
 
       if (filePathEndsWith(fullPath, '.git', 'index')) {
         keys.add(Keys.stagedChanges);
@@ -252,7 +258,7 @@ export default class Present extends State {
     }
   }
 
-  observeFilesystemChange(events) {
+  observeFilesystemChange(events: any) {
     this.invalidateCacheAfterFilesystemChange(events);
     this.updateCommitMessageAfterFileSystemChange(events);
   }
@@ -263,14 +269,14 @@ export default class Present extends State {
   }
 
   init() {
-    return super.init().catch(e => {
+    return super.init().catch((e) => {
       e.stdErr = 'This directory already contains a git repository';
       return Promise.reject(e);
     });
   }
 
   clone() {
-    return super.clone().catch(e => {
+    return super.clone().catch((e) => {
       e.stdErr = 'This directory already contains a git repository';
       return Promise.reject(e);
     });
@@ -281,38 +287,38 @@ export default class Present extends State {
 
   // Staging and unstaging
 
-  stageFiles(paths) {
+  stageFiles(paths: string[]) {
     return this.invalidate(
       () => Keys.cacheOperationKeys(paths),
-      () => this.git().stageFiles(paths),
+      () => this.git().stageFiles(paths)
     );
   }
 
-  unstageFiles(paths) {
+  unstageFiles(paths: string[]) {
     return this.invalidate(
       () => Keys.cacheOperationKeys(paths),
-      () => this.git().unstageFiles(paths),
+      () => this.git().unstageFiles(paths)
     );
   }
 
-  stageFilesFromParentCommit(paths) {
+  stageFilesFromParentCommit(paths: string[]) {
     return this.invalidate(
       () => Keys.cacheOperationKeys(paths),
-      () => this.git().unstageFiles(paths, 'HEAD~'),
+      () => this.git().unstageFiles(paths, 'HEAD~')
     );
   }
 
   stageFileModeChange(filePath: string, fileMode: string) {
     return this.invalidate(
       () => Keys.cacheOperationKeys([filePath]),
-      () => this.git().stageFileModeChange(filePath, fileMode),
+      () => this.git().stageFileModeChange(filePath, fileMode)
     );
   }
 
-  stageFileSymlinkChange(filePath) {
+  stageFileSymlinkChange(filePath: string) {
     return this.invalidate(
       () => Keys.cacheOperationKeys([filePath]),
-      () => this.git().stageFileSymlinkChange(filePath),
+      () => this.git().stageFileSymlinkChange(filePath)
     );
   }
 
@@ -322,7 +328,7 @@ export default class Present extends State {
       () => {
         const patchStr = multiFilePatch.toString();
         return this.git().applyPatch(patchStr, { index: true });
-      },
+      }
     );
   }
 
@@ -332,7 +338,7 @@ export default class Present extends State {
       () => {
         const patchStr = multiFilePatch.toString();
         return this.git().applyPatch(patchStr);
-      },
+      }
     );
   }
 
@@ -341,62 +347,57 @@ export default class Present extends State {
   commit(
     message: string,
     options: {
-      verbatim?: boolean
-      coAuthors?: AbstractAuthor[]
-      amend?: boolean
-      allowEmpty?: boolean
+      verbatim?: boolean;
+      coAuthors?: AbstractAuthor[];
+      amend?: boolean;
+      allowEmpty?: boolean;
     } = {}
   ) {
     return this.invalidate<string>(
       Keys.headOperationKeys,
       // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction(
-        'COMMIT',
-        async (
-          message: string,
-          options: Parameters<GitShellOutStrategy['commit']>[1] = {}) => {
+      () =>
+        this.executePipelineAction(
+          'COMMIT',
+          async (
+            message: string,
+            options: Parameters<GitShellOutStrategy['commit']>[1] = {}
+          ) => {
+            // const coAuthors = options.coAuthors;
+            // const opts: Parameters<GitShellOutStrategy['commit']>[1] = !coAuthors ? options : {
+            //   ...options,
+            //   coAuthors: coAuthors.map(author => {
+            //     return {
+            //       email: author.getEmail(),
+            //       name: author.getFullName()
+            //     };
+            //   })
+            // };
 
-          // const coAuthors = options.coAuthors;
-          // const opts: Parameters<GitShellOutStrategy['commit']>[1] = !coAuthors ? options : {
-          //   ...options,
-          //   coAuthors: coAuthors.map(author => {
-          //     return {
-          //       email: author.getEmail(),
-          //       name: author.getFullName()
-          //     };
-          //   })
-          // };
+            await this.git().commit(message, options);
 
-          await this.git().commit(message, options);
-
-          // Collect commit metadata metrics
-          // note: in GitShellOutStrategy we have counters for all git commands, including `commit`, but here we have
-          //       access to additional metadata (unstaged file count) so it makes sense to collect commit events here
-          const {
-            unstagedFiles,
-            mergeConflictFiles
-          } = await this.getStatusesForChangedFiles();
-          const unstagedCount = Object.keys({
-            ...unstagedFiles,
-            ...mergeConflictFiles
-          }).length;
-        },
-        message,
-        options
-      ),
+            // Collect commit metadata metrics
+            // note: in GitShellOutStrategy we have counters for all git commands, including `commit`, but here we have
+            //       access to additional metadata (unstaged file count) so it makes sense to collect commit events here
+            const { unstagedFiles, mergeConflictFiles } =
+              await this.getStatusesForChangedFiles();
+            const unstagedCount = Object.keys({
+              ...unstagedFiles,
+              ...mergeConflictFiles
+            }).length;
+          },
+          message,
+          options
+        )
     );
   }
 
   // Merging
 
-  merge(branchName) {
+  merge(branchName: string) {
     return this.invalidate(
-      () => [
-        ...Keys.headOperationKeys(),
-        Keys.index.all,
-        Keys.headDescription,
-      ],
-      () => this.git().merge(branchName),
+      () => [...Keys.headOperationKeys(), Keys.index.all, Keys.headDescription],
+      () => this.git().merge(branchName)
     );
   }
 
@@ -406,38 +407,69 @@ export default class Present extends State {
         Keys.statusBundle,
         Keys.stagedChanges,
         Keys.filePatch.all,
-        Keys.index.all,
+        Keys.index.all
       ],
       async () => {
         await this.git().abortMerge();
         this.setCommitMessage(this.commitMessageTemplate || '');
-      },
+      }
     );
   }
 
-  checkoutSide(side, paths) {
+  checkoutSide(side: string, paths: string[]) {
     return this.git().checkoutSide(side, paths);
   }
 
-  mergeFile(oursPath, commonBasePath, theirsPath, resultPath) {
-    return this.git().mergeFile(oursPath, commonBasePath, theirsPath, resultPath);
+  mergeFile(
+    oursPath: string,
+    commonBasePath: string,
+    theirsPath: string,
+    resultPath: string
+  ) {
+    return this.git().mergeFile(
+      oursPath,
+      commonBasePath,
+      theirsPath,
+      resultPath
+    );
   }
 
-  writeMergeConflictToIndex(filePath, commonBaseSha, oursSha, theirsSha) {
+  writeMergeConflictToIndex(
+    filePath: string,
+    commonBaseSha: string,
+    oursSha: string,
+    theirsSha: string
+  ) {
     return this.invalidate(
       () => [
         Keys.statusBundle,
         Keys.stagedChanges,
-        ...Keys.filePatch.eachWithFileOpts([filePath], [{ staged: false }, { staged: true }]),
-        Keys.index.oneWith(filePath),
+        ...Keys.filePatch.eachWithFileOpts(
+          [filePath],
+          [{ staged: false }, { staged: true }]
+        ),
+        Keys.index.oneWith(filePath)
       ],
-      () => this.git().writeMergeConflictToIndex(filePath, commonBaseSha, oursSha, theirsSha),
+      () =>
+        this.git().writeMergeConflictToIndex(
+          filePath,
+          commonBaseSha,
+          oursSha,
+          theirsSha
+        )
     );
   }
 
   // Checkout
 
-  checkout(revision, options = {}) {
+  checkout(
+    revision: string,
+    options: {
+      createNew?: boolean;
+      startPoint?: string;
+      track?: boolean;
+    } = {}
+  ) {
     return this.invalidate(
       () => [
         Keys.stagedChanges,
@@ -449,23 +481,36 @@ export default class Present extends State {
         ...Keys.filePatch.eachWithOpts({ staged: true }),
         Keys.filePatch.allAgainstNonHead,
         Keys.headDescription,
-        Keys.branches,
+        Keys.branches
       ],
       // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction('CHECKOUT', (revision, options) => {
-        return this.git().checkout(revision, options);
-      }, revision, options),
+      () =>
+        this.executePipelineAction(
+          'CHECKOUT',
+          (
+            revision: string,
+            options: {
+              createNew?: boolean;
+              track?: boolean;
+              startPoint?: string;
+            } = {}
+          ) => {
+            return this.git().checkout(revision, options);
+          },
+          revision,
+          options
+        )
     );
   }
 
-  checkoutPathsAtRevision(paths, revision = 'HEAD') {
+  checkoutPathsAtRevision(paths: string[], revision: string = 'HEAD') {
     return this.invalidate(
       () => [
         Keys.statusBundle,
         Keys.stagedChanges,
-        ...paths.map(fileName => Keys.index.oneWith(fileName)),
+        ...paths.map((fileName) => Keys.index.oneWith(fileName)),
         ...Keys.filePatch.eachWithFileOpts(paths, [{ staged: true }]),
-        ...Keys.filePatch.eachNonHeadWithFiles(paths),
+        ...Keys.filePatch.eachNonHeadWithFiles(paths)
       ],
       () => this.git().checkoutFiles(paths, revision)
     );
@@ -483,7 +528,7 @@ export default class Present extends State {
         Keys.statusBundle,
         Keys.index.all,
         ...Keys.filePatch.eachWithOpts({ staged: true }),
-        Keys.headDescription,
+        Keys.headDescription
       ],
       async () => {
         try {
@@ -497,42 +542,38 @@ export default class Present extends State {
             throw e;
           }
         }
-      },
+      }
     );
   }
 
   // Remote interactions
 
-  fetch(
-    branchName: string,
-    options: { remoteName?: string } = {}
-  ) {
+  fetch(branchName: string, options: { remoteName?: string } = {}) {
     return this.invalidate(
-      () => [
-        Keys.statusBundle,
-        Keys.headDescription,
-      ],
-      // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction('FETCH', async branchName => {
-        let finalRemoteName = options.remoteName;
-        if (!finalRemoteName) {
-          const remote = await this.getRemoteForBranch(branchName);
-          if (!remote.isPresent()) {
-            return null;
-          }
-          finalRemoteName = remote.getName();
-        }
-        return this.git().fetch(finalRemoteName, branchName);
-      }, branchName),
+      () => [Keys.statusBundle, Keys.headDescription],
+      () =>
+        this.executePipelineAction(
+          'FETCH',
+          async (branchName: string) => {
+            let finalRemoteName = options.remoteName;
+            if (!finalRemoteName) {
+              const remote = await this.getRemoteForBranch(branchName);
+              if (!remote?.isPresent()) return null;
+              finalRemoteName = remote.getName();
+            }
+            return this.git().fetch(finalRemoteName, branchName);
+          },
+          branchName
+        )
     );
   }
 
   pull(
     branchName: string,
     options: {
-      remoteName?: string
-      refSpec?: string
-      ffOnly?: boolean
+      remoteName?: string;
+      refSpec?: string;
+      ffOnly?: boolean;
     } = {}
   ) {
     return this.invalidate(
@@ -540,20 +581,23 @@ export default class Present extends State {
         ...Keys.headOperationKeys(),
         Keys.index.all,
         Keys.headDescription,
-        Keys.branches,
+        Keys.branches
       ],
       // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction('PULL', async branchName => {
-        let finalRemoteName = options.remoteName;
-        if (!finalRemoteName) {
-          const remote = await this.getRemoteForBranch(branchName);
-          if (!remote.isPresent()) {
-            return null;
-          }
-          finalRemoteName = remote.getName();
-        }
-        return this.git().pull(finalRemoteName, branchName, options);
-      }, branchName),
+      () =>
+        this.executePipelineAction(
+          'PULL',
+          async (branchName: string) => {
+            let finalRemoteName = options.remoteName;
+            if (!finalRemoteName) {
+              const remote = await this.getRemoteForBranch(branchName);
+              if (!remote?.isPresent()) return null;
+              finalRemoteName = remote.getName();
+            }
+            return this.git().pull(finalRemoteName, branchName, options);
+          },
+          branchName
+        )
     );
   }
 
@@ -563,28 +607,49 @@ export default class Present extends State {
       refSpec?: string;
       ffOnly?: boolean;
       setUpstream?: boolean;
-      force?: boolean
+      force?: boolean;
+      remote?: AbstractRemote;
     } = {}
   ) {
     return this.invalidate(
       () => {
-        const keys = [
-          Keys.statusBundle,
-          Keys.headDescription,
-        ];
+        const keys = [Keys.statusBundle, Keys.headDescription];
 
         if (options.setUpstream) {
           keys.push(Keys.branches);
-          keys.push(...Keys.config.eachWithSetting(`branch.${branchName}.remote`));
+          keys.push(
+            ...Keys.config.eachWithSetting(`branch.${branchName}.remote`)
+          );
         }
 
         return keys;
       },
       // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction('PUSH', async (branchName, options) => {
-        const remote = options.remote || await this.getRemoteForBranch(branchName);
-        return this.git().push(remote.getNameOr('origin'), branchName, options);
-      }, branchName, options),
+      () =>
+        this.executePipelineAction(
+          'PUSH',
+          async (
+            branchName: string,
+            options: {
+              refSpec?: string;
+              ffOnly?: boolean;
+              setUpstream?: boolean;
+              force?: boolean;
+              remote?: AbstractRemote;
+            }
+          ) => {
+            const remote =
+              options.remote || (await this.getRemoteForBranch(branchName));
+            if (!remote) throw new GitError('Unable to obtain Remote', {});
+            return this.git().push(
+              remote.getNameOr('origin'),
+              branchName,
+              options
+            );
+          },
+          branchName,
+          options
+        )
     );
   }
 
@@ -593,31 +658,29 @@ export default class Present extends State {
   setConfig(
     setting: string,
     value: string,
-    options: { replaceAll?: boolean, global?: boolean } = {}
+    options: { replaceAll?: boolean; global?: boolean } = {}
   ) {
     return this.invalidate(
       () => Keys.config.eachWithSetting(setting),
       () => this.git().setConfig(setting, value, options),
-      { globally: options.global },
+      { globally: options.global }
     );
   }
 
-  unsetConfig(setting) {
+  unsetConfig(setting: string) {
     return this.invalidate(
       () => Keys.config.eachWithSetting(setting),
-      () => this.git().unsetConfig(setting),
+      () => this.git().unsetConfig(setting)
     );
   }
 
   // Direct blob interactions
 
-  createBlob(
-    options: { filePath?: string, stdin?: string } = {}
-  ) {
+  createBlob(options: { filePath?: string; stdin?: string } = {}) {
     return this.git().createBlob(options);
   }
 
-  expandBlobToFile(absFilePath, sha) {
+  expandBlobToFile(absFilePath: string, sha: string) {
     return this.git().expandBlobToFile(absFilePath, sha);
   }
 
@@ -632,12 +695,17 @@ export default class Present extends State {
     this.discardHistory.updateHistory(history);
   }
 
-  async storeBeforeAndAfterBlobs(filePaths, isSafe, destructiveAction, partialDiscardFilePath = null) {
+  async storeBeforeAndAfterBlobs(
+    filePaths: string[],
+    isSafe: () => boolean | Promise<boolean>,
+    destructiveAction: () => unknown,
+    partialDiscardFilePath: string | null = null
+  ) {
     const snapshots = await this.discardHistory.storeBeforeAndAfterBlobs(
       filePaths,
       isSafe,
       destructiveAction,
-      partialDiscardFilePath,
+      partialDiscardFilePath
     );
     /* istanbul ignore else */
     if (snapshots) {
@@ -646,15 +714,20 @@ export default class Present extends State {
     return snapshots;
   }
 
-  restoreLastDiscardInTempFiles(
+  async restoreLastDiscardInTempFiles(
     isSafe: () => boolean,
-    partialDiscardFilePath = null
+    partialDiscardFilePath: string | null = null
   ) {
-    return this.discardHistory.restoreLastDiscardInTempFiles(isSafe, partialDiscardFilePath);
+    return await this.discardHistory.restoreLastDiscardInTempFiles(
+      isSafe,
+      partialDiscardFilePath
+    );
   }
 
   async popDiscardHistory(partialDiscardFilePath: string | null = null) {
-    const removed = await this.discardHistory.popHistory(partialDiscardFilePath);
+    const removed = await this.discardHistory.popHistory(
+      partialDiscardFilePath
+    );
     if (removed) {
       await this.saveDiscardHistory();
     }
@@ -669,18 +742,24 @@ export default class Present extends State {
     return this.invalidate(
       () => [
         Keys.statusBundle,
-        ...paths.map(filePath => Keys.filePatch.oneWith(filePath, { staged: false })),
-        ...Keys.filePatch.eachNonHeadWithFiles(paths),
+        ...paths.map((filePath) =>
+          Keys.filePatch.oneWith(filePath, { staged: false })
+        ),
+        ...Keys.filePatch.eachNonHeadWithFiles(paths)
       ],
       async () => {
         const untrackedFiles = await this.git().getUntrackedFiles();
-        const [filesToRemove, filesToCheckout] = partition(paths, f => untrackedFiles.includes(f));
+        const [filesToRemove, filesToCheckout] = partition(paths, (f) =>
+          untrackedFiles.includes(f)
+        );
         await this.git().checkoutFiles(filesToCheckout);
-        await Promise.all(filesToRemove.map(filePath => {
-          const absPath = path.join(this.workdir(), filePath);
-          return fs.remove(absPath);
-        }));
-      },
+        await Promise.all(
+          filesToRemove.map((filePath) => {
+            const absPath = path.join(this.workdir(), filePath);
+            return fs.remove(absPath);
+          })
+        );
+      }
     );
   }
 
@@ -690,10 +769,13 @@ export default class Present extends State {
   // Index queries
 
   getStatusBundle(): Promise<StatusBundle> {
-    console.warn('[Repository/Present][?!?] getStatusBundle at', performance.now());
+    console.warn(
+      '[Repository/Present][?!?] getStatusBundle at',
+      performance.now()
+    );
     return this.cache.getOrSet<StatusBundle>(Keys.statusBundle, async () => {
       try {
-        const bundle = await this.git().getStatusBundle() as StatusBundle;
+        const bundle = (await this.git().getStatusBundle()) as StatusBundle;
         const results = await this.formatChangedFiles(bundle);
         results.branch = bundle.branch;
         return results;
@@ -709,7 +791,7 @@ export default class Present extends State {
             },
             stagedFiles: {},
             unstagedFiles: {},
-            mergeConflictFiles: {},
+            mergeConflictFiles: {}
           } satisfies StatusBundle;
         } else {
           throw err;
@@ -738,13 +820,16 @@ export default class Present extends State {
 
     const stagedFiles: Record<string, StatusName> = {};
     const unstagedFiles: Record<string, StatusName> = {};
-    const mergeConflictFiles: Record<string, {
-      ours: StatusName,
-      theirs: StatusName,
-      file: string
-    }> = {};
+    const mergeConflictFiles: Record<
+      string,
+      {
+        ours: StatusName;
+        theirs: StatusName;
+        file: string;
+      }
+    > = {};
 
-    (changedEntries ?? []).forEach(entry => {
+    (changedEntries ?? []).forEach((entry) => {
       if (entry.stagedStatus) {
         stagedFiles[entry.filePath] = statusMap[entry.stagedStatus];
       }
@@ -753,11 +838,11 @@ export default class Present extends State {
       }
     });
 
-    (untrackedEntries ?? []).forEach(entry => {
+    (untrackedEntries ?? []).forEach((entry) => {
       unstagedFiles[entry.filePath] = statusMap.A;
     });
 
-    (renamedEntries ?? []).forEach(entry => {
+    (renamedEntries ?? []).forEach((entry) => {
       if (entry.stagedStatus === 'R') {
         stagedFiles[entry.filePath] = statusMap.A;
         stagedFiles[entry.origFilePath] = statusMap.D;
@@ -792,7 +877,7 @@ export default class Present extends State {
         mergeConflictFiles[filePath] = {
           ours: statusMap[stagedStatus],
           theirs: statusMap[unstagedStatus],
-          file: statusToHead[filePath] || 'equivalent',
+          file: statusToHead[filePath] || 'equivalent'
         };
       }
     }
@@ -801,46 +886,63 @@ export default class Present extends State {
   }
 
   async getStatusesForChangedFiles() {
-    const {
-      stagedFiles,
-      unstagedFiles,
-      mergeConflictFiles
-    } = await this.getStatusBundle();
+    const { stagedFiles, unstagedFiles, mergeConflictFiles } =
+      await this.getStatusBundle();
     return { stagedFiles, unstagedFiles, mergeConflictFiles };
   }
 
-  getFilePatchForPath(filePath, options) {
+  getFilePatchForPath<TPayload extends unknown = unknown>(
+    filePath: string,
+    options: {
+      staged?: boolean;
+      patchBuffer?: PatchBuffer | null;
+      builder?: BuildFilePatchOptions;
+      before?: () => TPayload;
+      after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
+    } = {}
+  ) {
     const opts = {
       staged: false,
       patchBuffer: null,
       builder: {},
       before: () => {},
       after: () => {},
-      ...options,
+      ...options
     };
 
-    return this.cache.getOrSet(Keys.filePatch.oneWith(filePath, { staged: opts.staged }), async () => {
-      const diffs = await this.git().getDiffsForFilePath(filePath, { staged: opts.staged });
-      const payload = opts.before();
-      const patch = buildFilePatch(diffs, opts.builder);
-      if (opts.patchBuffer !== null) { patch.adoptBuffer(opts.patchBuffer); }
-      opts.after(patch, payload);
-      return patch;
-    });
+    return this.cache.getOrSet(
+      Keys.filePatch.oneWith(filePath, { staged: opts.staged }),
+      async () => {
+        const diffs = await this.git().getDiffsForFilePath(filePath, {
+          staged: opts.staged
+        });
+        const payload = opts.before();
+        const patch = buildFilePatch(diffs, opts.builder);
+        if (opts.patchBuffer !== null) {
+          patch.adoptBuffer(opts.patchBuffer);
+        }
+        // TODO: This is a hack.
+        opts.after(patch, payload as TPayload);
+        return patch;
+      }
+    );
   }
 
-  getDiffsForFilePath(filePath, baseCommit) {
-    return this.cache.getOrSet(Keys.filePatch.oneWith(filePath, { baseCommit }), () => {
-      return this.git().getDiffsForFilePath(filePath, { baseCommit });
-    });
+  getDiffsForFilePath(filePath: string, baseCommit: string) {
+    return this.cache.getOrSet(
+      Keys.filePatch.oneWith(filePath, { baseCommit }),
+      () => {
+        return this.git().getDiffsForFilePath(filePath, { baseCommit });
+      }
+    );
   }
 
   getStagedChangesPatch(
     options: {
-      builder?: Partial<BuildFilePatchOptions>,
-      patchBuffer?: PatchBuffer,
+      builder?: Partial<BuildFilePatchOptions>;
+      patchBuffer?: PatchBuffer;
       before?: () => unknown;
-      after?: (patch: MultiFilePatch, payload: unknown) => void
+      after?: (patch: MultiFilePatch, payload: unknown) => void;
     } = {}
   ) {
     const opts = {
@@ -848,14 +950,16 @@ export default class Present extends State {
       patchBuffer: null,
       before: () => {},
       after: () => {},
-      ...options,
+      ...options
     };
 
     return this.cache.getOrSet(Keys.stagedChanges, async () => {
       const diffs = await this.git().getStagedChangesPatch();
       const payload = opts.before();
       const patch = buildMultiFilePatch(diffs, opts.builder);
-      if (opts.patchBuffer !== null) { patch.adoptBuffer(opts.patchBuffer); }
+      if (opts.patchBuffer !== null) {
+        patch.adoptBuffer(opts.patchBuffer);
+      }
       opts.after(patch, payload);
       return patch;
     });
@@ -878,22 +982,26 @@ export default class Present extends State {
 
   getCommit(sha: string) {
     return this.cache.getOrSet(Keys.blob.oneWith(sha), async () => {
-      const [rawCommit] = await this.git().getCommits({ max: 1, ref: sha, includePatch: true });
+      const [rawCommit] = await this.git().getCommits({
+        max: 1,
+        ref: sha,
+        includePatch: true
+      });
       return Commit.createFromRaw(rawCommit);
     });
   }
 
   getRecentCommits(
     options: {
-      max?: number
-      ref?: string
-      includeUnborn?: boolean
-      includePatch?: boolean
+      max?: number;
+      ref?: string;
+      includeUnborn?: boolean;
+      includePatch?: boolean;
     } = {}
   ) {
     return this.cache.getOrSet(Keys.recentCommits, async () => {
       const commits = await this.git().getCommits({ ref: 'HEAD', ...options });
-      return commits.map(commit => Commit.createFromRaw(commit));
+      return commits.map((commit) => Commit.createFromRaw(commit));
     });
   }
 
@@ -907,16 +1015,14 @@ export default class Present extends State {
     const contained = await this.git().getBranchesWithCommit(sha, {
       showLocal: false,
       showRemote: true,
-      pattern: upstream.getShortRef(),
+      pattern: upstream.getShortRef()
     });
-    return contained.some(ref => ref.length > 0);
+    return contained.some((ref) => ref.length > 0);
   }
 
   // Author information
 
-  getAuthors(
-    options: { max?: number, ref?: string } = {}
-  ) {
+  getAuthors(options: { max?: number; ref?: string } = {}) {
     // For now we'll do the naive thing and invalidate whenever HEAD moves.
     // This ensures that we get new authors introduced by newly created commits
     // or pulled commits. This means that we are constantly re-fetching data.
@@ -924,7 +1030,7 @@ export default class Present extends State {
     return this.cache.getOrSet(Keys.authors, async () => {
       const authorMap = await this.git().getAuthors(options);
       return Object.keys(authorMap).map(
-        email => new Author(email, authorMap[email])
+        (email) => new Author(email, authorMap[email])
       );
     });
   }
@@ -940,10 +1046,10 @@ export default class Present extends State {
         if (payload.upstream && payload.upstream.trackingRef) {
           upstream = payload.upstream.remoteName
             ? Branch.createRemoteTracking(
-              payload.upstream.trackingRef,
-              payload.upstream.remoteName,
-              payload.upstream.remoteRef,
-            )
+                payload.upstream.trackingRef,
+                payload.upstream.remoteName,
+                payload.upstream.remoteRef
+              )
             : new Branch(payload.upstream.trackingRef);
         }
 
@@ -951,21 +1057,18 @@ export default class Present extends State {
         if (payload.push && payload.push.trackingRef) {
           push = payload.push.remoteName
             ? Branch.createRemoteTracking(
-              payload.push.trackingRef,
-              payload.push.remoteName,
-              payload.push.remoteRef,
-            )
+                payload.push.trackingRef,
+                payload.push.remoteName,
+                payload.push.remoteRef
+              )
             : new Branch(payload.push.trackingRef);
         }
 
         branches.add(
-          new Branch(
-            payload.name,
-            upstream,
-            push,
-            payload.head,
-            { sha: payload.sha })
-          );
+          new Branch(payload.name, upstream, push, payload.head, {
+            sha: payload.sha
+          })
+        );
       }
       return branches;
     });
@@ -979,12 +1082,16 @@ export default class Present extends State {
 
   // Merging and rebasing status
 
-  isMerging() {
-    return this.git().isMerging(this.repository.getGitDirectoryPath());
+  async isMerging() {
+    const workdir = this.repository.getGitDirectoryPath();
+    if (!workdir) return false;
+    return this.git().isMerging(workdir);
   }
 
   async isRebasing() {
-    return this.git().isRebasing(this.repository.getGitDirectoryPath());
+    const workdir = this.repository.getGitDirectoryPath();
+    if (!workdir) return false;
+    return this.git().isRebasing(workdir);
   }
 
   // Remotes
@@ -992,26 +1099,30 @@ export default class Present extends State {
   getRemotes() {
     return this.cache.getOrSet(Keys.remotes, async () => {
       const remotesInfo = await this.git().getRemotes();
-      let instances = remotesInfo.map(
-        ({ name, url }) => new Remote(name, url)
-      );
+      let instances = remotesInfo.map(({ name, url }) => new Remote(name, url));
       console.log('Remote instances:', instances);
       return new RemoteSet(instances);
     });
   }
 
-  addRemote(name: string, url: string) {
-    return this.invalidate(
+  addRemote(name: string, url: string): Promise<Remote> {
+    return this.invalidate<Remote>(
       () => [
         ...Keys.config.eachWithSetting(`remote.${name}.url`),
         ...Keys.config.eachWithSetting(`remote.${name}.fetch`),
-        Keys.remotes,
+        Keys.remotes
       ],
       // eslint-disable-next-line no-shadow
-      () => this.executePipelineAction('ADDREMOTE', async (name, url) => {
-        await this.git().addRemote(name, url);
-        return new Remote(name, url);
-      }, name, url),
+      () =>
+        this.executePipelineAction(
+          'ADDREMOTE',
+          async (name: string, url: string) => {
+            await this.git().addRemote(name, url);
+            return new Remote(name, url);
+          },
+          name,
+          url
+        )
     );
   }
 
@@ -1025,34 +1136,25 @@ export default class Present extends State {
     return bundle.branch?.aheadBehind.behind ?? -1;
   }
 
-  getConfig(
-    option: string,
-    { local = false }: { local?: boolean } = {}
-  ) {
-    return this.cache.getOrSet(
-      Keys.config.oneWith(option, { local }),
-      () => {
-        return this.git().getConfig(option, { local });
-      }
-    );
+  getConfig(option: string, { local = false }: { local?: boolean } = {}) {
+    return this.cache.getOrSet(Keys.config.oneWith(option, { local }), () => {
+      return this.git().getConfig(option, { local });
+    });
   }
 
-  directGetConfig(
-    key: string,
-    options: { local?: boolean } = {}
-  ) {
+  directGetConfig(key: string, options: { local?: boolean } = {}) {
     return this.getConfig(key, options);
   }
 
   // Direct blob access
 
-  getBlobContents(sha) {
+  getBlobContents(sha: string) {
     return this.cache.getOrSet(Keys.blob.oneWith(sha), () => {
       return this.git().getBlobContents(sha);
     });
   }
 
-  directGetBlobContents(sha) {
+  directGetBlobContents(sha: string) {
     return this.getBlobContents(sha);
   }
 
@@ -1076,13 +1178,17 @@ export default class Present extends State {
     return this.cache;
   }
 
-  invalidate<TReturnType = unknown>(spec: () => CacheOrGroupKey[], body: () => Promise<TReturnType>, options = {}): Promise<TReturnType> {
+  invalidate<TReturnType = unknown>(
+    spec: () => AbstractCacheKey[],
+    body: () => Promise<TReturnType>,
+    options = {}
+  ): Promise<TReturnType> {
     return body().then(
-      result => {
+      (result) => {
         this.acceptInvalidation(spec, options);
         return result;
       },
-      err => {
+      (err) => {
         this.acceptInvalidation(spec, options);
         return Promise.reject(err);
       }
@@ -1098,7 +1204,7 @@ function partition<T>(
 ): [T[], T[]] {
   const matches: Array<T> = [];
   const nonmatches: Array<T> = [];
-  array.forEach(item => {
+  array.forEach((item) => {
     if (predicate(item)) {
       matches.push(item);
     } else {
@@ -1109,14 +1215,14 @@ function partition<T>(
 }
 
 export type CacheEntry<V> = {
-  hits: number,
-  promise: Promise<V>,
-  createdAt: number
+  hits: number;
+  promise: Promise<V>;
+  createdAt: number;
 };
 
-class Cache {
+export class Cache {
   storage = new Map<string, CacheEntry<unknown>>();
-  byGroup = new Map<string, Set<CacheKey>>;
+  byGroup = new Map<string, Set<CacheKey>>();
   emitter = new Emitter();
 
   getOrSet<TReturnType>(
@@ -1136,7 +1242,7 @@ class Cache {
     this.storage.set(primary, {
       createdAt: performance.now(),
       hits: 0,
-      promise: created,
+      promise: created
     });
 
     const groups = key.getGroups();
@@ -1155,7 +1261,7 @@ class Cache {
     return created;
   }
 
-  invalidate(keys) {
+  invalidate(keys: AbstractCacheKey[]) {
     for (let i = 0; i < keys.length; i++) {
       keys[i].removeFromCache(this);
     }
@@ -1165,16 +1271,16 @@ class Cache {
     }
   }
 
-  keysInGroup(group) {
+  keysInGroup(group: string) {
     return this.byGroup.get(group) || [];
   }
 
-  removePrimary(primary) {
+  removePrimary(primary: string) {
     this.storage.delete(primary);
     this.didUpdate();
   }
 
-  removeFromGroup(group, key) {
+  removeFromGroup(group: string, key: CacheKey) {
     const groupSet = this.byGroup.get(group);
     groupSet && groupSet.delete(key);
     this.didUpdate();
@@ -1195,7 +1301,7 @@ class Cache {
   }
 
   /* istanbul ignore next */
-  onDidUpdate(callback) {
+  onDidUpdate(callback: () => unknown) {
     return this.emitter.on('did-update', callback);
   }
 
