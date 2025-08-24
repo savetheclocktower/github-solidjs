@@ -1,6 +1,6 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_models_modelObserver = require('../models/model-observer.js');
 
 function ObserveModel(rawProps) {

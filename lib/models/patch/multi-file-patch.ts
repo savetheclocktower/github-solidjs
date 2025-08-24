@@ -376,7 +376,7 @@ export default class MultiFilePatch {
     }, 0);
   }
 
-  spansMultipleFiles(rows: Set<number>) {
+  spansMultipleFiles(rows: Iterable<number>) {
     let lastFilePatch = null;
     for (const row of rows) {
       if (lastFilePatch) {

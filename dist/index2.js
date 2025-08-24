@@ -1,6 +1,6 @@
 'use strict';
 
-var _commonjsHelpers = require('./_commonjsHelpers-Cfy8GtE8.js');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
 var fs$2 = require('fs');
 var require$$0 = require('constants');
 var require$$0$1 = require('stream');

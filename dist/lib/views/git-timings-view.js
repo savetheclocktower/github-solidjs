@@ -2,12 +2,12 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
-var index = require('../../index-CIp3_uWr.js');
+var web = require('../../web.js');
+var index = require('../../index.js');
 var atom$1 = require('atom');
-var index$1 = require('../../index-Bd1Ept0Z.js');
-var _commonjsHelpers = require('../../_commonjsHelpers-Cfy8GtE8.js');
-var solid = require('../../solid-z-Hc6QoT.js');
+var index$1 = require('../../index2.js');
+var _commonjsHelpers = require('../../_commonjsHelpers.js');
+var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 require('electron');
 require('fs');
@@ -16,7 +16,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('../../index-Br9Te2i6.js');
+require('../../index4.js');
 
 /**
  * lodash (Custom Build) <https://lodash.com/>

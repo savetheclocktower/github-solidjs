@@ -1,6 +1,7 @@
 import { Marker } from 'atom';
 
 import { SimpleDiff, SimpleHunk } from '../../git-shell-out-strategy';
+import Console from '../../utils/console';
 
 import File, { NULL_FILE } from './file';
 import FilePatch from './file-patch';
@@ -16,6 +17,9 @@ import {
   RegionConstructor,
   Unchanged
 } from './region';
+
+const DEBUG = true;
+const CONSOLE = new Console('[patch/builder]', { enabled: DEBUG });
 
 export type BuildFilePatchOptions = {
   largeDiffThreshold: number;
@@ -437,6 +441,7 @@ function buildHunks(
               _regions: Region[]
             ) {
               return (hunkMarker: Marker) => {
+                CONSOLE.warn('Adding hunk:', _rawHunk);
                 hunks.push(
                   new Hunk({
                     oldStartRow: _rawHunk.oldStartLine,

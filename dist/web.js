@@ -1,6 +1,6 @@
 'use strict';
 
-var solid = require('./solid-z-Hc6QoT.js');
+var solid = require('./solid.js');
 
 const booleans = ["allowfullscreen", "async", "alpha",
 "autofocus",

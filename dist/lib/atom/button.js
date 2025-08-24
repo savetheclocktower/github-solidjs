@@ -2,10 +2,10 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
-var index = require('../../index-Br9Te2i6.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var index = require('../../index4.js');
+var solid = require('../../solid.js');
+require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button type=button>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div>`);

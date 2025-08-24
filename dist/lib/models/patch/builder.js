@@ -1,5 +1,6 @@
 'use strict';
 
+var lib_utils_console = require('../../utils/console.js');
 var lib_models_patch_file = require('./file.js');
 var lib_models_patch_filePatch = require('./file-patch.js');
 var lib_models_patch_hunk = require('./hunk.js');
@@ -7,11 +8,12 @@ var lib_models_patch_multiFilePatch = require('./multi-file-patch.js');
 var lib_models_patch_patch = require('./patch.js');
 var lib_models_patch_patchBuffer = require('./patch-buffer.js');
 var lib_models_patch_region = require('./region.js');
-require('../../../event-kit-C8-2dERA.js');
-require('../../../helpers-DimZuspN.js');
+require('../../../tslib.es6.js');
+require('../../../event-kit.js');
+require('../../../helpers.js');
 require('atom');
-require('../../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../../index-Bd1Ept0Z.js');
+require('../../../_commonjsHelpers.js');
+require('../../../index2.js');
 require('fs');
 require('constants');
 require('stream');
@@ -20,31 +22,27 @@ require('assert');
 require('path');
 require('os');
 require('events');
-require('../../../solid-z-Hc6QoT.js');
+require('../../../solid.js');
 require('../../atom/pane-item.js');
-require('../../../web-A_fTijwr.js');
+require('../../../web.js');
 require('../../atom/uri-pattern.js');
 require('url');
 require('../../items/stub-item.js');
-require('../../../index-Cpnpdtc7.js');
+require('../../../index3.js');
 require('../../views/loading-view.js');
 require('../author.js');
-require('../../../index-Br9Te2i6.js');
+require('../../../index4.js');
 require('../../atom/commands.js');
-require('../../atom/octicon.js');
 require('../../atom/button.js');
+require('../../atom/octicon.js');
 require('../../views/file-patch-meta-view.js');
 require('../../atom/keystroke.js');
-require('../../items/commit-detail-item.js');
-require('../../containers/commit-detail-container.js');
-require('../../views/observe-model.js');
 require('../model-observer.js');
-require('../../controllers/commit-detail-controller.js');
-require('../../views/commit-detail-view.js');
-require('../../../index-CtnYcQC_.js');
-require('../../../moment-CqgAsJ81.js');
-require('../../items/issueish-detail-item.js');
 
+const DEBUG = true;
+const CONSOLE = new lib_utils_console('[patch/builder]', {
+  enabled: DEBUG
+});
 const DEFAULT_OPTIONS = {
   // Number of lines after which we consider the diff "large"
   largeDiffThreshold: 800,
@@ -352,6 +350,7 @@ function buildHunks(diff, patchBuffer) {
         exclusive: false,
         callback: function (hunks, _rawHunk, _regions) {
           return hunkMarker => {
+            CONSOLE.warn('Adding hunk:', _rawHunk);
             hunks.push(new lib_models_patch_hunk({
               oldStartRow: _rawHunk.oldStartLine,
               newStartRow: _rawHunk.newStartLine,

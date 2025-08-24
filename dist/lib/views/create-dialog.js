@@ -2,11 +2,11 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var index = require('../../index-Bd1Ept0Z.js');
+var index = require('../../index2.js');
 var lib_containers_createDialogContainer = require('../containers/create-dialog-container.js');
 var lib_mutations_createRepository = require('../mutations/create-repository.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var solid = require('../../solid.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');

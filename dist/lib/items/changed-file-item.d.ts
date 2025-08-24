@@ -27,9 +27,9 @@ declare const ChangedFileItemObj: {
         isDestroyed: boolean;
         hasTerminatedPendingState: boolean;
         terminatePendingState(): void;
-        onDidTerminatePendingState(callback: () => unknown): any;
+        onDidTerminatePendingState(callback: () => unknown): import("event-kit").Disposable;
         destroy(): void;
-        onDidDestroy(callback: () => unknown): any;
+        onDidDestroy(callback: () => unknown): import("event-kit").Disposable;
         didEmbedTextEditor(textEditor: TextEditor): void;
         observeEmbeddedTextEditor(callback: (editor: TextEditor) => unknown): any;
         setSerializer(serializer: () => Record<string, unknown>): void;

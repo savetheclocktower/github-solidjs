@@ -1,74 +1,50 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
-var path = require('path');
 var atom = require('atom');
-var lib_views_gitTabView = require('../views/git-tab-view.js');
+var path = require('path');
+var solid = require('../../solid.js');
 var lib_models_userStore = require('../models/user-store.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy-Chrx3bGS.js');
-require('../../web-A_fTijwr.js');
-require('../../index-Br9Te2i6.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../views/staging-view.js');
-require('../../index-CIp3_uWr.js');
-require('electron');
-require('../../event-kit-C8-2dERA.js');
-require('../../index-Bd1Ept0Z.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_views_gitTabView = require('../views/git-tab-view.js');
+require('../../event-kit.js');
+require('../../index3.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
 require('fs');
+require('../models/author.js');
+require('../models/model-observer.js');
+require('../../index.js');
+require('../../_commonjsHelpers.js');
+require('electron');
+require('dugite');
+require('../../index2.js');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('../atom/commands.js');
-require('../models/composite-list-selection.js');
-require('../models/list-selection.js');
-require('../../helpers-DimZuspN.js');
 require('os');
-require('events');
-require('../atom/pane-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../items/stub-item.js');
-require('../../index-Cpnpdtc7.js');
-require('../views/loading-view.js');
-require('../models/author.js');
-require('../atom/octicon.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../views/observe-model.js');
-require('../models/model-observer.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
-require('../models/patch/file.js');
-require('../models/patch/patch-buffer.js');
-require('../models/conflicts/resolution-progress.js');
-require('../views/file-patch-list-item-view.js');
-require('../views/merge-conflict-list-item-view.js');
-require('../views/git-identity-view.js');
-require('./git-tab-header-controller.js');
-require('../views/git-tab-header-view.js');
-require('./commit-controller.js');
-require('../hooks/use-is-active-pane-item.js');
-require('../items/commit-preview-item.js');
-require('../containers/commit-preview-container.js');
-require('./commit-preview-controller.js');
-require('../views/commit-view.js');
-require('./recent-commits-controller.js');
-require('../views/recent-commits-view.js');
-require('../views/time-ago.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('dugite');
 require('what-the-status');
 require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
+require('../../helpers.js');
+require('events');
+require('../atom/pane-item.js');
+require('../../web.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/stub-item.js');
+require('../views/loading-view.js');
+require('../../index4.js');
+require('../atom/commands.js');
+require('../models/patch/file.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
+require('../atom/button.js');
+require('../atom/octicon.js');
+require('../views/file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../models/patch/patch-buffer.js');
 require('../git-temp-dir.js');
 require('../views/git-timings-view.js');
 require('../worker-manager.js');
@@ -87,27 +63,38 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/staging-view.js');
+require('../models/composite-list-selection.js');
+require('../models/list-selection.js');
+require('../models/conflicts/resolution-progress.js');
+require('../views/file-patch-list-item-view.js');
+require('../views/merge-conflict-list-item-view.js');
+require('../views/git-identity-view.js');
+require('./git-tab-header-controller.js');
+require('../views/git-tab-header-view.js');
+require('./commit-controller.js');
+require('../hooks/use-is-active-pane-item.js');
+require('../items/commit-preview-item.js');
+require('../containers/commit-preview-container.js');
+require('./commit-preview-controller.js');
+require('../views/commit-view.js');
+require('../views/observe-model.js');
+require('./recent-commits-controller.js');
+require('../items/commit-detail-item.js');
+require('../containers/commit-detail-container.js');
+require('./commit-detail-controller.js');
+require('../views/commit-detail-view.js');
+require('../../index5.js');
+require('../../moment.js');
+require('../views/recent-commits-view.js');
+require('../views/time-ago.js');
 
 function GitTabController(props) {
   const [stagingOperationInProgress, setStagingOperationInProgress] = solid.createSignal(false);
   const [selectedCoAuthors, setSelectedCoAuthors] = solid.createSignal([]);
   const [isEditingIdentity, setIsEditingIdentity] = solid.createSignal(false);
-  // TEMP
-  // createEffect(() => debugComputation());
   solid.createEffect(() => {
-    console.log('[GitTabController] unstagedChanges are:', props.unstagedChanges);
-  });
-  solid.createEffect(() => {
-    console.error(`[GitTabController] props.repository __actually changed__ to`, props.repository, props.repository.state, 'at', performance.now());
-  });
-  // createEffect(async () => {
-  //   console.error('[GitHub!?] repository prop:', props.repository);
-  //   console.log('[GitHub!?] Before waiting:', (await props.repository.getUnstagedChanges()));
-  //   await wait(2000);
-  //   console.log('[GitHub!?] After waiting:', (await props.repository.getUnstagedChanges()));
-  // });
-  solid.createEffect(() => {
-    if (!isEditingIdentity) {
+    if (!isEditingIdentity()) {
       if ((props.username === '' || props.email === '') && !props.fetchInProgress && props.repository.isPresent() && !props.repositoryDrift) {
         setIsEditingIdentity(true);
       }
@@ -245,11 +232,14 @@ function GitTabController(props) {
     }
   };
   /**
-   * Begin (but don't await) an async conflict-counting task for each merge conflict path that has no conflict
-   * marker count yet. Omit any path that's already open in a TextEditor or that has already been counted.
+   * Begin (but don't await) an async conflict-counting task for each merge
+   * conflict path that has no conflict marker count yet. Omit any path that's
+   * already open in a TextEditor or that has already been counted.
    *
-   * includeOpen - update marker counts for files that are currently open in TextEditors
-   * includeCounted - update marker counts for files that have been counted before
+   * @param includeOption Whether to update marker counts for files that are
+   *   currently open in {@link TextEditor}s.
+   * @param includeCounted Whethter to update marker counts for files that have
+   *   been counted before.
    */
   const refreshResolutionProgress = (includeOpen, includeCounted) => {
     if (props.fetchInProgress) return;
@@ -278,8 +268,8 @@ function GitTabController(props) {
   const checkout = (branchName, options) => {
     return props.repository.checkout(branchName, options);
   };
-  let [refRoot, setRefRoot] = solid.createSignal();
-  let [refStagingView, setRefStagingView] = solid.createSignal();
+  let [_refRoot, setRefRoot] = solid.createSignal();
+  let [_refStagingView, setRefStagingView] = solid.createSignal();
   // let tabViewRef;
   // let otherTabViewRef;
   return solid.createComponent(lib_views_gitTabView, {

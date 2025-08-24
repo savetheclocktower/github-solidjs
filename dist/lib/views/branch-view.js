@@ -1,9 +1,9 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var index = require('../../index-Br9Te2i6.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var index = require('../../index4.js');
+var solid = require('../../solid.js');
+require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span class="icon icon-git-branch"></span><span class=branch-label>`);
 function BranchView(rawProps) {

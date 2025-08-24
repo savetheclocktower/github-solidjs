@@ -1,23 +1,23 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_atom_paneItem = require('../atom/pane-item.js');
 var lib_containers_commitDetailContainer = require('../containers/commit-detail-container.js');
-require('../../web-A_fTijwr.js');
-require('../../event-kit-C8-2dERA.js');
+require('../../web.js');
+require('../../event-kit.js');
 require('atom');
 require('../atom/uri-pattern.js');
 require('url');
 require('./stub-item.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('../views/observe-model.js');
 require('../models/model-observer.js');
 require('../views/loading-view.js');
 require('../controllers/commit-detail-controller.js');
 require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../moment-CqgAsJ81.js');
+require('../../index5.js');
+require('../../_commonjsHelpers.js');
+require('../../moment.js');
 require('../atom/commands.js');
 
 function CommitDetailItemView(props) {

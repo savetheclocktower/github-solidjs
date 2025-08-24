@@ -1,9 +1,9 @@
 'use strict';
 
 var atom = require('atom');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var eventKit = require('../../event-kit.js');
 var path = require('path');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 
 function BareCreateDialogController(props) {

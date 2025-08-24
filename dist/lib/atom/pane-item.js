@@ -2,9 +2,9 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var solid = require('../../solid-z-Hc6QoT.js');
+var web = require('../../web.js');
+var eventKit = require('../../event-kit.js');
+var solid = require('../../solid.js');
 var atom$1 = require('atom');
 var lib_atom_uriPattern = require('./uri-pattern.js');
 var lib_items_stubItem = require('../items/stub-item.js');

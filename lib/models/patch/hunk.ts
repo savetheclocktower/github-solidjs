@@ -4,13 +4,13 @@ import { LayerName } from './patch-buffer';
 import { Region } from './region';
 
 type HunkOptions = {
-  oldStartRow: number;
-  newStartRow: number;
-  oldRowCount: number;
-  newRowCount: number;
-  sectionHeading: unknown;
-  marker: Marker;
-  regions: Region[];
+  oldStartRow: Hunk['oldStartRow'];
+  newStartRow: Hunk['newStartRow'];
+  oldRowCount: Hunk['oldRowCount'];
+  newRowCount: Hunk['newRowCount'];
+  sectionHeading: Hunk['sectionHeading'];
+  marker: Hunk['marker'];
+  regions: Hunk['regions'];
 };
 
 export default class Hunk {
@@ -20,7 +20,7 @@ export default class Hunk {
   newStartRow: number;
   oldRowCount: number;
   newRowCount: number;
-  sectionHeading: unknown;
+  sectionHeading: string;
   marker: Marker;
   regions: Region[];
 

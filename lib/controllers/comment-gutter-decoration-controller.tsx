@@ -1,10 +1,12 @@
-import { mergeProps } from 'solid-js';
 import { Range, TextEditor, Workspace } from 'atom';
+import { mergeProps } from 'solid-js';
+
 import Decoration from '../atom/decoration';
 import Marker from '../atom/marker';
-import { Endpoint } from '../models/endpoint';
-// import ReviewsItem from '../items/reviews-item';
 
+import { Endpoint } from '../models/endpoint';
+
+// import ReviewsItem from '../items/reviews-item';
 
 // commentRow: PropTypes.number.isRequired,
 // threadId: PropTypes.string.isRequired,
@@ -39,14 +41,18 @@ interface CommentGutterDecorationControllerProps {
 export default function CommentGutterDecorationController(
   rawProps: CommentGutterDecorationControllerProps
 ) {
-  let props = mergeProps({
-    extraClasses: [],
-  }, rawProps);
+  let props = mergeProps(
+    {
+      extraClasses: []
+    },
+    rawProps
+  );
 
-  let range = () => Range.fromObject([
-    [props.commentRow, 0],
-    [props.commentRow, Infinity]
-  ]);
+  let range = () =>
+    Range.fromObject([
+      [props.commentRow, 0],
+      [props.commentRow, Infinity]
+    ]);
 
   const openReviewThread = async (_threadId: string) => {
     // TODO

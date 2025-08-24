@@ -1,8 +1,8 @@
-import { KeymapManager } from 'atom';
+import { KeymapManager, TextEditorElement } from 'atom';
 interface KeystrokeProps {
     keymaps: KeymapManager;
     command: string;
-    target: HTMLElement;
+    target?: HTMLElement | TextEditorElement;
 }
 export default function Keystroke(props: KeystrokeProps): import("solid-js").JSX.Element;
 export {};

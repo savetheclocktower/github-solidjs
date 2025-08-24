@@ -1,4 +1,5 @@
 import { Config } from 'atom';
+import { CompositeDisposable, Emitter } from 'event-kit';
 import { AbstractAuthor } from './author';
 import GithubLoginModel from './github-login-model';
 import ModelObserver from './model-observer';
@@ -23,10 +24,12 @@ declare class GraphQLCache {
     set<TData = any>(remote: AbstractRemote, data: TData): void;
 }
 export default class UserStore {
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     allUsers: Map<string, AbstractAuthor>;
     excludedUsers: Set<string>;
-    subs: any;
+    subs: CompositeDisposable;
     users: AbstractAuthor[];
     committer: AbstractAuthor;
     last: {
@@ -57,7 +60,7 @@ export default class UserStore {
     setLoginModel(login: GithubLoginModel): void;
     setCommitter(committer: AbstractAuthor): void;
     didUpdate(): void;
-    onDidUpdate(callback: () => unknown): any;
+    onDidUpdate(callback: () => unknown): import("event-kit").Disposable;
     getUsers(): AbstractAuthor[];
 }
 export {};

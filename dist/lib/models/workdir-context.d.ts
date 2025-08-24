@@ -1,5 +1,5 @@
 import { Workspace } from 'atom';
-import { CompositeDisposable } from 'event-kit';
+import { CompositeDisposable, Emitter } from 'event-kit';
 import ActionPipelineManager from '../action-pipeline';
 import ResolutionProgress from './conflicts/resolution-progress';
 import FileSystemChangeObserver from './file-system-change-observer';
@@ -27,7 +27,9 @@ export default class WorkdirContext {
     directory: string | null;
     repository: Repository;
     destroyed: boolean;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     subs: CompositeDisposable;
     observer: WorkspaceChangeObserver | FileSystemChangeObserver;
     resolutionProgress: ResolutionProgress;
@@ -64,14 +66,14 @@ export default class WorkdirContext {
     isPresent(): boolean;
     isDestroyed(): boolean;
     useWorkspaceChangeObserver(): boolean;
-    onDidStartObserver(callback: () => unknown): any;
-    onDidChangeWorkdirOrHead(callback: () => unknown): any;
+    onDidStartObserver(callback: () => unknown): import("event-kit").Disposable;
+    onDidChangeWorkdirOrHead(callback: () => unknown): import("event-kit").Disposable;
     onDidChangeRepositoryState(callback: (event: {
         from: RepositoryState;
         to: RepositoryState;
-    }) => unknown): any;
-    onDidUpdateRepository(callback: (context: WorkdirContext) => unknown): any;
-    onDidDestroyRepository(callback: () => unknown): any;
+    }) => unknown): import("event-kit").Disposable;
+    onDidUpdateRepository(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
+    onDidDestroyRepository(callback: () => unknown): import("event-kit").Disposable;
     /**
      * Return a `Promise` that will resolve the next time that a `Repository`
      * transitions to the requested state. Most useful for test cases; most

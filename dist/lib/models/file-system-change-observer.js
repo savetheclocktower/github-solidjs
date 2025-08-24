@@ -1,11 +1,11 @@
 'use strict';
 
 var atom = require('atom');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var eventKit = require('../../event-kit.js');
 var path = require('path');
 var lib_models_eventLogger = require('./event-logger.js');
-require('../../index-CIp3_uWr.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('electron');
 
 class FileSystemChangeObserver {

@@ -1,7 +1,7 @@
 'use strict';
 
 var crypto = require('crypto');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var eventKit = require('../../event-kit.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 require('child_process');
 require('fs');

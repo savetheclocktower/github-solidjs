@@ -1,4 +1,4 @@
-import { Disposable } from 'event-kit';
+import { Emitter, Disposable } from 'event-kit';
 import Repository from './repository';
 import OperationStates from './operation-states';
 interface Operation {
@@ -27,16 +27,18 @@ interface AbstractOperationStateObserver {
 export default class OperationStateObserver implements AbstractOperationStateObserver {
     repository: Repository;
     operations: Set<Operation>;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     lastStates: Map<unknown, unknown>;
     sub: Disposable;
     constructor(repository: Repository, ...operations: Operation[]);
-    onDidComplete(handler: any): any;
+    onDidComplete(handler: any): Disposable;
     handleUpdate(): void;
     dispose(): void;
 }
 export declare const NULL_OPERATION_STATE_OBSERVER: {
-    onDidComplete(): any;
+    onDidComplete(): Disposable;
     dispose(): void;
 };
 export {};

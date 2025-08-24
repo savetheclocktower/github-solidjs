@@ -1,12 +1,12 @@
 'use strict';
 
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var index = require('../../index-Bd1Ept0Z.js');
-var index$1 = require('../../index-Cpnpdtc7.js');
+var eventKit = require('../../event-kit.js');
+var index = require('../../index2.js');
+var index$1 = require('../../index3.js');
 var path = require('path');
 var lib_actionPipeline = require('../action-pipeline.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy-Chrx3bGS.js');
-var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_atom_atomTextEditor = require('../../helpers.js');
 var lib_models_author = require('./author.js');
 var lib_models_branch = require('./branch.js');
 var lib_models_repositoryStates_loading = require('./repository-states/loading.js');
@@ -19,13 +19,13 @@ require('./repository-states/empty.js');
 require('./repository-states/initializing.js');
 require('./repository-states/present.js');
 require('./repository-states/too-large.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('../../index-CIp3_uWr.js');
+require('../../index.js');
 require('electron');
 require('child_process');
 require('dugite');
@@ -37,11 +37,11 @@ require('net');
 require('../git-temp-dir.js');
 require('./patch/file.js');
 require('../views/git-timings-view.js');
-require('../../web-A_fTijwr.js');
-require('../../solid-z-Hc6QoT.js');
+require('../../web.js');
+require('../../solid.js');
 require('atom');
 require('../atom/octicon.js');
-require('../../index-Br9Te2i6.js');
+require('../../index4.js');
 require('../worker-manager.js');
 require('querystring');
 require('events');
@@ -51,18 +51,12 @@ require('url');
 require('../items/stub-item.js');
 require('../views/loading-view.js');
 require('../atom/commands.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../views/observe-model.js');
 require('./model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
 require('./patch/patch-buffer.js');
 require('./branch-set.js');
 require('./commit.js');
@@ -89,6 +83,7 @@ let uid = 0;
 class Repository {
   constructor(workingDirectoryPath, gitStrategy = undefined, options = {}) {
     this.emitter = new eventKit.eventKitExports.Emitter();
+    console.log('[Repository] new:', workingDirectoryPath, gitStrategy, options);
     this.id = uid++;
     this.workingDirectoryPath = workingDirectoryPath;
     this.git = gitStrategy || lib_compositeGitStrategy.CompositeGitStrategy.create(workingDirectoryPath);
@@ -103,6 +98,7 @@ class Repository {
       });
     });
     this.pipelineManager = options.pipelineManager || lib_actionPipeline.getNullActionPipelineManager();
+    console.log('[Repository] initial state is:', (options[initialStateSym] || lib_models_repositoryStates_loading).name);
     this.transitionTo(options[initialStateSym] || lib_models_repositoryStates_loading);
     if (typeof this.state === 'undefined') {
       throw new Error('Impossible!');
@@ -129,6 +125,7 @@ class Repository {
   // STATE MANAGEMENT
   // ================
   transition(currentState, StateConstructor, ...payload) {
+    console.log('[Repository] transition from:', currentState, 'to', StateConstructor.name);
     if (currentState !== this.state) {
       // Attempted transition from a non-active state, most likely from an asynchronous start() method.
       return Promise.resolve();

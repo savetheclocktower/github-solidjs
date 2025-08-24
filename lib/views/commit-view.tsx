@@ -1,5 +1,6 @@
 import { Select } from '@thisbeyond/solid-select';
 import {
+  CommandEvent,
   CommandRegistry,
   CompositeDisposable,
   Config,
@@ -10,11 +11,12 @@ import {
   TooltipManager,
   Workspace
 } from 'atom';
-import classnames from 'classnames';
+import cx from 'classnames';
 import {
   Match,
   Show,
   Switch,
+  createEffect,
   createMemo,
   createSignal,
   onCleanup,
@@ -62,32 +64,7 @@ export const focus = {
   }
 };
 
-// workspace: Workspace
-// config: Config
-// tooltips: object
-// commands: object
-
-// lastCommit: object
-// currentBranch: object
-// isMerging: boolean
-// mergeConflictsExist: boolean
-// stagedChangesExist: boolean
-// isCommitting: boolean
-// commitPreviewActive: boolean
-// deactivateComitBox: boolean
-// maximumCharacterLimit: number
-// messageBuffer: object
-// userStore: UserStorePropType
-// selectedCoAuthors?: AuthorPropType[]
-// updateSelectedCoAuthors?: function
-// commit: function
-// abortMerge: function
-// prepareToCommit: function
-// toggleExpandedCommitMessageEditor: function
-// toggleCommitPreview: function
-// activateCommitPreview: function
-
-function CoAuthorListItemField(props) {
+function CoAuthorListItemField(props: any) {
   return (
     <Show when={props.value && props.value.length > 0}>
       <span class={`github-CommitView-coAuthorEditor-${props.fieldName}`}>
@@ -97,7 +74,7 @@ function CoAuthorListItemField(props) {
   );
 }
 
-function CoAuthorValue(props) {
+function CoAuthorValue(props: any) {
   let fullName = props.author.getFullName();
   return (
     <Switch fallback={<span>{props.author.getEmail()}</span>}>
@@ -111,10 +88,14 @@ function CoAuthorValue(props) {
   );
 }
 
-function CoAuthorToggleIcon(props) {
+interface CoAuthorToggleIconProps {
+  focused: boolean;
+}
+
+function CoAuthorToggleIcon(props: CoAuthorToggleIconProps) {
   const svgPath =
     'M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z';
-  const classNames = classnames('github-CommitView-coAuthorToggleIcon', {
+  const classNames = cx('github-CommitView-coAuthorToggleIcon', {
     focused: props.focused
   });
   return (
@@ -129,7 +110,12 @@ function CoAuthorToggleIcon(props) {
   );
 }
 
-function HardWrapIcon(props) {
+interface HardWrapIconProps {
+  hardWrap: boolean;
+  notApplicable: boolean;
+}
+
+function HardWrapIcon(props: HardWrapIconProps) {
   const svgPaths = {
     hardWrapEnabled: {
       path1:
@@ -143,7 +129,7 @@ function HardWrapIcon(props) {
     }
   };
 
-  let classNames = classnames('icon', {
+  let classNames = cx('icon', {
     hardwrap: props.hardWrap,
     'icon-hardwrap-enabled': props.hardWrap,
     'no-hardwrap': !props.hardWrap,
@@ -400,8 +386,8 @@ export default function CommitView(props: CommitViewProps) {
 
   let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
-  const scheduleShowWorking = (props) => {
-    if (props.isCommitting) {
+  const scheduleShowWorking = (isCommitting: boolean) => {
+    if (isCommitting) {
       if (!showWorking() && timeoutHandle === null) {
         timeoutHandle = setTimeout(() => {
           timeoutHandle = null;
@@ -417,9 +403,9 @@ export default function CommitView(props: CommitViewProps) {
     }
   };
 
-  onMount(() => {
-    scheduleShowWorking(props);
+  createEffect(() => scheduleShowWorking(props.isCommitting));
 
+  onMount(() => {
     setAutoWrap(props.config.get('github.automaticCommitMessageWrapping'));
     subscriptions.add(
       props.config.onDidChange(
@@ -430,12 +416,13 @@ export default function CommitView(props: CommitViewProps) {
       //   setMessageBuffer(event.newB)
       // )
     );
-    if (textEditorRef) {
+    let editor = refEditor();
+    if (editor) {
       subscriptions.add(
-        textEditorRef.onDidChange(() => {
-          setCharactersOnFirstRow(textEditorRef.lineTextForBufferRow(0).length);
+        editor.onDidChange(() => {
+          setCharactersOnFirstRow(editor.lineTextForBufferRow(0).length);
         }),
-        textEditorRef.onDidChangeCursorPosition(({ newBufferPosition }) => {
+        editor.onDidChangeCursorPosition(({ newBufferPosition }) => {
           setIsCursorOnFirstRow(newBufferPosition.row === 0);
         })
       );
@@ -559,7 +546,7 @@ export default function CommitView(props: CommitViewProps) {
     }
   };
 
-  const submitNewCoAuthor = (newAuthor) => {
+  const submitNewCoAuthor = (newAuthor: AbstractAuthor) => {
     props.updateSelectedCoAuthors?.(props.selectedCoAuthors ?? [], newAuthor);
     setShowCoAuthorForm(false);
   };
@@ -599,8 +586,8 @@ export default function CommitView(props: CommitViewProps) {
     return refRoot?.contains(document.activeElement);
   };
 
-  const proxyKeyCode = (keyCode) => {
-    return (event) => {
+  const proxyKeyCode = (keyCode: number) => {
+    return (event: CommandEvent) => {
       if (!refCoAuthorSelect) return;
       const fakeEvent = new FakeKeyDownEvent(keyCode);
       // TODO
@@ -622,24 +609,28 @@ export default function CommitView(props: CommitViewProps) {
   let expandToggleButtonRef;
   let abortMergeButtonRef;
   let commitButtonRef;
-  let textEditorRef: TextEditor | undefined;
-  let textEditorElementRef: TextEditorElement | undefined;
 
-  const [textEditorAttached, setTextEditorAttached] = createSignal(false);
-  const onDidAttachTextEditor = () => {
-    setTextEditorAttached(true);
-  };
+  const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
+  const [_refEditorElement, setRefEditorElement] = createSignal<
+    TextEditorElement | undefined
+  >();
 
-  const commitViewEditorClassNames = classnames('github-CommitView-editor', {
-    'is-expanded': props.deactivateCommitBox
-  });
-  const coAuthorToggleButtonClassNames = classnames(
+  // const [textEditorAttached, setTextEditorAttached] = createSignal(false);
+  // const onDidAttachTextEditor = () => {
+  //   setTextEditorAttached(true);
+  // };
+
+  const commitViewEditorClassNames = () =>
+    cx('github-CommitView-editor', {
+      'is-expanded': props.deactivateCommitBox
+    });
+  const coAuthorToggleButtonClassNames = cx(
     'github-CommitView-coAuthorToggle',
     {
       focused: showCoAuthorInput()
     }
   );
-  const remainingCharactersClassNames = classnames(
+  const remainingCharactersClassNames = cx(
     'github-CommitView-remaining-characters',
     remainingCharactersClassName
   );
@@ -696,9 +687,9 @@ export default function CommitView(props: CommitViewProps) {
     }
   };
 
-  let selectFormat = (_item, _type) => {
-    // TODO
-  };
+  // let selectFormat = (_item, _type) => {
+  //   // TODO
+  // };
 
   const modKey = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
 
@@ -791,10 +782,10 @@ export default function CommitView(props: CommitViewProps) {
         </button>
       </div>
 
-      <div class={commitViewEditorClassNames}>
+      <div class={commitViewEditorClassNames()}>
         <AtomTextEditor
-          ref={textEditorElementRef}
-          refModel={textEditorRef}
+          ref={setRefEditorElement}
+          refModel={setRefEditor}
           softWrapped={true}
           placeholderText="Commit message"
           lineNumberGutterVisible={false}
@@ -825,7 +816,7 @@ export default function CommitView(props: CommitViewProps) {
         >
           <HardWrapIcon
             hardWrap={autoWrap()}
-            notApplicable={isSingleLineMessage || props.deactivateCommitBox}
+            notApplicable={isSingleLineMessage() || props.deactivateCommitBox}
           />
         </button>
         <Tooltip

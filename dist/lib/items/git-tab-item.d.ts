@@ -1,4 +1,4 @@
-import { CommandRegistry, Config, GrammarRegistry, NotificationManager, Project, TooltipManager, Workspace } from 'atom';
+import { CommandRegistry, Config, Disposable, GrammarRegistry, NotificationManager, Project, TooltipManager, Workspace } from 'atom';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';

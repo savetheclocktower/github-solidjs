@@ -9,10 +9,12 @@ export type AbstractPaneItem = OpenItem & {
 declare class Holder<T extends Record<string | symbol, unknown> = Record<string | symbol, unknown>> {
     resolver: ((value: T) => void) | null;
     promise: Promise<T> | null;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     value: T | null;
     constructor(value?: T | null);
-    onDidChangeValue(callback: (newValue: T | null) => unknown): any;
+    onDidChangeValue(callback: (newValue: T | null) => unknown): import("event-kit").Disposable;
     set(newValue: T | null): void;
     get(): T | null;
     getPromise(): Promise<T>;
@@ -28,12 +30,14 @@ type OpenItemDidChangeNodeEvent = {
 export declare class OpenItem {
     static nextId: number;
     static NODES_FOR_ITEMS: Map<OpenItem, HTMLElement>;
-    static emitter: any;
+    static emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     static setNodeForItem(item: any, node: any): Map<OpenItem, HTMLElement>;
-    static onDidChangeNodeForItem(callback: (event: OpenItemDidChangeNodeEvent) => unknown): any;
+    static onDidChangeNodeForItem(callback: (event: OpenItemDidChangeNodeEvent) => unknown): import("event-kit").Disposable;
     static getNodeForItem(item: any): HTMLElement | undefined;
-    static didChangePaneItems(): any;
-    static onDidChangePaneItems(callback: (openItems: OpenItem[]) => unknown): any;
+    static didChangePaneItems(): void;
+    static onDidChangePaneItems(callback: (openItems: OpenItem[]) => unknown): import("event-kit").Disposable;
     handle: Holder<Record<string | symbol, unknown>>;
     paneItem: AbstractPaneItem | null;
     isOpenItem: boolean;
@@ -53,7 +57,7 @@ export declare class OpenItem {
     hydrateStub(extra?: {}): void;
     getPaneItem(): AbstractPaneItem | null;
     setPaneItem(item: AbstractPaneItem): void;
-    onDidChangePaneItem(callback: (item: AbstractPaneItem) => unknown): any;
+    onDidChangePaneItem(callback: (item: AbstractPaneItem) => unknown): import("event-kit").Disposable;
     setOverrides(rawOverrides: any): void;
     getStubProps(): {
         title: any;
@@ -62,12 +66,12 @@ export declare class OpenItem {
     create(extra?: {}): OpenItem;
     getElement(): HTMLElement;
     setElement(node: any): void;
-    onDidChangeNode(callback: any): any;
+    onDidChangeNode(callback: any): import("event-kit").Disposable;
     destroy(): void;
     getURI(): string | undefined;
     getTitle(): string | undefined;
     setTitle(newTitle: any): void;
-    onDidChangeTitle(callback: any): any;
+    onDidChangeTitle(callback: any): import("event-kit").Disposable;
     addClassName(className: any): void;
     getKey(): number;
     onFocus(): void;

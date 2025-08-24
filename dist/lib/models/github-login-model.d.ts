@@ -1,3 +1,4 @@
+import { Emitter } from 'event-kit';
 import { PasswordOutcome, UNAUTHORIZED } from '../shared/keytar-strategy';
 export interface LoginStrategy {
     getPassword(name: string, account: string): Promise<string | PasswordOutcome | undefined>;
@@ -13,7 +14,9 @@ export default class GithubLoginModel {
     static get(): GithubLoginModel;
     _Strategy: LoginStrategyConstructor | null;
     _strategy: LoginStrategy | null;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     checked: Map<string, boolean | PasswordOutcome>;
     constructor(Strategy?: LoginStrategyConstructor | null);
     getStrategy(): Promise<LoginStrategy>;
@@ -22,6 +25,6 @@ export default class GithubLoginModel {
     removeToken(account: string): Promise<void>;
     getScopes(host: string, token: string): Promise<string[] | typeof UNAUTHORIZED>;
     didUpdate(): void;
-    onDidUpdate(cb: () => unknown): any;
+    onDidUpdate(cb: () => unknown): import("event-kit").Disposable;
     destroy(): void;
 }

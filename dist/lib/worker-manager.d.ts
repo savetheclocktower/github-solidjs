@@ -1,5 +1,6 @@
 import { Task } from 'atom';
 import { IGitResult } from 'dugite';
+import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
 import { MarkerTiming } from './views/git-timings-view';
 declare const BrowserWindow: any;
 type BrowserWindow = ReturnType<typeof atom.getCurrentWindow> & {
@@ -163,8 +164,10 @@ export declare class RendererProcess<TData extends object = object, TResult exte
     ready: boolean;
     readyPromise: Promise<void>;
     resolveReady: (value: void | PromiseLike<void>) => void;
-    emitter: any;
-    subscriptions: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
+    subscriptions: CompositeDisposable;
     constructor({ loadUrl, onDestroyed, onCrashed, onSick, onData, onCancelled, onSpawnError, onStdinError, onExecStarted }: RendererProcessOptions<TData, TResult, TRawResult>);
     isReady(): boolean;
     handleDestroy(...args: unknown[]): void;
@@ -197,7 +200,9 @@ TRawResult = TResult> {
     data: TData;
     resolve: (data: TResult) => void;
     reject: (error: Error) => void;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     status: symbol;
     startTime?: number | null;
     endTime?: number | null;
@@ -205,7 +210,7 @@ TRawResult = TResult> {
     promise: Promise<TResult> | null;
     cancellationResolve: () => void;
     constructor(data: TData, resolve: (data: TResult) => void, reject: (error: Error) => void);
-    onComplete(cb: (op: Operation) => unknown): any;
+    onComplete(cb: (op: Operation) => unknown): Disposable;
     setPromise(promise: Promise<TResult>): void;
     getPromise(): Promise<TResult>;
     setInProgress(): void;
@@ -291,7 +296,7 @@ TRawResult = TResult> {
     readyPromise: Promise<void>;
     resolveReady: () => void;
     destroyed: boolean;
-    subscriptions: any;
+    subscriptions: CompositeDisposable;
     constructor({ workerPath, onDestroyed, onCrashed, onSick, onData, onCancelled, onSpawnError, onStdinError, onExecStarted }: RendererProcessOptions<TData, TResult, TRawResult>);
     startTask(): Promise<void>;
     isReady(): boolean;

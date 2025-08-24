@@ -1,17 +1,17 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
-var index = require('../../index-Cpnpdtc7.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var solid = require('../../solid.js');
+var index = require('../../index3.js');
+var eventKit = require('../../event-kit.js');
 var lib_views_observeModel = require('../views/observe-model.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 var lib_controllers_commitDetailController = require('../controllers/commit-detail-controller.js');
 require('../models/model-observer.js');
-require('../../web-A_fTijwr.js');
+require('../../web.js');
 require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../moment-CqgAsJ81.js');
+require('../../index5.js');
+require('../../_commonjsHelpers.js');
+require('../../moment.js');
 require('../atom/commands.js');
 require('atom');
 

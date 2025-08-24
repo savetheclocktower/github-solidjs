@@ -1,14 +1,14 @@
-import { KeymapManager } from 'atom';
-import { createEffect, createMemo, createSignal, Show } from 'solid-js';
+import { KeymapManager, TextEditor, TextEditorElement } from 'atom';
+import { Show, createEffect, createMemo, createSignal } from 'solid-js';
 import * as _ from 'underscore-plus';
 
 interface KeystrokeProps {
-  keymaps: KeymapManager
-  command: string
-  target: HTMLElement
+  keymaps: KeymapManager;
+  command: string;
+  target?: HTMLElement | TextEditorElement;
 }
 
-export default function Keystroke (props: KeystrokeProps) {
+export default function Keystroke(props: KeystrokeProps) {
   // const [_keystrokes, setKeystrokes] = createSignal<string | null>(null);
   //
   // const findKeyBinding = (command, target) => {
@@ -26,9 +26,9 @@ export default function Keystroke (props: KeystrokeProps) {
     let generalBindings = props.keymaps.findKeyBindings({ command });
 
     let newKeybinding = specificBindings[0] ?? generalBindings[0];
-    return newKeybinding?.keystrokes ?? null
+    return newKeybinding?.keystrokes ?? null;
     // setKeystrokes(newKeybinding?.keystrokes ?? null);
-  })
+  });
 
   // createEffect(() => findKeyBinding(props.command, props.target));
 

@@ -1,6 +1,6 @@
 'use strict';
 
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var eventKit = require('../../event-kit.js');
 
 let key = 0;
 /**

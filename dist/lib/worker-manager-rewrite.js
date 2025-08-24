@@ -1,42 +1,8 @@
 'use strict';
 
+var tslib_es6 = require('../tslib.es6.js');
 var atom = require('atom');
 require('crypto');
-
-/******************************************************************************
-Copyright (c) Microsoft Corporation.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-***************************************************************************** */
-/* global Reflect, Promise, SuppressedError, Symbol, Iterator */
-
-
-function __classPrivateFieldGet(receiver, state, kind, f) {
-    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a getter");
-    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot read private member from an object whose class did not declare it");
-    return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
-}
-
-function __classPrivateFieldSet(receiver, state, value, kind, f) {
-    if (kind === "m") throw new TypeError("Private method is not writable");
-    if (kind === "a" && !f) throw new TypeError("Private accessor was defined without a setter");
-    if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver)) throw new TypeError("Cannot write private member to an object whose class did not declare it");
-    return (kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value)), value;
-}
-
-typeof SuppressedError === "function" ? SuppressedError : function (error, suppressed, message) {
-    var e = new Error(message);
-    return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
-};
 
 var _Pool_instances, _a, _Pool_all, _Pool_available, _Pool_maximumSize, _Pool_queuedResolvers, _Pool_creatorFn, _Pool_take, _Pool_getFirstAvailable, _Pool_return, _Operation_instances, _b, _Operation_normalizeState, _Operation_awaitState;
 function withResolvers() {
@@ -91,8 +57,8 @@ class Pool {
     _Pool_maximumSize.set(this, void 0);
     _Pool_queuedResolvers.set(this, []);
     _Pool_creatorFn.set(this, void 0);
-    __classPrivateFieldSet(this, _Pool_creatorFn, creatorFn, "f");
-    __classPrivateFieldSet(this, _Pool_maximumSize, maximumSize, "f");
+    tslib_es6.__classPrivateFieldSet(this, _Pool_creatorFn, creatorFn, "f");
+    tslib_es6.__classPrivateFieldSet(this, _Pool_maximumSize, maximumSize, "f");
   }
   /**
    * Use an item from the pool.
@@ -118,28 +84,28 @@ class Pool {
   async use(fn, {
     signal
   } = {}) {
-    const item = await __classPrivateFieldGet(this, _Pool_instances, "m", _Pool_take).call(this, signal);
+    const item = await tslib_es6.__classPrivateFieldGet(this, _Pool_instances, "m", _Pool_take).call(this, signal);
     if (signal?.aborted) {
       throw new _a.AbortedError('Task cancelled before item could be used');
     }
     const result = await fn(item, signal);
-    __classPrivateFieldGet(this, _Pool_instances, "m", _Pool_return).call(this, item);
+    tslib_es6.__classPrivateFieldGet(this, _Pool_instances, "m", _Pool_return).call(this, item);
     return result;
   }
 }
 _a = Pool, _Pool_all = new WeakMap(), _Pool_available = new WeakMap(), _Pool_maximumSize = new WeakMap(), _Pool_queuedResolvers = new WeakMap(), _Pool_creatorFn = new WeakMap(), _Pool_instances = new WeakSet(), _Pool_take = async function _Pool_take(signal) {
-  if (__classPrivateFieldGet(this, _Pool_available, "f").size > 0) {
-    const item = __classPrivateFieldGet(this, _Pool_instances, "m", _Pool_getFirstAvailable).call(this);
+  if (tslib_es6.__classPrivateFieldGet(this, _Pool_available, "f").size > 0) {
+    const item = tslib_es6.__classPrivateFieldGet(this, _Pool_instances, "m", _Pool_getFirstAvailable).call(this);
     if (!item) {
       throw new Error('Should be impossible!');
     }
-    __classPrivateFieldGet(this, _Pool_available, "f").delete(item);
+    tslib_es6.__classPrivateFieldGet(this, _Pool_available, "f").delete(item);
     return item;
   }
   // None available to use. Can we create one?
-  if (__classPrivateFieldGet(this, _Pool_all, "f").size < __classPrivateFieldGet(this, _Pool_maximumSize, "f")) {
-    const item = await __classPrivateFieldGet(this, _Pool_creatorFn, "f").call(this);
-    __classPrivateFieldGet(this, _Pool_all, "f").add(item);
+  if (tslib_es6.__classPrivateFieldGet(this, _Pool_all, "f").size < tslib_es6.__classPrivateFieldGet(this, _Pool_maximumSize, "f")) {
+    const item = await tslib_es6.__classPrivateFieldGet(this, _Pool_creatorFn, "f").call(this);
+    tslib_es6.__classPrivateFieldGet(this, _Pool_all, "f").add(item);
     return item;
   }
   // Otherwise we've just got to wait!
@@ -152,22 +118,22 @@ _a = Pool, _Pool_all = new WeakMap(), _Pool_available = new WeakMap(), _Pool_max
   signal?.addEventListener('abort', () => {
     reject(new _a.AbortedError('Pool activity was cancelled while waiting for free item'));
   });
-  __classPrivateFieldGet(this, _Pool_queuedResolvers, "f").push(tuple);
+  tslib_es6.__classPrivateFieldGet(this, _Pool_queuedResolvers, "f").push(tuple);
   return await promise;
 }, _Pool_getFirstAvailable = function _Pool_getFirstAvailable() {
-  for (const item of __classPrivateFieldGet(this, _Pool_available, "f")) return item;
+  for (const item of tslib_es6.__classPrivateFieldGet(this, _Pool_available, "f")) return item;
   return null;
 }, _Pool_return = function _Pool_return(item) {
-  if (__classPrivateFieldGet(this, _Pool_queuedResolvers, "f").length > 0) {
+  if (tslib_es6.__classPrivateFieldGet(this, _Pool_queuedResolvers, "f").length > 0) {
     // Don't return the item to the “available” set; find the first thing
     // waiting for an item and give it straight to them. Like shopping carts
     // at the grocery store.
-    const [_, resolve] = __classPrivateFieldGet(this, _Pool_queuedResolvers, "f").pop();
+    const [_, resolve] = tslib_es6.__classPrivateFieldGet(this, _Pool_queuedResolvers, "f").pop();
     resolve(item);
     return;
   }
   // Otherwise put it back in the queue.
-  __classPrivateFieldGet(this, _Pool_available, "f").add(item);
+  tslib_es6.__classPrivateFieldGet(this, _Pool_available, "f").add(item);
 };
 Pool.AbortedError = AbortedError;
 const somePath = 'foo';
@@ -188,7 +154,7 @@ class Operation {
     this.state = _b.state.PENDING;
   }
   setState(state) {
-    state = __classPrivateFieldGet(this, _Operation_instances, "m", _Operation_normalizeState).call(this, state);
+    state = tslib_es6.__classPrivateFieldGet(this, _Operation_instances, "m", _Operation_normalizeState).call(this, state);
     this.state = state;
     this.emitter.emit('did-change-state', {
       task: this,
@@ -199,20 +165,20 @@ class Operation {
     return this.emitter.on('did-change-state', callback);
   }
   async getPromise() {
-    await __classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'COMPLETE');
+    await tslib_es6.__classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'COMPLETE');
     return this.result;
   }
   async start(startFunction) {
     this.setState('INPROGRESS');
     startFunction();
-    return await __classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'COMPLETE');
+    return await tslib_es6.__classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'COMPLETE');
   }
   handleCancellation() {
     this.setState('CANCELLED');
   }
   async cancel() {
     this.setState('CANCELLING');
-    return await __classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'CANCELLED');
+    return await tslib_es6.__classPrivateFieldGet(this, _Operation_instances, "m", _Operation_awaitState).call(this, 'CANCELLED');
   }
 }
 _b = Operation, _Operation_instances = new WeakSet(), _Operation_normalizeState = function _Operation_normalizeState(state) {
@@ -221,7 +187,7 @@ _b = Operation, _Operation_instances = new WeakSet(), _Operation_normalizeState 
   }
   return state;
 }, _Operation_awaitState = function _Operation_awaitState(targetState) {
-  targetState = __classPrivateFieldGet(this, _Operation_instances, "m", _Operation_normalizeState).call(this, targetState);
+  targetState = tslib_es6.__classPrivateFieldGet(this, _Operation_instances, "m", _Operation_normalizeState).call(this, targetState);
   let currentState = this.state;
   if (currentState >= targetState && currentState < _b.state.CANCELLING) {
     return Promise.resolve();

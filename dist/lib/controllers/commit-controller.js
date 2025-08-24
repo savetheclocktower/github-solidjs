@@ -3,14 +3,15 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var atom = require('atom');
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var index = require('../../index-Bd1Ept0Z.js');
+var eventKit = require('../../event-kit.js');
+var index = require('../../index2.js');
 var path = require('path');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_hooks_useIsActivePaneItem = require('../hooks/use-is-active-pane-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_commitView = require('../views/commit-view.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -19,34 +20,32 @@ require('assert');
 require('../atom/uri-pattern.js');
 require('url');
 require('../atom/pane-item.js');
-require('../../web-A_fTijwr.js');
+require('../../web.js');
 require('../items/stub-item.js');
 require('../containers/commit-preview-container.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('../views/loading-view.js');
 require('./commit-preview-controller.js');
-require('../../helpers-DimZuspN.js');
+require('../../helpers.js');
 require('os');
 require('events');
 require('../models/author.js');
-require('../../index-Br9Te2i6.js');
+require('../../index4.js');
 require('../atom/commands.js');
-require('../atom/octicon.js');
+require('../models/patch/file.js');
 require('../atom/button.js');
+require('../atom/octicon.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../views/observe-model.js');
 require('../models/model-observer.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
-require('../models/patch/file.js');
 require('../models/patch/patch-buffer.js');
+require('../../tslib.es6.js');
+require('../views/observe-model.js');
 
+let DEBUG = true;
+const CONSOLE = new lib_utils_console('[CommitController]', {
+  enabled: DEBUG
+});
 const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';
 function chomp(line) {
   if (!line.endsWith('\n')) return line;
@@ -99,7 +98,10 @@ function CommitController(props) {
   subs.add(commitMessageBuffer.onDidChange(handleMessageChange));
   solid.onCleanup(() => subs.dispose());
   solid.onMount(() => {
-    subs.add(props.workspace.onDidAddTextEditor(textEditor => {
+    subs.add(props.workspace.onDidAddTextEditor(({
+      textEditor
+    }) => {
+      CONSOLE.warn('Text editor added?', textEditor, textEditor?.getPath?.());
       if (props.repository.isPresent() && textEditor.getPath() === getCommitMessagePath()) {
         let grammar = props.grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
         if (grammar) setGrammarOnEditor(grammar, textEditor);

@@ -152,7 +152,7 @@ const Yardstick = {
     ACTIVE_SETS.set(seriesName, ds);
   },
 
-  mark(seriesName: string, eventName: string) {
+  mark(seriesName: string[] | string, eventName: string) {
     if (Array.isArray(seriesName)) {
       for (let item of seriesName) {
         this.mark(item, eventName);
@@ -168,7 +168,7 @@ const Yardstick = {
     ds?.mark(eventName);
   },
 
-  finish(seriesName: string) {
+  finish(seriesName: string | string[]) {
     if (Array.isArray(seriesName)) {
       for (let item of seriesName) {
         this.finish(item);

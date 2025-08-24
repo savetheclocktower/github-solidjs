@@ -1,9 +1,10 @@
-import { Ref } from 'solid-js';
 import { CommandRegistry, Config, KeymapManager, PointCompatible, TextEditor, TooltipManager, Workspace } from 'atom';
 import { Disposable } from 'event-kit';
-import Repository from '../models/repository';
-import MultiFilePatch from '../models/patch/multi-file-patch';
+import { Ref } from 'solid-js';
+import { Endpoint } from '../models/endpoint';
 import FilePatch from '../models/patch/file-patch';
+import MultiFilePatch from '../models/patch/multi-file-patch';
+import Repository from '../models/repository';
 export type ItemType = 'ChangedFileItem' | 'CommitDetailItem' | 'IssueishDetailItem' | 'CommitPreviewItem';
 export type SelectionMode = 'hunk' | 'line';
 export type ReviewCommentThread = {
@@ -49,17 +50,17 @@ interface MultiFilePatchViewProps {
     toggleSymlinkChange?(filePatch: FilePatch): void;
     undoLastDiscard?(filePatch: FilePatch): void;
     discardRows?(selectedRows: Set<number>, selectionMode: SelectionMode): void;
-    onDidUpdatePatch?(): void;
-    onWillUpdatePatch?(): void;
+    onDidUpdatePatch?(callback: (nextPatch: MultiFilePatch) => unknown): Disposable;
+    onWillUpdatePatch?(callback: () => unknown): Disposable;
     refEditor?: Ref<TextEditor>;
     refInitialFocus?: HTMLElement;
     onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): Disposable;
     initChangedFilePath?: string;
     initChangedFilePosition?: number;
-    endpoint?: unknown;
+    endpoint?: Endpoint;
     owner?: string;
     repo?: string;
-    number?: string;
+    number?: number;
     workdirPath?: string;
 }
 export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps): import("solid-js").JSX.Element;

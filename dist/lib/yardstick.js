@@ -1,8 +1,8 @@
 'use strict';
 
-var index = require('../index-Bd1Ept0Z.js');
+var index = require('../index2.js');
 var path = require('path');
-require('../_commonjsHelpers-Cfy8GtE8.js');
+require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');

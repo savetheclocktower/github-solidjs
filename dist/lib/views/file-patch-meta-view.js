@@ -1,9 +1,9 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-var index = require('../../index-Br9Te2i6.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var index = require('../../index4.js');
+require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-FilePatchView-metaControls><button>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-FilePatchView-meta><div class=github-FilePatchView-metaContainer><header class=github-FilePatchView-metaHeader><h3 class=github-FilePatchView-metaTitle></h3></header><div class=github-FilePatchView-metaDetails>`);

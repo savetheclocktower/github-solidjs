@@ -25,7 +25,13 @@ import Repository from '../repository';
 import { FOCUS } from '../workspace-change-observer';
 
 import { AbstractCacheKey, CacheKey, GroupKey, Keys } from './cache/keys';
-import State, { StatusBundle, StatusCode, StatusName } from './state';
+import State, {
+  GitGetFilePatchForPathOptions,
+  GitMethodOptions,
+  StatusBundle,
+  StatusCode,
+  StatusName
+} from './state';
 
 /**
  * State used when the working directory contains a valid git repository and
@@ -126,7 +132,7 @@ export default class Present extends State {
 
   acceptInvalidation(
     spec: () => AbstractCacheKey[],
-    { globally }: { globally?: boolean } = {}
+    { globally }: GitMethodOptions['acceptInvalidation'] = {}
   ) {
     this.cache.invalidate(spec());
     this.didUpdate();
@@ -208,7 +214,6 @@ export default class Present extends State {
       keys.add(Keys.statusBundle);
     }
 
-    /* istanbul ignore else */
     if (keys.size > 0) {
       this.cache.invalidate(Array.from(keys));
       this.didUpdate();
@@ -341,15 +346,7 @@ export default class Present extends State {
 
   // Committing
 
-  commit(
-    message: string,
-    options: {
-      verbatim?: boolean;
-      coAuthors?: AbstractAuthor[];
-      amend?: boolean;
-      allowEmpty?: boolean;
-    } = {}
-  ) {
+  commit(message: string, options: GitMethodOptions['commit'] = {}) {
     return this.invalidate(
       Keys.headOperationKeys,
       // eslint-disable-next-line no-shadow
@@ -454,14 +451,7 @@ export default class Present extends State {
 
   // Checkout
 
-  checkout(
-    revision: string,
-    options: {
-      createNew?: boolean;
-      startPoint?: string;
-      track?: boolean;
-    } = {}
-  ) {
+  checkout(revision: string, options: GitMethodOptions['checkout'] = {}) {
     return this.invalidate(
       () => [
         Keys.stagedChanges,
@@ -540,7 +530,7 @@ export default class Present extends State {
 
   // Remote interactions
 
-  fetch(branchName: string, options: { remoteName?: string } = {}) {
+  fetch(branchName: string, options: GitMethodOptions['fetch'] = {}) {
     return this.invalidate(
       () => [Keys.statusBundle, Keys.headDescription],
       () =>
@@ -560,14 +550,7 @@ export default class Present extends State {
     );
   }
 
-  pull(
-    branchName: string,
-    options: {
-      remoteName?: string;
-      refSpec?: string;
-      ffOnly?: boolean;
-    } = {}
-  ) {
+  pull(branchName: string, options: GitMethodOptions['pull'] = {}) {
     return this.invalidate(
       () => [
         ...Keys.headOperationKeys(),
@@ -593,16 +576,7 @@ export default class Present extends State {
     );
   }
 
-  push(
-    branchName: string,
-    options: {
-      refSpec?: string;
-      ffOnly?: boolean;
-      setUpstream?: boolean;
-      force?: boolean;
-      remote?: AbstractRemote;
-    } = {}
-  ) {
+  push(branchName: string, options: GitMethodOptions['push'] = {}) {
     return this.invalidate(
       () => {
         const keys = [Keys.statusBundle, Keys.headDescription];
@@ -650,7 +624,7 @@ export default class Present extends State {
   setConfig(
     setting: string,
     value: string,
-    options: { replaceAll?: boolean; global?: boolean } = {}
+    options: GitMethodOptions['setConfig'] = {}
   ) {
     return this.invalidate(
       () => Keys.config.eachWithSetting(setting),
@@ -884,13 +858,7 @@ export default class Present extends State {
 
   getFilePatchForPath<TPayload extends unknown = unknown>(
     filePath: string,
-    options: {
-      staged?: boolean;
-      patchBuffer?: PatchBuffer | null;
-      builder?: BuildFilePatchOptions;
-      before?: () => TPayload;
-      after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
-    } = {}
+    options: GitGetFilePatchForPathOptions<TPayload> = {}
   ) {
     const opts = {
       staged: false,
@@ -929,12 +897,7 @@ export default class Present extends State {
   }
 
   getStagedChangesPatch(
-    options: {
-      builder?: Partial<BuildFilePatchOptions>;
-      patchBuffer?: PatchBuffer;
-      before?: () => unknown;
-      after?: (patch: MultiFilePatch, payload: unknown) => void;
-    } = {}
+    options: GitMethodOptions['getStagedChangesPatch'] = {}
   ) {
     const opts = {
       builder: {},
@@ -1013,7 +976,7 @@ export default class Present extends State {
 
   // Author information
 
-  getAuthors(options: { max?: number; ref?: string } = {}) {
+  getAuthors(options: GitMethodOptions['getAuthors'] = {}) {
     // For now we'll do the naive thing and invalidate whenever HEAD moves.
     // This ensures that we get new authors introduced by newly created commits
     // or pulled commits. This means that we are constantly re-fetching data.
@@ -1126,13 +1089,19 @@ export default class Present extends State {
     return bundle.branch?.aheadBehind.behind ?? -1;
   }
 
-  getConfig(option: string, { local = false }: { local?: boolean } = {}) {
+  getConfig(
+    option: string,
+    { local = false }: GitMethodOptions['getConfig'] = {}
+  ) {
     return this.cache.getOrSet(Keys.config.oneWith(option, { local }), () => {
       return this.git().getConfig(option, { local });
     });
   }
 
-  directGetConfig(key: string, options: { local?: boolean } = {}) {
+  directGetConfig(
+    key: string,
+    options: GitMethodOptions['directGetConfig'] = {}
+  ) {
     return this.getConfig(key, options);
   }
 

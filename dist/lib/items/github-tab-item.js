@@ -1,8 +1,8 @@
 'use strict';
 
 var lib_containers_githubTabContainer = require('../containers/github-tab-container.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-require('../../web-A_fTijwr.js');
+var solid = require('../../solid.js');
+require('../../web.js');
 
 function GithubTabItemView(props) {
   return solid.createComponent(lib_containers_githubTabContainer, props);

@@ -1,27 +1,27 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 require('url');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
 require('../atom/pane-item.js');
-require('../../web-A_fTijwr.js');
-require('../../event-kit-C8-2dERA.js');
+require('../../web.js');
+require('../../event-kit.js');
 require('atom');
 require('../atom/uri-pattern.js');
 require('../items/stub-item.js');
 require('../containers/commit-detail-container.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('../views/observe-model.js');
 require('../models/model-observer.js');
 require('../views/loading-view.js');
 require('./commit-detail-controller.js');
 require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../moment-CqgAsJ81.js');
+require('../../index5.js');
+require('../../_commonjsHelpers.js');
+require('../../moment.js');
 require('../atom/commands.js');
-require('../../index-Br9Te2i6.js');
+require('../../index4.js');
 require('../views/time-ago.js');
 
 function paneItemCanPreventFocus(item) {

@@ -1,18 +1,17 @@
 import { FilesystemChangeEvent } from 'atom';
-import Author, { AbstractAuthor } from '../author';
+import { Emitter } from 'event-kit';
+import Author from '../author';
 import BranchSet from '../branch-set';
 import Commit from '../commit';
 import DiscardHistory, { SerializedDiscardHistory } from '../discard-history';
 import { HistorySnapshotWithFilePath } from '../discard-history-stores';
 import OperationStates from '../operation-states';
-import { BuildFilePatchOptions } from '../patch/builder';
 import MultiFilePatch from '../patch/multi-file-patch';
-import PatchBuffer from '../patch/patch-buffer';
-import Remote, { AbstractRemote } from '../remote';
+import Remote from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
 import { AbstractCacheKey, CacheKey } from './cache/keys';
-import State, { StatusBundle, StatusName } from './state';
+import State, { GitGetFilePatchForPathOptions, GitMethodOptions, StatusBundle, StatusName } from './state';
 /**
  * State used when the working directory contains a valid git repository and
  * can be interacted with. Performs actual git operations, caching the results,
@@ -38,9 +37,7 @@ export default class Present extends State {
     destroy(): Promise<void>;
     showStatusBarTiles(): boolean;
     isPublishable(): boolean;
-    acceptInvalidation(spec: () => AbstractCacheKey[], { globally }?: {
-        globally?: boolean;
-    }): void;
+    acceptInvalidation(spec: () => AbstractCacheKey[], { globally }?: GitMethodOptions['acceptInvalidation']): void;
     invalidateCacheAfterFilesystemChange(events: any): void;
     isCommitMessageClean(): boolean;
     updateCommitMessageAfterFileSystemChange(events: FilesystemChangeEvent): Promise<void>;
@@ -55,43 +52,19 @@ export default class Present extends State {
     stageFileSymlinkChange(filePath: string): Promise<string>;
     applyPatchToIndex(multiFilePatch: MultiFilePatch): Promise<string>;
     applyPatchToWorkdir(multiFilePatch: MultiFilePatch): Promise<string>;
-    commit(message: string, options?: {
-        verbatim?: boolean;
-        coAuthors?: AbstractAuthor[];
-        amend?: boolean;
-        allowEmpty?: boolean;
-    }): Promise<void>;
+    commit(message: string, options?: GitMethodOptions['commit']): Promise<void>;
     merge(branchName: string): Promise<string>;
     abortMerge(): Promise<void>;
-    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
+    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
     mergeFile(oursPath: string, commonBasePath: string, theirsPath: string, resultPath: string): Promise<import("../discard-history").MergeResult>;
     writeMergeConflictToIndex(filePath: string, commonBaseSha: string, oursSha: string, theirsSha: string): Promise<string>;
-    checkout(revision: string, options?: {
-        createNew?: boolean;
-        startPoint?: string;
-        track?: boolean;
-    }): Promise<string>;
+    checkout(revision: string, options?: GitMethodOptions['checkout']): Promise<string>;
     checkoutPathsAtRevision(paths: string[], revision?: string): Promise<string | null>;
     undoLastCommit(): Promise<void>;
-    fetch(branchName: string, options?: {
-        remoteName?: string;
-    }): Promise<string | null>;
-    pull(branchName: string, options?: {
-        remoteName?: string;
-        refSpec?: string;
-        ffOnly?: boolean;
-    }): Promise<string | null>;
-    push(branchName: string, options?: {
-        refSpec?: string;
-        ffOnly?: boolean;
-        setUpstream?: boolean;
-        force?: boolean;
-        remote?: AbstractRemote;
-    }): Promise<string>;
-    setConfig(setting: string, value: string, options?: {
-        replaceAll?: boolean;
-        global?: boolean;
-    }): Promise<string>;
+    fetch(branchName: string, options?: GitMethodOptions['fetch']): Promise<string | null>;
+    pull(branchName: string, options?: GitMethodOptions['pull']): Promise<string | null>;
+    push(branchName: string, options?: GitMethodOptions['push']): Promise<string>;
+    setConfig(setting: string, value: string, options?: GitMethodOptions['setConfig']): Promise<string>;
     unsetConfig(setting: string): Promise<string>;
     createBlob(options?: {
         filePath?: string;
@@ -124,20 +97,9 @@ export default class Present extends State {
             theirs: StatusName;
         }>;
     }>;
-    getFilePatchForPath<TPayload extends unknown = unknown>(filePath: string, options?: {
-        staged?: boolean;
-        patchBuffer?: PatchBuffer | null;
-        builder?: BuildFilePatchOptions;
-        before?: () => TPayload;
-        after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
-    }): Promise<MultiFilePatch>;
+    getFilePatchForPath<TPayload extends unknown = unknown>(filePath: string, options?: GitGetFilePatchForPathOptions<TPayload>): Promise<MultiFilePatch>;
     getDiffsForFilePath(filePath: string, baseCommit: string): Promise<import("../../git-shell-out-strategy").SimpleDiff[]>;
-    getStagedChangesPatch(options?: {
-        builder?: Partial<BuildFilePatchOptions>;
-        patchBuffer?: PatchBuffer;
-        before?: () => unknown;
-        after?: (patch: MultiFilePatch, payload: unknown) => void;
-    }): Promise<MultiFilePatch>;
+    getStagedChangesPatch(options?: GitMethodOptions['getStagedChangesPatch']): Promise<MultiFilePatch>;
     readFileFromIndex(filePath: string): Promise<string>;
     getLastCommit(): Promise<Commit>;
     getCommit(sha: string): Promise<Commit>;
@@ -148,10 +110,7 @@ export default class Present extends State {
         includePatch?: boolean;
     }): Promise<Commit[]>;
     isCommitPushed(sha: string): Promise<boolean>;
-    getAuthors(options?: {
-        max?: number;
-        ref?: string;
-    }): Promise<Author[]>;
+    getAuthors(options?: GitMethodOptions['getAuthors']): Promise<Author[]>;
     getBranches(): Promise<BranchSet>;
     getHeadDescription(): Promise<string>;
     isMerging(): Promise<boolean>;
@@ -160,12 +119,8 @@ export default class Present extends State {
     addRemote(name: string, url: string): Promise<Remote>;
     getAheadCount(_branchName: string): Promise<number>;
     getBehindCount(_branchName: string): Promise<number>;
-    getConfig(option: string, { local }?: {
-        local?: boolean;
-    }): Promise<string | null>;
-    directGetConfig(key: string, options?: {
-        local?: boolean;
-    }): Promise<string | null>;
+    getConfig(option: string, { local }?: GitMethodOptions['getConfig']): Promise<string | null>;
+    directGetConfig(key: string, options?: GitMethodOptions['directGetConfig']): Promise<string | null>;
     getBlobContents(sha: string): Promise<string>;
     directGetBlobContents(sha: string): Promise<string>;
     hasDiscardHistory(partialDiscardFilePath?: string | null): boolean;
@@ -183,7 +138,9 @@ export type CacheEntry<V> = {
 export declare class Cache {
     storage: Map<string, CacheEntry<unknown>>;
     byGroup: Map<string, Set<CacheKey>>;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     getOrSet<TReturnType>(key: CacheKey, operation: () => Promise<TReturnType>): Promise<TReturnType>;
     invalidate(keys: AbstractCacheKey[]): void;
     keysInGroup(group: string): never[] | Set<CacheKey>;
@@ -192,6 +149,6 @@ export declare class Cache {
     [Symbol.iterator](): MapIterator<[string, CacheEntry<unknown>]>;
     clear(): void;
     didUpdate(): void;
-    onDidUpdate(callback: () => unknown): any;
+    onDidUpdate(callback: () => unknown): import("event-kit").Disposable;
     destroy(): void;
 }

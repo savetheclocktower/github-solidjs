@@ -1,5 +1,6 @@
 import { CommandRegistry, CompositeDisposable, Config, DeserializerManager, Disposable, GrammarRegistry, KeymapManager, NotificationManager, Project, StyleManager, TooltipManager, Workspace } from 'atom';
 import { StatusBar } from 'atom/status-bar';
+import { Emitter } from 'event-kit';
 import { JSX } from 'solid-js/jsx-runtime';
 import ActionPipelineManager from './action-pipeline';
 import AsyncQueue from './async-queue';
@@ -12,7 +13,9 @@ import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
 import Switchboard from './switchboard';
 export declare class PackageDelegate {
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     activated: boolean;
     savedState: Record<string, unknown> | null;
     destroy(): void;
@@ -21,20 +24,20 @@ export declare class PackageDelegate {
      *
      * The callback receives the package's serialized state, if any.
      */
-    onWillActivate(callback: (savedState: Record<string, unknown> | null) => unknown): any;
+    onWillActivate(callback: (savedState: Record<string, unknown> | null) => unknown | Promise<unknown>): import("event-kit").Disposable;
     /**
      * Register a callback to be notified when this package starts to deactivate.
      *
      * This immediately precedes the calling of {@link GithubPackage#destroy}.
      */
-    onWillDeactivate(callback: () => unknown): any;
+    onWillDeactivate(callback: () => unknown): import("event-kit").Disposable;
     /**
      * Register a callback to be notified when this package is matched up with a
      * `status-bar` provider.
      *
      * The callback receives the provider's {@link StatusBar} implementation.
      */
-    onWillConsumeStatusBar(callback: (statusBar: StatusBar) => unknown): any;
+    onWillConsumeStatusBar(callback: (statusBar: StatusBar) => unknown): import("event-kit").Disposable;
     /** Emitted at the beginning of this package's activation phase. */
     willActivate(state: Record<string, unknown> | null): void;
     /** Emitted at the beginning of this package's deactivation phase. */
@@ -42,19 +45,19 @@ export declare class PackageDelegate {
     /**
      * Emitted when this package is matched up with a `status-bar` provider.
      */
-    willConsumeStatusBar(statusBar: StatusBar): any;
+    willConsumeStatusBar(statusBar: StatusBar): void;
     /**
      * Register a callback to be notified when the app updates its serialization
      * state.
      */
-    onDidSetSerialization(callback: (serialized: Record<string, unknown> | null) => unknown): any;
+    onDidSetSerialization(callback: (serialized: Record<string, unknown> | null) => unknown): import("event-kit").Disposable;
     /** Emitted when this package updates its serialization state. */
     didSetSerialization(serialized: Record<string, unknown> | null): void;
     /**
      * Register a callback to be notified when a pane item was created via
      * deserialization.
      */
-    onDidDeserializeItem(callback: () => unknown): any;
+    onDidDeserializeItem(callback: () => unknown): import("event-kit").Disposable;
     /** Emitted when this package deserializes a new stub item. */
     didDeserializeItem(): void;
 }

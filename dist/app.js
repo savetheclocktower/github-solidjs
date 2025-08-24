@@ -1,13 +1,13 @@
 'use strict';
 
-var eventKit = require('./event-kit-C8-2dERA.js');
-var index = require('./index-Bd1Ept0Z.js');
+var eventKit = require('./event-kit.js');
+var index = require('./index2.js');
 var path = require('path');
-var solid = require('./solid-z-Hc6QoT.js');
+var solid = require('./solid.js');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_controllers_rootController = require('./lib/controllers/root-controller.js');
 var lib_getRepoPipelineManager = require('./lib/get-repo-pipeline-manager.js');
-var lib_atom_atomTextEditor = require('./helpers-DEY8H0xW.js');
+var lib_atom_atomTextEditor = require('./helpers.js');
 var lib_models_githubLoginModel = require('./lib/models/github-login-model.js');
 var lib_models_repository = require('./lib/models/repository.js');
 var lib_models_styleCalculator = require('./lib/models/style-calculator.js');
@@ -112,14 +112,13 @@ function App(props) {
   console.warn('[App] ENTRY!');
   const criteria = () => {
     return {
-      propjectPathCount: props.project.getPaths().length,
-      // @ts-ignore
+      projectPathCount: props.project.getPaths().length,
       initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
     };
   };
   const pipelineManager = lib_getRepoPipelineManager({
     confirm: props.confirm,
-    notificationManager: props.notificationManager,
+    notifications: props.notificationManager,
     workspace: props.workspace
   });
   const configDirPath = () => props.configDirPath;
@@ -150,14 +149,13 @@ function App(props) {
    *   leave the lock in its existing state.
    */
   const setActiveContext = (nextActiveContext, lock = false) => {
-    console.log('[App] setActiveContext:', nextActiveContext, lock);
+    console.warn('[App] setActiveContext:', nextActiveContext, lock);
     _setActiveContext(nextActiveContext);
     if (lock) {
       setLockedContext(nextActiveContext);
     }
   };
   const onActivate = async savedState => {
-    console.log('[App] onActivate!', savedState);
     setState({
       ...DEFAULT_STATE,
       ...savedState
@@ -228,10 +226,11 @@ function App(props) {
   const onConsumeStatusBar = newStatusBar => setStatusBar(newStatusBar);
   const subs = new eventKit.eventKitExports.CompositeDisposable();
   solid.onCleanup(() => subs.dispose());
-  console.log('[App] delegate!', props.delegate);
   solid.createEffect(() => {
     if (!props.delegate) return;
-    subs.add(props.delegate.onWillActivate(onActivate), props.delegate.onWillConsumeStatusBar(onConsumeStatusBar), props.delegate.onWillDeactivate(onDeactivate));
+    subs.add(
+    // @ts-ignore
+    props.delegate.onWillActivate(onActivate), props.delegate.onWillConsumeStatusBar(onConsumeStatusBar), props.delegate.onWillDeactivate(onDeactivate));
   });
   const workdirCache = new lib_models_workdirCache();
   const contextPool = new lib_models_workdirContextPool({
@@ -312,7 +311,7 @@ function App(props) {
       setSerializedWorkdir(undefined);
       return;
     }
-    setSerializedWorkdir(current.getWorkingDirectory());
+    setSerializedWorkdir(current.getWorkingDirectory() ?? undefined);
   }));
   // Whenever any state changes that affects our serialization, push a new
   // serialization to the delegate.
@@ -328,10 +327,11 @@ function App(props) {
     props.delegate.didSetSerialization(serialization);
   });
   subs.add(contextPool.onDidChangeWorkdirOrHead(context => {
-    refreshAtomGitRepository(context.getWorkingDirectory());
-    setSerializedWorkdir(context.getWorkingDirectory());
+    let workdir = context.getWorkingDirectory();
+    setSerializedWorkdir(workdir ?? undefined);
+    if (workdir) refreshAtomGitRepository(workdir);
   }), contextPool.onDidUpdateRepository(context => {
-    // @ts-ignore
+    // @ts-ignore Dynamic API.
     switchboard.didUpdateRepository(context.getRepository());
   }), contextPool.onDidDestroyRepository(context => {
     if (context !== activeContext()) return;
@@ -350,7 +350,11 @@ function App(props) {
     await atomGitRepo.refreshStatus();
   };
   const hasSelectedFiles = event => {
-    return !!event.target.closest('.github-FilePatchListView').querySelector('.is-selected');
+    let {
+      target
+    } = event;
+    if (!target || !(target instanceof HTMLElement)) return false;
+    return !!target.closest('.github-FilePatchListView')?.querySelector('.is-selected');
   };
   // Internal utility function to normalize paths not contained within a git
   // working tree.
@@ -368,7 +372,7 @@ function App(props) {
   // Internal utility function to identify the working directory to use for
   // an arbitrary (file or directory) path.
   const workdirForPath = async sourcePath => {
-    return (await Promise.all([workdirCache.find(sourcePath), workdirForNonGitPath(sourcePath)])).find(Boolean);
+    return (await Promise.all([workdirCache.find(sourcePath), workdirForNonGitPath(sourcePath)])).find(Boolean) ?? null;
   };
   /**
    * Derive the git working directory context that should be used for the
@@ -377,11 +381,11 @@ function App(props) {
    * In priority, this prefers:
    *
    * - When activating: the working directory that was active when the package
-   *   was last serialized, if it still a viable option. (`usePath`)
+   *   was last serialized, if it's still a viable option. (`usePath`)
    * - The working directory chosen by the user from the context tile on the
-   *   Git or GitHub tabs. (usePath)
+   *   Git or GitHub tabs. (`usePath`)
    * - The working directory containing the path of the active pane item.
-   * - A git working directory corresponding to "first" project, if any
+   * - A git working directory corresponding to the "first" project, if any
    *   projects are open.
    * - The current context, unchanged, which may be a `NullWorkdirContext`.
    *
@@ -389,10 +393,12 @@ function App(props) {
    * directories that correspond to open projects and pane items.
    */
   const getNextContext = async (usePath = null) => {
+    console.log('[App] getNextContext:', usePath);
     // Identify paths that *could* contribute a git working directory to the pool. This is drawn from
     // the roots of open projects, the currently locked context if one is present, and the path of the
     // open workspace item.
     const candidatePaths = new Set(props.project.getPaths());
+    console.log('[App] Candidate paths:', candidatePaths);
     if (lockedContext()) {
       // @ts-ignore
       const lockedRepo = lockedContext.getRepository();
@@ -409,26 +415,36 @@ function App(props) {
     }
     let activeItemWorkdir = null;
     let firstProjectWorkdir = null;
-    // Convert the candidate paths into the set of viable git working directories, by means of a cached
-    // `git rev-parse` call. Candidate paths that are not contained within a git working directory will
-    // be preserved as-is within the pool, to allow users to initialize them.
-    const workdirs = new Set(await Promise.all(Array.from(candidatePaths, async candidatePath => {
-      const workdir = await workdirForPath(candidatePath);
-      // Note the workdirs associated with the active pane item and the
-      // first open project so we can prefer them later.
+    // Convert the candidate paths into the set of viable git working
+    // directories, by means of a cached `git rev-parse` call. Candidate paths
+    // that are not contained within a git working directory will be preserved
+    // as-is within the pool, to allow users to initialize them.
+    let candidatePathList = Array.from(candidatePaths);
+    // Convert all these paths to their workdir equivalents. (Might be the same
+    // directory; might be an ancestor directory; might be no directory at
+    // all.)
+    const workdirPromises = candidatePathList.map(candidatePath => {
+      return workdirForPath(candidatePath);
+    });
+    let prelminaryWorkdirs = await Promise.all(workdirPromises);
+    // Filter out all the `null` values from the list.
+    let workdirs = new Set(prelminaryWorkdirs.filter((workdir, index) => {
+      let candidatePath = candidatePathList[index];
+      // Note the workdirs associated with the active pane item and the first
+      // open project so we can prefer them later.
       if (candidatePath === activeItemPath) {
         activeItemWorkdir = workdir;
       } else if (candidatePath === props.project.getPaths()[0]) {
         firstProjectWorkdir = workdir;
       }
-      return workdir;
-    })));
-    // Update pool with the identified projects.
+      return typeof workdir === 'string';
+    }));
+    // Update our pool with the identified workdirs.
     contextPool.set(workdirs);
     // 1 - Explicitly requested workdir. This is either selected by the user from a context tile or
     //     deserialized from package state. Choose this context only if it still exists in the pool.
     if (usePath) {
-      // Normalize usePath in a similar fashion to the way we do activeItemPath.
+      // Normalize `usePath` similarly to how we normalize `activeItemPath`.
       let useWorkdir = usePath;
       if (usePath === activeItemPath && typeof activeItemWorkdir === 'string') {
         useWorkdir = activeItemWorkdir;
@@ -454,14 +470,15 @@ function App(props) {
     if (firstProjectWorkdir) {
       return contextPool.getContext(firstProjectWorkdir);
     }
-    // No projects. Revert to the absent context unless we've guessed that more projects are on the way.
+    // No projects. Revert to the absent context unless we've guessed that more
+    // projects are on the way.
     if (props.project.getPaths().length === 0 && !activeContext()?.getRepository().isUndetermined()) {
       return lib_models_workdirContext.absent({
         pipelineManager: pipelineManager
       });
     }
-    // It is only possible to reach here if there there was no preferred
-    // directory, there are no project paths, and the the active context's
+    // It is only possible to reach this point if there there was no preferred
+    // directory, there are no project paths, and the active context's
     // repository is not undetermined. Preserve the existing active context.
     return activeContext();
   };
@@ -536,6 +553,11 @@ function App(props) {
       lock
     });
   };
+  /**
+   * Initialize a new repository at a path on disk specified by the user.
+   *
+   * Also adds the path to the current project.
+   */
   const initialize = async projectPath => {
     await index.libExports.mkdir(projectPath);
     let repository = contextPool.add(projectPath).getRepository();
@@ -547,6 +569,11 @@ function App(props) {
     await refreshAtomGitRepository(projectPath);
     await scheduleActiveContextUpdate();
   };
+  /**
+   * Clone a remote repository to a path on disk specified by the user.
+   *
+   * Also adds the path to the current project.
+   */
   const clone = async (remoteUrl, projectPath, sourceRemoteName = 'origin') => {
     let context = contextPool.getContext(projectPath);
     let repository;

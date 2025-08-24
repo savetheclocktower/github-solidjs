@@ -24,7 +24,11 @@ import UserStore from '../models/user-store';
 import { GitError } from '../git-shell-out-strategy';
 import useIsActivePaneItem from '../hooks/use-is-active-pane-item';
 import CommitPreviewItem from '../items/commit-preview-item';
+import Console from '../utils/console';
 import CommitView from '../views/commit-view';
+
+let DEBUG = true;
+const CONSOLE = new Console('[CommitController]', { enabled: DEBUG });
 
 export const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';
 
@@ -144,7 +148,8 @@ export default function CommitController(props: CommitControllerProps) {
 
   onMount(() => {
     subs.add(
-      props.workspace.onDidAddTextEditor((textEditor) => {
+      props.workspace.onDidAddTextEditor(({ textEditor }) => {
+        CONSOLE.warn('Text editor added?', textEditor, textEditor?.getPath?.());
         if (
           props.repository.isPresent() &&
           textEditor.getPath() === getCommitMessagePath()

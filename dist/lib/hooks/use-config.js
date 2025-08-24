@@ -1,7 +1,7 @@
 'use strict';
 
 var atom = require('atom');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 
 function useConfig(config, keyPath) {
   let [currentValue, setCurrentValue] = solid.createSignal(config.get(keyPath));

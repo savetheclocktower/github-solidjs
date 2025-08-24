@@ -1,11 +1,11 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
+var web = require('../../web.js');
 var path = require('path');
+var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-require('../../index-Br9Te2i6.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../index4.js');
+require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<header class=github-Project><button class=github-Project-avatarBtn><img class=github-Project-avatar></button><select class="github-Project-path input-select"></select><button class="github-Project-lock btn btn-small">`),
   _tmpl$2 = /*#__PURE__*/web.template(`<option>`);

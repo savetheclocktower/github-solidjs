@@ -1,7 +1,7 @@
 import { AbstractAuthor } from '../models/author';
 interface GitTabHeaderViewProps {
     committer: AbstractAuthor;
-    workdir?: string;
+    workdir: string | null;
     workdirs: Iterable<string>;
     contextLocked: boolean;
     changingWorkDir: boolean;

@@ -9,8 +9,8 @@ interface FilePatchHeaderViewProps {
     tooltips: TooltipManager;
     undoLastDiscard(): unknown;
     diveIntoMirrorPatch(): unknown;
-    openFile(): unknown;
-    toggleFile(): unknown;
+    openFile(event: MouseEvent): unknown;
+    toggleFile(event: MouseEvent): unknown;
     itemType: string;
     isCollapsed: boolean;
     triggerExpand(): unknown;

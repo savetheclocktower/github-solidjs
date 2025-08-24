@@ -2,7 +2,7 @@
 
 var lib_views_observeModel = require('../views/observe-model.js');
 var lib_models_endpoint = require('../models/endpoint.js');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 require('../models/model-observer.js');
 
 const DOTCOM = lib_models_endpoint.getEndpoint('github.com');

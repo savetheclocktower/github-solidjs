@@ -2,8 +2,8 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var index = require('../../index-Cpnpdtc7.js');
+var eventKit = require('../../event-kit.js');
+var index = require('../../index3.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_models_author = require('./author.js');
 var lib_models_modelObserver = require('./model-observer.js');

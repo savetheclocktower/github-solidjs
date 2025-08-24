@@ -31,12 +31,16 @@ import { debounce } from '../helpers';
 // import CommitView from './commit-view';
 import ChangedFileItem from '../items/changed-file-item';
 import StubItem from '../items/stub-item';
+import Console from '../utils/console';
 
 import FilePatchListItemView from './file-patch-list-item-view';
 // import ObserveModel from './observe-model';
 import MergeConflictListItemView from './merge-conflict-list-item-view';
 
 const { Menu, MenuItem } = remote;
+
+const DEBUG = true;
+const CONSOLE = new Console('[StagingView]', { enabled: DEBUG });
 
 const IS_WINDOWS = process.platform === 'win32';
 
@@ -83,7 +87,11 @@ function calculateTruncatedLists<TItemType extends Record<string, any>>(
 
 const MAXIMUM_LISTED_ENTRIES = 1000;
 
-function TruncatedMessage(props) {
+interface TruncatedMessageProps {
+  count: number;
+}
+
+function TruncatedMessage(props: TruncatedMessageProps) {
   return (
     <Show when={props.count > MAXIMUM_LISTED_ENTRIES}>
       <div class="github-StagingView-group-truncatedMsg">
@@ -152,7 +160,7 @@ export default function StagingView(rawProps: StagingViewProps) {
 
   let refRoot: HTMLDivElement | undefined;
 
-  const setFocus = (currentFocus) => {
+  const setFocus = (currentFocus: symbol) => {
     if (currentFocus === focus.states.STAGING) {
       if (!refRoot) return false;
       refRoot.focus();
@@ -162,7 +170,7 @@ export default function StagingView(rawProps: StagingViewProps) {
     return false;
   };
 
-  const getFocus = (element) => {
+  const getFocus = (element: Node) => {
     if (!refRoot) return null;
     return refRoot.contains(element) ? focus.states.STAGING : null;
   };
@@ -193,13 +201,9 @@ export default function StagingView(rawProps: StagingViewProps) {
     })
   );
 
-  const getFocusClass = (listKey) => {
+  const getFocusClass = (listKey: string) => {
     return selection()?.getActiveListKey() === listKey ? 'is-focused' : '';
   };
-
-  createEffect(() => {
-    console.error(`[StagingView][wtf] unstagedChanges:`, props.unstagedChanges);
-  });
 
   createEffect(
     on(
@@ -207,13 +211,18 @@ export default function StagingView(rawProps: StagingViewProps) {
       ([cWorkDirPath, cSelection], prevValues) => {
         if (!prevValues) return;
         let [pWorkDirPath, pSelection] = prevValues;
-        console.log(
-          'CHANGED! comparing old',
+        CONSOLE.log(
+          'CHANGED workingDirectoryPath? Comparing old',
           pWorkDirPath,
           'to new',
           cWorkDirPath
         );
-        console.log('CHANGED! comparing old', pSelection, 'to new', cSelection);
+        CONSOLE.log(
+          'CHANGED selection? comparing old',
+          pSelection,
+          'to new',
+          cSelection
+        );
 
         let isRepoSame = pWorkDirPath === cWorkDirPath;
         let hasSelectionsPresent =
@@ -230,10 +239,16 @@ export default function StagingView(rawProps: StagingViewProps) {
         let headItem = cSelection?.getHeadItem();
         if (headItem) {
           let element = listElementsByItem.get(headItem);
-          if (element.scrollIntoViewIfNeeded) {
+          CONSOLE.log(
+            'listElementsByItem retrieved element',
+            element,
+            'for item',
+            headItem
+          );
+          if (element?.scrollIntoViewIfNeeded) {
             element.scrollIntoViewIfNeeded();
           } else {
-            console.warn('INTUITIONS! no scrollIntoViewIfNeeded on', element);
+            CONSOLE.warn('No scrollIntoViewIfNeeded defined on', element);
           }
         }
 
@@ -381,7 +396,10 @@ export default function StagingView(rawProps: StagingViewProps) {
     return selection()?.getSelectedItems() ?? new Set();
   };
 
-  const changedFileExists = (filePath, stagingStatus) => {
+  const changedFileExists = (
+    filePath: string,
+    stagingStatus: 'staged' | 'unstaged'
+  ) => {
     let sel = selection();
     if (!sel) return false;
     return sel.findItem((item, key) => {
@@ -426,7 +444,7 @@ export default function StagingView(rawProps: StagingViewProps) {
     }));
   };
 
-  const showBulkResolveMenu = (event) => {
+  const showBulkResolveMenu = (event: Event) => {
     event.preventDefault();
     let conflictPaths = rawMergeConflicts().map((c) => c.filePath);
     let menu = new Menu();
@@ -445,10 +463,10 @@ export default function StagingView(rawProps: StagingViewProps) {
       })
     );
 
-    menu.popup(remote.getCurrentWindow());
+    menu.popup({ window: remote.getCurrentWindow() });
   };
 
-  const showActionsMenu = (event) => {
+  const showActionsMenu = (event: Event) => {
     event.preventDefault();
 
     const menu = new Menu();
@@ -480,13 +498,16 @@ export default function StagingView(rawProps: StagingViewProps) {
       })
     );
 
-    menu.popup(remote.getCurrentWindow());
+    menu.popup({ window: remote.getCurrentWindow() });
   };
 
   // TODO
   let hasFocus = () => true;
 
-  const didSelectSingleItem = async (selectedItem, openNew = false) => {
+  const didSelectSingleItem = async (
+    selectedItem: SimpleMergeConflictItem | SimpleFilePatch,
+    openNew = false
+  ) => {
     if (!hasFocus()) return;
     let sel = selection();
     if (!sel) return;
@@ -547,7 +568,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   ) => {
     let uri = ChangedFileItem.buildURI(
       filePath,
-      props.workingDirectoryPath,
+      props.workingDirectoryPath ?? '',
       stagingStatus
     );
     const changedFileItem = await props.workspace.open(uri, {
@@ -575,7 +596,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   };
 
   const showMergeConflictFileForPath = async (
-    relativeFilePath,
+    relativeFilePath: string,
     { activate = false } = {}
   ) => {
     if (!props.workingDirectoryPath) return;
@@ -593,13 +614,19 @@ export default function StagingView(rawProps: StagingViewProps) {
   };
 
   // HANDLERS
-  const dblclickOnItem = (_event, item) => {
+  const dblclickOnItem = (
+    _event: MouseEvent,
+    item: SimpleMergeConflictItem | SimpleFilePatch
+  ) => {
     let listKey = selection()?.listKeyForItem(item);
     if (!listKey) return;
     return props.attemptFileStageOperation([item.filePath], listKey);
   };
 
-  const mousedownOnItem = (event, item) => {
+  const mousedownOnItem = (
+    event: MouseEvent,
+    item: SimpleMergeConflictItem | SimpleFilePatch
+  ) => {
     if (event.ctrlKey && IS_WINDOWS) return; // Open context menu instead.
     if (event.button !== 0) return;
 
@@ -617,7 +644,10 @@ export default function StagingView(rawProps: StagingViewProps) {
     });
   };
 
-  const mousemoveOnItem = (_event, item) => {
+  const mousemoveOnItem = (
+    _event: MouseEvent,
+    item: SimpleMergeConflictItem | SimpleFilePatch
+  ) => {
     if (!mouseSelectionInProgress()) return;
     setSelection((prev) => prev?.selectItem(item, true));
   };
@@ -769,7 +799,10 @@ export default function StagingView(rawProps: StagingViewProps) {
     }
   };
 
-  const quietlySelectItem = (filePath, stagingStatus) => {
+  const quietlySelectItem = (
+    filePath: string,
+    stagingStatus: 'staged' | 'unstaged'
+  ) => {
     setSelection((prev) => {
       let item = prev?.findItem(
         (each, key) => each.filePath === filePath && key === stagingStatus
@@ -823,10 +856,15 @@ export default function StagingView(rawProps: StagingViewProps) {
     }
   };
 
-  const contextMenuOnItem = (event, item) => {
+  const contextMenuOnItem = (
+    event: MouseEvent,
+    item: SimpleMergeConflictItem | SimpleFilePatch
+  ) => {
     let sel = selection();
     if (!sel) return;
     if (sel.getSelectedItems().has(item)) return;
+    let target = event.target;
+    if (!target || !(target instanceof HTMLElement)) return;
 
     event.stopPropagation();
     // event.persist(); // WAT?
@@ -837,13 +875,16 @@ export default function StagingView(rawProps: StagingViewProps) {
 
     let newEvent = new MouseEvent(event.type, event);
     requestAnimationFrame(() => {
-      if (!event.target.parentNode) return;
-      event.target.parentNode.dispatchEvent(newEvent);
+      if (!target?.parentNode) return;
+      target.parentNode.dispatchEvent(newEvent);
     });
   };
 
-  const registerItemElement = (item, element) => {
-    console.log('[StagingView] registerItemElement:', item, element);
+  const registerItemElement = (
+    item: SimpleMergeConflictItem | SimpleFilePatch,
+    element: HTMLElement
+  ) => {
+    CONSOLE.log('registerItemElement:', item, element);
     listElementsByItem.set(item, element);
     return new Disposable(() => listElementsByItem.delete(item));
   };

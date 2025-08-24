@@ -1,16 +1,17 @@
 'use strict';
 
-require('../../web-A_fTijwr.js');
-require('../../solid-z-Hc6QoT.js');
-require('../../index-Br9Te2i6.js');
+require('../../web.js');
 require('atom');
-require('../../event-kit-C8-2dERA.js');
-var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+require('../../index4.js');
+require('../../event-kit.js');
+require('../../solid.js');
+var lib_atom_atomTextEditor = require('../../helpers.js');
 require('../atom/commands.js');
-require('./file-patch-meta-view.js');
 require('../models/patch/file.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../index-Bd1Ept0Z.js');
+require('../utils/console.js');
+require('./file-patch-meta-view.js');
+require('../../_commonjsHelpers.js');
+require('../../index2.js');
 require('fs');
 require('constants');
 require('stream');
@@ -23,22 +24,15 @@ require('../atom/pane-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../items/stub-item.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('./loading-view.js');
 require('../models/author.js');
-require('../atom/octicon.js');
 require('../atom/button.js');
+require('../atom/octicon.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('./observe-model.js');
 require('../models/model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
 require('../models/patch/patch-buffer.js');
+require('../../tslib.es6.js');
 
 
 

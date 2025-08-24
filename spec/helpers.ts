@@ -212,7 +212,7 @@ export async function buildRepository(
 export function buildRepositoryWithPipeline(
   workingDirPath: string,
   options: {
-    confirm: () => number | boolean;
+    confirm: typeof atom.confirm;
     notifications: NotificationManager;
     workspace: Workspace;
   }

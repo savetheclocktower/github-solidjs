@@ -1,9 +1,10 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
-var index = require('../../index-Cpnpdtc7.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var eventKit = require('../../event-kit.js');
+var index = require('../../index3.js');
+var solid = require('../../solid.js');
 
+// import { QueryRenderer, graphql } from 'react-relay';
 function CommentDecorationsContainer(props) {
   const [loadedRepo, setLoadedRepo] = solid.createSignal(false);
   const subs = new eventKit.eventKitExports.CompositeDisposable();
@@ -24,6 +25,7 @@ function CommentDecorationsContainer(props) {
     return result;
   };
   const fetchToken = async (loginModel, repoData) => {
+    console.log('fetchToken:', loginModel, repoData);
     if (!repoData.currentRemote.isGithubRepo()) return null;
     try {
       const endpoint = repoData.currentRemote.getEndpoint();
@@ -44,7 +46,8 @@ function CommentDecorationsContainer(props) {
   // Once the real repo has loaded, fetch repository data…
   const [repoData] = solid.createResource(loadedRepo, fetchRepositoryData);
   // …then once that's present, obtain a token…
-  const [token] = solid.createResource(() => !!repoData, () => {
+  const [token] = solid.createResource(repoData, () => {
+    console.log('[%%%] REPO DATA IS NOW', repoData(), 'so we can proceed');
     return fetchToken(props.loginModel, repoData());
   });
   // …and once we have a token, we can fetch comment data.

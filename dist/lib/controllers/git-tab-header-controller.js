@@ -1,54 +1,42 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
 var atom = require('atom');
+var solid = require('../../solid.js');
 var lib_models_author = require('../models/author.js');
 var lib_views_gitTabHeaderView = require('../views/git-tab-header-view.js');
-require('../../web-A_fTijwr.js');
+require('../../web.js');
 require('path');
 require('../atom/octicon.js');
-require('../../index-Br9Te2i6.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../index4.js');
+require('../../_commonjsHelpers.js');
 
 function GitTabHeaderController(props) {
-  const [currentWorkDirs, setCurrentWorkDirs] = solid.createSignal(props.getCurrentWorkDirs());
+  const [currentWorkDirs, setCurrentWorkDirs] = solid.createSignal([]);
   const [committer, setCommitter] = solid.createSignal(lib_models_author.NULL_AUTHOR);
   const [changingLock, setChangingLock] = solid.createSignal(null);
   const [changingWorkDir, setChangingWorkDir] = solid.createSignal(null);
   let sub = new atom.CompositeDisposable();
-  // onMount(() => {
-  // });
-  const handleGetCommitterUpdate = async getCommitter => {
+  solid.createEffect(solid.on(
+  // Whenever the `getCommitter` function or either of the event handlers
+  // changes, set up these subscriptions again.
+  [() => props.onDidChangeWorkDirs, () => props.onDidUpdateRepo, () => props.getCommitter], ([onDidChangeWorkDirs, onDidUpdateRepo, getCommitter]) => {
     sub.dispose();
     sub = new atom.CompositeDisposable();
-    sub.add(props.onDidChangeWorkDirs(resetWorkDirs));
-    sub.add(props.onDidUpdateRepo(fetchCommitter));
-    await fetchCommitter(getCommitter);
-  };
+    sub.add(onDidChangeWorkDirs(resetWorkDirs), onDidUpdateRepo(() => fetchCommitter(getCommitter)));
+  }));
   const fetchCommitter = async getCommitter => {
     let newCommitter = await getCommitter();
-    console.log('[GitTabHeaderController] setting new committer:', newCommitter);
     setCommitter(newCommitter);
   };
+  // Whenever the `getCommitter` function prop changes, it should trigger a new
+  // retrieval of the committer for storing locally.
+  solid.createEffect(() => fetchCommitter(props.getCommitter));
   const fetchCurrentWorkDirs = async getCurrentWorkDirs => {
-    setCurrentWorkDirs(await getCurrentWorkDirs());
+    setCurrentWorkDirs(Array.from(await getCurrentWorkDirs()));
   };
-  solid.createEffect(() => {
-    console.log('[GitTabHeaderController] Committer changed to:', props.getCommitter);
-    handleGetCommitterUpdate(props.getCommitter);
-  });
+  // Whenever the `getCurrentWorkDirs` function prop changes, it should trigger
+  // a new retrieval of the current work directories for storing locally.
   solid.createEffect(() => fetchCurrentWorkDirs(props.getCurrentWorkDirs));
-  // createEffect((prevGetCommitter) => {
-  //   sub.dispose();
-  //   sub = new CompositeDisposable();
-  //   sub.add(props.onDidChangeWorkDirs(resetWorkDirs));
-  //   sub.add(props.onDidUpdateRepo(updateCommitter));
-  //   // updateCommitter();
-  //   if (props.getCommitter !== prevGetCommitter) {
-  //     updateCommitter();
-  //   }
-  //   return props.getCommitter;
-  // }, props.getCommitter);
   solid.onCleanup(() => sub.dispose());
   const handleLockToggle = async () => {
     if (changingLock() !== null) return;
@@ -62,7 +50,11 @@ function GitTabHeaderController(props) {
   };
   const handleWorkDirSelect = async event => {
     if (changingWorkDir() !== null) return;
-    const nextWorkDir = event.target.value;
+    let {
+      target
+    } = event;
+    if (!target || !(target instanceof HTMLInputElement)) return;
+    const nextWorkDir = target?.value;
     try {
       setChangingWorkDir(nextWorkDir);
       await props.changeWorkingDirectory(nextWorkDir);
@@ -70,13 +62,20 @@ function GitTabHeaderController(props) {
       setChangingWorkDir(null);
     }
   };
-  const resetWorkDirs = () => setCurrentWorkDirs([]);
+  const resetWorkDirs = _event => setCurrentWorkDirs([]);
   const getWorkDir = () => {
-    return changingWorkDir() ?? props.currentWorkDir;
+    return changingWorkDir() ?? props.currentWorkDir ?? null;
   };
   const getLocked = () => {
     return changingLock() ?? props.contextLocked;
   };
+  const updateCommitter = async () => {
+    let committer = (await props.getCommitter()) ?? lib_models_author.NULL_AUTHOR;
+    setCommitter(committer);
+  };
+  solid.onMount(() => {
+    updateCommitter();
+  });
   return solid.createComponent(lib_views_gitTabHeaderView, {
     get committer() {
       return committer();

@@ -1,4 +1,5 @@
 import { FilesystemChangeEvent, PathWatcher, TextBuffer, TextEditor, Workspace } from 'atom';
+import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
 import EventLogger from './event-logger';
 import Repository from './repository';
 export declare const FOCUS: unique symbol;
@@ -6,9 +7,11 @@ export default class WorkspaceChangeObserver {
     window: Window;
     repository: Repository;
     workspace: Workspace;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     observedBuffers: WeakSet<TextBuffer>;
-    disposables: any;
+    disposables: CompositeDisposable;
     logger: EventLogger;
     started: boolean;
     currentFileWatcher: PathWatcher | null;
@@ -18,8 +21,8 @@ export default class WorkspaceChangeObserver {
     isStarted(): boolean;
     didChange(payload: unknown): void;
     didChangeWorkdirOrHead(): void;
-    onDidChange(callback: (event: FilesystemChangeEvent) => unknown): any;
-    onDidChangeWorkdirOrHead(callback: () => unknown): any;
+    onDidChange(callback: (event: FilesystemChangeEvent) => unknown): Disposable;
+    onDidChangeWorkdirOrHead(callback: () => unknown): Disposable;
     getRepository(): Repository;
     watchActiveRepositoryGitDirectory(): Promise<void>;
     stopCurrentFileWatcher(): Promise<void>;

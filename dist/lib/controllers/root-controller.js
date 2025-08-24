@@ -1,24 +1,24 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
+var web = require('../../web.js');
 var atom = require('atom');
-var index$1 = require('../../index-Bd1Ept0Z.js');
-var index = require('../../index-Cpnpdtc7.js');
+var index$1 = require('../../index2.js');
+var index = require('../../index3.js');
 var path = require('path');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_paneItem = require('../atom/pane-item.js');
 var lib_atom_statusBar = require('../atom/status-bar.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_containers_commentDecorationsContainer = require('../containers/comment-decorations-container.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy-Chrx3bGS.js');
-var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_atom_atomTextEditor = require('../../helpers.js');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
 var lib_items_gitTabItem = require('../items/git-tab-item.js');
 var lib_items_githubTabItem = require('../items/github-tab-item.js');
-var relayNetworkLayerManager = require('../../relay-network-layer-manager-C6l7tjqR.js');
+var relayNetworkLayerManager = require('../../relay-network-layer-manager.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_observeModel = require('../views/observe-model.js');
@@ -27,34 +27,16 @@ var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
 var lib_controllers_dialogsController = require('./dialogs-controller.js');
 var lib_controllers_repositoryConflictController = require('./repository-conflict-controller.js');
 var lib_controllers_statusBarTileController = require('./status-bar-tile-controller.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('../../event-kit-C8-2dERA.js');
+require('../../event-kit.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../items/stub-item.js');
-require('os');
-require('events');
-require('../views/loading-view.js');
-require('../models/author.js');
-require('../../index-Br9Te2i6.js');
-require('../atom/octicon.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../containers/commit-detail-container.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../models/model-observer.js');
-require('../items/issueish-detail-item.js');
-require('../models/patch/file.js');
-require('../models/patch/patch-buffer.js');
 require('../models/conflicts/banner.js');
 require('../models/conflicts/marker-tools.js');
 require('../models/conflicts/parser/index.js');
@@ -64,17 +46,31 @@ require('../models/conflicts/parser/adapter.js');
 require('../models/conflicts/separator.js');
 require('../models/conflicts/side.js');
 require('../models/conflicts/source.js');
-require('../../index-CIp3_uWr.js');
+require('../../index.js');
 require('electron');
 require('child_process');
 require('dugite');
+require('os');
 require('what-the-status');
 require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../models/author.js');
+require('../models/patch/file.js');
 require('../worker-manager.js');
 require('querystring');
+require('events');
+require('../views/loading-view.js');
+require('../../index4.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
+require('../atom/button.js');
+require('../atom/octicon.js');
+require('../views/file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -88,10 +84,17 @@ require('../models/operation-states.js');
 require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
+require('../containers/commit-detail-container.js');
+require('./commit-detail-controller.js');
+require('../views/commit-detail-view.js');
+require('../../index5.js');
+require('../../moment.js');
 require('../containers/commit-preview-container.js');
 require('./commit-preview-controller.js');
 require('../containers/git-tab-container.js');
 require('./git-tab-controller.js');
+require('../models/user-store.js');
+require('../shared/keytar-strategy.js');
 require('../views/git-tab-view.js');
 require('../views/staging-view.js');
 require('../models/composite-list-selection.js');
@@ -108,18 +111,17 @@ require('../views/commit-view.js');
 require('./recent-commits-controller.js');
 require('../views/recent-commits-view.js');
 require('../views/time-ago.js');
-require('../models/user-store.js');
-require('../shared/keytar-strategy.js');
 require('../containers/github-tab-container.js');
 require('../containers/create-dialog-container.js');
 require('../mutations/create-repository.js');
 require('../views/dialog-view.js');
 require('../atom/panel.js');
 require('../views/tabbable.js');
-require('../../tab-group-CL6j4xG9.js');
+require('../../tab-group.js');
+require('../items/issueish-detail-item.js');
 require('../views/credential-dialog.js');
 require('./editor-conflict-controller.js');
-require('../../compare-sets-DSk7FK18.js');
+require('../../compare-sets.js');
 require('./conflict-controller.js');
 require('../views/branch-view.js');
 require('../views/changed-files-count-view.js');
@@ -144,12 +146,6 @@ function _interopNamespaceDefault(e) {
 
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-/** no operation */
-const noop = (() => void 0);
-
-// packages/logger/src/server.ts
-var debugComputation = noop;
-
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 function RootController(props) {
   let tag = Math.random();
@@ -166,16 +162,15 @@ function RootController(props) {
   });
   const subscriptions = new atom.CompositeDisposable(props.repository.onPullError(gitTabTracker.ensureVisible));
   solid.onCleanup(() => subscriptions.dispose());
+  solid.createEffect(solid.on(() => props.repository, repo => {
+    console.log('[RootController][$$$] Repo __actually changed__ to', repo);
+  }));
   const fetchData = async repository => {
     return await index.pProps({
       isPublishable: repository.isPublishable,
       remotes: repository.getRemotes()
     });
   };
-  // // TEMP
-  // const [repository, setRepository] = createSignal(props.repository);
-  // TEMP
-  solid.createEffect(() => debugComputation());
   const closeDialog = () => currentDialogRequest = lib_controllers_dialogsController.DialogRequests.null;
   const openInitializeDialog = async (dirPath = undefined) => {
     if (!dirPath) {
@@ -606,7 +601,6 @@ function RootController(props) {
       ]);
     }
     if (props.startRevealed) {
-      console.error('start revealed!');
       let uris = [lib_items_gitTabItem.buildURI()
       // GitHubTabItem.buildURI()
       ];
@@ -622,7 +616,7 @@ function RootController(props) {
   // rendered. Like, immediately. So it's not fit for our purpose.
   //
   // We want to automatically create the Git and GitHub tabs in the dock upon
-  // activation, but if we act too soon, the `PaneItem` components declared
+  // activation; but if we act too soon, the `PaneItem` components declared
   // below will not have had their chance to register openers for their various
   // URI patterns. So it's important that we wait until they've all rendered
   // for the first time.
@@ -634,22 +628,23 @@ function RootController(props) {
     if (!rendered()) return;
     openTabs();
   });
-  solid.createEffect(solid.on(() => props.repository, (cur, prev) => {
-    console.error('[RootController] props.repository MIRACULOUSLY changed from', prev, 'to', cur, 'at', performance.now());
-  }));
-  solid.createEffect(() => {
-    console.error('[RootController] props.repository MUNDANELY changed to', props.repository);
-  });
-  solid.createEffect(() => {
-    console.error('[RootController] props.repository __actually changed__ to', props.repository, props.repository.state, 'at', performance.now());
-    subscriptions.add(props.repository.onDidChangeState(({
+  let lastChangeStateSub = new atom.Disposable();
+  // Keep track of the repository state. We especially care about when the
+  // state becomes `Present`, since that indicates a working `git` repository.
+  const [repositoryState, setRepositoryState] = solid.createSignal(props.repository.state);
+  // Ensure we react to state changes in the repository, since that can
+  // happen without the repository object itself changing. But whenever the
+  // actual repository instance _does_ change, we need to re-attach this state-
+  // change listener.
+  solid.createEffect(solid.on(() => props.repository, current => {
+    lastChangeStateSub.dispose();
+    let newSub = current.onDidChangeState(({
       to
     }) => {
-      console.log('[RootController] repository state changed to…', to);
       setRepositoryState(to);
-    }));
-  });
-  const [repositoryState, setRepositoryState] = solid.createSignal(props.repository.state);
+    });
+    subscriptions.add(newSub);
+  }));
   const getCurrentWorkDirs = () => {
     return props.workdirContextPool.getCurrentWorkDirs();
   };
@@ -1093,7 +1088,6 @@ class TabTracker {
     });
   }
   reveal() {
-    console.log('OPENING URI:', this.uri);
     return this.getWorkspace().open(this.uri, {
       searchAllPanes: true,
       activateItem: true,

@@ -1,13 +1,14 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-var index = require('../../index-Br9Te2i6.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var index = require('../../index4.js');
+var eventKit = require('../../event-kit.js');
+var solid = require('../../solid.js');
+var lib_atom_atomTextEditor = require('../../helpers.js');
+var lib_utils_console = require('../utils/console.js');
+require('../../_commonjsHelpers.js');
 require('atom');
-require('../../index-Bd1Ept0Z.js');
+require('../../index2.js');
 require('fs');
 require('constants');
 require('stream');
@@ -20,27 +21,24 @@ require('../atom/pane-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../items/stub-item.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('./loading-view.js');
 require('../models/author.js');
 require('../atom/commands.js');
-require('../atom/octicon.js');
+require('../models/patch/file.js');
 require('../atom/button.js');
+require('../atom/octicon.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('./observe-model.js');
 require('../models/model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
-require('../models/patch/file.js');
 require('../models/patch/patch-buffer.js');
+require('../../tslib.es6.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span></span><span class=github-FilePatchListView-path>`);
+const DEBUG = true;
+const CONSOLE = new lib_utils_console('[FilePatchListItemView]', {
+  enabled: DEBUG
+});
 function FilePatchListItemView(rawProps) {
   let props = solid.mergeProps({
     registerItemElement: lib_atom_atomTextEditor.EMPTY_FUNCTION
@@ -48,12 +46,13 @@ function FilePatchListItemView(rawProps) {
   let [{
     filePatch,
     selected
-  }, others] = solid.splitProps(props, ['filePatch', 'selected']);
+  }, others] = solid.splitProps(props, ['filePatch', 'selected', 'registerItemElement']);
   const [itemRef, setItemRef] = solid.createSignal(null);
   let sub;
   solid.createEffect(() => {
     if (!itemRef) return;
     sub?.dispose();
+    CONSOLE.log('Registering element', itemRef(), 'for item', props.filePatch);
     sub = new eventKit.eventKitExports.CompositeDisposable(props.registerItemElement(props.filePatch, itemRef()));
   });
   solid.onCleanup(() => sub?.dispose());

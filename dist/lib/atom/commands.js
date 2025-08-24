@@ -2,7 +2,7 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var atom = require('atom');
 
 const CommandsContext = solid.createContext({});

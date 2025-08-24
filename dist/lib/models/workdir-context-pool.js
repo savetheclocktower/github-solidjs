@@ -1,12 +1,12 @@
 'use strict';
 
-var compareSets = require('../../compare-sets-DSk7FK18.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
+var compareSets = require('../../compare-sets.js');
+var eventKit = require('../../event-kit.js');
 var lib_models_workdirContext = require('./workdir-context.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../helpers-DimZuspN.js');
+require('../../_commonjsHelpers.js');
+require('../../helpers.js');
 require('atom');
-require('../../index-Bd1Ept0Z.js');
+require('../../index2.js');
 require('fs');
 require('constants');
 require('stream');
@@ -15,40 +15,34 @@ require('assert');
 require('path');
 require('os');
 require('events');
-require('../../solid-z-Hc6QoT.js');
+require('../../solid.js');
 require('../atom/pane-item.js');
-require('../../web-A_fTijwr.js');
+require('../../web.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../items/stub-item.js');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('../views/loading-view.js');
 require('./author.js');
-require('../../index-Br9Te2i6.js');
+require('../../index4.js');
 require('../atom/commands.js');
-require('../atom/octicon.js');
+require('./patch/file.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
 require('../atom/button.js');
+require('../atom/octicon.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../views/observe-model.js');
 require('./model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
-require('./patch/file.js');
 require('./patch/patch-buffer.js');
 require('./conflicts/resolution-progress.js');
 require('./file-system-change-observer.js');
 require('./event-logger.js');
-require('../../index-CIp3_uWr.js');
+require('../../index.js');
 require('electron');
 require('./repository.js');
 require('../action-pipeline.js');
-require('../../git-shell-out-strategy-Chrx3bGS.js');
+require('../../git-shell-out-strategy.js');
 require('child_process');
 require('dugite');
 require('what-the-status');
@@ -109,6 +103,9 @@ class WorkdirContextPool {
     const {
       pipelineManager
     } = this.options;
+    if (directory === null) return lib_models_workdirContext.absent({
+      pipelineManager
+    });
     return this.contexts.get(directory) || lib_models_workdirContext.absent({
       pipelineManager
     });
@@ -130,6 +127,7 @@ class WorkdirContextPool {
     });
   }
   add(directory, options = {}, silenceEmitter = false) {
+    console.log('[WorkdirContextPool] add:', directory, options, silenceEmitter);
     if (this.contexts.has(directory)) {
       return this.getContext(directory);
     }

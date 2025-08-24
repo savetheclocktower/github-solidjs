@@ -2,9 +2,9 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
+var web = require('../../web.js');
 var url = require('url');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var require$$0 = require('electron');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 

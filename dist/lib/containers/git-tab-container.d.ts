@@ -1,5 +1,5 @@
-import { AbstractCommit } from '../models/commit';
 import { AbstractBranch } from '../models/branch';
+import { AbstractCommit } from '../models/commit';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
 import { GitTabItemViewProps } from '../items/git-tab-item';

@@ -1,9 +1,9 @@
-import { debugComputation } from '@solid-devtools/logger';
 import {
   CommandRegistry,
   CompositeDisposable,
   Config,
   DeserializerManager,
+  Disposable,
   Dock,
   ErrorNotificationOptions,
   GrammarRegistry,
@@ -134,18 +134,21 @@ export default function RootController(props: RootControllerProps) {
 
   onCleanup(() => subscriptions.dispose());
 
+  createEffect(
+    on(
+      () => props.repository,
+      (repo) => {
+        console.log('[RootController][$$$] Repo __actually changed__ to', repo);
+      }
+    )
+  );
+
   const fetchData = async (repository: Repository) => {
     return await pProps({
       isPublishable: repository.isPublishable,
       remotes: repository.getRemotes()
     });
   };
-
-  // // TEMP
-  // const [repository, setRepository] = createSignal(props.repository);
-
-  // TEMP
-  createEffect(() => debugComputation());
 
   const closeDialog = () => (currentDialogRequest = DialogRequests.null);
 
@@ -712,7 +715,6 @@ export default function RootController(props: RootControllerProps) {
     }
 
     if (props.startRevealed) {
-      console.error('start revealed!');
       let uris = [
         GitTabPaneItem.buildURI()
         // GitHubTabItem.buildURI()
@@ -737,7 +739,7 @@ export default function RootController(props: RootControllerProps) {
   // rendered. Like, immediately. So it's not fit for our purpose.
   //
   // We want to automatically create the Git and GitHub tabs in the dock upon
-  // activation, but if we act too soon, the `PaneItem` components declared
+  // activation; but if we act too soon, the `PaneItem` components declared
   // below will not have had their chance to register openers for their various
   // URI patterns. So it's important that we wait until they've all rendered
   // for the first time.
@@ -750,47 +752,28 @@ export default function RootController(props: RootControllerProps) {
     openTabs();
   });
 
+  let lastChangeStateSub: Disposable = new Disposable();
+
+  // Keep track of the repository state. We especially care about when the
+  // state becomes `Present`, since that indicates a working `git` repository.
+  const [repositoryState, setRepositoryState] = createSignal(
+    props.repository.state
+  );
+  // Ensure we react to state changes in the repository, since that can
+  // happen without the repository object itself changing. But whenever the
+  // actual repository instance _does_ change, we need to re-attach this state-
+  // change listener.
   createEffect(
     on(
       () => props.repository,
-      (cur, prev) => {
-        console.error(
-          '[RootController] props.repository MIRACULOUSLY changed from',
-          prev,
-          'to',
-          cur,
-          'at',
-          performance.now()
-        );
+      (current) => {
+        lastChangeStateSub.dispose();
+        let newSub = current.onDidChangeState(({ to }) => {
+          setRepositoryState(to);
+        });
+        subscriptions.add(newSub);
       }
     )
-  );
-
-  createEffect(() => {
-    console.error(
-      '[RootController] props.repository MUNDANELY changed to',
-      props.repository
-    );
-  });
-
-  createEffect(() => {
-    console.error(
-      '[RootController] props.repository __actually changed__ to',
-      props.repository,
-      props.repository.state,
-      'at',
-      performance.now()
-    );
-    subscriptions.add(
-      props.repository.onDidChangeState(({ to }) => {
-        console.log('[RootController] repository state changed to…', to);
-        setRepositoryState(to);
-      })
-    );
-  });
-
-  const [repositoryState, setRepositoryState] = createSignal(
-    props.repository.state
   );
 
   const getCurrentWorkDirs = () => {
@@ -1230,7 +1213,6 @@ class TabTracker {
   }
 
   reveal() {
-    console.log('OPENING URI:', this.uri);
     return this.getWorkspace().open(this.uri, {
       searchAllPanes: true,
       activateItem: true,

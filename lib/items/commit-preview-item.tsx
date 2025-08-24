@@ -158,9 +158,9 @@ function CommitPreviewItemView(props: CommitPreviewItemViewProps) {
 const CommitPreviewItem = {
   URI_PATTERN:
     'atomx-github-solidjs://commit-preview?workdir={workingDirectory}',
-  buildURI(workingDirectory: string) {
+  buildURI(workingDirectory: string | null | undefined) {
     return `atomx-github-solidjs://commit-preview?workdir=${encodeURIComponent(
-      workingDirectory
+      workingDirectory ?? ''
     )}`;
   },
   OVERRIDES: {

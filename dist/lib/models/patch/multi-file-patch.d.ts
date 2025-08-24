@@ -55,7 +55,7 @@ export default class MultiFilePatch {
     didAnyChangeExecutableMode(): boolean;
     anyHaveTypechange(): boolean;
     getMaxLineNumberWidth(): number;
-    spansMultipleFiles(rows: Set<number>): boolean;
+    spansMultipleFiles(rows: Iterable<number>): boolean;
     collapseFilePatch(filePatch: FilePatch): void;
     expandFilePatch(filePatch: FilePatch): void;
     getMarkersBefore(filePatchIndex: number): Marker[];

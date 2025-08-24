@@ -181,7 +181,7 @@ export default function AtomTextEditor(rawProps: TextEditorProps) {
   let refElement: TextEditorElement | undefined;
   let refModel: TextEditor | undefined;
 
-  const observeSelections = (selection) => {
+  const observeSelections = (selection: Selection) => {
     let selectionSubs = new CompositeDisposable(
       selection.onDidChangeRange(props.didChangeSelectionRange),
       selection.onDidDestroy(() => {

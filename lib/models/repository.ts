@@ -59,6 +59,12 @@ class Repository {
     gitStrategy: GitStrategy | undefined | null = undefined,
     options: RepositoryConstructorOptions = {}
   ) {
+    console.log(
+      '[Repository] new:',
+      workingDirectoryPath,
+      gitStrategy,
+      options
+    );
     this.id = uid++;
     this.workingDirectoryPath = workingDirectoryPath;
     this.git = gitStrategy || CompositeGitStrategy.create(workingDirectoryPath);
@@ -77,6 +83,10 @@ class Repository {
     this.pipelineManager =
       options.pipelineManager || getNullActionPipelineManager();
 
+    console.log(
+      '[Repository] initial state is:',
+      (options[initialStateSym] || Loading).name
+    );
     this.transitionTo(options[initialStateSym] || Loading);
     if (typeof this.state === 'undefined') {
       throw new Error('Impossible!');
@@ -112,6 +122,12 @@ class Repository {
     StateConstructor: StateConstructor,
     ...payload: any[]
   ) {
+    console.log(
+      '[Repository] transition from:',
+      currentState,
+      'to',
+      StateConstructor.name
+    );
     if (currentState !== this.state) {
       // Attempted transition from a non-active state, most likely from an asynchronous start() method.
       return Promise.resolve();

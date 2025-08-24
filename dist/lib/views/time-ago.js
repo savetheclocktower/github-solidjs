@@ -1,10 +1,10 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-var moment = require('../../moment-CqgAsJ81.js');
-var index = require('../../index-Br9Te2i6.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var moment = require('../../moment.js');
+var index = require('../../index4.js');
+require('../../_commonjsHelpers.js');
 
 moment.moment.defineLocale('en-shortdiff', {
   parentLocale: 'en',

@@ -17,6 +17,73 @@ import Repository from '../repository';
 
 import { AbstractCacheKey, CacheKey, Keys } from './cache/keys';
 
+export interface GitGetFilePatchForPathOptions<
+  TPayload extends unknown = unknown
+> {
+  staged?: boolean;
+  patchBuffer?: PatchBuffer | null;
+  builder?: BuildFilePatchOptions;
+  before?: () => TPayload;
+  after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
+}
+
+export interface GitMethodOptions {
+  commit: {
+    verbatim?: boolean;
+    coAuthors?: AbstractAuthor[];
+    amend?: boolean;
+    allowEmpty?: boolean;
+  };
+  checkout: {
+    createNew?: boolean;
+    startPoint?: string;
+    track?: boolean;
+  };
+  fetch: { remoteName?: string };
+  pull: {
+    remoteName?: string;
+    refSpec?: string;
+    ffOnly?: boolean;
+  };
+  push: {
+    refSpec?: string;
+    ffOnly?: boolean;
+    setUpstream?: boolean;
+    force?: boolean;
+    remote?: AbstractRemote;
+  };
+  setConfig: {
+    replaceAll?: boolean;
+    global?: boolean;
+  };
+  getFilePatchForPath: GitGetFilePatchForPathOptions;
+  getStagedChangesPatch: {
+    builder?: Partial<BuildFilePatchOptions>;
+    patchBuffer?: PatchBuffer;
+    before?: () => unknown;
+    after?: (patch: MultiFilePatch, payload: unknown) => void;
+  };
+  getRecentCommits: {
+    max?: number;
+    ref?: string;
+    includeUnborn?: boolean;
+    includePatch?: boolean;
+  };
+  getAuthors: { max?: number; ref?: string };
+  getConfig: { local?: boolean };
+  directGetConfig: { local?: boolean };
+  setCommitMessage: { suppressUpdate?: boolean };
+
+  doClone: {
+    noLocal?: boolean;
+    bare?: boolean;
+    recursive?: boolean;
+    sourceRemoteName?: string;
+  };
+
+  acceptInvalidation: { globally?: boolean };
+}
+
 export abstract class AbstractState {
   abstract fetchCommitMessageTemplate(): Promise<string>;
 
@@ -294,12 +361,7 @@ export default class State implements AbstractState {
 
   async commit(
     _message: string,
-    _options: {
-      verbatim?: boolean;
-      coAuthors?: AbstractAuthor[];
-      amend?: boolean;
-      allowEmpty?: boolean;
-    } = {}
+    _options: GitMethodOptions['commit'] = {}
   ): Promise<any> {
     return unsupportedOperationPromise(this, 'commit');
   }
@@ -329,9 +391,9 @@ export default class State implements AbstractState {
 
   writeMergeConflictToIndex(
     _filePath: string,
-    _commonBaseSha: string,
+    _commonBaseSha: string | null | undefined,
     _oursSha: string,
-    _theirsSha: string
+    _theirsSha: string | null | undefined
   ) {
     return unsupportedOperationPromise(this, 'writeMergeConflictToIndex');
   }
@@ -358,27 +420,11 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise(this, 'fetch');
   }
 
-  pull(
-    _branchName: string,
-    _options: {
-      remoteName?: string;
-      refSpec?: string;
-      ffOnly?: boolean;
-    } = {}
-  ) {
+  pull(_branchName: string, _options: GitMethodOptions['pull'] = {}) {
     return unsupportedOperationPromise(this, 'pull');
   }
 
-  push(
-    _branchName: string,
-    _options: {
-      refSpec?: string;
-      ffOnly?: boolean;
-      setUpstream?: boolean;
-      force?: boolean;
-      remote?: AbstractRemote;
-    } = {}
-  ) {
+  push(_branchName: string, _options: GitMethodOptions['push'] = {}) {
     return unsupportedOperationPromise(this, 'push');
   }
 
@@ -387,10 +433,7 @@ export default class State implements AbstractState {
   async setConfig(
     optionName: string,
     value: string,
-    options: {
-      replaceAll?: boolean;
-      global?: boolean;
-    } = {}
+    options: GitMethodOptions['setConfig'] = {}
   ): Promise<any> {
     let result = await this.workdirlessGit().setConfig(
       optionName,
@@ -487,7 +530,10 @@ export default class State implements AbstractState {
     });
   }
 
-  getFilePatchForPath(_filePath: string, _options?: unknown) {
+  getFilePatchForPath(
+    _filePath: string,
+    _options?: GitMethodOptions['getFilePatchForPath']
+  ) {
     return Promise.resolve(MultiFilePatch.createNull());
   }
 
@@ -496,12 +542,7 @@ export default class State implements AbstractState {
   }
 
   getStagedChangesPatch(
-    _options: {
-      builder?: Partial<BuildFilePatchOptions>;
-      patchBuffer?: PatchBuffer;
-      before?: () => unknown;
-      after?: (patch: MultiFilePatch, payload: unknown) => void;
-    } = {}
+    _options: GitMethodOptions['getStagedChangesPatch'] = {}
   ) {
     return Promise.resolve(MultiFilePatch.createNull());
   }
@@ -525,12 +566,7 @@ export default class State implements AbstractState {
   }
 
   async getRecentCommits(
-    _options: {
-      max?: number;
-      ref?: string;
-      includeUnborn?: boolean;
-      includePatch?: boolean;
-    } = {}
+    _options: GitMethodOptions['getRecentCommits'] = {}
   ): Promise<AbstractCommit[]> {
     return [];
   }
@@ -542,7 +578,7 @@ export default class State implements AbstractState {
   // Author information
 
   async getAuthors(
-    _options: { max?: number; ref?: string } = {}
+    _options: GitMethodOptions['getAuthors'] = {}
   ): Promise<AbstractAuthor[]> {
     return [];
   }
@@ -585,7 +621,7 @@ export default class State implements AbstractState {
     return Promise.resolve(0);
   }
 
-  getConfig(optionName: string, options: { local?: boolean } = {}) {
+  getConfig(optionName: string, options: GitMethodOptions['getConfig'] = {}) {
     return this.workdirlessGit().getConfig(optionName, options);
   }
 
@@ -625,7 +661,7 @@ export default class State implements AbstractState {
 
   async setCommitMessage(
     _message: string,
-    _options: { suppressUpdate?: boolean } = {}
+    _options: GitMethodOptions['setCommitMessage'] = {}
   ) {
     return unsupportedOperationPromise<void>(this, 'setCommitMessage');
   }
@@ -700,7 +736,6 @@ export default class State implements AbstractState {
     const StateConstructor = stateConstructors.get(stateName);
     /* istanbul ignore if */
     if (StateConstructor === undefined) {
-      console.error('WTF?');
       throw new Error(
         `Attempt to transition to unrecognized state ${stateName}`
       );
@@ -740,7 +775,7 @@ export default class State implements AbstractState {
 
   directGetConfig(
     _key: string,
-    _options: { local?: boolean } = {}
+    _options: GitMethodOptions['getConfig'] = {}
   ): Promise<any> {
     return Promise.resolve(null);
   }
@@ -777,15 +812,7 @@ export default class State implements AbstractState {
     return this.current()?.directInit(workdir);
   }
 
-  doClone(
-    remoteUrl: string,
-    options: {
-      noLocal?: boolean;
-      bare?: boolean;
-      recursive?: boolean;
-      sourceRemoteName?: string;
-    }
-  ) {
+  doClone(remoteUrl: string, options: GitMethodOptions['doClone']) {
     return this.current()?.directClone(remoteUrl, options);
   }
 

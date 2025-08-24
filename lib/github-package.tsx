@@ -50,7 +50,9 @@ export class PackageDelegate {
    * The callback receives the package's serialized state, if any.
    */
   onWillActivate(
-    callback: (savedState: Record<string, unknown> | null) => unknown
+    callback: (
+      savedState: Record<string, unknown> | null
+    ) => unknown | Promise<unknown>
   ) {
     if (this.activated) {
       callback(this.savedState);

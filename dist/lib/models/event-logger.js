@@ -1,8 +1,8 @@
 'use strict';
 
-var index = require('../../index-CIp3_uWr.js');
+var index = require('../../index.js');
 var path = require('path');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('electron');
 
 // @ts-ignore

@@ -1,5 +1,8 @@
+import { Emitter } from 'event-kit';
 export default class GitPromptServer {
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     address: null;
     constructor(gitTempDir: any);
     start(promptForInput: any): Promise<void>;
@@ -8,6 +11,6 @@ export default class GitPromptServer {
     handleData(connection: any, data: any): Promise<void>;
     onDidCancel(cb: (event: {
         handlerPid: number;
-    }) => unknown): any;
+    }) => unknown): import("event-kit").Disposable;
     terminate(): Promise<void>;
 }

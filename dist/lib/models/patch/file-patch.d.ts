@@ -1,4 +1,5 @@
 import { Marker, TextBuffer } from 'atom';
+import { Emitter } from 'event-kit';
 import { SimpleDiff } from '../../git-shell-out-strategy';
 import { AbstractFile } from './file';
 import Patch, { AbstractPatch, InspectOptions, RenderStatus } from './patch';
@@ -21,7 +22,9 @@ export default class FilePatch {
         content: SimpleDiff;
         mode?: SimpleDiff;
     } | null;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     constructor(oldFile: AbstractFile, newFile: AbstractFile, patch: AbstractPatch, rawPatches?: {
         content: SimpleDiff;
         mode?: SimpleDiff;
@@ -58,8 +61,8 @@ export default class FilePatch {
         before: Marker[];
         after: Marker[];
     }): boolean;
-    didChangeRenderStatus(): any;
-    onDidChangeRenderStatus(callback: (filePatch: FilePatch) => unknown): any;
+    didChangeRenderStatus(): void;
+    onDidChangeRenderStatus(callback: (filePatch: FilePatch) => unknown): import("event-kit").Disposable;
     clone(opts?: Partial<FilePatchOptions>): FilePatch;
     getStartingMarkers(): Marker[];
     getEndingMarkers(): Marker[];

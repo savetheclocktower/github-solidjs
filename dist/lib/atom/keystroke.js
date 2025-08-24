@@ -1,8 +1,8 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-var _commonjsHelpers = require('../../_commonjsHelpers-Cfy8GtE8.js');
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var _commonjsHelpers = require('../../_commonjsHelpers.js');
 
 var underscorePlus$1 = {exports: {}};
 

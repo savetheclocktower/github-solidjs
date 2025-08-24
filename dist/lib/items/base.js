@@ -1,7 +1,7 @@
 'use strict';
 
-var web = require('../../web-A_fTijwr.js');
-require('../../solid-z-Hc6QoT.js');
+var web = require('../../web.js');
+require('../../solid.js');
 
 class BaseTabItem {
   constructor(options = {}) {

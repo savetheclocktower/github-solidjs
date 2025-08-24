@@ -2,21 +2,22 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
-var index = require('../../index-CIp3_uWr.js');
-var index$2 = require('../../index-Br9Te2i6.js');
-var eventKit = require('../../event-kit-C8-2dERA.js');
-var index$1 = require('../../index-Bd1Ept0Z.js');
+var web = require('../../web.js');
+var index = require('../../index.js');
+var index$2 = require('../../index4.js');
+var eventKit = require('../../event-kit.js');
+var index$1 = require('../../index2.js');
 var path = require('path');
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_compositeListSelection = require('../models/composite-list-selection.js');
 var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
-var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+var lib_atom_atomTextEditor = require('../../helpers.js');
 var lib_items_stubItem = require('../items/stub-item.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
 var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('electron');
 require('fs');
 require('constants');
@@ -30,24 +31,17 @@ require('events');
 require('../atom/pane-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index-Cpnpdtc7.js');
+require('../../index3.js');
 require('./loading-view.js');
 require('../models/author.js');
-require('../atom/octicon.js');
+require('../models/patch/file.js');
 require('../atom/button.js');
+require('../atom/octicon.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('./observe-model.js');
 require('../models/model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
-require('../../index-CtnYcQC_.js');
-require('../../moment-CqgAsJ81.js');
-require('../items/issueish-detail-item.js');
-require('../models/patch/file.js');
 require('../models/patch/patch-buffer.js');
+require('../../tslib.es6.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-StagingView-group-truncatedMsg>List truncated to the first 1000 items`),
   _tmpl$2 = /*#__PURE__*/web.template(`<button class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses">`),
@@ -58,6 +52,10 @@ const {
   Menu,
   MenuItem
 } = index.remote;
+const DEBUG = true;
+const CONSOLE = new lib_utils_console('[StagingView]', {
+  enabled: DEBUG
+});
 const IS_WINDOWS = process.platform === 'win32';
 const focusStates = {
   STAGING: Symbol('staging')
@@ -126,14 +124,11 @@ function StagingView(rawProps) {
   const getFocusClass = listKey => {
     return selection()?.getActiveListKey() === listKey ? 'is-focused' : '';
   };
-  solid.createEffect(() => {
-    console.error(`[StagingView][wtf] unstagedChanges:`, props.unstagedChanges);
-  });
   solid.createEffect(solid.on([() => props.workingDirectoryPath, selection], ([cWorkDirPath, cSelection], prevValues) => {
     if (!prevValues) return;
     let [pWorkDirPath, pSelection] = prevValues;
-    console.log('CHANGED! comparing old', pWorkDirPath, 'to new', cWorkDirPath);
-    console.log('CHANGED! comparing old', pSelection, 'to new', cSelection);
+    CONSOLE.log('CHANGED workingDirectoryPath? Comparing old', pWorkDirPath, 'to new', cWorkDirPath);
+    CONSOLE.log('CHANGED selection? comparing old', pSelection, 'to new', cSelection);
     let isRepoSame = pWorkDirPath === cWorkDirPath;
     let hasSelectionsPresent = (pSelection?.getSelectedItems().size ?? 0) > 0 && (cSelection?.getSelectedItems().size ?? 0) > 0;
     let selectionChanged = pSelection !== cSelection;
@@ -145,10 +140,11 @@ function StagingView(rawProps) {
     let headItem = cSelection?.getHeadItem();
     if (headItem) {
       let element = listElementsByItem.get(headItem);
-      if (element.scrollIntoViewIfNeeded) {
+      CONSOLE.log('listElementsByItem retrieved element', element, 'for item', headItem);
+      if (element?.scrollIntoViewIfNeeded) {
         element.scrollIntoViewIfNeeded();
       } else {
-        console.warn('INTUITIONS! no scrollIntoViewIfNeeded on', element);
+        CONSOLE.warn('No scrollIntoViewIfNeeded defined on', element);
       }
     }
     if (!pWorkDirPath && !pSelection) {
@@ -271,7 +267,9 @@ function StagingView(rawProps) {
       label: 'Resolve All as Theirs',
       click: () => props.resolveAsTheirs(conflictPaths)
     }));
-    menu.popup(index.remote.getCurrentWindow());
+    menu.popup({
+      window: index.remote.getCurrentWindow()
+    });
   };
   const showActionsMenu = event => {
     event.preventDefault();
@@ -293,7 +291,9 @@ function StagingView(rawProps) {
       click: () => undoLastDiscard(),
       enabled: props.hasUndoHistory
     }));
-    menu.popup(index.remote.getCurrentWindow());
+    menu.popup({
+      window: index.remote.getCurrentWindow()
+    });
   };
   const didSelectSingleItem = async (selectedItem, openNew = false) => {
     let sel = selection();
@@ -340,7 +340,7 @@ function StagingView(rawProps) {
     activate = false,
     pane
   } = {}) => {
-    let uri = lib_atom_atomTextEditor.ChangedFileItemObj.buildURI(filePath, props.workingDirectoryPath, stagingStatus);
+    let uri = lib_atom_atomTextEditor.ChangedFileItemObj.buildURI(filePath, props.workingDirectoryPath ?? '', stagingStatus);
     const changedFileItem = await props.workspace.open(uri, {
       pending: true,
       activatePane: activate,
@@ -546,6 +546,8 @@ function StagingView(rawProps) {
     let sel = selection();
     if (!sel) return;
     if (sel.getSelectedItems().has(item)) return;
+    let target = event.target;
+    if (!target || !(target instanceof HTMLElement)) return;
     event.stopPropagation();
     // event.persist(); // WAT?
     setSelection(prev => {
@@ -553,12 +555,12 @@ function StagingView(rawProps) {
     });
     let newEvent = new MouseEvent(event.type, event);
     requestAnimationFrame(() => {
-      if (!event.target.parentNode) return;
-      event.target.parentNode.dispatchEvent(newEvent);
+      if (!target?.parentNode) return;
+      target.parentNode.dispatchEvent(newEvent);
     });
   };
   const registerItemElement = (item, element) => {
-    console.log('[StagingView] registerItemElement:', item, element);
+    CONSOLE.log('registerItemElement:', item, element);
     listElementsByItem.set(item, element);
     return new eventKit.eventKitExports.Disposable(() => listElementsByItem.delete(item));
   };

@@ -1,6 +1,6 @@
 'use strict';
 
-var _commonjsHelpers = require('./_commonjsHelpers-Cfy8GtE8.js');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
 
 var compareSets$1;
 var hasRequiredCompareSets;

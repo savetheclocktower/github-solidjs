@@ -1,8 +1,8 @@
 'use strict';
 
 var atom$1 = require('atom');
-var _commonjsHelpers = require('./_commonjsHelpers-Cfy8GtE8.js');
-var index$2 = require('./index-Bd1Ept0Z.js');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
+var index$2 = require('./index2.js');
 var os = require('os');
 var path = require('path');
 var fs = require('fs');
@@ -10,22 +10,21 @@ var require$$0 = require('constants');
 var require$$5 = require('assert');
 var require$$3 = require('events');
 require('util');
-var solid = require('./solid-z-Hc6QoT.js');
+var solid = require('./solid.js');
 var lib_atom_paneItem = require('./lib/atom/pane-item.js');
-var index$1 = require('./index-Cpnpdtc7.js');
-var eventKit = require('./event-kit-C8-2dERA.js');
+var index$1 = require('./index3.js');
+var eventKit = require('./event-kit.js');
 var lib_views_loadingView = require('./lib/views/loading-view.js');
 var lib_models_author = require('./lib/models/author.js');
-var web = require('./web-A_fTijwr.js');
-var index = require('./index-Br9Te2i6.js');
+var web = require('./web.js');
+var index = require('./index4.js');
 var lib_atom_commands = require('./lib/atom/commands.js');
-var lib_atom_octicon = require('./lib/atom/octicon.js');
+var lib_models_patch_file = require('./lib/models/patch/file.js');
+var lib_utils_console = require('./lib/utils/console.js');
 var lib_atom_button = require('./lib/atom/button.js');
+var lib_atom_octicon = require('./lib/atom/octicon.js');
 var lib_views_filePatchMetaView = require('./lib/views/file-patch-meta-view.js');
 var lib_atom_keystroke = require('./lib/atom/keystroke.js');
-var lib_items_commitDetailItem = require('./lib/items/commit-detail-item.js');
-var lib_items_issueishDetailItem = require('./lib/items/issueish-detail-item.js');
-var lib_models_patch_file = require('./lib/models/patch/file.js');
 var lib_models_modelObserver = require('./lib/models/model-observer.js');
 var lib_models_patch_patchBuffer = require('./lib/models/patch/patch-buffer.js');
 
@@ -8333,7 +8332,55 @@ function Gutter(props) {
   }));
 }
 
-var _tmpl$$3 = /*#__PURE__*/web.template(`<span class=github-FilePatchHeaderView-basename>`),
+var _tmpl$$3 = /*#__PURE__*/web.template(`<button class="icon icon-comment">`);
+function CommentGutterDecorationController(rawProps) {
+  let props = solid.mergeProps({
+    extraClasses: []
+  }, rawProps);
+  let range = () => atom$1.Range.fromObject([[props.commentRow, 0], [props.commentRow, Infinity]]);
+  const openReviewThread = async _threadId => {
+    // TODO
+    // const uri = ReviewsItem.buildURI({
+    //   host: props.endpoint.getHost(),
+    //   owner: props.owner,
+    //   repo: props.repo,
+    //   number: props.number,
+    //   workdir: props.workdir
+    // });
+    // const reviewsItem = await props.workspace.open(uri, { searchAllPanes: true });
+    // reviewsItem.jumpToThread(threadId);
+  };
+  return solid.createComponent(Marker, {
+    get editor() {
+      return props.editor;
+    },
+    exclusive: true,
+    invalidate: "surround",
+    get bufferRange() {
+      return range();
+    },
+    get children() {
+      return solid.createComponent(Decoration, {
+        get editor() {
+          return props.editor;
+        },
+        type: "gutter",
+        gutterName: "github-comment-icon",
+        get ["class"]() {
+          return `github-editorCommentGutterIcon ${props.extraClasses.join(' ')}`;
+        },
+        get children() {
+          var _el$ = _tmpl$$3();
+          _el$.$$click = () => openReviewThread(props.threadId);
+          return _el$;
+        }
+      });
+    }
+  });
+}
+web.delegateEvents(["click"]);
+
+var _tmpl$$2 = /*#__PURE__*/web.template(`<span class=github-FilePatchHeaderView-basename>`),
   _tmpl$2$2 = /*#__PURE__*/web.template(`<span><span class=github-FilePatchHeaderView-basename>`),
   _tmpl$3$2 = /*#__PURE__*/web.template(`<span><span>→`),
   _tmpl$4$1 = /*#__PURE__*/web.template(`<button class=github-FilePatchView-collapseButton>`),
@@ -8348,7 +8395,7 @@ function Path(props) {
       return isDot();
     },
     get children() {
-      var _el$ = _tmpl$$3();
+      var _el$ = _tmpl$$2();
       web.insert(_el$, basename);
       return _el$;
     }
@@ -8366,7 +8413,6 @@ function Path(props) {
     }
   })];
 }
-// newPath, relPath
 function DisplayPath(props) {
   let hasTwoPaths = () => props.newPath && props.newPath !== props.relPath;
   return [solid.createComponent(solid.Show, {
@@ -8378,7 +8424,7 @@ function DisplayPath(props) {
         _el$5 = _el$4.firstChild;
       web.insert(_el$4, solid.createComponent(Path, {
         get filePath() {
-          return props.oldPath;
+          return props.relPath;
         }
       }), _el$5);
       web.insert(_el$4, solid.createComponent(Path, {
@@ -8509,7 +8555,7 @@ function FilePatchHeaderView(props) {
             }), solid.createComponent(lib_atom_button.default, {
               "class": "github-FilePatchHeaderView-jumpToFileButton",
               icon: "code",
-              get onClick() {
+              get ["on:click"]() {
                 return props.openFile;
               },
               get children() {
@@ -8590,7 +8636,7 @@ function Tooltip(rawProps) {
   });
 }
 
-var _tmpl$$2 = /*#__PURE__*/web.template(`<button class=github-HunkHeaderView-stageButton>`),
+var _tmpl$$1 = /*#__PURE__*/web.template(`<button class=github-HunkHeaderView-stageButton>`),
   _tmpl$2$1 = /*#__PURE__*/web.template(`<button class="icon-trashcan github-HunkHeaderView-discardButton">`),
   _tmpl$3$1 = /*#__PURE__*/web.template(`<div><span class=github-HunkHeaderView-title> `);
 function stopPropagation(e) {
@@ -8603,7 +8649,7 @@ function HunkHeaderView(props) {
   });
   console.log('[HunkHeaderView] props:', props, props.refTarget);
   const isCommitOrIssueishDetailItem = () => {
-    return [lib_items_commitDetailItem, lib_items_issueishDetailItem].includes(props.itemType);
+    return ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
   };
   const didMouseDown = event => props.mouseDown(event, props.hunk);
   let refDiscardButton;
@@ -8621,7 +8667,7 @@ function HunkHeaderView(props) {
       },
       get children() {
         return [(() => {
-          var _el$4 = _tmpl$$2();
+          var _el$4 = _tmpl$$1();
           _el$4.$$mousedown = stopPropagation;
           web.addEventListener(_el$4, "click", props.toggleSelection, true);
           web.insert(_el$4, solid.createComponent(lib_atom_keystroke, {
@@ -8665,54 +8711,6 @@ function HunkHeaderView(props) {
 }
 web.delegateEvents(["mousedown", "click"]);
 
-var _tmpl$$1 = /*#__PURE__*/web.template(`<button class="icon icon-comment">`);
-function CommentGutterDecorationController(rawProps) {
-  let props = solid.mergeProps({
-    extraClasses: []
-  }, rawProps);
-  let range = () => atom$1.Range.fromObject([[props.commentRow, 0], [props.commentRow, Infinity]]);
-  const openReviewThread = async _threadId => {
-    // TODO
-    // const uri = ReviewsItem.buildURI({
-    //   host: props.endpoint.getHost(),
-    //   owner: props.owner,
-    //   repo: props.repo,
-    //   number: props.number,
-    //   workdir: props.workdir
-    // });
-    // const reviewsItem = await props.workspace.open(uri, { searchAllPanes: true });
-    // reviewsItem.jumpToThread(threadId);
-  };
-  return solid.createComponent(Marker, {
-    get editor() {
-      return props.editor;
-    },
-    exclusive: true,
-    invalidate: "surround",
-    get bufferRange() {
-      return range();
-    },
-    get children() {
-      return solid.createComponent(Decoration, {
-        get editor() {
-          return props.editor;
-        },
-        type: "gutter",
-        gutterName: "github-comment-icon",
-        get ["class"]() {
-          return `github-editorCommentGutterIcon ${props.extraClasses.join(' ')}`;
-        },
-        get children() {
-          var _el$ = _tmpl$$1();
-          _el$.$$click = () => openReviewThread(props.threadId);
-          return _el$;
-        }
-      });
-    }
-  });
-}
-web.delegateEvents(["click"]);
-
 var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">No changes to display`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div><main class=github-FilePatchView-container>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<span>from <code>`),
@@ -8724,10 +8722,15 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message i
   _tmpl$9 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">Large diffs are collapsed by default for performance reasons.<br><button class=github-FilePatchView-showDiffButton> Load Diff`),
   _tmpl$0 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-warning">This diff is too large to load at all. Use the command line to view it.`);
 const IS_WINDOWS = process.platform === 'win32';
+const DEBUG = true;
+const CONSOLE = new lib_utils_console('[MultiFilePatchView]', {
+  enabled: DEBUG
+});
 const executableText = {
   [lib_models_patch_file.default.modes.NORMAL]: 'non executable',
   [lib_models_patch_file.default.modes.EXECUTABLE]: 'executable'
 };
+const EMPTY_RANGE_AT_START_OF_BUFFER = new atom$1.Range([0, 0], [0, 0]).freeze();
 function DecorationsForLayer(props) {
   let [{
     layer
@@ -8798,28 +8801,46 @@ function MiscellaneousDecorations(props) {
     }
   })];
 }
+const ISSUISH_DETAIL_ITEM_REQUIRED_PROPS = ['endpoint', 'owner', 'repo', 'number', 'workdirPath'];
+function isMultiFilePatchViewPropsForIssueishDetailItem(props) {
+  return ISSUISH_DETAIL_ITEM_REQUIRED_PROPS.every(propName => {
+    return props[propName] !== undefined;
+  });
+}
 function MultiFilePatchView(rawProps) {
   const props = solid.mergeProps({
-    onWillUpdatePatch: new eventKit.eventKitExports.Disposable(),
-    onDidUpdatePatch: new eventKit.eventKitExports.Disposable(),
+    onWillUpdatePatch: () => new eventKit.eventKitExports.Disposable(),
+    onDidUpdatePatch: () => new eventKit.eventKitExports.Disposable(),
     reviewCommentsLoading: false,
     reviewCommentThreads: []
   }, rawProps);
+  const hasRequiredPropsForIssueishDetailItem = () => {
+    return isMultiFilePatchViewPropsForIssueishDetailItem(props);
+  };
   let [showDiffIconGutter, setShowDiffIconGutter] = solid.createSignal(false);
   // let [editor, setEditor] = createSignal<TextEditor>();
   // The root `div` of this component.
   let refRoot;
-  let refEditor;
+  const [refEditor, setRefEditor] = solid.createSignal();
+  // let refEditor: TextEditor | undefined;
   let subs = new eventKit.eventKitExports.CompositeDisposable();
   let mouseSelectionInProgress = false;
   let lastMouseMoveLine = null;
   let nextSelectionMode = null;
+  // Synchronously maintain the editor's scroll position and logical selection
+  // across buffer updates.
+  let suppressChanges = false;
+  let lastScrollTop = null;
+  let lastScrollLeft = null;
+  let lastSelectionIndex = null;
   solid.onMount(() => {
     window.addEventListener('mouseup', didMouseUp);
     let [firstPatch] = props.multiFilePatch.getFilePatches();
     let [firstHunk] = firstPatch.getHunks();
     if (!firstHunk) return null;
     nextSelectionMode = 'hunk';
+    let editor = refEditor();
+    editor?.setSelectedBufferRange(firstHunk.getRange());
     subs.add(props.config.onDidChange('github.showDiffIconGutter', ({
       newValue
     }) => setShowDiffIconGutter(newValue)));
@@ -8832,7 +8853,9 @@ function MultiFilePatchView(rawProps) {
     if (props.onOpenFilesTab) {
       subs.add(props.onOpenFilesTab(scrollToFile));
     }
-    if (props.refEditor && false) ;
+    if (props.refEditor && !!editor) {
+      assignRef(props.refEditor, editor);
+    }
   });
   solid.onCleanup(() => {
     window.removeEventListener('mouseup', didMouseUp);
@@ -8840,14 +8863,46 @@ function MultiFilePatchView(rawProps) {
     performance.clearMarks();
     performance.clearMeasures();
   });
-  const [lineDecorationsLayer, setLineDecorationsLayer] = solid.createSignal();
+  // TODO: The React version had the ability to assign a marker layer to a
+  // `RefHolder`. I don't see where this was actually used. So I might take
+  // this out if I can't figure out a purpose for it.
+  const [_lineDecorationsLayer, setLineDecorationsLayer] = solid.createSignal();
   solid.createEffect(solid.on(() => props.multiFilePatch, (prev, curr) => {
     if (prev !== curr) nextSelectionMode = null;
   }));
   subs.add(props.onWillUpdatePatch(() => {
-    return;
+    if (!refEditor) return;
+    suppressChanges = true;
+    lastSelectionIndex = props.multiFilePatch.getMaxSelectionIndex(props.selectedRows);
+    // @ts-ignore
+    lastScrollTop = refEditor().getElement().getScrollTop();
+    // @ts-ignore
+    lastScrollLeft = refEditor().getElement().getScrollLeft();
   }), props.onDidUpdatePatch(nextPatch => {
-    return;
+    let editor = refEditor();
+    if (!editor) return;
+    if (lastSelectionIndex !== null) {
+      const nextSelectionRange = nextPatch.getSelectionRangeForIndex(lastSelectionIndex);
+      if (props.selectionMode === 'line') {
+        nextSelectionMode = 'line';
+        editor.setSelectedBufferRange(nextSelectionRange);
+      } else {
+        let nextHunks = new Set(atom$1.Range.fromObject(nextSelectionRange).getRows().map(row => nextPatch.getHunkAt(row)).filter(item => item !== undefined));
+        let nextRanges = nextHunks.size > 0 ? Array.from(nextHunks, hunk => hunk.getRange()) : [EMPTY_RANGE_AT_START_OF_BUFFER];
+        nextSelectionMode = 'hunk';
+        editor.setSelectedBufferRanges(nextRanges);
+      }
+    }
+    if (lastScrollTop !== null) {
+      // @ts-ignore
+      refEditor().getElement().setScrollTop(lastScrollTop);
+    }
+    if (lastScrollLeft !== null) {
+      // @ts-ignore
+      refEditor().getElement().setScrollLeft(lastScrollLeft);
+    }
+    suppressChanges = false;
+    didChangeSelectedRows();
   }));
   const rootClassNames = () => index.classnames('github-FilePatchView', {
     [`github-FilePatchView--${props.stagingStatus}`]: props.stagingStatus,
@@ -8956,7 +9011,7 @@ function MultiFilePatchView(rawProps) {
     let line = event.bufferRow;
     if (line === undefined || isNaN(line)) return;
     nextSelectionMode = 'line';
-    if (handleSelectionEvent(event, [[line, 0], [line, Infinity]])) {
+    if (handleSelectionEvent(event.domEvent, [[line, 0], [line, Infinity]])) {
       mouseSelectionInProgress = true;
     }
   };
@@ -8966,7 +9021,7 @@ function MultiFilePatchView(rawProps) {
     if (lastMouseMoveLine === line || line === undefined || isNaN(line)) return;
     lastMouseMoveLine = line;
     nextSelectionMode = 'line';
-    handleSelectionEvent(event, [[line, 0], [line, Infinity]], {
+    handleSelectionEvent(event.domEvent, [[line, 0], [line, Infinity]], {
       add: true
     });
   };
@@ -8977,13 +9032,83 @@ function MultiFilePatchView(rawProps) {
       // Allow the context menu to open.
       return false;
     }
+    let editor = refEditor();
     let options = {
       add: false,
       ...opts
     };
     // Normalize the target selection range.
-    atom$1.Range.fromObject(rangeLike);
-    if ((event.metaKey || event.ctrlKey && IS_WINDOWS) && refEditor) ; else if ((options.add || event.shiftKey) && refEditor) ; else {
+    let converted = atom$1.Range.fromObject(rangeLike);
+    let range = editor ? editor.clipBufferRange(converted) : converted;
+    if ((event.metaKey || event.ctrlKey && IS_WINDOWS) && editor) {
+      let intersects = false;
+      let without = null;
+      for (let selection of editor.getSelections()) {
+        if (!selection.intersectsBufferRange(range)) continue;
+        // Remove range from this selection by truncating it to the "near
+        // edge" of the range and creating a new selection from the "far
+        // edge" to the previous end. Omit either side if it is empty.
+        intersects = true;
+        const selectionRange = selection.getBufferRange();
+        const newRanges = [];
+        if (!range.start.isEqual(selectionRange.start)) {
+          // Include the bit from the selection's previous start to the range's
+          // start.
+          let nudged = range.start;
+          if (range.start.column === 0) {
+            const lastColumn = editor.getBuffer().lineLengthForRow(range.start.row - 1);
+            nudged = [range.start.row - 1, lastColumn];
+          }
+          // @ts-ignore
+          newRanges.push([selectionRange.start, nudged]);
+        }
+        if (!range.end.isEqual(selectionRange.end)) {
+          // Include the bit from the range's end to the selection's end.
+          let nudged = range.end;
+          const lastColumn = editor.getBuffer().lineLengthForRow(range.end.row);
+          if (range.end.column === lastColumn) {
+            nudged = [range.end.row + 1, 0];
+          }
+          // @ts-ignore
+          newRanges.push([nudged, selectionRange.end]);
+        }
+        if (newRanges.length !== 2) {
+          throw new Error('Invalid!');
+        }
+        if (newRanges.length > 0) {
+          selection.setBufferRange(newRanges[0]);
+          for (const newRange of newRanges.slice(1)) {
+            editor.addSelectionForBufferRange(newRange, {
+              reversed: selection.isReversed()
+            });
+          }
+        } else {
+          without = selection;
+        }
+      }
+      if (without !== null) {
+        const replacementRanges = editor.getSelections().filter(each => each !== without).map(each => each.getBufferRange());
+        if (replacementRanges.length > 0) {
+          editor.setSelectedBufferRanges(replacementRanges);
+        }
+      }
+      if (!intersects) {
+        // Add this range as a new, distinct selection.
+        editor.addSelectionForBufferRange(range);
+      }
+    } else if ((options.add || event.shiftKey) && editor) {
+      const lastSelection = editor.getLastSelection();
+      const lastSelectionRange = lastSelection.getBufferRange();
+      // You are now entering the wall of ternery operators. This is your last exit before the tollbooth
+      const isBefore = range.start.isLessThan(lastSelectionRange.start);
+      const farEdge = isBefore ? range.start : range.end;
+      const newRange = isBefore ? [farEdge, lastSelectionRange.end] : [lastSelectionRange.start, farEdge];
+      lastSelection.setBufferRange(newRange, {
+        reversed: isBefore
+      });
+    } else if (editor) {
+      editor.setSelectedBufferRange(range);
+    } else {
       console.error('[MultiFilePatchView] No editor reference!');
     }
     return true;
@@ -8992,11 +9117,13 @@ function MultiFilePatchView(rawProps) {
     props.toggleRows?.(props.selectedRows, props.selectionMode);
   };
   const didToggleSelectionMode = () => {
+    let editor = refEditor();
     let selectedHunks = getSelectedHunks();
     withSelectionMode({
       line() {
-        selectedHunks.map(hunk => hunk.getRange());
+        let hunkRanges = selectedHunks.map(hunk => hunk.getRange());
         nextSelectionMode = 'hunk';
+        editor?.setSelectedBufferRanges(hunkRanges);
       },
       hunk() {
         let firstChangeRow = Infinity;
@@ -9007,11 +9134,18 @@ function MultiFilePatchView(rawProps) {
           }
         }
         nextSelectionMode = 'line';
+        editor?.setSelectedBufferRanges([[[firstChangeRow, 0], [firstChangeRow, Infinity]]]);
       }
     });
   };
   const didToggleModeChange = async () => {
-    let promises = Array.from(getSelectedFilePatches()).filter(fp => fp.didChangeExecutableMode()).map(() => fp => props.toggleModeChange?.(fp));
+    let patchesThatChangedExecutableMode = Array.from(getSelectedFilePatches()).reduce((acc, fp) => {
+      if (fp.didChangeExecutableMode()) {
+        acc.push(fp);
+      }
+      return acc;
+    }, []);
+    let promises = patchesThatChangedExecutableMode.map(fp => props.toggleModeChange?.(fp));
     await Promise.all(promises);
   };
   const didToggleSymlinkChange = async () => {
@@ -9019,16 +9153,94 @@ function MultiFilePatchView(rawProps) {
     await Promise.all(promises);
   };
   const selectNextHunk = () => {
-    return;
+    let editor = refEditor();
+    if (!editor) return;
+    let nextHunks = new Set(withSelectedHunks(hunk => getHunkAfter(hunk) ?? hunk));
+    let nextRanges = Array.from(nextHunks, hunk => hunk.getRange());
+    nextSelectionMode = 'hunk';
+    editor.setSelectedBufferRanges(nextRanges);
   };
   const selectPreviousHunk = () => {
-    return;
+    let editor = refEditor();
+    if (!editor) return;
+    const nextHunks = new Set(withSelectedHunks(hunk => getHunkBefore(hunk) ?? hunk));
+    const nextRanges = Array.from(nextHunks, hunk => hunk.getRange());
+    nextSelectionMode = 'hunk';
+    editor.setSelectedBufferRanges(nextRanges);
   };
   const didOpenFile = selectedFilePatch => {
-    return;
+    CONSOLE.warn('Did open file:', selectedFilePatch, refEditor);
+    let editor = refEditor();
+    if (!editor) return;
+    let cursorsByFilePatch = new Map();
+    let placedRows = new Set();
+    for (let cursor of editor.getCursors()) {
+      let cursorRow = cursor.getBufferPosition().row;
+      const hunk = props.multiFilePatch.getHunkAt(cursorRow);
+      const filePatch = props.multiFilePatch.getFilePatchAt(cursorRow);
+      if (!hunk) continue;
+      let newRow = hunk.getNewRowAt(cursorRow);
+      let newColumn = cursor.getBufferPosition().column;
+      if (newRow === null) {
+        let nearestRow = hunk.getNewStartRow();
+        for (const region of hunk.getRegions()) {
+          if (!region.includesBufferRow(cursorRow)) {
+            region.when({
+              unchanged: () => {
+                nearestRow += region.bufferRowCount();
+              },
+              addition: () => {
+                nearestRow += region.bufferRowCount();
+              },
+              default: () => {
+                // No-op
+              }
+            });
+          } else {
+            break;
+          }
+        }
+        if (!placedRows.has(nearestRow)) {
+          newRow = nearestRow;
+          newColumn = 0;
+          placedRows.add(nearestRow);
+        }
+      }
+      if (newRow !== null) {
+        // Why is this needed? I _think_ everything is in terms of buffer
+        // position so there shouldn't be an off-by-one issue.
+        newRow -= 1;
+        const cursors = cursorsByFilePatch.get(filePatch);
+        if (!cursors) {
+          cursorsByFilePatch.set(filePatch, [[newRow, newColumn]]);
+        } else {
+          cursors.push([newRow, newColumn]);
+        }
+      }
+    }
+    const filePatchesWithCursors = new Set(cursorsByFilePatch.keys());
+    if (selectedFilePatch && !filePatchesWithCursors.has(selectedFilePatch)) {
+      const [firstHunk] = selectedFilePatch.getHunks();
+      const cursorRow = firstHunk ? firstHunk.getNewStartRow() - 1 : 0;
+      return props.openFile?.(selectedFilePatch, [[cursorRow, 0]], true);
+    } else {
+      const pending = cursorsByFilePatch.size === 1;
+      return Promise.all(Array.from(cursorsByFilePatch, value => {
+        const [filePatch, cursors] = value;
+        return props.openFile?.(filePatch, cursors, pending);
+      }));
+    }
   };
   const getSelectedRows = () => {
-    return new Set();
+    let editor = refEditor();
+    if (!editor) return new Set();
+    let selections = editor.getSelections().map(s => s.getBufferRange()).reduce((acc, range) => {
+      for (let row of range.getRows()) {
+        if (isChangeRow(row)) acc.push(row);
+      }
+      return acc;
+    }, []);
+    return new Set(selections);
   };
   const didAddSelection = () => didChangeSelectedRows();
   const didDestroySelection = () => didChangeSelectedRows();
@@ -9038,7 +9250,9 @@ function MultiFilePatchView(rawProps) {
     }
   };
   const didChangeSelectedRows = () => {
-    let nextCursorRows = [];
+    let editor = refEditor();
+    if (suppressChanges) return;
+    let nextCursorRows = editor?.getCursorBufferPositions().map(p => p.row) ?? [];
     let hasMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(nextCursorRows);
     props.selectedRowsChanged(getSelectedRows(), nextSelectionMode || 'line', hasMultipleFileSelections);
   };
@@ -9072,12 +9286,47 @@ function MultiFilePatchView(rawProps) {
   };
   // Return a `Set` of the hunks that include at least one editor selection.
   // The selection need not contain an actual change row.
-  const getSelectedHunks = () => withSelectedHunks();
+  const getSelectedHunks = () => withSelectedHunks(each => each);
   const withSelectedHunks = callback => {
-    return [];
+    let editor = refEditor();
+    if (!editor) return [];
+    let seen = new Set();
+    return editor.getSelectedBufferRanges().reduce((acc, range) => {
+      for (let row of range.getRows()) {
+        let hunk = props.multiFilePatch.getHunkAt(row);
+        if (!hunk || seen.has(hunk)) continue;
+        seen.add(hunk);
+        acc.push(callback(hunk));
+      }
+      return acc;
+    }, []);
   };
   const getSelectedFilePatches = () => {
-    return new Set();
+    let editor = refEditor();
+    if (!editor) return new Set();
+    let patches = new Set();
+    for (let range of editor.getSelectedBufferRanges()) {
+      for (let row of range.getRows()) {
+        let patch = props.multiFilePatch.getFilePatchAt(row);
+        if (!patch) continue;
+        patches.add(patch);
+      }
+    }
+    return patches;
+  };
+  const getHunkBefore = hunk => {
+    let prevRow = hunk.getRange().start.row - 1;
+    return props.multiFilePatch.getHunkAt(prevRow);
+  };
+  const getHunkAfter = hunk => {
+    let nextRow = hunk.getRange().start.row + 1;
+    return props.multiFilePatch.getHunkAt(nextRow);
+  };
+  const isChangeRow = bufferRow => {
+    const changeLayers = [props.multiFilePatch.getAdditionLayer(), props.multiFilePatch.getDeletionLayer()];
+    return changeLayers.some(layer => layer.findMarkers({
+      intersectsRow: bufferRow
+    }).length > 0);
   };
   const withSelectionMode = callbacks => {
     let callback = callbacks[props.selectionMode];
@@ -9098,7 +9347,20 @@ function MultiFilePatchView(rawProps) {
     changedFilePath,
     changedFilePosition
   }) => {
-    return;
+    let editor = refEditor();
+    if (!editor) return;
+    let row = props.multiFilePatch.getBufferRowForDiffPosition(changedFilePath, changedFilePosition);
+    if (row === null) return null;
+    editor.scrollToBufferPosition({
+      row,
+      column: 0
+    }, {
+      center: true
+    });
+    editor.setCursorBufferPosition({
+      row,
+      column: 0
+    });
   };
   // const measurePerformance = (action) => {
   //   // if (
@@ -9174,7 +9436,7 @@ function MultiFilePatchView(rawProps) {
               callback: discardSelectionFromCommand
             }), solid.createComponent(lib_atom_commands.Command, {
               command: "github-solidjs:jump-to-file",
-              callback: () => void 0
+              callback: () => void didOpenFile()
             }), solid.createComponent(lib_atom_commands.Command, {
               command: "github-solidjs:surface",
               callback: () => void props.surface?.()
@@ -9192,7 +9454,7 @@ function MultiFilePatchView(rawProps) {
       },
       get children() {
         return solid.createComponent(AtomTextEditor, {
-          refModel: refEditor,
+          refModel: setRefEditor,
           get workspace() {
             return props.workspace;
           },
@@ -9247,7 +9509,7 @@ function MultiFilePatchView(rawProps) {
               }
             }), solid.createComponent(solid.Show, {
               get when() {
-                return props.itemType === 'IssueishDetailItem' && !props.reviewCommentsLoading;
+                return web.memo(() => !!(props.itemType === 'IssueishDetailItem' && !props.reviewCommentsLoading))() && hasRequiredPropsForIssueishDetailItem();
               },
               get children() {
                 return solid.createComponent(solid.For, {
@@ -9269,9 +9531,6 @@ function MultiFilePatchView(rawProps) {
                     if (row === null) return null;
                     let isRowSelected = props.selectedRows.has(row);
                     return solid.createComponent(CommentGutterDecorationController, {
-                      get key() {
-                        return `github-comment-gutter-decoration-${thread.id}`;
-                      },
                       commentRow: row,
                       get threadId() {
                         return thread.id;
@@ -9294,8 +9553,7 @@ function MultiFilePatchView(rawProps) {
                       get workdir() {
                         return props.workdirPath;
                       },
-                      extraClasses: isRowSelected ? ['github-FilePatchView-line--selected'] : [],
-                      parent: 'MultiFilePatchView'
+                      extraClasses: isRowSelected ? ['github-FilePatchView-line--selected'] : []
                     });
                   }
                 });
@@ -9305,7 +9563,6 @@ function MultiFilePatchView(rawProps) {
                 return props.multiFilePatch.getFilePatches();
               },
               children: (filePatch, orderOffset) => {
-                console.log('[MultiFilePatchView] rendering decoration for patch:', filePatch, 'order:', orderOffset);
                 let rs = filePatch.getRenderStatus();
                 let isCollapsed = !rs.isVisible();
                 let isExpandable = rs.isExpandable();
@@ -9361,7 +9618,10 @@ function MultiFilePatchView(rawProps) {
                           },
                           undoLastDiscard: () => undoLastDiscardFromButton(filePatch),
                           diveIntoMirrorPatch: () => props.diveIntoMirrorPatch?.(filePatch),
-                          openFile: () => didOpenFile(),
+                          openFile: event => {
+                            event.stopImmediatePropagation();
+                            didOpenFile(filePatch);
+                          },
                           toggleFile: () => props.toggleFile?.(filePatch),
                           isCollapsed: isCollapsed,
                           triggerCollapse: () => props.multiFilePatch.collapseFilePatch(filePatch),
@@ -9545,13 +9805,16 @@ function MultiFilePatchView(rawProps) {
                         if (containsSelection) {
                           buttonSuffix = pluralizeWord(props.selectedRows.size, 'Selected Line', 'Selected Lines');
                         } else {
-                          buttonSuffix = pluralizeWord(selectedHunks.size, 'Hunk', 'Hunks');
+                          // When there are zero selections, we want the
+                          // button to say "Stage Hunk" rather than "Stage
+                          // Hunks" — so we pretend zero and one are the
+                          // same.
+                          buttonSuffix = pluralizeWord(selectedHunks.size || 1, 'Hunk', 'Hunks');
                         }
                         let toggleSelectionLabel = `${toggleVerb} ${buttonSuffix}`;
                         let discardSelectionLabel = `Discard ${buttonSuffix}`;
                         let startPoint = hunk.getRange().start;
                         let startRange = new atom$1.Range(startPoint, startPoint);
-                        console.log('[MultiFilePatchView] rendering HunkHeaderView for hunk:', hunk);
                         return solid.createComponent(Marker, {
                           get ["data-key"]() {
                             return `hunkHeader-${index()}`;
@@ -9568,7 +9831,7 @@ function MultiFilePatchView(rawProps) {
                               get children() {
                                 return solid.createComponent(HunkHeaderView, {
                                   get refTarget() {
-                                    return refEditor?.getElement();
+                                    return refEditor()?.getElement();
                                   },
                                   hunk: hunk,
                                   isSelected: isSelected,

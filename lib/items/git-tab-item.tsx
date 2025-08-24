@@ -1,6 +1,7 @@
 import {
   CommandRegistry,
   Config,
+  Disposable,
   GrammarRegistry,
   NotificationManager,
   Project,
@@ -69,8 +70,6 @@ function GitTabItemView(props: GitTabItemViewProps) {
   // let refCommitController: HTMLElement;
   // let refRecentCommitsController: HTMLElement;
 
-  // console.log('GitTabItemView ref:', props.ref, performance.now());
-
   createEffect(() => {
     console.log('[GitTabItemView] props.repository:', props.repository);
   });
@@ -91,26 +90,8 @@ function GitTabItemView(props: GitTabItemViewProps) {
     }
   });
 
-  createEffect(() => {
-    console.error(
-      `[GitTabItemView] PROPS.REPOSITORY __ACTUALLY__ CHANGED!`,
-      props.repository,
-      props.repository.state
-    );
-  });
-
   return <GitTabContainer {...props} />;
 }
-
-// const GitTabItem = {
-//   URI_PATTERN: 'atomx-github-solidjs://dock-item/git',
-//   buildURI () {
-//     return this.URI_PATTERN;
-//   },
-//   View: GitTabItemView
-// };
-
-// export default GitTabItem;
 
 const GitTabPaneItem = {
   URI_PATTERN: 'atomx-github-solidjs://dock-item/git',

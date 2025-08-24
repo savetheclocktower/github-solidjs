@@ -1,13 +1,21 @@
-import { createEffect, createSignal, mergeProps, onCleanup, splitProps } from 'solid-js';
 import cx from 'classnames';
-import { CompositeDisposable } from 'event-kit';
+import { CompositeDisposable, Disposable } from 'event-kit';
+import {
+  createEffect,
+  createSignal,
+  mergeProps,
+  onCleanup,
+  splitProps
+} from 'solid-js';
+
+import { SimpleFilePatch } from '../models/repository';
 
 import { EMPTY_FUNCTION, getClassNameForStatus } from '../helpers';
-import { SimpleFilePatch } from '../models/repository';
+import Console from '../utils/console';
 
 interface FilePatchListItemViewProps {
   filePatch: SimpleFilePatch;
-  registerItemElement(filePatch: SimpleFilePatch, item: unknown): void;
+  registerItemElement(filePatch: SimpleFilePatch, item: unknown): Disposable;
   selected: boolean;
   onDoubleClick(event: MouseEvent): unknown;
   onContextMenu(event: MouseEvent): unknown;
@@ -15,15 +23,24 @@ interface FilePatchListItemViewProps {
   onMouseMove(event: MouseEvent): unknown;
 }
 
-export default function FilePatchListItemView (rawProps: FilePatchListItemViewProps) {
-  let props = mergeProps({
-    registerItemElement: EMPTY_FUNCTION
-  }, rawProps);
+const DEBUG = true;
+const CONSOLE = new Console('[FilePatchListItemView]', { enabled: DEBUG });
 
-  let [{ filePatch, selected }, others] = splitProps(
-    props,
-    ['filePatch', 'selected'],
+export default function FilePatchListItemView(
+  rawProps: FilePatchListItemViewProps
+) {
+  let props = mergeProps(
+    {
+      registerItemElement: EMPTY_FUNCTION
+    },
+    rawProps
   );
+
+  let [{ filePatch, selected }, others] = splitProps(props, [
+    'filePatch',
+    'selected',
+    'registerItemElement'
+  ]);
 
   const [itemRef, setItemRef] = createSignal(null);
 
@@ -31,6 +48,7 @@ export default function FilePatchListItemView (rawProps: FilePatchListItemViewPr
   createEffect(() => {
     if (!itemRef) return;
     sub?.dispose();
+    CONSOLE.log('Registering element', itemRef(), 'for item', props.filePatch);
     sub = new CompositeDisposable(
       props.registerItemElement(props.filePatch, itemRef())
     );
@@ -40,11 +58,9 @@ export default function FilePatchListItemView (rawProps: FilePatchListItemViewPr
 
   const status = () => getClassNameForStatus(filePatch.status);
 
-  let rootClassNames = cx(
-    'github-FilePatchListView-item',
-    `is-${status()}`,
-     { 'is-selected': selected }
-  );
+  let rootClassNames = cx('github-FilePatchListView-item', `is-${status()}`, {
+    'is-selected': selected
+  });
 
   let iconClassNames = cx(
     'github-FilePatchListView-icon',
@@ -54,15 +70,9 @@ export default function FilePatchListItemView (rawProps: FilePatchListItemViewPr
   );
 
   return (
-    <div
-      ref={setItemRef}
-      {...others}
-      class={rootClassNames}
-    >
+    <div ref={setItemRef} {...others} class={rootClassNames}>
       <span class={iconClassNames} />
-      <span class="github-FilePatchListView-path">
-        {filePatch.filePath}
-      </span>
+      <span class="github-FilePatchListView-path">{filePatch.filePath}</span>
     </div>
   );
 }

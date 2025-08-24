@@ -1,4 +1,4 @@
-import { Workspace, notifications } from 'atom';
+import { NotificationManager, Workspace } from 'atom';
 import * as fs from 'fs-extra';
 
 import ActionPipelineManager from './action-pipeline';
@@ -20,8 +20,8 @@ export default function manager({
   notifications,
   workspace
 }: {
-  confirm: (...args: unknown[]) => number | boolean;
-  notifications: notifications;
+  confirm: typeof atom.confirm;
+  notifications: NotificationManager;
   workspace: Workspace;
 }) {
   let pipelineManager = new ActionPipelineManager({

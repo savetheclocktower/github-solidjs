@@ -1,8 +1,8 @@
 'use strict';
 
 var util = require('util');
-var _commonjsHelpers = require('./_commonjsHelpers-Cfy8GtE8.js');
-var moment = require('./moment-CqgAsJ81.js');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
+var moment = require('./moment.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);

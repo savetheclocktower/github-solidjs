@@ -1,11 +1,18 @@
-import { createEffect, createSignal, mergeProps } from 'solid-js';
-import Commit, { AbstractCommit, NULL_COMMIT } from '../models/commit';
-import Branch, { AbstractBranch, NULL_BRANCH } from '../models/branch';
-import GitTabController from '../controllers/git-tab-controller';
+import { Disposable } from 'atom';
 import pProps from 'p-props';
+import { createEffect, createSignal, mergeProps, on } from 'solid-js';
+
+import Branch, { AbstractBranch, NULL_BRANCH } from '../models/branch';
+import Commit, { AbstractCommit, NULL_COMMIT } from '../models/commit';
 import ModelObserver from '../models/model-observer';
 import Repository, { SimpleFilePatch } from '../models/repository';
-import { SimpleMergeConflictItem, StatusName } from '../models/repository-states/state';
+import {
+  SimpleMergeConflictItem,
+  StatusName
+} from '../models/repository-states/state';
+
+import GitTabController from '../controllers/git-tab-controller';
+
 import { GitTabItemViewProps } from '../items/git-tab-item';
 
 export interface GitTabContainerData {
@@ -50,8 +57,8 @@ export default function GitTabContainer(props: GitTabContainerProps) {
   let fetchData = async (repo: Repository) => {
     let result = await pProps({
       repository: repo,
-      username: repo.getConfig('user.name').then(n => n || ''),
-      email: repo.getConfig('user.email').then(n => n || ''),
+      username: repo.getConfig('user.name').then((n) => n || ''),
+      email: repo.getConfig('user.email').then((n) => n || ''),
       lastCommit: repo.getLastCommit(),
       recentCommits: repo.getRecentCommits({ max: 10 }),
       isMerging: repo.isMerging(),
@@ -62,10 +69,11 @@ export default function GitTabContainer(props: GitTabContainerProps) {
       stagedChanges: repo.getStagedChanges(),
       mergeConflicts: repo.getMergeConflicts(),
       workingDirectoryPath: repo.getWorkingDirectoryPath(),
-      mergeMessage: repo.isMerging()
-        .then(isMerging => isMerging ? repo.getMergeMessage() : null),
+      mergeMessage: repo
+        .isMerging()
+        .then((isMerging) => (isMerging ? repo.getMergeMessage() : null)),
       fetchInProgress: false
-    })
+    });
     return result;
   };
 
@@ -103,15 +111,36 @@ export default function GitTabContainer(props: GitTabContainerProps) {
   observer.setActiveModel(props.repository);
 
   // Update the `ModelObserver` when the model changes.
-  createEffect(() => {
-    console.log('[GitTabContainer][?!?] repo __actually changed__ to:', props.repository.id, props.repository, props.repository.state);
-    observer.setActiveModel(props.repository);
-  });
-
-  let combinedProps = () => mergeProps(
-    repoData() ?? DEFAULT_REPO_DATA,
-    props
+  let stateChangeSub: Disposable = new Disposable();
+  createEffect(
+    on(
+      () => props.repository,
+      (repo) => {
+        observer.setActiveModel(repo);
+        stateChangeSub.dispose();
+        console.log(
+          '[GitTabContainer][$$$] repo __actually changed__ to:',
+          repo.id,
+          repo,
+          repo.state
+        );
+        stateChangeSub = repo.onDidChangeState(({ to }) => {
+          console.log(
+            '[GitTabContainer][$$$] repo state __actually changed__ to:',
+            repo.id,
+            repo,
+            to
+          );
+          observer.refreshModelData();
+        });
+      }
+    )
   );
+  // createEffect(() => {
+  //   observer.setActiveModel(props.repository);
+  // });
+
+  let combinedProps = () => mergeProps(repoData() ?? DEFAULT_REPO_DATA, props);
 
   return (
     <GitTabController

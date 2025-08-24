@@ -22,7 +22,7 @@ export declare function setUpLocalAndRemoteRepositories(repoName?: string, optio
 export declare function getHeadCommitOnRemote(remotePath: string): Promise<import("../lib/git-shell-out-strategy").RawCommit>;
 export declare function buildRepository(workingDirPath: string, options?: RepositoryConstructorOptions): Promise<Repository>;
 export declare function buildRepositoryWithPipeline(workingDirPath: string, options: {
-    confirm: () => number | boolean;
+    confirm: typeof atom.confirm;
     notifications: NotificationManager;
     workspace: Workspace;
 }): Promise<Repository>;

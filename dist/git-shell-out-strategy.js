@@ -1,10 +1,10 @@
 'use strict';
 
-var index = require('./index-CIp3_uWr.js');
+var index = require('./index.js');
 var childProcess = require('child_process');
 var dugite = require('dugite');
-var eventKit = require('./event-kit-BPTrxrxj.js');
-var index$1 = require('./index-Bd1Ept0Z.js');
+var eventKit = require('./event-kit.js');
+var index$1 = require('./index2.js');
 var os = require('os');
 var path = require('path');
 var util = require('util');
@@ -12,7 +12,7 @@ var whatTheStatus = require('what-the-status');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_gitPromptServer = require('./lib/git-prompt-server.js');
 var lib_gitTempDir = require('./lib/git-temp-dir.js');
-var lib_atom_atomTextEditor = require('./helpers-CWtBerd4.js');
+var lib_atom_atomTextEditor = require('./helpers.js');
 var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
 var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
@@ -2692,7 +2692,6 @@ class State {
     const StateConstructor = stateConstructors.get(stateName);
     /* istanbul ignore if */
     if (StateConstructor === undefined) {
-      console.error('WTF?');
       throw new Error(`Attempt to transition to unrecognized state ${stateName}`);
     }
     return this.repository.transition(this, StateConstructor, ...payload);

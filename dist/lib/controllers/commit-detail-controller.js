@@ -1,11 +1,11 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_views_commitDetailView = require('../views/commit-detail-view.js');
-require('../../web-A_fTijwr.js');
-require('../../index-CtnYcQC_.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
-require('../../moment-CqgAsJ81.js');
+require('../../web.js');
+require('../../index5.js');
+require('../../_commonjsHelpers.js');
+require('../../moment.js');
 require('../atom/commands.js');
 require('atom');
 

@@ -1,26 +1,22 @@
-import {
-  createResource,
-  createSignal,
-  onCleanup
-} from 'solid-js';
-import pProps from 'p-props';
-// import { QueryRenderer, graphql } from 'react-relay';
-import { CompositeDisposable } from 'event-kit';
-
 // import CommentDecorationsController from '../controllers/comment-decorations-controller';
 // import ObserveModel from '../views/observe-model';
 // import RelayEnvironment from '../views/relay-environment';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
 import { CommandRegistry, Workspace } from 'atom';
-import GithubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
+// import { QueryRenderer, graphql } from 'react-relay';
+import { CompositeDisposable } from 'event-kit';
+import pProps from 'p-props';
+import { createResource, createSignal, onCleanup } from 'solid-js';
+
 import BranchSet from '../models/branch-set';
-import RemoteSet from '../models/remote-set';
+import GithubLoginModel from '../models/github-login-model';
 import { AbstractRemote } from '../models/remote';
+import RemoteSet from '../models/remote-set';
+import Repository from '../models/repository';
+
 // import AggregatedReviewsContainer from './aggregated-reviews-container';
 // import CommentPositioningContainer from './comment-positioning-container';
 // import PullRequestPatchContainer from './pr-patch-container';
-
 
 // workspace: PropTypes.object.isRequired,
 // commands: PropTypes.object.isRequired,
@@ -45,7 +41,7 @@ interface CommentDecorationsContainerData {
   workingDirectoryPath: string | null;
 }
 
-export default function CommentDecorationsContainer (
+export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
   const [loadedRepo, setLoadedRepo] = createSignal<boolean>(false);
@@ -61,21 +57,23 @@ export default function CommentDecorationsContainer (
     })
   );
 
-  const fetchRepositoryData = async (): Promise<CommentDecorationsContainerData> => {
-    let repo = props.localRepository;
-    let result = await pProps({
-      branches: repo.getBranches(),
-      remotes: repo.getRemotes(),
-      currentRemote: repo.getCurrentGitHubRemote(),
-      workingDirectoryPath: repo.getWorkingDirectoryPath()
-    });
-    return result;
-  };
+  const fetchRepositoryData =
+    async (): Promise<CommentDecorationsContainerData> => {
+      let repo = props.localRepository;
+      let result = await pProps({
+        branches: repo.getBranches(),
+        remotes: repo.getRemotes(),
+        currentRemote: repo.getCurrentGitHubRemote(),
+        workingDirectoryPath: repo.getWorkingDirectoryPath()
+      });
+      return result;
+    };
 
   const fetchToken = async (
     loginModel: GithubLoginModel,
     repoData: CommentDecorationsContainerData
   ) => {
+    console.log('fetchToken:', loginModel, repoData);
     if (!repoData.currentRemote.isGithubRepo()) return null;
     try {
       const endpoint = repoData.currentRemote.getEndpoint();
@@ -91,15 +89,16 @@ export default function CommentDecorationsContainer (
     // TODO: GraphQL request.
     return Promise.resolve({
       repository: null,
-      reportRelayError() {}, // TEMP
+      reportRelayError() {} // TEMP
     });
   };
 
   // Once the real repo has loaded, fetch repository data…
   const [repoData] = createResource(loadedRepo, fetchRepositoryData);
   // …then once that's present, obtain a token…
-  const [token] = createResource(() => !!repoData, () => {
-    return fetchToken(props.loginModel, repoData()!)
+  const [token] = createResource(repoData, () => {
+    console.log('[%%%] REPO DATA IS NOW', repoData(), 'so we can proceed');
+    return fetchToken(props.loginModel, repoData()!);
   });
   // …and once we have a token, we can fetch comment data.
   const [commentData] = createResource(token, fetchCommentData);
@@ -110,7 +109,7 @@ export default function CommentDecorationsContainer (
     let remoteName = push()?.getRemoteName();
     if (!remoteName) return undefined;
     return repoData()?.remotes.withName(remoteName);
-  }
+  };
 
   const shouldRender = () => {
     let pushData = push();
@@ -120,12 +119,15 @@ export default function CommentDecorationsContainer (
     if (!pushData || !pushData.isPresent() || !pushData.isRemoteTracking()) {
       return false;
     }
-    if (!pushRemoteData || !pushRemoteData.isPresent() || !pushRemoteData.isGithubRepo()) {
+    if (
+      !pushRemoteData ||
+      !pushRemoteData.isPresent() ||
+      !pushRemoteData.isGithubRepo()
+    ) {
       return false;
     }
     return true;
   };
-
 
   const endpoint = () => repoData()?.currentRemote.getEndpoint();
   const environment = () => null; // TODO

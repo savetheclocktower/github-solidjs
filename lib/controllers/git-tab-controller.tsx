@@ -1,61 +1,33 @@
-import { createEffect, createMemo, createSignal } from 'solid-js';
-import path from 'path';
 import { TextBuffer } from 'atom';
+import path from 'path';
+import { createEffect, createMemo, createSignal } from 'solid-js';
 
-import GitTabView from '../views/git-tab-view';
-import UserStore from '../models/user-store';
-// import { debugComputation } from '@solid-devtools/logger';
 import { AbstractAuthor } from '../models/author';
-import { GitError } from '../git-shell-out-strategy';
+import { GitMethodOptions } from '../models/repository-states/state';
+import UserStore from '../models/user-store';
+
 import {
   GitTabContainerData,
   GitTabContainerProps
 } from '../containers/git-tab-container';
 
+import { GitError } from '../git-shell-out-strategy';
+import GitTabView from '../views/git-tab-view';
+
 type GitTabControllerProps = GitTabContainerProps &
   GitTabContainerData & { repositoryDrift: boolean };
 
 export default function GitTabController(props: GitTabControllerProps) {
-  const [
-    stagingOperationInProgress,
-    setStagingOperationInProgress
-  ] = createSignal<boolean>(false);
+  const [stagingOperationInProgress, setStagingOperationInProgress] =
+    createSignal<boolean>(false);
   const [selectedCoAuthors, setSelectedCoAuthors] = createSignal<
     AbstractAuthor[]
   >([]);
-  const [isEditingIdentity, setIsEditingIdentity] = createSignal<boolean>(
-    false
-  );
-
-  // TEMP
-  // createEffect(() => debugComputation());
+  const [isEditingIdentity, setIsEditingIdentity] =
+    createSignal<boolean>(false);
 
   createEffect(() => {
-    console.log(
-      '[GitTabController] unstagedChanges are:',
-      props.unstagedChanges
-    );
-  });
-
-  createEffect(() => {
-    console.error(
-      `[GitTabController] props.repository __actually changed__ to`,
-      props.repository,
-      props.repository.state,
-      'at',
-      performance.now()
-    );
-  });
-
-  // createEffect(async () => {
-  //   console.error('[GitHub!?] repository prop:', props.repository);
-  //   console.log('[GitHub!?] Before waiting:', (await props.repository.getUnstagedChanges()));
-  //   await wait(2000);
-  //   console.log('[GitHub!?] After waiting:', (await props.repository.getUnstagedChanges()));
-  // });
-
-  createEffect(() => {
-    if (!isEditingIdentity) {
+    if (!isEditingIdentity()) {
       if (
         (props.username === '' || props.email === '') &&
         !props.fetchInProgress &&
@@ -94,7 +66,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     setSelectedCoAuthors(selectedCoAuthors);
   };
 
-  const setIdentity = async (options: { global?: boolean } = {}) => {
+  const setIdentity = async (options: GitMethodOptions['setConfig'] = {}) => {
     const newUsername = usernameBuffer.getText();
     const newEmail = emailBuffer.getText();
 
@@ -167,11 +139,11 @@ export default function GitTabController(props: GitTabControllerProps) {
       if (hasMarkers) {
         // TODO: This is overloaded to return the proper number type. Why
         // doesn't it?
-        const choice = (props.confirm({
+        const choice = props.confirm({
           message: 'File contains merge markers: ',
           detailedMessage: `Do you still want to stage this file?\n${filePath}`,
           buttons: ['Stage', 'Cancel']
-        }) as unknown) as number;
+        }) as unknown as number;
         if (choice !== 0) pathsToStage.delete(filePath);
       }
     }
@@ -185,7 +157,7 @@ export default function GitTabController(props: GitTabControllerProps) {
   const setGlobalIdentity = () => setIdentity({ global: true });
 
   const prepareToCommit = async () => !(await props.ensureGitTab());
-  const commit = (message, options) => {
+  const commit = (message: string, options: GitMethodOptions['commit']) => {
     return props.repository.commit(message, options);
   };
 
@@ -226,13 +198,19 @@ export default function GitTabController(props: GitTabControllerProps) {
   };
 
   /**
-   * Begin (but don't await) an async conflict-counting task for each merge conflict path that has no conflict
-   * marker count yet. Omit any path that's already open in a TextEditor or that has already been counted.
+   * Begin (but don't await) an async conflict-counting task for each merge
+   * conflict path that has no conflict marker count yet. Omit any path that's
+   * already open in a TextEditor or that has already been counted.
    *
-   * includeOpen - update marker counts for files that are currently open in TextEditors
-   * includeCounted - update marker counts for files that have been counted before
+   * @param includeOption Whether to update marker counts for files that are
+   *   currently open in {@link TextEditor}s.
+   * @param includeCounted Whethter to update marker counts for files that have
+   *   been counted before.
    */
-  const refreshResolutionProgress = (includeOpen, includeCounted) => {
+  const refreshResolutionProgress = (
+    includeOpen: boolean,
+    includeCounted: boolean
+  ) => {
     if (props.fetchInProgress) return;
     if (!props.workingDirectoryPath) {
       throw new Error('No working directory for repository');
@@ -279,13 +257,13 @@ export default function GitTabController(props: GitTabControllerProps) {
 
   const checkout = (
     branchName: string,
-    options: { createNew?: boolean; track?: boolean; startPoint?: string }
+    options: GitMethodOptions['checkout']
   ) => {
     return props.repository.checkout(branchName, options);
   };
 
-  let [refRoot, setRefRoot] = createSignal<HTMLDivElement | undefined>();
-  let [refStagingView, setRefStagingView] = createSignal<
+  let [_refRoot, setRefRoot] = createSignal<HTMLDivElement | undefined>();
+  let [_refStagingView, setRefStagingView] = createSignal<
     HTMLDivElement | undefined
   >();
 

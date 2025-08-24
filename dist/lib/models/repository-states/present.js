@@ -2,11 +2,11 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var eventKit = require('../../../event-kit-C8-2dERA.js');
-var index = require('../../../index-Bd1Ept0Z.js');
+var eventKit = require('../../../event-kit.js');
+var index = require('../../../index2.js');
 var path = require('path');
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy-Chrx3bGS.js');
-var lib_atom_atomTextEditor = require('../../../helpers-DimZuspN.js');
+var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_atom_atomTextEditor = require('../../../helpers.js');
 var lib_models_author = require('../author.js');
 var lib_models_branch = require('../branch.js');
 var lib_models_branchSet = require('../branch-set.js');
@@ -18,13 +18,13 @@ var lib_models_remote = require('../remote.js');
 var lib_models_remoteSet = require('../remote-set.js');
 var lib_models_workspaceChangeObserver = require('../workspace-change-observer.js');
 var lib_models_repositoryStates_cache_keys = require('./cache/keys.js');
-require('../../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('../../../index-CIp3_uWr.js');
+require('../../../index.js');
 require('electron');
 require('child_process');
 require('dugite');
@@ -36,11 +36,11 @@ require('net');
 require('../../git-temp-dir.js');
 require('../patch/file.js');
 require('../../views/git-timings-view.js');
-require('../../../web-A_fTijwr.js');
-require('../../../solid-z-Hc6QoT.js');
+require('../../../web.js');
+require('../../../solid.js');
 require('atom');
 require('../../atom/octicon.js');
-require('../../../index-Br9Te2i6.js');
+require('../../../index4.js');
 require('../../worker-manager.js');
 require('querystring');
 require('events');
@@ -48,21 +48,15 @@ require('../../atom/pane-item.js');
 require('../../atom/uri-pattern.js');
 require('url');
 require('../../items/stub-item.js');
-require('../../../index-Cpnpdtc7.js');
+require('../../../index3.js');
 require('../../views/loading-view.js');
 require('../../atom/commands.js');
+require('../../utils/console.js');
+require('../../../tslib.es6.js');
 require('../../atom/button.js');
 require('../../views/file-patch-meta-view.js');
 require('../../atom/keystroke.js');
-require('../../items/commit-detail-item.js');
-require('../../containers/commit-detail-container.js');
-require('../../views/observe-model.js');
 require('../model-observer.js');
-require('../../controllers/commit-detail-controller.js');
-require('../../views/commit-detail-view.js');
-require('../../../index-CtnYcQC_.js');
-require('../../../moment-CqgAsJ81.js');
-require('../../items/issueish-detail-item.js');
 require('../patch/patch-buffer.js');
 require('../patch/multi-file-patch.js');
 require('../discard-history-stores.js');
@@ -219,7 +213,6 @@ class Present extends lib_compositeGitStrategy.State {
       }
       keys.add(lib_models_repositoryStates_cache_keys.Keys.statusBundle);
     }
-    /* istanbul ignore else */
     if (keys.size > 0) {
       this.cache.invalidate(Array.from(keys));
       this.didUpdate();

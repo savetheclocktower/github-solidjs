@@ -1,3 +1,4 @@
+import { Emitter } from 'event-kit';
 import WorkdirContext, { WorkdirContextOptions } from './workdir-context';
 export type DidChangeContextEvent = {
     added?: Set<string>;
@@ -15,7 +16,9 @@ export type DidChangeContextsEvent = {
  */
 export default class WorkdirContextPool {
     options: WorkdirContextOptions;
-    emitter: any;
+    emitter: Emitter<{
+        [key: string]: any;
+    }, {}>;
     contexts: Map<string, WorkdirContext>;
     /**
      * Options will be passed to each `WorkdirContext` as it is created.
@@ -25,7 +28,7 @@ export default class WorkdirContextPool {
     /**
      * Access the context mapped to a known directory.
      */
-    getContext(directory: string): WorkdirContext;
+    getContext(directory: string | null): WorkdirContext;
     /**
      * Return a `WorkdirContext` whose `Repository` has at least one remote
      * configured to push to the named GitHub repository.
@@ -39,11 +42,11 @@ export default class WorkdirContextPool {
     set(directories: Set<string>, options?: {}): void;
     getCurrentWorkDirs(): string[];
     withResidentContexts<TReturnValue>(callback: (workdir: string, context: WorkdirContext) => TReturnValue): TReturnValue[];
-    onDidChangePoolContexts(callback: (event: DidChangeContextsEvent) => unknown): any;
-    onDidStartObserver(callback: (context: WorkdirContext) => unknown): any;
-    onDidChangeWorkdirOrHead(callback: (context: WorkdirContext) => unknown): any;
-    onDidChangeRepositoryState(callback: (context: WorkdirContext) => unknown): any;
-    onDidUpdateRepository(callback: (context: WorkdirContext) => unknown): any;
-    onDidDestroyRepository(callback: (context: WorkdirContext) => unknown): any;
+    onDidChangePoolContexts(callback: (event: DidChangeContextsEvent) => unknown): import("event-kit").Disposable;
+    onDidStartObserver(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
+    onDidChangeWorkdirOrHead(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
+    onDidChangeRepositoryState(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
+    onDidUpdateRepository(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
+    onDidDestroyRepository(callback: (context: WorkdirContext) => unknown): import("event-kit").Disposable;
     clear(): void;
 }

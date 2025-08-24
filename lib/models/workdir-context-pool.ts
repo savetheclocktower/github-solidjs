@@ -39,8 +39,9 @@ export default class WorkdirContextPool {
   /**
    * Access the context mapped to a known directory.
    */
-  getContext(directory: string) {
+  getContext(directory: string | null) {
     const { pipelineManager } = this.options;
+    if (directory === null) return WorkdirContext.absent({ pipelineManager });
     return (
       this.contexts.get(directory) || WorkdirContext.absent({ pipelineManager })
     );
@@ -73,6 +74,12 @@ export default class WorkdirContextPool {
     options: WorkdirContextOptions = {},
     silenceEmitter = false
   ) {
+    console.log(
+      '[WorkdirContextPool] add:',
+      directory,
+      options,
+      silenceEmitter
+    );
     if (this.contexts.has(directory)) {
       return this.getContext(directory);
     }

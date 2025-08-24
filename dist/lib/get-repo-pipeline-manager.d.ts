@@ -1,7 +1,7 @@
-import { Workspace, notifications } from 'atom';
+import { NotificationManager, Workspace } from 'atom';
 import ActionPipelineManager from './action-pipeline';
 export default function manager({ confirm, notifications, workspace }: {
-    confirm: (...args: unknown[]) => number | boolean;
-    notifications: notifications;
+    confirm: typeof atom.confirm;
+    notifications: NotificationManager;
     workspace: Workspace;
 }): ActionPipelineManager;

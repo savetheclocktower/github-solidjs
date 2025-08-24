@@ -2,14 +2,14 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web-A_fTijwr.js');
-var solid = require('../../solid-z-Hc6QoT.js');
-var moment = require('../../moment-CqgAsJ81.js');
-var index = require('../../index-Br9Te2i6.js');
-var index$1 = require('../../index-CtnYcQC_.js');
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var moment = require('../../moment.js');
+var index = require('../../index4.js');
+var index$1 = require('../../index5.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_views_timeAgo = require('./time-ago.js');
-require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../_commonjsHelpers.js');
 require('atom');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn github-RecentCommit-undoButton">Undo`),

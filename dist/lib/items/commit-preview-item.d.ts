@@ -19,7 +19,7 @@ export interface CommitPreviewItemViewParams {
 declare function CommitPreviewItemView(props: CommitPreviewItemViewProps): import("solid-js").JSX.Element;
 declare const CommitPreviewItem: {
     URI_PATTERN: string;
-    buildURI(workingDirectory: string): string;
+    buildURI(workingDirectory: string | null | undefined): string;
     OVERRIDES: {
         getTitle(): string;
         getIconName(): string;

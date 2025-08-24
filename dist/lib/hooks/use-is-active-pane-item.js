@@ -1,6 +1,6 @@
 'use strict';
 
-var solid = require('../../solid-z-Hc6QoT.js');
+var solid = require('../../solid.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
 require('url');
 

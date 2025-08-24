@@ -12,6 +12,80 @@ import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
 import { AbstractCacheKey, CacheKey } from './cache/keys';
+export interface GitGetFilePatchForPathOptions<TPayload extends unknown = unknown> {
+    staged?: boolean;
+    patchBuffer?: PatchBuffer | null;
+    builder?: BuildFilePatchOptions;
+    before?: () => TPayload;
+    after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
+}
+export interface GitMethodOptions {
+    commit: {
+        verbatim?: boolean;
+        coAuthors?: AbstractAuthor[];
+        amend?: boolean;
+        allowEmpty?: boolean;
+    };
+    checkout: {
+        createNew?: boolean;
+        startPoint?: string;
+        track?: boolean;
+    };
+    fetch: {
+        remoteName?: string;
+    };
+    pull: {
+        remoteName?: string;
+        refSpec?: string;
+        ffOnly?: boolean;
+    };
+    push: {
+        refSpec?: string;
+        ffOnly?: boolean;
+        setUpstream?: boolean;
+        force?: boolean;
+        remote?: AbstractRemote;
+    };
+    setConfig: {
+        replaceAll?: boolean;
+        global?: boolean;
+    };
+    getFilePatchForPath: GitGetFilePatchForPathOptions;
+    getStagedChangesPatch: {
+        builder?: Partial<BuildFilePatchOptions>;
+        patchBuffer?: PatchBuffer;
+        before?: () => unknown;
+        after?: (patch: MultiFilePatch, payload: unknown) => void;
+    };
+    getRecentCommits: {
+        max?: number;
+        ref?: string;
+        includeUnborn?: boolean;
+        includePatch?: boolean;
+    };
+    getAuthors: {
+        max?: number;
+        ref?: string;
+    };
+    getConfig: {
+        local?: boolean;
+    };
+    directGetConfig: {
+        local?: boolean;
+    };
+    setCommitMessage: {
+        suppressUpdate?: boolean;
+    };
+    doClone: {
+        noLocal?: boolean;
+        bare?: boolean;
+        recursive?: boolean;
+        sourceRemoteName?: string;
+    };
+    acceptInvalidation: {
+        globally?: boolean;
+    };
+}
 export declare abstract class AbstractState {
     abstract fetchCommitMessageTemplate(): Promise<string>;
     abstract init(): Promise<void>;
@@ -112,39 +186,21 @@ export default class State implements AbstractState {
     stageFileSymlinkChange(_relPath: string): Promise<unknown>;
     applyPatchToIndex(_patch: MultiFilePatch): Promise<unknown>;
     applyPatchToWorkdir(_patch: MultiFilePatch): Promise<unknown>;
-    commit(_message: string, _options?: {
-        verbatim?: boolean;
-        coAuthors?: AbstractAuthor[];
-        amend?: boolean;
-        allowEmpty?: boolean;
-    }): Promise<any>;
+    commit(_message: string, _options?: GitMethodOptions['commit']): Promise<any>;
     merge(_branchName: string): Promise<unknown>;
     abortMerge(): Promise<unknown>;
     checkoutSide(_side: string, _paths: string[]): Promise<unknown>;
     mergeFile(_oursPath: string, _commonBasePath: string, _theirsPath: string, _resultPath: string): Promise<unknown>;
-    writeMergeConflictToIndex(_filePath: string, _commonBaseSha: string, _oursSha: string, _theirsSha: string): Promise<unknown>;
+    writeMergeConflictToIndex(_filePath: string, _commonBaseSha: string | null | undefined, _oursSha: string, _theirsSha: string | null | undefined): Promise<unknown>;
     checkout(_revision: string, _options?: {}): Promise<unknown>;
     checkoutPathsAtRevision(_paths: string[], _revision?: string): Promise<unknown>;
     undoLastCommit(): Promise<unknown>;
     fetch(_branchName: string, _options?: {
         remoteName?: string;
     }): Promise<unknown>;
-    pull(_branchName: string, _options?: {
-        remoteName?: string;
-        refSpec?: string;
-        ffOnly?: boolean;
-    }): Promise<unknown>;
-    push(_branchName: string, _options?: {
-        refSpec?: string;
-        ffOnly?: boolean;
-        setUpstream?: boolean;
-        force?: boolean;
-        remote?: AbstractRemote;
-    }): Promise<unknown>;
-    setConfig(optionName: string, value: string, options?: {
-        replaceAll?: boolean;
-        global?: boolean;
-    }): Promise<any>;
+    pull(_branchName: string, _options?: GitMethodOptions['pull']): Promise<unknown>;
+    push(_branchName: string, _options?: GitMethodOptions['push']): Promise<unknown>;
+    setConfig(optionName: string, value: string, options?: GitMethodOptions['setConfig']): Promise<any>;
     unsetConfig(_option: string): Promise<unknown>;
     createBlob(_options?: {
         filePath?: string;
@@ -160,28 +216,15 @@ export default class State implements AbstractState {
     discardWorkDirChangesForPaths(_paths: string[]): Promise<unknown>;
     getStatusBundle(): Promise<StatusBundle>;
     getStatusesForChangedFiles(): Promise<Statuses>;
-    getFilePatchForPath(_filePath: string, _options?: unknown): Promise<MultiFilePatch>;
+    getFilePatchForPath(_filePath: string, _options?: GitMethodOptions['getFilePatchForPath']): Promise<MultiFilePatch>;
     getDiffsForFilePath(_filePath: string, _options?: unknown): Promise<SimpleDiff[]>;
-    getStagedChangesPatch(_options?: {
-        builder?: Partial<BuildFilePatchOptions>;
-        patchBuffer?: PatchBuffer;
-        before?: () => unknown;
-        after?: (patch: MultiFilePatch, payload: unknown) => void;
-    }): Promise<MultiFilePatch>;
+    getStagedChangesPatch(_options?: GitMethodOptions['getStagedChangesPatch']): Promise<MultiFilePatch>;
     readFileFromIndex(filePath: string): Promise<string>;
     getLastCommit(): Promise<AbstractCommit>;
     getCommit(_sha: string): Promise<AbstractCommit>;
-    getRecentCommits(_options?: {
-        max?: number;
-        ref?: string;
-        includeUnborn?: boolean;
-        includePatch?: boolean;
-    }): Promise<AbstractCommit[]>;
+    getRecentCommits(_options?: GitMethodOptions['getRecentCommits']): Promise<AbstractCommit[]>;
     isCommitPushed(_sha: string): Promise<boolean>;
-    getAuthors(_options?: {
-        max?: number;
-        ref?: string;
-    }): Promise<AbstractAuthor[]>;
+    getAuthors(_options?: GitMethodOptions['getAuthors']): Promise<AbstractAuthor[]>;
     getBranches(): Promise<BranchSet>;
     getHeadDescription(): Promise<string>;
     isMerging(): Promise<boolean>;
@@ -190,18 +233,14 @@ export default class State implements AbstractState {
     addRemote(_name: string, _url: string): Promise<Remote>;
     getAheadCount(_branchName: string): Promise<number>;
     getBehindCount(_branchName: string): Promise<number>;
-    getConfig(optionName: string, options?: {
-        local?: boolean;
-    }): Promise<string | null>;
+    getConfig(optionName: string, options?: GitMethodOptions['getConfig']): Promise<string | null>;
     getBlobContents(sha: string): any;
     hasDiscardHistory(_partialDiscardFilePath?: string | null): any;
     getDiscardHistory(_partialDiscardFilePath?: string | null): any;
     getLastHistorySnapshots(_partialDiscardFilePath: string): HistorySnapshotWithFilePath | null;
     getLastHistorySnapshots(_partialDiscardFilePath: null): HistorySnapshotWithFilePath[];
     getOperationStates(): OperationStates;
-    setCommitMessage(_message: string, _options?: {
-        suppressUpdate?: boolean;
-    }): Promise<void>;
+    setCommitMessage(_message: string, _options?: GitMethodOptions['setCommitMessage']): Promise<void>;
     getCommitMessage(): string;
     fetchCommitMessageTemplate(): Promise<any>;
     getCache(): any;
@@ -216,14 +255,12 @@ export default class State implements AbstractState {
     getRemoteForBranch(branchName: string): Promise<AbstractRemote>;
     saveDiscardHistory(): Promise<void>;
     transitionTo(stateName: string, ...payload: unknown[]): Promise<void>;
-    didDestroy(): any;
-    didUpdate(): any;
-    didGloballyInvalidate(spec: () => AbstractCacheKey[]): any;
+    didDestroy(): void;
+    didUpdate(): void;
+    didGloballyInvalidate(spec: () => AbstractCacheKey[]): void;
     workdirlessGit(): import("../../git-shell-out-strategy").default;
     directResolveDotGitDir(): any;
-    directGetConfig(_key: string, _options?: {
-        local?: boolean;
-    }): Promise<any>;
+    directGetConfig(_key: string, _options?: GitMethodOptions['getConfig']): Promise<any>;
     directGetBlobContents(_historySha: string): Promise<any>;
     directInit(_workdir: string): Promise<void>;
     directClone(_remoteUrl: string, _options?: {
@@ -234,12 +271,7 @@ export default class State implements AbstractState {
     }): Promise<any>;
     resolveDotGitDir(): any;
     doInit(workdir: string): Promise<void> | undefined;
-    doClone(remoteUrl: string, options: {
-        noLocal?: boolean;
-        bare?: boolean;
-        recursive?: boolean;
-        sourceRemoteName?: string;
-    }): Promise<any> | undefined;
+    doClone(remoteUrl: string, options: GitMethodOptions['doClone']): Promise<any> | undefined;
     loadHistoryPayload(): Promise<any>;
     toString(): string;
 }

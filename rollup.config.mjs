@@ -17,8 +17,6 @@ let specObject = Object.fromEntries(
     // src/nested/foo becomes /project/src/nested/foo.js
     let filePath = fileURLToPath(new URL(file, import.meta.url));
 
-    console.log('NAME:', name, 'FILEPATH:', filePath);
-
     return [name, filePath];
   })
 );
@@ -43,7 +41,8 @@ export default {
   output: {
     dir: 'dist',
     format: 'cjs',
-    entryFileNames: '[name].js'
+    entryFileNames: '[name].js',
+    chunkFileNames: '[name].js'
     // entryFileNames: (chunkInfo) => {
     //   // '[name].js'
     //   return `${chunkInfo.name}.js`;
