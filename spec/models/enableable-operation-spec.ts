@@ -1,0 +1,192 @@
+import EnableableOperation from '../../lib/models/enableable-operation';
+import { assertIsRejected } from '../helpers';
+
+function isSetterFunctionValue<T>(item: any): item is (prev: T) => T {
+  return typeof item === 'function' && item.length === 1;
+}
+
+function createFakeSignal<T>(initialValue: T): [
+  () => T,
+  (newValue: T | ((prev: T) => T)) => void,
+  {
+    toggleAsyncBehavior: (x: boolean) => void;
+    waitForPromise: () => Promise<void>;
+  }
+] {
+  let value: T = initialValue;
+  let asyncBehavior = false;
+  let getter = () => value;
+  let promise: Promise<void> | null = null;
+  let resolve: (() => void) | null = null;
+  let setter = async (newValue: T | ((prev: T) => T)) => {
+    if (asyncBehavior) {
+      promise = new Promise((r) => (resolve = r));
+      await promise;
+    }
+    if (isSetterFunctionValue<T>(newValue)) {
+      value = newValue(value);
+    } else {
+      value = newValue;
+    }
+  };
+
+  let waitForPromise = async () => {
+    if (!resolve) return;
+    resolve();
+  };
+
+  let toggleAsyncBehavior = (enabled: boolean) => {
+    asyncBehavior = enabled;
+  };
+
+  return [getter, setter, { toggleAsyncBehavior, waitForPromise }];
+}
+//
+//
+// class ComponentLike {
+//   state: boolean;
+//   beforeRenderPromise: Promise<void> | null = null;
+//   resolveBeforeRenderPromise: (() => void) | null = null;
+//   constructor() {
+//     this.state = false;
+//     this.beforeRenderPromise = null;
+//   }
+//
+//   simulateAsyncRender() {
+//     this.beforeRenderPromise = new Promise<void>((resolve) => {
+//       this.resolveBeforeRenderPromise = resolve;
+//     });
+//   }
+//
+//   async setState(
+//     changeCb: (state: ComponentLike['state']) => ComponentLike['state'],
+//     afterCb: () => () => unknown
+//   ) {
+//     // Simulate an asynchronous render.
+//     if (this.beforeRenderPromise) {
+//       await this.beforeRenderPromise;
+//     }
+//     const after = changeCb(this.state);
+//     this.state = after !== undefined ? after : this.state;
+//     if (afterCb) {
+//       afterCb();
+//     }
+//   }
+// }
+
+describe('EnableableOperation', () => {
+  let callback: any;
+  let op: EnableableOperation;
+
+  const REASON = Symbol('reason');
+
+  beforeEach(() => {
+    callback = jasmine.createSpy();
+    op = new EnableableOperation(callback);
+  });
+
+  it('defaults to being enabled', async () => {
+    callback.andReturn(123);
+    expect(op.isEnabled()).toBe(true);
+    expect(await op.run()).toBe(123);
+  });
+
+  it('may be disabled with a message', async () => {
+    const disabled = op.disable(REASON, "I don't want to");
+    expect(disabled).not.toBe(op);
+    expect(disabled.isEnabled()).toBe(false);
+    expect(disabled.why()).toBe(REASON);
+    expect(disabled.getMessage()).toBe("I don't want to");
+
+    // TODO: Async "did throw" helper.
+    await assertIsRejected(disabled.run());
+  });
+
+  it('may be disabled with a different message', () => {
+    const disabled0 = op.disable(REASON, 'one');
+    expect(disabled0).not.toEqual(op);
+    expect(disabled0.why()).toEqual(REASON);
+    expect(disabled0.getMessage()).toEqual('one');
+
+    const disabled1 = disabled0.disable(REASON, 'two');
+    expect(disabled1).not.toEqual(disabled0);
+    expect(disabled1.why()).toEqual(REASON);
+    expect(disabled1.getMessage()).toEqual('two');
+  });
+
+  it('provides a default disablement message if omitted', async () => {
+    const disabled = op.disable();
+    expect(disabled).not.toBe(op);
+    expect(disabled.isEnabled()).toBe(false);
+    expect(disabled.getMessage()).toBe('disabled');
+    await assertIsRejected(disabled.run(), /disabled/);
+  });
+
+  it('may be re-enabled', async () => {
+    callback.andReturn(123);
+
+    const reenabled = op.disable().enable();
+    expect(reenabled).not.toBe(op);
+    expect(op.isEnabled()).toBe(true);
+    expect(await op.run()).toBe(123);
+  });
+
+  it('returns itself when transitioning to the same state', () => {
+    expect(op).toBe(op.enable());
+    const disabled = op.disable();
+    expect(disabled).toBe(disabled.disable());
+  });
+
+  it('can be wired to toggle component state before and after its action', async () => {
+    let [enabled, setEnabled] = createFakeSignal<boolean>(false);
+    op.toggleState(setEnabled);
+
+    expect(enabled()).toBe(false);
+    const promise = op.run();
+    expect(enabled()).toBe(true);
+    await promise;
+    expect(enabled()).toBe(false);
+  });
+
+  it('restores the progress tracking state even if the operation fails', async () => {
+    let [pending, setPending] = createFakeSignal<boolean>(false);
+    op.toggleState(setPending);
+    callback.andCallFake(async () => {
+      throw new Error('boom');
+    });
+    expect(pending()).toBe(false);
+    const promise = op.run();
+    expect(pending()).toBe(true);
+    await assertIsRejected(promise, /boom/);
+    expect(pending()).toBe(false);
+  });
+
+  it('does not toggle state if the state has been redundantly toggled', async () => {
+    // @ts-ignore
+    jasmine.useRealClock();
+    let [pending, setPending, { toggleAsyncBehavior, waitForPromise }] =
+      createFakeSignal<boolean>(false);
+    toggleAsyncBehavior(true);
+    let resolveCbPromise = () => {};
+    const cbPromise = new Promise<void>((resolve) => {
+      resolveCbPromise = resolve;
+    });
+    callback.andReturn(resolveCbPromise);
+    op.toggleState(setPending);
+
+    expect(pending()).toBe(false);
+    const opPromise = op.run();
+    expect(pending()).toBe(false);
+
+    setPending(true);
+    await waitForPromise();
+    toggleAsyncBehavior(false);
+    expect(pending()).toBe(true);
+
+    setPending(false);
+
+    resolveCbPromise();
+    await Promise.all([cbPromise, opPromise]);
+    expect(pending()).toBe(false);
+  });
+});

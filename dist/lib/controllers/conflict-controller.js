@@ -1,0 +1,263 @@
+'use strict';
+
+var web = require('../../web-A_fTijwr.js');
+var solid = require('../../solid-z-Hc6QoT.js');
+var index = require('../../index-CIp3_uWr.js');
+var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+var lib_models_conflicts_source = require('../models/conflicts/source.js');
+var lib_atom_octicon = require('../atom/octicon.js');
+require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('electron');
+require('atom');
+require('../../index-Bd1Ept0Z.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../atom/pane-item.js');
+require('../../event-kit-C8-2dERA.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/stub-item.js');
+require('../../index-Cpnpdtc7.js');
+require('../views/loading-view.js');
+require('../models/author.js');
+require('../../index-Br9Te2i6.js');
+require('../atom/commands.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../items/commit-detail-item.js');
+require('../containers/commit-detail-container.js');
+require('../views/observe-model.js');
+require('../models/model-observer.js');
+require('./commit-detail-controller.js');
+require('../views/commit-detail-view.js');
+require('../../index-CtnYcQC_.js');
+require('../../moment-CqgAsJ81.js');
+require('../items/issueish-detail-item.js');
+require('../models/patch/file.js');
+require('../models/patch/patch-buffer.js');
+
+var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn btn-sm inline-block">Revert`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<div><span class=github-ResolutionControls><button class="btn btn-sm inline-block">Use me</button></span><span class=github-SideDescription>`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div>`);
+const {
+  Menu,
+  MenuItem
+} = index.remote;
+function ConflictSide(props) {
+  let source = () => props.side?.getSource() ?? null;
+  const useSide = () => props.resolveAsSequence([source()]);
+  const revert = () => props.revert(props.side);
+  const showResolveMenu = event => props.showResolveMenu(event);
+  return (() => {
+    var _el$ = _tmpl$3();
+    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+      get editor() {
+        return props.editor;
+      },
+      get decorable() {
+        return props.side.getBannerMarker();
+      },
+      type: "line",
+      get ["class"]() {
+        return props.side.getBannerCSSClass();
+      }
+    }), null);
+    web.insert(_el$, () => props.side.isBannerModified() || solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+      get editor() {
+        return props.editor;
+      },
+      get decorable() {
+        return props.side.getBannerMarker();
+      },
+      type: "line",
+      "class": "github-ConflictUnmodifiedBanner"
+    }), null);
+    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+      get editor() {
+        return props.editor;
+      },
+      get decorable() {
+        return props.side.getMarker();
+      },
+      type: "line",
+      get ["class"]() {
+        return props.side.getLineCSSClass();
+      }
+    }), null);
+    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+      get editor() {
+        return props.editor;
+      },
+      get decorable() {
+        return props.side.getBlockMarker();
+      },
+      type: "block",
+      get position() {
+        return props.side.getBlockPosition();
+      },
+      get children() {
+        var _el$2 = _tmpl$2(),
+          _el$3 = _el$2.firstChild,
+          _el$4 = _el$3.firstChild,
+          _el$6 = _el$3.nextSibling;
+        _el$4.$$click = useSide;
+        web.insert(_el$3, solid.createComponent(solid.Show, {
+          get when() {
+            return props.side.isModified() || props.side.isBannerModified();
+          },
+          get children() {
+            var _el$5 = _tmpl$();
+            _el$5.$$click = revert;
+            return _el$5;
+          }
+        }), null);
+        web.insert(_el$3, solid.createComponent(lib_atom_octicon, {
+          icon: "ellipses",
+          "class": "inline-block",
+          onClick: showResolveMenu
+        }), null);
+        web.insert(_el$6, () => source().toUIString());
+        solid.createRenderEffect(() => web.className(_el$2, props.side.getBlockCSSClasses()));
+        return _el$2;
+      }
+    }), null);
+    return _el$;
+  })();
+}
+function ConflictController(rawProps) {
+  let props = solid.mergeProps({
+    resolveAsSequence: lib_atom_atomTextEditor.EMPTY_FUNCTION,
+    dismiss: lib_atom_atomTextEditor.EMPTY_FUNCTION
+  }, rawProps);
+  const [chosenSide, setChosenSide] = solid.createSignal(props.conflict.getChosenSide());
+  const resolveAsSequence = sources => {
+    props.resolveAsSequence(sources);
+    setChosenSide(props.conflict.getChosenSide());
+  };
+  const revert = side => {
+    if (side.isModified()) side.revert();
+    if (side.isBannerModified()) side.revertBanner();
+  };
+  const showResolveMenu = event => {
+    event.preventDefault();
+    const menu = new Menu();
+    menu.append(new MenuItem({
+      label: 'Resolve as Ours',
+      click: () => resolveAsSequence([lib_models_conflicts_source.OURS])
+    }));
+    if (props.conflict.getSide(lib_models_conflicts_source.BASE)) {
+      menu.append(new MenuItem({
+        label: 'Resolve as Base',
+        click: () => resolveAsSequence([lib_models_conflicts_source.BASE])
+      }));
+    }
+    menu.append(new MenuItem({
+      label: 'Resolve as Theirs',
+      click: () => resolveAsSequence([lib_models_conflicts_source.THEIRS])
+    }));
+    menu.append(new MenuItem({
+      type: 'separator'
+    }));
+    menu.append(new MenuItem({
+      label: 'Resolve as Ours Then Theirs',
+      click: () => resolveAsSequence([lib_models_conflicts_source.OURS, lib_models_conflicts_source.THEIRS])
+    }));
+    menu.append(new MenuItem({
+      label: 'Resolve as Theirs Then Ours',
+      click: () => resolveAsSequence([lib_models_conflicts_source.THEIRS, lib_models_conflicts_source.OURS])
+    }));
+    menu.append(new MenuItem({
+      type: 'separator'
+    }));
+    menu.append(new MenuItem({
+      label: 'Dismiss',
+      click: props.dismiss
+    }));
+    menu.popup(index.remote.getCurrentWindow());
+  };
+  const ours = () => chosenSide() ? null : props.conflict.getSide(lib_models_conflicts_source.OURS);
+  const base = () => chosenSide() ? null : props.conflict.getSide(lib_models_conflicts_source.BASE);
+  const theirs = () => chosenSide() ? null : props.conflict.getSide(lib_models_conflicts_source.THEIRS);
+  return [solid.createComponent(solid.Show, {
+    get when() {
+      return !chosenSide();
+    },
+    get children() {
+      var _el$7 = _tmpl$3();
+      web.insert(_el$7, solid.createComponent(ConflictSide, {
+        get side() {
+          return ours();
+        },
+        get editor() {
+          return props.editor;
+        },
+        resolveAsSequence: resolveAsSequence,
+        revert: revert,
+        showResolveMenu: showResolveMenu
+      }), null);
+      web.insert(_el$7, solid.createComponent(solid.Show, {
+        get when() {
+          return base();
+        },
+        get children() {
+          return solid.createComponent(ConflictSide, {
+            get side() {
+              return base();
+            },
+            get editor() {
+              return props.editor;
+            },
+            resolveAsSequence: resolveAsSequence,
+            revert: revert,
+            showResolveMenu: showResolveMenu
+          });
+        }
+      }), null);
+      web.insert(_el$7, solid.createComponent(ConflictSide, {
+        get side() {
+          return theirs();
+        },
+        get editor() {
+          return props.editor;
+        },
+        resolveAsSequence: resolveAsSequence,
+        revert: revert,
+        showResolveMenu: showResolveMenu
+      }), null);
+      return _el$7;
+    }
+  }), solid.createComponent(solid.Show, {
+    get when() {
+      return !!chosenSide();
+    },
+    get children() {
+      return solid.createComponent(solid.Show, {
+        get when() {
+          return !chosenSide().isEmpty();
+        },
+        get children() {
+          return solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+            get editor() {
+              return props.editor;
+            },
+            get decorable() {
+              return chosenSide().getMarker();
+            },
+            type: "line",
+            "class": "github-ResolvedLines"
+          });
+        }
+      });
+    }
+  })];
+}
+web.delegateEvents(["click"]);
+
+module.exports = ConflictController;

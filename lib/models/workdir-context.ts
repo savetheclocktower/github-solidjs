@@ -1,13 +1,14 @@
-import { Emitter, CompositeDisposable } from 'event-kit';
+import { Workspace } from 'atom';
+import { CompositeDisposable, Emitter } from 'event-kit';
 
-import Repository from './repository';
+import ActionPipelineManager from '../action-pipeline';
+import { autobind } from '../helpers';
+
 import ResolutionProgress from './conflicts/resolution-progress';
 import FileSystemChangeObserver from './file-system-change-observer';
-import WorkspaceChangeObserver from './workspace-change-observer';
-import { autobind } from '../helpers';
-import { Workspace } from 'atom';
-import ActionPipelineManager from '../action-pipeline';
+import Repository from './repository';
 import RepositoryState from './repository-states/state';
+import WorkspaceChangeObserver from './workspace-change-observer';
 
 const createRepoSym = Symbol('createRepo');
 
@@ -31,7 +32,7 @@ export type WorkdirContextOptions = Partial<{
  * change observer and proxies select filesystem change events.
  */
 export default class WorkdirContext {
-  directory: string;
+  directory: string | null;
   repository: Repository;
   destroyed = false;
   emitter = new Emitter();
@@ -50,7 +51,7 @@ export default class WorkdirContext {
    * * `promptCallback`: Callback used to collect information interactively
    *   through Atom.
    */
-  constructor(directory, options: WorkdirContextOptions = {}) {
+  constructor(directory: string | null, options: WorkdirContextOptions = {}) {
     console.warn('[WorkdirContext] new', directory, options);
     autobind(this, 'repositoryChangedState');
 
@@ -63,16 +64,16 @@ export default class WorkdirContext {
       pipelineManager
     } = options;
 
-    this.repository = options[createRepoSym]?.() ??
+    this.repository =
+      options[createRepoSym]?.() ??
       new Repository(directory, undefined, { pipelineManager });
-
-    console.log('Repository!!!', this.repository, 'Repository:', Repository, options);
 
     this.subs = new CompositeDisposable();
 
-    this.observer = (this.useWorkspaceChangeObserver() && theWindow && workspace)
-      ? new WorkspaceChangeObserver(theWindow, workspace, this.repository)
-      : new FileSystemChangeObserver(this.repository);
+    this.observer =
+      this.useWorkspaceChangeObserver() && theWindow && workspace
+        ? new WorkspaceChangeObserver(theWindow, workspace, this.repository)
+        : new FileSystemChangeObserver(this.repository);
 
     this.resolutionProgress = new ResolutionProgress();
 
@@ -84,12 +85,12 @@ export default class WorkdirContext {
     this.subs.add(
       this.repository.onDidChangeState(this.repositoryChangedState),
 
-      this.observer.onDidChange(events => {
+      this.observer.onDidChange((events) => {
         this.repository.observeFilesystemChange(events);
       }),
 
-      this.observer.onDidChangeWorkdirOrHead(
-        () => this.emitter.emit('did-change-workdir-or-head')
+      this.observer.onDidChangeWorkdirOrHead(() =>
+        this.emitter.emit('did-change-workdir-or-head')
       )
     );
 
@@ -97,12 +98,11 @@ export default class WorkdirContext {
     // change event.
     this.repositoryChangedState({
       from: null,
-      to: this.repository.state
+      to: this.repository.state ?? null
     });
   }
 
-  static absent(options) {
-    console.log('[WorkdirContext] creating ABSENT!', options);
+  static absent(options: WorkdirContextOptions = {}) {
     if (!absentWorkdirContext) {
       absentWorkdirContext = new AbsentWorkdirContext(options);
     }
@@ -116,14 +116,17 @@ export default class WorkdirContext {
     }
   }
 
-  static guess(options, pipelineManager) {
-    console.log('[WorkdirContext] creating GUESS!', options, pipelineManager);
+  static guess(
+    options: { projectPathCount?: number; initPathCount?: number } = {},
+    pipelineManager?: ActionPipelineManager
+  ) {
     const projectPathCount = options.projectPathCount || 0;
     const initPathCount = options.initPathCount || 0;
 
-    const createRepo = (projectPathCount === 1 || (projectPathCount === 0 && initPathCount === 1)) ?
-      () => Repository.loadingGuess({ pipelineManager }) :
-      () => Repository.absentGuess({ pipelineManager });
+    const createRepo =
+      projectPathCount === 1 || (projectPathCount === 0 && initPathCount === 1)
+        ? () => Repository.loadingGuess({ pipelineManager })
+        : () => Repository.absentGuess({ pipelineManager });
 
     return new WorkdirContext(null, { [createRepoSym]: createRepo });
   }
@@ -137,7 +140,10 @@ export default class WorkdirContext {
    * The `ResolutionProgress` will be loaded before the change event is
    * re-broadcast, but change observer modifications will not be complete.
    */
-  repositoryChangedState(payload) {
+  repositoryChangedState(payload: {
+    from: RepositoryState | null;
+    to: RepositoryState | null;
+  }) {
     if (this.destroyed) {
       return;
     }
@@ -162,13 +168,15 @@ export default class WorkdirContext {
   }
 
   useWorkspaceChangeObserver() {
-    return !!process.env.ATOM_GITHUB_WORKSPACE_OBSERVER ||
-      process.platform === 'linux';
+    return (
+      !!process.env.ATOM_GITHUB_WORKSPACE_OBSERVER ||
+      process.platform === 'linux'
+    );
   }
 
   // Event subscriptions
 
-  onDidStartObserver(callback) {
+  onDidStartObserver(callback: () => unknown) {
     return this.emitter.on('did-start-observer', callback);
   }
 
@@ -176,15 +184,17 @@ export default class WorkdirContext {
     return this.emitter.on('did-change-workdir-or-head', callback);
   }
 
-  onDidChangeRepositoryState(callback: (event: { from: RepositoryState, to: RepositoryState }) => unknown) {
+  onDidChangeRepositoryState(
+    callback: (event: { from: RepositoryState; to: RepositoryState }) => unknown
+  ) {
     return this.emitter.on('did-change-repository-state', callback);
   }
 
-  onDidUpdateRepository(callback) {
+  onDidUpdateRepository(callback: (context: WorkdirContext) => unknown) {
     return this.emitter.on('did-update-repository', callback);
   }
 
-  onDidDestroyRepository(callback) {
+  onDidDestroyRepository(callback: () => unknown) {
     return this.emitter.on('did-destroy-repository', callback);
   }
 
@@ -193,8 +203,8 @@ export default class WorkdirContext {
    * transitions to the requested state. Most useful for test cases; most
    * callers should prefer subscribing to `onDidChangeRepositoryState`.
    */
-  getRepositoryStatePromise(stateName) {
-    return new Promise<void>(resolve => {
+  getRepositoryStatePromise(stateName: string) {
+    return new Promise<void>((resolve) => {
       const sub = this.onDidChangeRepositoryState(() => {
         if (this.repository.isInState(stateName)) {
           resolve();
@@ -211,7 +221,7 @@ export default class WorkdirContext {
    * Most useful for test cases.
    */
   getObserverStartedPromise() {
-    return new Promise<void>(resolve => {
+    return new Promise<void>((resolve) => {
       const sub = this.onDidStartObserver(() => {
         resolve();
         sub.dispose();
@@ -254,12 +264,10 @@ export default class WorkdirContext {
 }
 
 class AbsentWorkdirContext extends WorkdirContext {
-  constructor(options) {
-    super(
-      null, {
-        [createRepoSym]: () => Repository.absent(options)
-      }
-    );
+  constructor(options: WorkdirContextOptions = {}) {
+    super(null, {
+      [createRepoSym]: () => Repository.absent(options)
+    });
   }
 
   isPresent() {

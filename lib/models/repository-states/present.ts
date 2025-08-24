@@ -1,3 +1,4 @@
+import { FilesystemChangeEvent } from 'atom';
 import { Emitter } from 'event-kit';
 import fs from 'fs-extra';
 import path from 'path';
@@ -12,6 +13,7 @@ import Branch, { AbstractBranch, NULL_BRANCH } from '../branch';
 import BranchSet from '../branch-set';
 import Commit from '../commit';
 import DiscardHistory, { SerializedDiscardHistory } from '../discard-history';
+import { HistorySnapshotWithFilePath } from '../discard-history-stores';
 import OperationStates from '../operation-states';
 import { buildFilePatch, buildMultiFilePatch } from '../patch';
 import { BuildFilePatchOptions } from '../patch/builder';
@@ -24,11 +26,6 @@ import { FOCUS } from '../workspace-change-observer';
 
 import { AbstractCacheKey, CacheKey, GroupKey, Keys } from './cache/keys';
 import State, { StatusBundle, StatusCode, StatusName } from './state';
-
-type FileSystemEvent = {
-  path: string;
-  action: 'created' | 'updated' | 'deleted' | 'renamed';
-};
 
 /**
  * State used when the working directory contains a valid git repository and
@@ -67,7 +64,7 @@ export default class Present extends State {
     }
   }
 
-  setCommitMessage(
+  async setCommitMessage(
     message: string,
     { suppressUpdate = false }: { suppressUpdate?: boolean } = {}
   ) {
@@ -102,8 +99,8 @@ export default class Present extends State {
     return this.commitMessage;
   }
 
-  fetchCommitMessageTemplate(): Promise<string> {
-    return this.git().fetchCommitMessageTemplate();
+  async fetchCommitMessageTemplate(): Promise<string> {
+    return (await this.git().fetchCommitMessageTemplate()) ?? '';
   }
 
   getOperationStates() {
@@ -227,18 +224,18 @@ export default class Present extends State {
     return false;
   }
 
-  async updateCommitMessageAfterFileSystemChange(events: FileSystemEvent[]) {
+  async updateCommitMessageAfterFileSystemChange(
+    events: FilesystemChangeEvent
+  ) {
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
-
-      if (!event.path) {
-        continue;
-      }
+      if (!event.path) continue;
 
       if (filePathEndsWith(event.path, '.git', 'MERGE_HEAD')) {
         if (event.action === 'created') {
           if (this.isCommitMessageClean()) {
-            this.setCommitMessage(await this.repository.getMergeMessage());
+            let mergeMessage = await this.repository.getMergeMessage();
+            this.setCommitMessage(mergeMessage ?? '');
           }
         } else if (event.action === 'deleted') {
           this.setCommitMessage(this.commitMessageTemplate || '');
@@ -246,7 +243,7 @@ export default class Present extends State {
       }
 
       if (filePathEndsWith(event.path, '.git', 'config')) {
-        // this won't catch changes made to the template file itself...
+        // This won't catch changes made to the template file itself…
         const template = await this.fetchCommitMessageTemplate();
         if (template === null) {
           this.setCommitMessage('');
@@ -258,7 +255,7 @@ export default class Present extends State {
     }
   }
 
-  observeFilesystemChange(events: any) {
+  observeFilesystemChange(events: FilesystemChangeEvent) {
     this.invalidateCacheAfterFilesystemChange(events);
     this.updateCommitMessageAfterFileSystemChange(events);
   }
@@ -353,28 +350,23 @@ export default class Present extends State {
       allowEmpty?: boolean;
     } = {}
   ) {
-    return this.invalidate<string>(
+    return this.invalidate(
       Keys.headOperationKeys,
       // eslint-disable-next-line no-shadow
       () =>
-        this.executePipelineAction(
+        this.executePipelineAction<
+          Promise<void>,
+          [string, Parameters<GitShellOutStrategy['commit']>[1]]
+        >(
           'COMMIT',
-          async (
-            message: string,
-            options: Parameters<GitShellOutStrategy['commit']>[1] = {}
-          ) => {
-            // const coAuthors = options.coAuthors;
-            // const opts: Parameters<GitShellOutStrategy['commit']>[1] = !coAuthors ? options : {
-            //   ...options,
-            //   coAuthors: coAuthors.map(author => {
-            //     return {
-            //       email: author.getEmail(),
-            //       name: author.getFullName()
-            //     };
-            //   })
-            // };
+          async (message, options = {}) => {
+            const coAuthors = options.coAuthors ?? [];
+            const opts: Parameters<GitShellOutStrategy['commit']>[1] = {
+              ...options,
+              coAuthors
+            };
 
-            await this.git().commit(message, options);
+            await this.git().commit(message, opts);
 
             // Collect commit metadata metrics
             // note: in GitShellOutStrategy we have counters for all git commands, including `commit`, but here we have
@@ -769,10 +761,6 @@ export default class Present extends State {
   // Index queries
 
   getStatusBundle(): Promise<StatusBundle> {
-    console.warn(
-      '[Repository/Present][?!?] getStatusBundle at',
-      performance.now()
-    );
     return this.cache.getOrSet<StatusBundle>(Keys.statusBundle, async () => {
       try {
         const bundle = (await this.git().getStatusBundle()) as StatusBundle;
@@ -784,6 +772,9 @@ export default class Present extends State {
           this.transitionTo('TooLarge');
           return {
             branch: {
+              oid: null,
+              head: null,
+              upstream: null,
               aheadBehind: {
                 ahead: null,
                 behind: null
@@ -1100,7 +1091,6 @@ export default class Present extends State {
     return this.cache.getOrSet(Keys.remotes, async () => {
       const remotesInfo = await this.git().getRemotes();
       let instances = remotesInfo.map(({ name, url }) => new Remote(name, url));
-      console.log('Remote instances:', instances);
       return new RemoteSet(instances);
     });
   }
@@ -1160,16 +1150,28 @@ export default class Present extends State {
 
   // Discard history
 
-  hasDiscardHistory(partialDiscardFilePath = null) {
+  hasDiscardHistory(partialDiscardFilePath: string | null = null) {
     return this.discardHistory.hasHistory(partialDiscardFilePath);
   }
 
-  getDiscardHistory(partialDiscardFilePath = null) {
+  getDiscardHistory(partialDiscardFilePath: string | null = null) {
     return this.discardHistory.getHistory(partialDiscardFilePath);
   }
 
-  getLastHistorySnapshots(partialDiscardFilePath = null) {
-    return this.discardHistory.getLastSnapshots(partialDiscardFilePath);
+  getLastHistorySnapshots(
+    _partialDiscardFilePath: string
+  ): HistorySnapshotWithFilePath | null;
+  getLastHistorySnapshots(
+    _partialDiscardFilePath: null
+  ): HistorySnapshotWithFilePath[];
+  getLastHistorySnapshots(
+    partialDiscardFilePath: string | null = null
+  ): HistorySnapshotWithFilePath | HistorySnapshotWithFilePath[] | null {
+    if (partialDiscardFilePath === null) {
+      return this.discardHistory.getLastSnapshots(null);
+    } else {
+      return this.discardHistory.getLastSnapshots(partialDiscardFilePath);
+    }
   }
 
   // Cache

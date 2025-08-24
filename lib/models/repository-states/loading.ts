@@ -28,7 +28,7 @@ export default class Loading extends State {
     await this.repository.init();
   }
 
-  async clone(remoteUrl) {
+  async clone(remoteUrl: string) {
     await this.getLoadPromise();
     await this.repository.clone(remoteUrl);
   }
@@ -41,11 +41,11 @@ export default class Loading extends State {
     return this.git().resolveDotGitDir();
   }
 
-  directGetConfig(key, options) {
+  directGetConfig(key: string, options: { local?: boolean } = {}) {
     return this.git().getConfig(key, options);
   }
 
-  directGetBlobContents(sha) {
+  directGetBlobContents(sha: string) {
     return this.git().getBlobContents(sha);
   }
 }

@@ -1,0 +1,811 @@
+'use strict';
+
+Object.defineProperty(exports, '__esModule', { value: true });
+
+var web = require('../../web-A_fTijwr.js');
+var index = require('../../index-CIp3_uWr.js');
+var index$2 = require('../../index-Br9Te2i6.js');
+var eventKit = require('../../event-kit-C8-2dERA.js');
+var index$1 = require('../../index-Bd1Ept0Z.js');
+var path = require('path');
+var solid = require('../../solid-z-Hc6QoT.js');
+var lib_atom_commands = require('../atom/commands.js');
+var lib_models_compositeListSelection = require('../models/composite-list-selection.js');
+var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
+var lib_atom_atomTextEditor = require('../../helpers-DimZuspN.js');
+var lib_items_stubItem = require('../items/stub-item.js');
+var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
+var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
+require('../../_commonjsHelpers-Cfy8GtE8.js');
+require('electron');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('atom');
+require('../models/list-selection.js');
+require('os');
+require('events');
+require('../atom/pane-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../index-Cpnpdtc7.js');
+require('./loading-view.js');
+require('../models/author.js');
+require('../atom/octicon.js');
+require('../atom/button.js');
+require('./file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../items/commit-detail-item.js');
+require('../containers/commit-detail-container.js');
+require('./observe-model.js');
+require('../models/model-observer.js');
+require('../controllers/commit-detail-controller.js');
+require('./commit-detail-view.js');
+require('../../index-CtnYcQC_.js');
+require('../../moment-CqgAsJ81.js');
+require('../items/issueish-detail-item.js');
+require('../models/patch/file.js');
+require('../models/patch/patch-buffer.js');
+
+var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-StagingView-group-truncatedMsg>List truncated to the first 1000 items`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<button class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses">`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<span class="inline-block icon icon-ellipses">`),
+  _tmpl$4 = /*#__PURE__*/web.template(`<div><header class=github-StagingView-header><span class="github-FilePatchListView-icon icon icon-alert status-modified"></span><span class=github-StagingView-title>Merge Conflicts</span><button class="github-StagingView-headerButton icon icon-move-down">Stage All</button></header><div class="github-StagingView-list github-FilePatchListView github-StagingView-merge">`),
+  _tmpl$5 = /*#__PURE__*/web.template(`<div tabindex=-1><div><header class=github-StagingView-header><span class="icon icon-list-unordered"></span><span class=github-StagingView-title>Unstaged Changes</span><button class="github-StagingView-headerButton icon icon-move-down">Stage All</button></header><div class="github-StagingView-list github-FilePatchListView github-StagingView-unstaged"></div></div><div><header class=github-StagingView-header><span class="icon icon-tasklist"></span><span class=github-StagingView-title>Staged Changes</span><button class="github-StagingView-headerButton icon icon-move-up">Unstage All</button></header><div class="github-StagingView-list github-FilePatchListView github-StagingView-staged">`);
+const {
+  Menu,
+  MenuItem
+} = index.remote;
+const IS_WINDOWS = process.platform === 'win32';
+const focusStates = {
+  STAGING: Symbol('staging')
+};
+const focus = {
+  states: focusStates,
+  firstFocus: focusStates.STAGING,
+  lastFocus: focusStates.STAGING
+};
+function calculateTruncatedLists(lists) {
+  return Object.keys(lists).reduce((acc, key) => {
+    const list = lists[key];
+    acc.source[key] = list;
+    if (list.length <= MAXIMUM_LISTED_ENTRIES) {
+      acc[key] = list;
+    } else {
+      acc[key] = list.slice(0, MAXIMUM_LISTED_ENTRIES);
+    }
+    return acc;
+  }, {
+    source: {}
+  });
+}
+const MAXIMUM_LISTED_ENTRIES = 1000;
+function TruncatedMessage(props) {
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return props.count > MAXIMUM_LISTED_ENTRIES;
+    },
+    get children() {
+      return _tmpl$();
+    }
+  });
+}
+function StagingView(rawProps) {
+  let props = solid.mergeProps({
+    mergeConflicts: [],
+    resolutionProgress: new lib_models_conflicts_resolutionProgress()
+  }, rawProps);
+  const rawMergeConflicts = solid.createMemo(() => {
+    return props.mergeConflicts ?? [];
+  });
+  let initialSelection = new lib_models_compositeListSelection({
+    listsByKey: [['unstaged', props.unstagedChanges], ['conflicts', rawMergeConflicts()], ['staged', props.stagedChanges]],
+    idForItem: item => item.filePath
+  });
+  let [selection, setSelection] = solid.createSignal(initialSelection);
+  let [mouseSelectionInProgress, setMouseSelectionInProgress] = solid.createSignal(false);
+  let refRoot;
+  let debouncedDidChangeSelectedItems;
+  const didChangeSelectedItems = (openNew = false) => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = Array.from(sel.getSelectedItems());
+    if (selectedItems.length === 1) {
+      didSelectSingleItem(selectedItems[0], openNew);
+    }
+  };
+  let subs = new eventKit.eventKitExports.CompositeDisposable(atom.config.observe('github.keyboardNavigationDelay', value => {
+    if (value === 0) {
+      debouncedDidChangeSelectedItems = didChangeSelectedItems;
+    } else {
+      debouncedDidChangeSelectedItems = lib_atom_atomTextEditor.debounce(didChangeSelectedItems, value);
+    }
+  }));
+  const getFocusClass = listKey => {
+    return selection()?.getActiveListKey() === listKey ? 'is-focused' : '';
+  };
+  solid.createEffect(() => {
+    console.error(`[StagingView][wtf] unstagedChanges:`, props.unstagedChanges);
+  });
+  solid.createEffect(solid.on([() => props.workingDirectoryPath, selection], ([cWorkDirPath, cSelection], prevValues) => {
+    if (!prevValues) return;
+    let [pWorkDirPath, pSelection] = prevValues;
+    console.log('CHANGED! comparing old', pWorkDirPath, 'to new', cWorkDirPath);
+    console.log('CHANGED! comparing old', pSelection, 'to new', cSelection);
+    let isRepoSame = pWorkDirPath === cWorkDirPath;
+    let hasSelectionsPresent = (pSelection?.getSelectedItems().size ?? 0) > 0 && (cSelection?.getSelectedItems().size ?? 0) > 0;
+    let selectionChanged = pSelection !== cSelection;
+    // Detect when the selection changes because of action by the user,
+    // rather than implicitly when the repo itself changes.
+    if (isRepoSame && hasSelectionsPresent && selectionChanged) {
+      debouncedDidChangeSelectedItems?.();
+    }
+    let headItem = cSelection?.getHeadItem();
+    if (headItem) {
+      let element = listElementsByItem.get(headItem);
+      if (element.scrollIntoViewIfNeeded) {
+        element.scrollIntoViewIfNeeded();
+      } else {
+        console.warn('INTUITIONS! no scrollIntoViewIfNeeded on', element);
+      }
+    }
+    if (!pWorkDirPath && !pSelection) {
+      syncWithWorkspace();
+    }
+  }));
+  solid.onCleanup(() => subs.dispose());
+  let truncatedLists = solid.createMemo(() => {
+    return calculateTruncatedLists({
+      unstagedChanges: props.unstagedChanges,
+      stagedChanges: props.stagedChanges,
+      mergeConflicts: rawMergeConflicts()
+    });
+  });
+  solid.createEffect(solid.on([() => props.unstagedChanges, () => props.stagedChanges, () => props.mergeConflicts, truncatedLists], ([cUnstaged, cStaged, cConflicts, _cList], prevValues
+  // [cUnstaged, pUnstaged],
+  // [cStaged, pStaged],
+  // [cConflicts, pConflicts],
+  // [cList, pList]
+  ) => {
+    if (!prevValues) return;
+    let [_pUnstaged, _pStaged, _pConflicts, pList] = prevValues;
+    let nextProps = {
+      unstagedChanges: cUnstaged,
+      stagedChanges: cStaged,
+      mergeConflicts: cConflicts
+    };
+    let keys = ['unstagedChanges', 'stagedChanges', 'mergeConflicts'];
+    if (!keys.some(key => pList.source[key] !== nextProps[key])) {
+      return;
+    }
+    let nextLists = calculateTruncatedLists({
+      unstagedChanges: cUnstaged,
+      stagedChanges: cStaged,
+      mergeConflicts: cConflicts
+    });
+    setSelection(prev => {
+      return prev?.updateLists([['unstaged', nextLists.unstagedChanges], ['staged', nextLists.stagedChanges], ['conflicts', nextLists.mergeConflicts]]);
+    });
+  }));
+  // createEffect(() => {
+  //   console.log('[StagingView] truncatedLists is now:', truncatedLists());
+  //
+  //   let {
+  //     unstagedChanges,
+  //     mergeConflicts,
+  //     stagedChanges
+  //   } = truncatedLists();
+  //   setSelection(prev => {
+  //     return prev?.updateLists([
+  //       ['unstaged', unstagedChanges],
+  //       ['conflicts', mergeConflicts],
+  //       ['staged', stagedChanges]
+  //     ])
+  //   });
+  // });
+  const listElementsByItem = new WeakMap();
+  let mouseUpAbortController = new AbortController();
+  solid.onMount(() => {
+    window.addEventListener('mouseup', handleMouseUp, {
+      signal: mouseUpAbortController.signal
+    });
+    subs.add(new eventKit.eventKitExports.Disposable(() => mouseUpAbortController.abort()), props.workspace.onDidChangeActivePaneItem(() => syncWithWorkspace()));
+    // TODO: syncWithWorkspace?
+  });
+  let classNames = () => index$2.classnames('github-StagingView', {
+    [`${selection()?.getActiveListKey() ?? ''}-changes-focused`]: !!selection()
+  });
+  let unstagedChangesClassNames = () => index$2.classnames('github-StagingView-group', 'github-UnstagedChanges', getFocusClass('unstaged'));
+  let mergeConflictsClassNames = () => index$2.classnames('github-StagingView-group', 'github-MergeConflictPaths', getFocusClass('conflicts'));
+  let stagedChangesClassNames = () => index$2.classnames('github-StagingView-group', 'github-StagedChanges', getFocusClass('staged'));
+  let unstagedChanges = () => truncatedLists().unstagedChanges;
+  let stagedChanges = () => truncatedLists().stagedChanges;
+  let mergeConflicts = () => truncatedLists().mergeConflicts;
+  let hasMergeConflicts = () => (mergeConflicts()?.length ?? 0) > 0;
+  let anyMergeConflictsUnresolved = solid.createMemo(() => {
+    if (!hasMergeConflicts()) return false;
+    let workdirPath = props.workingDirectoryPath;
+    if (!workdirPath) return false;
+    return mergeConflicts().map(c => path.join(workdirPath, c.filePath)).some(cPath => props.resolutionProgress.getRemaining(cPath) !== 0);
+  });
+  let selectedItems = () => {
+    return selection()?.getSelectedItems() ?? new Set();
+  };
+  const changedFileExists = (filePath, stagingStatus) => {
+    let sel = selection();
+    if (!sel) return false;
+    return sel.findItem((item, key) => {
+      return key === stagingStatus && item.filePath === filePath;
+    });
+  };
+  const getPanesWithStalePendingFilePatchItem = () => {
+    // "Stale" means there is no longer a changed file associated with item due
+    // to changes being fully staged/unstaged/stashed/deleted.
+    return props.workspace.getPanes().filter(pane => {
+      const pendingItem = pane.getPendingItem();
+      if (!pendingItem) return false;
+      // TODO: Fix this.
+      if (!lib_items_stubItem.is(pendingItem)) return false;
+      const realItem = pendingItem.getRealItem();
+      if (!realItem || !lib_atom_atomTextEditor.ChangedFileItemObj.is(realItem)) {
+        return false;
+      }
+      // We only want to update pending diff views for the currently active
+      // repo.
+      const isInActiveRepo = realItem.getWorkingDirectory() === props.workingDirectoryPath;
+      const isStale = !changedFileExists(realItem.getFilePath(), realItem.getStagingStatus());
+      return isInActiveRepo && isStale;
+    });
+  };
+  const showBulkResolveMenu = event => {
+    event.preventDefault();
+    let conflictPaths = rawMergeConflicts().map(c => c.filePath);
+    let menu = new Menu();
+    menu.append(new MenuItem({
+      label: 'Resolve All as Ours',
+      click: () => props.resolveAsOurs(conflictPaths)
+    }));
+    menu.append(new MenuItem({
+      label: 'Resolve All as Theirs',
+      click: () => props.resolveAsTheirs(conflictPaths)
+    }));
+    menu.popup(index.remote.getCurrentWindow());
+  };
+  const showActionsMenu = event => {
+    event.preventDefault();
+    const menu = new Menu();
+    const selectedItemCount = selection()?.getSelectedItems().size ?? 0;
+    const pluralization = selectedItemCount > 1 ? 's' : '';
+    menu.append(new MenuItem({
+      label: 'Discard All Changes',
+      click: () => discardAll(),
+      enabled: props.unstagedChanges.length > 0
+    }));
+    menu.append(new MenuItem({
+      label: 'Discard Changes in Selected File' + pluralization,
+      click: () => discardChanges(),
+      enabled: !!(props.unstagedChanges.length && selectedItemCount)
+    }));
+    menu.append(new MenuItem({
+      label: 'Undo Last Discard',
+      click: () => undoLastDiscard(),
+      enabled: props.hasUndoHistory
+    }));
+    menu.popup(index.remote.getCurrentWindow());
+  };
+  const didSelectSingleItem = async (selectedItem, openNew = false) => {
+    let sel = selection();
+    if (!sel) return;
+    if (sel.getActiveListKey() === 'conflicts') {
+      if (openNew) {
+        await showMergeConflictFileForPath(selectedItem.filePath, {
+          activate: true
+        });
+      }
+    } else {
+      if (openNew) {
+        // User explicitly asked to view diff, such as via click.
+        await showFilePatchItem(selectedItem.filePath, sel.getActiveListKey(), {
+          activate: false
+        });
+      } else {
+        const panesWithStaleItemsToUpdate = getPanesWithStalePendingFilePatchItem();
+        if (panesWithStaleItemsToUpdate.length > 0) {
+          // Update stale items to reflect new selection.
+          let promises = panesWithStaleItemsToUpdate.map(pane => {
+            return showFilePatchItem(selectedItem.filePath, sel.getActiveListKey(), {
+              activate: false,
+              pane
+            });
+          });
+          await Promise.all(promises);
+        } else {
+          // Selection was changed via keyboard navigation, update pending item in active pane
+          const activePane = props.workspace.getCenter().getActivePane();
+          const activePendingItem = activePane.getPendingItem();
+          const activePaneHasPendingFilePatchItem = activePendingItem && lib_items_stubItem.is(activePendingItem) && lib_atom_atomTextEditor.ChangedFileItemObj.is(activePendingItem.getRealItem());
+          if (activePaneHasPendingFilePatchItem) {
+            await showFilePatchItem(selectedItem.filePath, sel.getActiveListKey(), {
+              activate: false,
+              pane: activePane
+            });
+          }
+        }
+      }
+    }
+  };
+  const showFilePatchItem = async (filePath, stagingStatus, {
+    activate = false,
+    pane
+  } = {}) => {
+    let uri = lib_atom_atomTextEditor.ChangedFileItemObj.buildURI(filePath, props.workingDirectoryPath, stagingStatus);
+    const changedFileItem = await props.workspace.open(uri, {
+      pending: true,
+      activatePane: activate,
+      activateItem: activate,
+      pane
+    });
+    if (!lib_atom_atomTextEditor.ChangedFileItemObj.is(changedFileItem)) {
+      throw new Error('A very confusing thing has happened');
+    }
+    if (activate) {
+      let itemRoot = changedFileItem.getElement();
+      itemRoot.querySelector('[tabIndex]');
+      // TODO
+      // focusRoot?.focus();
+    } else {
+      // TODO: Fix.
+      props.workspace.paneForItem(changedFileItem)?.activateItem(changedFileItem);
+    }
+  };
+  const showMergeConflictFileForPath = async (relativeFilePath, {
+    activate = false
+  } = {}) => {
+    if (!props.workingDirectoryPath) return;
+    let absolutePath = path.join(props.workingDirectoryPath, relativeFilePath);
+    if (await index$1.libExports.exists(absolutePath)) {
+      return props.workspace.open(absolutePath, {
+        activatePane: activate,
+        activateItem: activate,
+        pending: true
+      });
+    } else {
+      props.notifications.addInfo('File has been deleted');
+      return null;
+    }
+  };
+  // HANDLERS
+  const dblclickOnItem = (_event, item) => {
+    let listKey = selection()?.listKeyForItem(item);
+    if (!listKey) return;
+    return props.attemptFileStageOperation([item.filePath], listKey);
+  };
+  const mousedownOnItem = (event, item) => {
+    if (event.ctrlKey && IS_WINDOWS) return; // Open context menu instead.
+    if (event.button !== 0) return;
+    setMouseSelectionInProgress(true);
+    let isAdditionOrSubtraction = event.metaKey || IS_WINDOWS && event.ctrlKey;
+    setSelection(prev => {
+      if (isAdditionOrSubtraction) {
+        return prev?.addOrSubtractSelection(item);
+      } else {
+        return prev?.selectItem(item, event.shiftKey);
+      }
+    });
+  };
+  const mousemoveOnItem = (_event, item) => {
+    if (!mouseSelectionInProgress()) return;
+    setSelection(prev => prev?.selectItem(item, true));
+  };
+  const handleMouseUp = () => {
+    let hadSelectionInProgress = mouseSelectionInProgress();
+    setMouseSelectionInProgress(false);
+    setSelection(prev => prev?.coalesce());
+    if (hadSelectionInProgress) {
+      didChangeSelectedItems(true);
+    }
+  };
+  const resolveCurrentAsOurs = () => props.resolveAsOurs(getSelectedConflictPaths());
+  const resolveCurrentAsTheirs = () => props.resolveAsTheirs(getSelectedConflictPaths());
+  const getSelectedItemFilePaths = () => {
+    return Array.from(selection()?.getSelectedItems() ?? [], item => item.filePath);
+  };
+  const getSelectedConflictPaths = () => {
+    if (selection()?.getActiveListKey() !== 'conflicts') return [];
+    return getSelectedItemFilePaths();
+  };
+  const openFile = () => props.openFiles(getSelectedItemFilePaths());
+  const discardChanges = () => {
+    const filePaths = getSelectedItemFilePaths();
+    return props.discardWorkDirChangesForPaths(filePaths);
+  };
+  const undoLastDiscard = () => {
+    if (!props.hasUndoHistory) return;
+    props.undoLastDiscard();
+  };
+  const activateNextList = () => {
+    let advanced = false;
+    setSelection(prev => {
+      let next = prev?.activateNextSelection();
+      if (prev === next) return undefined;
+      advanced = true;
+      return next?.coalesce();
+    });
+    return advanced;
+  };
+  const activatePreviousList = () => {
+    let retreated = false;
+    setSelection(prev => {
+      let next = prev?.activatePreviousSelection();
+      if (prev === next) return undefined;
+      retreated = true;
+      return next?.coalesce();
+    });
+    return retreated;
+  };
+  const stageAll = () => {
+    if (props.unstagedChanges.length === 0) return null;
+    return props.attemptStageAllOperation('unstaged');
+  };
+  const unstageAll = () => {
+    if (props.stagedChanges.length === 0) return null;
+    return props.attemptStageAllOperation('staged');
+  };
+  const stageAllMergeConflicts = () => {
+    if (props.mergeConflicts.length === 0) return null;
+    let filePaths = props.mergeConflicts.map(c => c.filePath);
+    return props.attemptFileStageOperation(filePaths, 'unstaged');
+  };
+  const discardAll = () => {
+    if (props.unstagedChanges.length === 0) return null;
+    let filePaths = props.unstagedChanges.map(fp => fp.filePath);
+    return props.discardWorkDirChangesForPaths(filePaths);
+  };
+  const discardChangesFromCommand = () => discardChanges();
+  const discardAllFromCommand = () => discardAll();
+  const confirmSelectedItems = async () => {
+    let itemPaths = getSelectedItemFilePaths();
+    let sel = selection();
+    if (!sel) return;
+    await props.attemptFileStageOperation(itemPaths, sel.getActiveListKey());
+    setSelection(prev => prev?.coalesce());
+  };
+  const selectPrevious = (preserveTail = false) => {
+    setSelection(prev => prev?.selectPreviousItem(preserveTail).coalesce());
+  };
+  const selectNext = (preserveTail = false) => {
+    setSelection(prev => prev?.selectNextItem(preserveTail).coalesce());
+  };
+  const selectAll = () => {
+    setSelection(prev => prev?.selectAllItems().coalesce());
+  };
+  const selectFirst = (preserveTail = false) => {
+    setSelection(prev => prev?.selectFirstItem(preserveTail).coalesce());
+  };
+  const selectLast = (preserveTail = false) => {
+    setSelection(prev => prev?.selectLastItem(preserveTail).coalesce());
+  };
+  const diveIntoSelection = async () => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = sel.getSelectedItems();
+    if (selectedItems.size !== 1) return;
+    let selectedItem = selectedItems.values().next().value; // ???
+    let stagingStatus = sel.getActiveListKey();
+    if (!selectedItem) return;
+    if (stagingStatus === 'conflicts') {
+      showMergeConflictFileForPath(selectedItem.filePath, {
+        activate: true
+      });
+    } else {
+      await showFilePatchItem(selectedItem.filePath, sel.getActiveListKey(), {
+        activate: true
+      });
+    }
+  };
+  const quietlySelectItem = (filePath, stagingStatus) => {
+    setSelection(prev => {
+      let item = prev?.findItem((each, key) => each.filePath === filePath && key === stagingStatus);
+      if (!item) {
+        // FIXME: make staging view display no selected item
+        // eslint-disable-next-line no-console
+        console.log(`Unable to find item at path ${filePath} with staging status ${stagingStatus}`);
+        return undefined;
+      }
+      return prev?.selectItem(item);
+    });
+  };
+  const syncWithWorkspace = async () => {
+    let item = props.workspace.getActivePaneItem();
+    if (!item || !lib_items_stubItem.is(item)) return;
+    const realItemPromise = item.getRealItemPromise && item.getRealItemPromise();
+    const realItem = await realItemPromise;
+    if (!realItem) return;
+    const isMatch = lib_atom_atomTextEditor.ChangedFileItemObj.is(realItem) && realItem.getWorkingDirectory && realItem.getWorkingDirectory() === props.workingDirectoryPath;
+    if (isMatch) {
+      quietlySelectItem(realItem.getFilePath(), realItem.getStagingStatus());
+    }
+  };
+  const showDiffView = async () => {
+    let sel = selection();
+    if (!sel) return;
+    let selectedItems = sel.getSelectedItems();
+    if (selectedItems.size !== 1) return;
+    let selectedItem = selectedItems.values().next().value; // ???
+    let stagingStatus = sel.getActiveListKey();
+    if (!selectedItem) return;
+    if (stagingStatus === 'conflicts') {
+      showMergeConflictFileForPath(selectedItem.filePath);
+    } else {
+      await showFilePatchItem(selectedItem.filePath, stagingStatus);
+    }
+  };
+  const contextMenuOnItem = (event, item) => {
+    let sel = selection();
+    if (!sel) return;
+    if (sel.getSelectedItems().has(item)) return;
+    event.stopPropagation();
+    // event.persist(); // WAT?
+    setSelection(prev => {
+      return prev?.selectItem(item, event.shiftKey);
+    });
+    let newEvent = new MouseEvent(event.type, event);
+    requestAnimationFrame(() => {
+      if (!event.target.parentNode) return;
+      event.target.parentNode.dispatchEvent(newEvent);
+    });
+  };
+  const registerItemElement = (item, element) => {
+    console.log('[StagingView] registerItemElement:', item, element);
+    listElementsByItem.set(item, element);
+    return new eventKit.eventKitExports.Disposable(() => listElementsByItem.delete(item));
+  };
+  if (!props.resolutionProgress) return null;
+  const workdir = () => props.workingDirectoryPath;
+  return (() => {
+    var _el$2 = _tmpl$5(),
+      _el$3 = _el$2.firstChild,
+      _el$4 = _el$3.firstChild,
+      _el$5 = _el$4.firstChild,
+      _el$6 = _el$5.nextSibling,
+      _el$8 = _el$6.nextSibling,
+      _el$9 = _el$4.nextSibling,
+      _el$15 = _el$3.nextSibling,
+      _el$16 = _el$15.firstChild,
+      _el$17 = _el$16.firstChild,
+      _el$18 = _el$17.nextSibling,
+      _el$19 = _el$18.nextSibling,
+      _el$20 = _el$16.nextSibling;
+    var _ref$ = refRoot;
+    typeof _ref$ === "function" ? web.use(_ref$, _el$2) : refRoot = _el$2;
+    web.insert(_el$2, solid.createComponent(lib_atom_commands.default, {
+      get registry() {
+        return props.commands;
+      },
+      target: ".github-StagingView",
+      get children() {
+        return [solid.createComponent(lib_atom_commands.Command, {
+          command: "core:move-up",
+          callback: () => selectPrevious()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:move-down",
+          callback: () => selectNext()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:move-left",
+          callback: diveIntoSelection
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:show-diff-view",
+          callback: showDiffView
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:select-up",
+          callback: () => selectPrevious(true)
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:select-down",
+          callback: () => selectNext(true)
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:select-all",
+          callback: selectAll
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:move-to-top",
+          callback: () => selectFirst()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:move-to-bottom",
+          callback: () => selectLast()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:select-to-top",
+          callback: () => selectFirst(true)
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:select-to-bottom",
+          callback: () => selectLast(true)
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:confirm",
+          callback: confirmSelectedItems
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:activate-next-list",
+          callback: () => void activateNextList()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:activate-previous-list",
+          callback: () => void activatePreviousList()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:jump-to-file",
+          callback: () => void openFile()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:resolve-file-as-ours",
+          callback: () => void resolveCurrentAsOurs()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:resolve-file-as-theirs",
+          callback: () => void resolveCurrentAsTheirs()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:discard-changes-in-selected-files",
+          callback: () => void discardChangesFromCommand()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:undo",
+          callback: undoLastDiscard
+        })];
+      }
+    }), _el$3);
+    web.insert(_el$2, solid.createComponent(lib_atom_commands.default, {
+      get registry() {
+        return props.commands;
+      },
+      target: "atom-workspace",
+      get children() {
+        return [solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:stage-all-changes",
+          callback: () => void stageAll()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:unstage-all-changes",
+          callback: () => void unstageAll()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:discard-all-changes",
+          callback: () => void discardAllFromCommand()
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:undo-last-discard-in-git-tab",
+          callback: undoLastDiscard
+        })];
+      }
+    }), _el$3);
+    web.insert(_el$4, solid.createComponent(solid.Show, {
+      get when() {
+        return props.unstagedChanges.length || props.hasUndoHistory;
+      },
+      get children() {
+        var _el$7 = _tmpl$2();
+        _el$7.$$click = showActionsMenu;
+        return _el$7;
+      }
+    }), _el$8);
+    _el$8.$$click = stageAll;
+    web.insert(_el$9, solid.createComponent(solid.For, {
+      get each() {
+        return unstagedChanges();
+      },
+      children: filePatch => solid.createComponent(lib_views_filePatchListItemView, {
+        registerItemElement: registerItemElement,
+        filePatch: filePatch,
+        onDoubleClick: event => dblclickOnItem(event, filePatch),
+        onContextMenu: event => contextMenuOnItem(event, filePatch),
+        onMouseDown: event => mousedownOnItem(event, filePatch),
+        onMouseMove: event => mousemoveOnItem(event, filePatch),
+        get selected() {
+          return selectedItems().has(filePatch);
+        }
+      })
+    }), null);
+    web.insert(_el$9, solid.createComponent(TruncatedMessage, {
+      get count() {
+        return unstagedChanges().length;
+      }
+    }), null);
+    web.insert(_el$2, solid.createComponent(solid.Show, {
+      get when() {
+        return (mergeConflicts()?.length ?? 0) > 0;
+      },
+      get children() {
+        var _el$0 = _tmpl$4(),
+          _el$1 = _el$0.firstChild,
+          _el$10 = _el$1.firstChild,
+          _el$11 = _el$10.nextSibling,
+          _el$13 = _el$11.nextSibling,
+          _el$14 = _el$1.nextSibling;
+        web.insert(_el$1, solid.createComponent(solid.Show, {
+          get when() {
+            return anyMergeConflictsUnresolved();
+          },
+          get children() {
+            var _el$12 = _tmpl$3();
+            _el$12.$$click = showBulkResolveMenu;
+            return _el$12;
+          }
+        }), _el$13);
+        _el$13.$$click = stageAllMergeConflicts;
+        web.insert(_el$14, solid.createComponent(solid.For, {
+          get each() {
+            return mergeConflicts();
+          },
+          children: mergeConflict => {
+            let fullPath = path.join(workdir(), mergeConflict.filePath);
+            return solid.createComponent(lib_views_mergeConflictListItemView, {
+              mergeConflict: mergeConflict,
+              get remainingConflicts() {
+                return props.resolutionProgress.getRemaining(fullPath);
+              },
+              registerItemElement: registerItemElement,
+              onDoubleClick: event => dblclickOnItem(event, mergeConflict),
+              onContextMenu: event => contextMenuOnItem(event, mergeConflict),
+              onMouseDown: event => mousedownOnItem(event, mergeConflict),
+              onMouseMove: event => mousemoveOnItem(event, mergeConflict),
+              get selected() {
+                return selectedItems().has(mergeConflict);
+              }
+            });
+          }
+        }), null);
+        web.insert(_el$14, solid.createComponent(TruncatedMessage, {
+          get count() {
+            return mergeConflicts().length;
+          }
+        }), null);
+        solid.createRenderEffect(_p$ => {
+          var _v$ = mergeConflictsClassNames(),
+            _v$2 = anyMergeConflictsUnresolved();
+          _v$ !== _p$.e && web.className(_el$0, _p$.e = _v$);
+          _v$2 !== _p$.t && (_el$13.disabled = _p$.t = _v$2);
+          return _p$;
+        }, {
+          e: undefined,
+          t: undefined
+        });
+        return _el$0;
+      }
+    }), _el$15);
+    _el$19.$$click = unstageAll;
+    web.insert(_el$20, solid.createComponent(solid.For, {
+      get each() {
+        return stagedChanges();
+      },
+      children: filePatch => solid.createComponent(lib_views_filePatchListItemView, {
+        filePatch: filePatch,
+        registerItemElement: registerItemElement,
+        onDoubleClick: event => dblclickOnItem(event, filePatch),
+        onContextMenu: event => contextMenuOnItem(event, filePatch),
+        onMouseDown: event => mousedownOnItem(event, filePatch),
+        onMouseMove: event => mousemoveOnItem(event, filePatch),
+        get selected() {
+          return selectedItems().has(filePatch);
+        }
+      })
+    }));
+    web.insert(_el$15, solid.createComponent(TruncatedMessage, {
+      get count() {
+        return stagedChanges().length;
+      }
+    }), null);
+    solid.createRenderEffect(_p$ => {
+      var _v$3 = classNames(),
+        _v$4 = unstagedChangesClassNames(),
+        _v$5 = props.unstagedChanges.length === 0,
+        _v$6 = stagedChangesClassNames(),
+        _v$7 = props.stagedChanges.length === 0;
+      _v$3 !== _p$.e && web.className(_el$2, _p$.e = _v$3);
+      _v$4 !== _p$.t && web.className(_el$3, _p$.t = _v$4);
+      _v$5 !== _p$.a && (_el$8.disabled = _p$.a = _v$5);
+      _v$6 !== _p$.o && web.className(_el$15, _p$.o = _v$6);
+      _v$7 !== _p$.i && (_el$19.disabled = _p$.i = _v$7);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined,
+      a: undefined,
+      o: undefined,
+      i: undefined
+    });
+    return _el$2;
+  })();
+}
+web.delegateEvents(["click"]);
+
+exports.default = StagingView;
+exports.focus = focus;

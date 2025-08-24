@@ -1,0 +1,21 @@
+import { FilesystemChangeEvent, PathWatcher } from 'atom';
+import EventLogger from './event-logger';
+import Repository from './repository';
+export default class FileSystemChangeObserver {
+    repository: Repository;
+    emitter: any;
+    logger: EventLogger;
+    started: boolean;
+    currentFileWatcher?: PathWatcher;
+    constructor(repository: Repository);
+    start(): Promise<this>;
+    destroy(): Promise<void>;
+    isStarted(): boolean;
+    didChange(payload: FilesystemChangeEvent): void;
+    didChangeWorkdirOrHead(): void;
+    onDidChange(callback: (events: FilesystemChangeEvent) => unknown): any;
+    onDidChangeWorkdirOrHead(callback: () => unknown): any;
+    getRepository(): Repository;
+    watchRepository(): Promise<void>;
+    stopCurrentFileWatcher(): Promise<void>;
+}

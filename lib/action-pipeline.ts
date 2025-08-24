@@ -9,9 +9,22 @@ function partial<T = unknown, P extends unknown[] = unknown[]>(
   };
 }
 
+type NextFn<T = unknown, P extends unknown[] = unknown[]> = (
+  next: NextFn<T, P> | null,
+  ...args: P
+) => T;
+
+// type LastFn<T = unknown, P extends unknown[] = unknown[]> = (
+//   next: null,
+//   ...args: P
+// ) => T;
+
 class ActionPipeline {
   actionKey: symbol;
-  middleware: Array<{ name: string; fn: () => any }>;
+  middleware: Array<{
+    name: string;
+    fn: (next: NextFn | null, ...args: unknown[]) => unknown;
+  }>;
 
   constructor(actionKey: symbol) {
     this.actionKey = actionKey;
@@ -25,17 +38,18 @@ class ActionPipeline {
   ): T {
     let pipelineFn = this.middleware
       .map((m) => m.fn)
-      .reduceRight(
-        (acc, nextFn) => (
-          partial<ReturnType<typeof nextFn>>(nextFn, acc, repository, ...args),
-          partial<ReturnType<typeof fn>>(fn, ...args)
-        )
-      );
+      .reduceRight((acc, earlierFn) => {
+        partial(earlierFn, acc, repository, ...args);
+        return partial<T, P>(fn, ...args);
+      });
     // @ts-ignore
-    return pipelineFn(...args);
+    return pipelineFn(...args) as T;
   }
 
-  addMiddleware(name: string, fn: () => unknown) {
+  addMiddleware<T = unknown, P extends unknown[] = unknown[]>(
+    name: string,
+    fn: (next: NextFn<T, P>, ...args: P) => T
+  ) {
     if (!name) {
       throw new Error(
         'Middleware must be registered with a unique middleware name'
@@ -47,7 +61,8 @@ class ActionPipeline {
       );
     }
 
-    this.middleware.push({ name, fn });
+    // I GIVE UP
+    this.middleware.push({ name, fn: fn as any });
   }
 }
 

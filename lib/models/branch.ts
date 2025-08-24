@@ -16,7 +16,7 @@ export interface AbstractBranch {
   isDetached(): boolean;
   isRemoteTracking(): boolean;
   isPresent(): boolean;
-  inspect(): string
+  inspect(): string;
   // Allow for extra stuff to be defined on the implementer.
   // [key: string]: unknown;
 }
@@ -27,7 +27,7 @@ export default class Branch implements AbstractBranch {
   push: AbstractBranch;
   head: boolean;
   attributes: Record<symbol, any> & {
-    sha?: string
+    sha?: string;
   };
 
   constructor(
@@ -44,12 +44,20 @@ export default class Branch implements AbstractBranch {
     this.attributes = attributes;
   }
 
-  static createDetached(describe) {
-    return new Branch(describe, NULL_BRANCH, NULL_BRANCH, true, {[DETACHED]: true});
+  static createDetached(describe: string) {
+    return new Branch(describe, NULL_BRANCH, NULL_BRANCH, true, {
+      [DETACHED]: true
+    });
   }
 
-  static createRemoteTracking(refName, remoteName, remoteRef) {
-    return new Branch(refName, NULL_BRANCH, NULL_BRANCH, false, {[REMOTE_TRACKING]: {remoteName, remoteRef}});
+  static createRemoteTracking(
+    refName: string,
+    remoteName: string | undefined | null,
+    remoteRef: string | undefined | null
+  ) {
+    return new Branch(refName, NULL_BRANCH, NULL_BRANCH, false, {
+      [REMOTE_TRACKING]: { remoteName, remoteRef }
+    });
   }
 
   getName() {
@@ -148,7 +156,7 @@ export default class Branch implements AbstractBranch {
 
   inspect() {
     // TODO
-    return `{Branch}`
+    return `{Branch name="${this.name}" upstream="${this.upstream.inspect()}"}`;
   }
 }
 
@@ -169,7 +177,6 @@ export interface AbstractBranch {
   isPresent(): boolean;
   inspect(): string;
 }
-
 
 export const NULL_BRANCH = {
   getName() {

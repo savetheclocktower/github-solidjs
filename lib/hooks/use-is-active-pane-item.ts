@@ -1,6 +1,7 @@
+import { AbstractPaneItem, Workspace } from 'atom';
 import { createSignal, onCleanup } from 'solid-js';
+
 import URIPattern from '../atom/uri-pattern';
-import { Workspace } from 'atom';
 
 // const previewWatcher = watchWorkspaceItem(
 //   props.workspace,
@@ -9,14 +10,12 @@ import { Workspace } from 'atom';
 //   'commitPreviewActive'
 // );
 
-
 export default function useIsActivePaneItem(
   workspace: Workspace,
   pattern: URIPattern | string
 ) {
   const uriPattern = () => {
-    return pattern instanceof URIPattern ?
-      pattern : new URIPattern(pattern);
+    return pattern instanceof URIPattern ? pattern : new URIPattern(pattern);
   };
 
   // const findItem = () => {
@@ -30,7 +29,8 @@ export default function useIsActivePaneItem(
   //   return null;
   // };
 
-  const itemMatches = (item) => {
+  const itemMatches = (item: AbstractPaneItem | HTMLElement) => {
+    if (item instanceof HTMLElement) return false;
     let uri = item?.getURI?.();
     if (!uri) return false;
     return uriPattern().matches(uri).ok();
@@ -45,17 +45,17 @@ export default function useIsActivePaneItem(
     return false;
   };
 
-  const [isActivePaneItem, setIsActivePaneItem] = createSignal<boolean>(isActiveItem());
+  const [isActivePaneItem, setIsActivePaneItem] = createSignal<boolean>(
+    isActiveItem()
+  );
 
   const updateActiveState = () => {
     setIsActivePaneItem(isActiveItem());
   };
 
-  let sub = workspace.getCenter()
-    .onDidChangeActivePaneItem(updateActiveState);
+  let sub = workspace.getCenter().onDidChangeActivePaneItem(updateActiveState);
 
   onCleanup(() => sub?.dispose());
-
 
   return isActivePaneItem;
 }

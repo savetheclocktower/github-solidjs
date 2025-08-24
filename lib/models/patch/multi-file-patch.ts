@@ -1,18 +1,18 @@
 import { Marker, Range } from 'atom';
 import { RBTree } from 'bintrees';
 
-import PatchBuffer from './patch-buffer';
-import Hunk from './hunk';
 import FilePatch from './file-patch';
+import Hunk from './hunk';
+import PatchBuffer from './patch-buffer';
 
 type MultiFilePatchConstructorOptions = {
-  patchBuffer: PatchBuffer,
-  filePatches: FilePatch[]
+  patchBuffer: PatchBuffer;
+  filePatches: FilePatch[];
 };
 
 type DiffRowOffsetIndex = {
-  diffRow: number,
-  offset: number,
+  diffRow: number;
+  offset: number;
 };
 
 export default class MultiFilePatch {
@@ -27,17 +27,17 @@ export default class MultiFilePatch {
   filePatches: FilePatch[];
 
   filePatchesByMarker = new Map<Marker, FilePatch>();
-  filePatchesByPath = new Map<string, FilePatch>;
-  hunksByMarker = new Map<Marker, Hunk>
-  diffRowOffsetIndices = new Map<string, {
-    startBufferRow: number,
-    index: RBTree<DiffRowOffsetIndex>
-  }>;
+  filePatchesByPath = new Map<string, FilePatch>();
+  hunksByMarker = new Map<Marker, Hunk>();
+  diffRowOffsetIndices = new Map<
+    string,
+    {
+      startBufferRow: number;
+      index: RBTree<DiffRowOffsetIndex>;
+    }
+  >();
 
-  constructor({
-    patchBuffer,
-    filePatches
-  }: MultiFilePatchConstructorOptions) {
+  constructor({ patchBuffer, filePatches }: MultiFilePatchConstructorOptions) {
     this.patchBuffer = patchBuffer;
     this.filePatches = filePatches;
 
@@ -47,7 +47,7 @@ export default class MultiFilePatch {
 
     for (const filePatch of this.filePatches) {
       let filePath = filePatch.getPath();
-      if (!filePath) continue
+      if (!filePath) continue;
       this.filePatchesByPath.set(filePath, filePatch);
       this.filePatchesByMarker.set(filePatch.getMarker(), filePatch);
 
@@ -57,8 +57,14 @@ export default class MultiFilePatch {
 
   clone(opts: Partial<MultiFilePatchConstructorOptions> = {}) {
     return new MultiFilePatch({
-      patchBuffer: opts.patchBuffer !== undefined ? opts.patchBuffer : this.getPatchBuffer(),
-      filePatches: opts.filePatches !== undefined ? opts.filePatches : this.getFilePatches(),
+      patchBuffer:
+        opts.patchBuffer !== undefined
+          ? opts.patchBuffer
+          : this.getPatchBuffer(),
+      filePatches:
+        opts.filePatches !== undefined
+          ? opts.filePatches
+          : this.getFilePatches()
     });
   }
 
@@ -114,7 +120,10 @@ export default class MultiFilePatch {
   }
 
   getFilePatchAt(bufferRow: number) {
-    if (bufferRow < 0 || bufferRow > this.patchBuffer.getBuffer().getLastRow()) {
+    if (
+      bufferRow < 0 ||
+      bufferRow > this.patchBuffer.getBuffer().getLastRow()
+    ) {
       return undefined;
     }
     const [marker] = this.patchBuffer.findMarkers('patch', {
@@ -134,9 +143,15 @@ export default class MultiFilePatch {
 
   getStagePatchForLines(selectedLineSet: Set<number>) {
     const nextPatchBuffer = new PatchBuffer();
-    const nextFilePatches = this.getFilePatchesContaining(selectedLineSet).map(fp => {
-      return fp.buildStagePatchForLines(this.getBuffer(), nextPatchBuffer, selectedLineSet);
-    });
+    const nextFilePatches = this.getFilePatchesContaining(selectedLineSet).map(
+      (fp) => {
+        return fp.buildStagePatchForLines(
+          this.getBuffer(),
+          nextPatchBuffer,
+          selectedLineSet
+        );
+      }
+    );
     return this.clone({
       patchBuffer: nextPatchBuffer,
       filePatches: nextFilePatches
@@ -144,16 +159,20 @@ export default class MultiFilePatch {
   }
 
   getStagePatchForHunk(hunk: Hunk) {
-    return this.getStagePatchForLines(
-      new Set(hunk.getBufferRows())
-    );
+    return this.getStagePatchForLines(new Set(hunk.getBufferRows()));
   }
 
   getUnstagePatchForLines(selectedLineSet: Set<number>) {
     const nextPatchBuffer = new PatchBuffer();
-    const nextFilePatches = this.getFilePatchesContaining(selectedLineSet).map(fp => {
-      return fp.buildUnstagePatchForLines(this.getBuffer(), nextPatchBuffer, selectedLineSet);
-    });
+    const nextFilePatches = this.getFilePatchesContaining(selectedLineSet).map(
+      (fp) => {
+        return fp.buildUnstagePatchForLines(
+          this.getBuffer(),
+          nextPatchBuffer,
+          selectedLineSet
+        );
+      }
+    );
     return this.clone({
       patchBuffer: nextPatchBuffer,
       filePatches: nextFilePatches
@@ -161,9 +180,7 @@ export default class MultiFilePatch {
   }
 
   getUnstagePatchForHunk(hunk: Hunk) {
-    return this.getUnstagePatchForLines(
-      new Set(hunk.getBufferRows())
-    );
+    return this.getUnstagePatchForLines(new Set(hunk.getBufferRows()));
   }
 
   getMaxSelectionIndex(selectedRows: Set<number>) {
@@ -181,10 +198,15 @@ export default class MultiFilePatch {
         let includesMax = false;
 
         for (const change of hunk.getChanges()) {
-          for (const { intersection, gap } of change.intersectRows(selectedRows, true)) {
+          for (const { intersection, gap } of change.intersectRows(
+            selectedRows,
+            true
+          )) {
             // Only include a partial range if this intersection includes the last selected buffer row.
             includesMax = intersection.intersectsRow(lastMax);
-            const delta = includesMax ? lastMax - intersection.start.row + 1 : intersection.getRowCount();
+            const delta = includesMax
+              ? lastMax - intersection.start.row + 1
+              : intersection.getRowCount();
 
             if (gap) {
               // Range of unselected changes.
@@ -237,7 +259,10 @@ export default class MultiFilePatch {
       selectionRow = lastChangedRow;
     }
 
-    return Range.fromObject([[selectionRow, 0], [selectionRow, Infinity]]);
+    return Range.fromObject([
+      [selectionRow, 0],
+      [selectionRow, Infinity]
+    ]);
   }
 
   isDiffRowOffsetIndexEmpty(filePatchPath: string) {
@@ -248,17 +273,25 @@ export default class MultiFilePatch {
     return diffRowOffsetIndex.index.size === 0;
   }
 
-  populateDiffRowOffsetIndices(filePatch) {
+  populateDiffRowOffsetIndices(filePatch: FilePatch) {
     let diffRow = 1;
     const index = new RBTree<DiffRowOffsetIndex>(
       (a, b) => a.diffRow - b.diffRow
     );
-    this.diffRowOffsetIndices.set(filePatch.getPath(), {
+    let filePatchPath = filePatch.getPath();
+    if (!filePatchPath) {
+      throw new Error('File patch has no path');
+    }
+    this.diffRowOffsetIndices.set(filePatchPath, {
       startBufferRow: filePatch.getStartRange().start.row,
       index
     });
 
-    for (let hunkIndex = 0; hunkIndex < filePatch.getHunks().length; hunkIndex++) {
+    for (
+      let hunkIndex = 0;
+      hunkIndex < filePatch.getHunks().length;
+      hunkIndex++
+    ) {
       const hunk = filePatch.getHunks()[hunkIndex];
       this.hunksByMarker.set(hunk.getMarker(), hunk);
 
@@ -271,7 +304,7 @@ export default class MultiFilePatch {
     }
   }
 
-  adoptBuffer(nextPatchBuffer) {
+  adoptBuffer(nextPatchBuffer: PatchBuffer) {
     nextPatchBuffer.clearAllLayers();
 
     this.filePatchesByMarker.clear();
@@ -318,7 +351,9 @@ export default class MultiFilePatch {
   }
 
   anyPresent() {
-    return this.patchBuffer !== null && this.filePatches.some(fp => fp.isPresent());
+    return (
+      this.patchBuffer !== null && this.filePatches.some((fp) => fp.isPresent())
+    );
   }
 
   didAnyChangeExecutableMode() {
@@ -331,7 +366,7 @@ export default class MultiFilePatch {
   }
 
   anyHaveTypechange() {
-    return this.getFilePatches().some(fp => fp.hasTypechange());
+    return this.getFilePatches().some((fp) => fp.hasTypechange());
   }
 
   getMaxLineNumberWidth() {
@@ -341,7 +376,7 @@ export default class MultiFilePatch {
     }, 0);
   }
 
-  spansMultipleFiles(rows) {
+  spansMultipleFiles(rows: Set<number>) {
     let lastFilePatch = null;
     for (const row of rows) {
       if (lastFilePatch) {
@@ -357,7 +392,7 @@ export default class MultiFilePatch {
     return false;
   }
 
-  collapseFilePatch(filePatch) {
+  collapseFilePatch(filePatch: FilePatch) {
     const index = this.filePatches.indexOf(filePatch);
 
     this.filePatchesByMarker.delete(filePatch.getMarker());
@@ -379,7 +414,7 @@ export default class MultiFilePatch {
     }
   }
 
-  expandFilePatch(filePatch) {
+  expandFilePatch(filePatch: FilePatch) {
     const index = this.filePatches.indexOf(filePatch);
 
     this.filePatchesByMarker.delete(filePatch.getMarker());
@@ -399,7 +434,9 @@ export default class MultiFilePatch {
 
     // if the patch was initially collapsed, we need to calculate
     // the diffRowOffsetIndices to calculate comment position.
-    if (this.isDiffRowOffsetIndexEmpty(filePatch.getPath())) {
+    let filePatchPath = filePatch.getPath();
+    if (!filePatchPath) throw new Error('FilePatch has no path');
+    if (this.isDiffRowOffsetIndexEmpty(filePatchPath)) {
       this.populateDiffRowOffsetIndices(filePatch);
     }
   }
@@ -440,17 +477,20 @@ export default class MultiFilePatch {
       return false;
     }
     return patch.getRenderStatus().isVisible();
-  }
+  };
 
   getBufferRowForDiffPosition = (fileName: string, diffRow: number) => {
     const offsetIndex = this.diffRowOffsetIndices.get(fileName);
     if (!offsetIndex) {
       // eslint-disable-next-line no-console
-      console.error('Attempt to compute buffer row for invalid diff position: file not included', {
-        fileName,
-        diffRow,
-        validFileNames: Array.from(this.diffRowOffsetIndices.keys()),
-      });
+      console.error(
+        'Attempt to compute buffer row for invalid diff position: file not included',
+        {
+          fileName,
+          diffRow,
+          validFileNames: Array.from(this.diffRowOffsetIndices.keys())
+        }
+      );
       return null;
     }
     const { startBufferRow, index } = offsetIndex;
@@ -460,15 +500,18 @@ export default class MultiFilePatch {
     const result = index.lowerBound({ diffRow, offset: 0 }).data();
     if (!result) {
       // eslint-disable-next-line no-console
-      console.error('Attempt to compute buffer row for invalid diff position: diff row out of range', {
-        fileName,
-        diffRow,
-      });
+      console.error(
+        'Attempt to compute buffer row for invalid diff position: diff row out of range',
+        {
+          fileName,
+          diffRow
+        }
+      );
       return null;
     }
     const { offset } = result;
     return startBufferRow + diffRow - offset;
-  }
+  };
 
   getPreviewPatchBuffer(
     fileName: string,
@@ -490,21 +533,34 @@ export default class MultiFilePatch {
       throw new Error('Missing hunk');
     }
 
-    const previewStartRow = Math.max(bufferRow - maxRowCount + 1, hunk.getRange().start.row);
+    const previewStartRow = Math.max(
+      bufferRow - maxRowCount + 1,
+      hunk.getRange().start.row
+    );
     const previewEndRow = bufferRow;
 
     const before = this.getMarkersBefore(filePatchIndex);
     const after = this.getMarkersAfter(filePatchIndex);
     const exclude = new Set([...before, ...after]);
 
-    return this.patchBuffer.createSubBuffer([[previewStartRow, 0], [previewEndRow, Infinity]], { exclude }).patchBuffer;
+    return this.patchBuffer.createSubBuffer(
+      [
+        [previewStartRow, 0],
+        [previewEndRow, Infinity]
+      ],
+      { exclude }
+    ).patchBuffer;
   }
 
   /**
    * Construct an apply-able patch String.
    */
   toString() {
-    return this.getFilePatches().map(fp => fp.toStringIn(this.getBuffer())).join('') + '\n';
+    return (
+      this.getFilePatches()
+        .map((fp) => fp.toStringIn(this.getBuffer()))
+        .join('') + '\n'
+    );
   }
 
   /**
@@ -512,8 +568,14 @@ export default class MultiFilePatch {
    */
   inspect() {
     let inspectString = '(MultiFilePatch';
-    inspectString += ` filePatchesByMarker=(${Array.from(this.filePatchesByMarker.keys(), m => m.id).join(', ')})`;
-    inspectString += ` hunksByMarker=(${Array.from(this.hunksByMarker.keys(), m => m.id).join(', ')})\n`;
+    inspectString += ` filePatchesByMarker=(${Array.from(
+      this.filePatchesByMarker.keys(),
+      (m) => m.id
+    ).join(', ')})`;
+    inspectString += ` hunksByMarker=(${Array.from(
+      this.hunksByMarker.keys(),
+      (m) => m.id
+    ).join(', ')})\n`;
     for (const filePatch of this.filePatches) {
       inspectString += filePatch.inspect({ indent: 2 });
     }

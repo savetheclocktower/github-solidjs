@@ -6,13 +6,12 @@ import State from './state';
  */
 export default class Destroyed extends State {
   async start() {
-    console.error('State.Destroyed!', this.repository);
     this.didDestroy();
     this.repository.git.destroy && this.repository.git.destroy();
     this.repository.emitter.dispose();
   }
 
-  hasDirectory () {
+  hasDirectory() {
     return false;
   }
 

@@ -1,6 +1,6 @@
 export const MAX_PATCH_CHARS = 1024 * 1024;
 
-export function filter(original) {
+export function filter(original: string) {
   let accumulating = false;
   let accumulated = '';
   let includedChars = 0;

@@ -1,8 +1,8 @@
+// @ts-ignore
+import remote from '@electron/remote';
 import * as childProcess from 'child_process';
 import { ChildProcess } from 'child_process';
 import { GitProcess, IGitResult } from 'dugite';
-// @ts-ignore
-import { remote } from 'electron';
 import { CompositeDisposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import * as os from 'os';
@@ -30,6 +30,7 @@ import {
   toNativePathSep
 } from './helpers';
 import Author, { AbstractAuthor } from './models/author';
+import { MergeResult } from './models/discard-history';
 import File from './models/patch/file';
 import {
   RawStatusEntry,
@@ -52,9 +53,9 @@ export type SimpleHunk = {
 
 export type SimpleDiff = {
   oldPath: string | null;
-  newPath: string;
+  newPath: string | null;
   oldMode: string | null;
-  newMode: string;
+  newMode: string | null;
   status: string;
   hunks: SimpleHunk[];
 };
@@ -63,6 +64,9 @@ export type PlainAuthor = {
   name: string;
   email: string;
 };
+
+// Types that are (or can be coerced into) strings.
+type Arg = string | boolean | null;
 
 function parseDiff(diff: string): SimpleDiff[] {
   let result = _parseDiff(diff) as SimpleDiff[];
@@ -97,14 +101,14 @@ type GetBranchesResult = {
 
 // TODO
 type BeforeRunEvent = {
-  args: string[];
+  args: Arg[];
   opts: ExecuteGitCommandOptions;
 };
 
-type GitShellOutStrategyOptions = {
+export type GitShellOutStrategyOptions = {
   parallelism?: number;
   queue?: AsyncQueue;
-  prompt: (query: {
+  prompt?: (query: {
     prompt: unknown;
     includeUsername: boolean;
   }) => Promise<{ username?: string; password: String }>;
@@ -190,9 +194,9 @@ export class GitError extends Error {
 
 function buildAddedFilePatch(
   filePath: string,
-  contents: string,
+  contents: string | null | undefined,
   mode: string,
-  realpath: string
+  realpath: string | null | undefined
 ) {
   const hunks = [];
   if (contents) {
@@ -200,7 +204,10 @@ function buildAddedFilePatch(
     let lines;
     if (mode === File.modes.SYMLINK) {
       noNewLine = false;
-      lines = [`+${toGitPathSep(realpath)}`, '\\ No newline at end of file'];
+      lines = [
+        `+${toGitPathSep(realpath ?? '')}`,
+        '\\ No newline at end of file'
+      ];
     } else {
       noNewLine = contents[contents.length - 1] !== '\n';
       lines = contents
@@ -275,16 +282,19 @@ export default class GitShellOutStrategy {
     writeOperation: false
   };
 
-  workingDir: string;
+  workingDir: string | null;
   commandQueue: AsyncQueue;
   workerManager?: WorkerManager;
 
-  prompt: (query: {
+  prompt?: (query: {
     prompt: unknown;
     includeUsername: boolean;
   }) => Promise<{ username?: string; password: String }>;
 
-  constructor(workingDir: string, options: GitShellOutStrategyOptions) {
+  constructor(
+    workingDir: string | null,
+    options: GitShellOutStrategyOptions = {}
+  ) {
     this.workingDir = workingDir;
     if (options.queue) {
       this.commandQueue = options.queue;
@@ -320,7 +330,7 @@ export default class GitShellOutStrategy {
    * Execute a command and read the output using the embedded Git environment.
    */
   async exec(
-    args: string[],
+    args: Arg[],
     options: GitShellOutStrategyExecOptions = GitShellOutStrategy.defaultExecArgs
   ): Promise<string> {
     /* eslint-disable no-console, no-control-regex */
@@ -401,7 +411,7 @@ export default class GitShellOutStrategy {
           );
           env.ATOM_GITHUB_SOCK_ADDR = gitPromptServer.getAddress();
 
-          env.ATOM_GITHUB_WORKDIR_PATH = this.workingDir;
+          env.ATOM_GITHUB_WORKDIR_PATH = this.workingDir ?? undefined;
           env.ATOM_GITHUB_DUGITE_PATH = getDugitePath();
           env.ATOM_GITHUB_KEYTAR_STRATEGY_PATH =
             getSharedModulePath('keytar-strategy');
@@ -658,7 +668,7 @@ export default class GitShellOutStrategy {
   }
 
   executeGitCommand(
-    args: string[],
+    args: Arg[],
     options: ExecuteGitCommandOptions,
     marker: Marker | null = null
   ): { promise: Promise<IGitResult>; cancel: () => Promise<void> } {
@@ -681,7 +691,21 @@ export default class GitShellOutStrategy {
         });
       };
 
-      const promise = GitProcess.exec(args, this.workingDir, options);
+      let sanitizedArgs = args.map((arg) => {
+        if (typeof arg === 'string') {
+          return arg;
+        } else if (typeof arg === 'boolean') {
+          return String(arg);
+        } else {
+          return '';
+        }
+      });
+
+      if (this.workingDir === null) {
+        throw new GitError('No working directory', {});
+      }
+
+      const promise = GitProcess.exec(sanitizedArgs, this.workingDir, options);
       marker?.mark('execute');
 
       return {
@@ -714,6 +738,7 @@ export default class GitShellOutStrategy {
   }
 
   async resolveDotGitDir() {
+    if (this.workingDir === null) return null;
     try {
       await fs.stat(this.workingDir); // fails if folder doesn't exist
       const output = await this.exec([
@@ -737,7 +762,7 @@ export default class GitShellOutStrategy {
    */
   stageFiles(paths: string[]) {
     if (paths.length === 0) {
-      return Promise.resolve(null);
+      return Promise.resolve('');
     }
     const args = ['add'].concat(paths.map(toGitPathSep));
     return this.exec(args, { writeOperation: true });
@@ -745,7 +770,7 @@ export default class GitShellOutStrategy {
 
   unstageFiles(paths: string[], commit = 'HEAD') {
     if (paths.length === 0) {
-      return Promise.resolve(null);
+      return Promise.resolve('');
     }
     const args = ['reset', commit, '--'].concat(paths.map(toGitPathSep));
     return this.exec(args, { writeOperation: true });
@@ -768,7 +793,7 @@ export default class GitShellOutStrategy {
     templatePath = toNativePathSep(templatePath);
 
     if (!path.isAbsolute(templatePath)) {
-      templatePath = path.join(this.workingDir, templatePath);
+      templatePath = path.join(this.workingDir ?? '', templatePath);
     }
 
     if (!(await fileExists(templatePath))) {
@@ -1038,7 +1063,7 @@ export default class GitShellOutStrategy {
 
     if (!staged && (await this.getUntrackedFiles()).includes(filePath)) {
       // Add untracked file.
-      const absPath = path.join(this.workingDir, filePath);
+      const absPath = path.join(this.workingDir ?? '', filePath);
       const executable = await isFileExecutable(absPath);
       const symlink = await isFileSymlink(absPath);
       const contents = await fs.readFile(absPath, { encoding: 'utf8' });
@@ -1335,7 +1360,7 @@ export default class GitShellOutStrategy {
     if (options.sourceRemoteName) {
       args.push('--origin', options.sourceRemoteName);
     }
-    args.push(remoteUrl, this.workingDir);
+    args.push(remoteUrl, this.workingDir ?? '');
 
     return this.exec(args, {
       useGitPromptServer: true,
@@ -1666,7 +1691,7 @@ export default class GitShellOutStrategy {
     commonBasePath: string,
     theirsPath: string,
     resultPath: string
-  ) {
+  ): Promise<MergeResult> {
     const args = [
       'merge-file',
       '-p',

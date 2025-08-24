@@ -20,9 +20,9 @@ import ChangedFileContainer from '../containers/changed-file-container';
 
 export type ChangedFileItem = AbstractPaneItem;
 
-interface AbstractChangedFileItem {
-  getWorkingDirectory(): string;
-}
+// interface AbstractChangedFileItem {
+//   getWorkingDirectory(): string;
+// }
 
 export interface ChangedFileItemViewProps {
   workdirContextPool: WorkdirContextPool;
@@ -104,7 +104,7 @@ function ChangedFileItemView(props: ChangedFileItemViewProps) {
     null
   );
 
-  const refEditor = (editor) => {
+  const refEditor = (editor: TextEditor) => {
     setEmbeddedEditor(editor);
     item()?.didEmbedTextEditor(editor);
   };
@@ -141,7 +141,7 @@ const ChangedFileItemObj = {
   },
   URI_PATTERN:
     'atomx-github-solidjs://file-patch/{relPath...}?workdir={workingDirectory}&stagingStatus={stagingStatus}',
-  buildURI(relPath, workingDirectory, stagingStatus) {
+  buildURI(relPath: string, workingDirectory: string, stagingStatus: string) {
     return (
       'atomx-github-solidjs://file-patch/' +
       encodeURIComponent(relPath) +
@@ -163,7 +163,7 @@ const ChangedFileItemObj = {
           this.hasTerminatedPendingState = true;
         }
       },
-      onDidTerminatePendingState(callback) {
+      onDidTerminatePendingState(callback: () => unknown) {
         return item.emitter.on('did-terminate-pending-state', callback);
       },
       destroy() {
@@ -187,7 +187,7 @@ const ChangedFileItemObj = {
         return this.emitter.on('did-change-embedded-text-editor', callback);
       },
 
-      setSerializer(serializer) {
+      setSerializer(serializer: () => Record<string, unknown>) {
         item.serializer = serializer;
       },
       // TODO

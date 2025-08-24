@@ -1,11 +1,19 @@
 // import { Emitter } from 'event-kit';
-
 // import { WorkdirContextPoolPropType } from '../prop-types';
+import {
+  CommandRegistry,
+  Config,
+  KeymapManager,
+  TooltipManager,
+  Workspace
+} from 'atom';
 import { useContext } from 'solid-js';
-import CommitDetailContainer from '../containers/commit-detail-container';
+
 import { PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
+
 import WorkdirContextPool from '../models/workdir-context-pool';
-import { CommandRegistry, Config, KeymapManager, TooltipManager, Workspace } from 'atom';
+
+import CommitDetailContainer from '../containers/commit-detail-container';
 
 // workdirContextPool: WorkdirContextPoolPropType.isRequired,
 // workingDirectory: PropTypes.string.isRequired,
@@ -29,12 +37,12 @@ export interface CommitDetailItemViewProps {
   surfaceCommit(): unknown;
 }
 
-function CommitDetailItemView (props: CommitDetailItemViewProps) {
+function CommitDetailItemView(props: CommitDetailItemViewProps) {
   // TODO: Somehow, somewhere, an embedded TextEditor is created or assigned. I
   // hate this.
   const paneItemContextValue = useContext(PaneItemContext);
   if (!paneItemContextValue) {
-    throw new Error('Must descend from PaneItem')
+    throw new Error('Must descend from PaneItem');
   }
   const { params } = paneItemContextValue;
 
@@ -45,14 +53,14 @@ function CommitDetailItemView (props: CommitDetailItemViewProps) {
     return props.workdirContextPool
       .getContext(params.workingDirectory)
       .getRepository();
-  }
+  };
 
   useOverridePaneItem({
-    ... CommitDetailItem.OVERRIDES,
+    ...CommitDetailItem.OVERRIDES,
 
-    getWorkingDirectory () {
+    getWorkingDirectory() {
       return workingDirectory();
-    },
+    }
 
     // TODO
     // serialize () {
@@ -69,23 +77,26 @@ function CommitDetailItemView (props: CommitDetailItemViewProps) {
   return (
     <CommitDetailContainer
       {...props}
-      itemType='CommitDetailItem'
+      itemType="CommitDetailItem"
       repository={repository()}
       workingDirectory={workingDirectory()}
       sha={sha()}
     />
-  )
+  );
 }
 
 const CommitDetailItem = {
-  URI_PATTERN: 'atomx-github-solidjs://commit-detail?workdir={workingDirectory}&sha={sha}',
-  buildURI (workingDirectory, sha) {
-    return `atomx-github-solidjs://commit-detail?workdir=${encodeURIComponent(workingDirectory)}&sha=${encodeURIComponent(sha)}`;
+  URI_PATTERN:
+    'atomx-github-solidjs://commit-detail?workdir={workingDirectory}&sha={sha}',
+  buildURI(workingDirectory: string, sha: string) {
+    return `atomx-github-solidjs://commit-detail?workdir=${encodeURIComponent(
+      workingDirectory
+    )}&sha=${encodeURIComponent(sha)}`;
   },
   OVERRIDES: {
-    getTitle () {
-      return ''
-    },
+    getTitle() {
+      return '';
+    }
   },
   View: CommitDetailItemView
 };

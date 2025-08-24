@@ -1,6 +1,7 @@
-import path from 'path';
+import { FilesystemChange, FilesystemChangeEvent } from 'atom';
 // @ts-ignore
-import { remote } from 'electron';
+import remote from '@electron/remote';
+import path from 'path';
 
 let headless: boolean | null = null;
 
@@ -28,27 +29,31 @@ export default class EventLogger {
     this.shortLog(`${implementation} watcher started`);
   }
 
-  showEvents(events) {
+  showEvents(events: FilesystemChangeEvent | FilesystemChange[]) {
     if (!this.isEnabled()) return;
 
     const uniqueRelativeNames = new Set(
-      events.map(event => {
+      events.map((event) => {
         return path.relative(this.directory, event.path);
       })
     );
 
     const fileNames = Array.from(uniqueRelativeNames).slice(0, 3);
     const ellipses = uniqueRelativeNames.size > 3 ? '…' : '';
-    const summary = `${this.getShortName()}: ${fileNames.join(', ')}${ellipses}`;
+    const summary = `${this.getShortName()}: ${fileNames.join(
+      ', '
+    )}${ellipses}`;
 
     if (headless) {
-      const eventText = events.map(event => {
-        if (event.action === 'renamed') {
-          return `  ${event.oldPath} => ${event.path} (${event.action})\n`;
-        } else {
-          return `  ${event.path} (${event.action})\n`;
-        }
-      }).join('\n');
+      const eventText = events
+        .map((event) => {
+          if (event.action === 'renamed') {
+            return `  ${event.oldPath} => ${event.path} (${event.action})\n`;
+          } else {
+            return `  ${event.path} (${event.action})\n`;
+          }
+        })
+        .join('\n');
       console.log(summary + '\n' + eventText);
     } else {
       console.groupCollapsed(summary);
@@ -73,14 +78,17 @@ export default class EventLogger {
   }
 
   isEnabled() {
-    return process.env.ATOM_GITHUB_FS_EVENT_LOG || atom.config.get('github.filesystemEventDiagnostics');
+    return (
+      process.env.ATOM_GITHUB_FS_EVENT_LOG ||
+      atom.config.get('github.filesystemEventDiagnostics')
+    );
   }
 
   getShortName() {
     return `${this.kind} @ ${this.shortDirectory}`;
   }
 
-  shortLog(line) {
+  shortLog(line: string) {
     if (headless) {
       // eslint-disable-next-line no-console
       console.log(`${this.getShortName()}: ${line}`);
@@ -88,11 +96,12 @@ export default class EventLogger {
     }
 
     // eslint-disable-next-line no-console
-    console.log('%c%s%c: %s',
+    console.log(
+      '%c%s%c: %s',
       'font-weight: bold; color: blue;',
       this.getShortName(),
       'font-weight: normal; color: black;',
-      line,
+      line
     );
   }
 }

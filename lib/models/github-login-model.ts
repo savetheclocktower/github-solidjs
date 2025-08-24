@@ -1,7 +1,13 @@
 import crypto from 'crypto';
 import { Emitter } from 'event-kit';
 
-import { UNAUTHENTICATED, INSUFFICIENT, UNAUTHORIZED, createStrategy, PasswordOutcome } from '../shared/keytar-strategy';
+import {
+  INSUFFICIENT,
+  PasswordOutcome,
+  UNAUTHENTICATED,
+  UNAUTHORIZED,
+  createStrategy
+} from '../shared/keytar-strategy';
 
 let instance: GithubLoginModel | null = null;
 
@@ -15,13 +21,10 @@ export interface LoginStrategy {
     account: string,
     newPassword: string
   ): unknown;
-  deletePassword(
-    service: string,
-    account: string
-  ): unknown;
+  deletePassword(service: string, account: string): unknown;
 }
 export interface LoginStrategyConstructor {
-  new(): LoginStrategy;
+  new (): LoginStrategy;
   isValid(): boolean | Promise<boolean>;
 }
 
@@ -34,12 +37,10 @@ class ErrorWithResponse extends Error {
 export default class GithubLoginModel {
   // Be sure that we're requesting at least this many scopes on the token we grant through github.atom.io or we'll
   // give everyone a really frustrating experience ;-)
-  static REQUIRED_SCOPES = ['public_repo', 'read:org', 'user:email']
+  static REQUIRED_SCOPES = ['public_repo', 'read:org', 'user:email'];
 
   static get() {
-    if (!instance) {
-      instance = new GithubLoginModel();
-    }
+    instance ??= new GithubLoginModel();
     return instance;
   }
 
@@ -47,14 +48,11 @@ export default class GithubLoginModel {
   _strategy: LoginStrategy | null = null;
 
   emitter = new Emitter();
-  checked = new Map<unknown, unknown>();
+  checked = new Map<string, PasswordOutcome | boolean>();
 
-
-  constructor(Strategy = null) {
+  constructor(Strategy: LoginStrategyConstructor | null = null) {
     this._Strategy = Strategy;
     this._strategy = null;
-    this.emitter = new Emitter();
-    this.checked = new Map();
   }
 
   async getStrategy() {
@@ -71,7 +69,7 @@ export default class GithubLoginModel {
     return this._strategy;
   }
 
-  async getToken(account: string): Promise<string | PasswordOutcome> {
+  async getToken(account: string): Promise<string | PasswordOutcome | Error> {
     const strategy = await this.getStrategy();
     if (!strategy) {
       throw new Error('No strategy');
@@ -117,18 +115,28 @@ export default class GithubLoginModel {
               }
               if (scope === 'read:org' && scopeSet.has('admin:org')) {
                 // 'admin:org' is a superset of, and implies, 'read:org'.
-                console.warn('Excessive scopes detected on your github token. Please only set the actually needed scopes on your PAT.')
-                console.warn('Excessive scope "admin:org" should be "read:org" instead.')
+                console.warn(
+                  'Excessive scopes detected on your github token. Please only set the actually needed scopes on your PAT.'
+                );
+                console.warn(
+                  'Excessive scope "admin:org" should be "read:org" instead.'
+                );
                 continue;
               }
               if (scope === 'user:email' && scopeSet.has('user')) {
                 // 'user' is a superset of, and implies, 'user:email'.
-                console.warn('Excessive scopes detected on your github token. Please only set the actually needed scopes on your PAT.')
-                console.warn('Excessive scope "user" should be "user:email" instead.')
+                console.warn(
+                  'Excessive scopes detected on your github token. Please only set the actually needed scopes on your PAT.'
+                );
+                console.warn(
+                  'Excessive scope "user" should be "user:email" instead.'
+                );
                 continue;
               }
               // Token doesn't have enough OAuth scopes, need to reauthenticate
-              console.log("GitHub token doesn't have a required scope! Missing: " + scope);
+              console.log(
+                "GitHub token doesn't have a required scope! Missing: " + scope
+              );
               this.checked.set(fingerprint, INSUFFICIENT);
               return INSUFFICIENT;
             }
@@ -136,9 +144,11 @@ export default class GithubLoginModel {
 
           // Successfully authenticated and had all required scopes.
           this.checked.set(fingerprint, true);
-        } catch (e) {
+        } catch (e: unknown) {
           // Most likely a network error. Do not cache the failure.
-          return e;
+          if (e instanceof Error) {
+            return e;
+          }
         }
       }
     }
@@ -146,20 +156,19 @@ export default class GithubLoginModel {
     return password;
   }
 
-  async setToken(account, token) {
+  async setToken(account: string, token: string) {
     const strategy = await this.getStrategy();
     await strategy.replacePassword('atom-github', account, token);
     this.didUpdate();
   }
 
-  async removeToken(account) {
+  async removeToken(account: string) {
     const strategy = await this.getStrategy();
     await strategy.deletePassword('atom-github', account);
     this.didUpdate();
   }
 
-  /* istanbul ignore next */
-  async getScopes(host, token) {
+  async getScopes(host: string, token: string) {
     if (atom.inSpecMode()) {
       if (token === 'good-token') {
         return GithubLoginModel.REQUIRED_SCOPES;
@@ -172,7 +181,7 @@ export default class GithubLoginModel {
     try {
       response = await fetch(host, {
         method: 'HEAD',
-        headers: { Authorization: `bearer ${token}` },
+        headers: { Authorization: `bearer ${token}` }
       });
     } catch (e: any) {
       e.network = true;
@@ -184,7 +193,9 @@ export default class GithubLoginModel {
     }
 
     if (response.status !== 200) {
-      const e = new ErrorWithResponse(`Unable to check token for OAuth scopes against ${host}`);
+      const e = new ErrorWithResponse(
+        `Unable to check token for OAuth scopes against ${host}`
+      );
       e.response = response;
       e.responseText = await response.text();
       throw e;
@@ -192,7 +203,9 @@ export default class GithubLoginModel {
 
     let oauthScopes = response.headers.get('X-OAuth-Scopes');
     if (!oauthScopes) {
-      const e = new ErrorWithResponse(`OAuth scopes not found on response for ${host}`);
+      const e = new ErrorWithResponse(
+        `OAuth scopes not found on response for ${host}`
+      );
       e.response = response;
       e.responseText = await response.text();
       throw e;
@@ -205,7 +218,7 @@ export default class GithubLoginModel {
     this.emitter.emit('did-update');
   }
 
-  onDidUpdate(cb) {
+  onDidUpdate(cb: () => unknown) {
     return this.emitter.on('did-update', cb);
   }
 

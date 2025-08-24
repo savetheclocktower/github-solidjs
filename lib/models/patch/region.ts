@@ -1,43 +1,46 @@
 import { Marker, Range, TextBuffer } from 'atom';
+
 import { LayerName } from './patch-buffer';
 
 export interface RegionConstructor<T extends Region = Region> {
-  new(...args: any[]): T;
+  new (...args: any[]): T;
   origin: string;
   layerName: LayerName;
 }
 
 interface RegionInformalNamesToFormalNames {
-  addition: Addition
-  deletion: Deletion
-  unchanged: Unchanged
-  nonewline: NoNewline
+  addition: Addition;
+  deletion: Deletion;
+  unchanged: Unchanged;
+  nonewline: NoNewline;
 }
 
 export type RegionInformalName = keyof RegionInformalNamesToFormalNames;
 
-export type RegionByInformalName<T extends RegionInformalName> = RegionInformalNamesToFormalNames[T];
+export type RegionByInformalName<T extends RegionInformalName> =
+  RegionInformalNamesToFormalNames[T];
 
-type RegionWhenFullCallbacks<T = unknown> = &
-  Record<RegionInformalName, () => T> &
-  { default?: () => T };
-type RegionWhenPartialCallbacks<T = unknown> = &
-  Partial<Record<RegionInformalName, () => T>> &
-  { default: () => T };
+type RegionWhenFullCallbacks<T = unknown> = Record<
+  RegionInformalName,
+  () => T
+> & { default?: () => T };
+type RegionWhenPartialCallbacks<T = unknown> = Partial<
+  Record<RegionInformalName, () => T>
+> & { default: () => T };
 
 /**
  * The parameters that may be passed to {@link Region#when}. You must _either_
  * ensure that all four region types are present in the object _or_ specify a
  * `default` property as a fallback.
  */
-type RegionWhenCallbacks<T = unknown> = |
-  RegionWhenFullCallbacks<T> |
-  RegionWhenPartialCallbacks<T>;
+type RegionWhenCallbacks<T = unknown> =
+  | RegionWhenFullCallbacks<T>
+  | RegionWhenPartialCallbacks<T>;
 
 export class Region {
   static origin = '';
 
-  static subclassForInformalName (informalName: RegionInformalName) {
+  static subclassForInformalName(informalName: RegionInformalName) {
     let map = {
       addition: Addition,
       deletion: Deletion,
@@ -50,7 +53,7 @@ export class Region {
     return map[informalName];
   }
 
-  static informalNameForSubclass (subclass: Region): RegionInformalName {
+  static informalNameForSubclass(subclass: Region): RegionInformalName {
     if (subclass.constructor === Addition) {
       return 'addition';
     }
@@ -68,7 +71,7 @@ export class Region {
 
   marker: Marker;
 
-  constructor(marker) {
+  constructor(marker: Marker) {
     this.marker = marker;
   }
 
@@ -88,7 +91,7 @@ export class Region {
     return this.getRange().end.row;
   }
 
-  includesBufferRow(row) {
+  includesBufferRow(row: number) {
     return this.getRange().intersectsRow(row);
   }
 
@@ -103,7 +106,7 @@ export class Region {
    *    (17, gap = false) (18, gap = true) (19, gap = false) (20, gap = true)
    */
   intersectRows(rowSet: Set<number>, includeGaps: boolean) {
-    const intersections: Array<{ intersection: Range, gap: boolean }> = [];
+    const intersections: Array<{ intersection: Range; gap: boolean }> = [];
     let withinIntersection = false;
 
     let currentRow = this.getRange().start.row;
@@ -120,8 +123,11 @@ export class Region {
       }
 
       intersections.push({
-        intersection: Range.fromObject([[nextStartRow, 0], [currentRow - 1, Infinity]]),
-        gap: isGap,
+        intersection: Range.fromObject([
+          [nextStartRow, 0],
+          [currentRow - 1, Infinity]
+        ]),
+        gap: isGap
       });
 
       nextStartRow = currentRow;
@@ -173,12 +179,14 @@ export class Region {
     let informalName = Region.informalNameForSubclass(this);
     const callback = callbacks[informalName] ?? callbacks.default;
     if (!callback) {
-      throw new Error('Incomplete implementation of Region#when; if some region types are missing, `default` callback must be present');
+      throw new Error(
+        'Incomplete implementation of Region#when; if some region types are missing, `default` callback must be present'
+      );
     }
     return callback();
   }
 
-  updateMarkers(map) {
+  updateMarkers(map: Map<Marker, Marker>) {
     this.marker = map.get(this.marker) || this.marker;
   }
 
@@ -186,12 +194,15 @@ export class Region {
     this.marker.destroy();
   }
 
-  toStringIn(buffer) {
+  toStringIn(buffer: TextBuffer) {
     const raw = buffer.getTextInRange(this.getRange());
     // @ts-ignore
     let origin = this.constructor.origin;
-    return origin + raw.replace(/\r?\n/g, '$&' + origin) +
-      buffer.lineEndingForRow(this.getRange().end.row);
+    return (
+      origin +
+      raw.replace(/\r?\n/g, '$&' + origin) +
+      buffer.lineEndingForRow(this.getRange().end.row)
+    );
   }
 
   /**
@@ -200,7 +211,7 @@ export class Region {
   inspect(opts = {}) {
     const options = {
       indent: 0,
-      ...opts,
+      ...opts
     };
 
     let indentation = '';

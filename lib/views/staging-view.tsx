@@ -1,7 +1,8 @@
+// @ts-ignore
+// import remote from '@electron/remote';
+import remote from '@electron/remote';
 import { CommandRegistry, NotificationManager, Pane, Workspace } from 'atom';
 import cx from 'classnames';
-// @ts-ignore
-import { remote } from 'electron';
 import { CompositeDisposable, Disposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import path from 'path';

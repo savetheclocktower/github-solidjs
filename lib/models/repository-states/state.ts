@@ -6,6 +6,7 @@ import { AbstractAuthor } from '../author';
 import BranchSet from '../branch-set';
 import { AbstractCommit, NULL_COMMIT } from '../commit';
 import { MergeResult } from '../discard-history';
+import { HistorySnapshotWithFilePath } from '../discard-history-stores';
 import OperationStates, { NULL_OPERATION_STATES } from '../operation-states';
 import { BuildFilePatchOptions } from '../patch/builder';
 import MultiFilePatch from '../patch/multi-file-patch';
@@ -14,7 +15,7 @@ import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
 
-import { CacheKey, Keys } from './cache/keys';
+import { AbstractCacheKey, CacheKey, Keys } from './cache/keys';
 
 export abstract class AbstractState {
   abstract fetchCommitMessageTemplate(): Promise<string>;
@@ -26,10 +27,10 @@ export abstract class AbstractState {
   abstract stageFiles(paths: string[]): Promise<string>;
   abstract unstageFiles(paths: string[]): Promise<string>;
   abstract stageFilesFromParentCommit(paths: string[]): Promise<string>;
-  abstract stageFileModeChange(
-    fileName: string,
-    newMode: string
-  ): Promise<string>;
+  // abstract stageFileModeChange(
+  //   fileName: string,
+  //   newMode: string
+  // ): Promise<string>;
 
   abstract getCache(): Cache | null;
 }
@@ -114,16 +115,21 @@ export type StatusBundle = RawStatusParseResult & {
   };
 };
 
-type Statuses = Pick<
+export type Statuses = Pick<
   StatusBundle,
   'stagedFiles' | 'unstagedFiles' | 'mergeConflictFiles'
 >;
+
+export interface StateConstructor {
+  name: string;
+  new (repository: Repository, ...rest: any[]): State;
+}
 
 /**
  * Map of registered subclasses to allow states to transition to one another without circular dependencies.
  * Subclasses of `State` should call `State.register` to add themselves here.
  */
-const stateConstructors = new Map();
+const stateConstructors = new Map<string, StateConstructor>();
 
 /**
  * Base class for Repository states. Implements default "null" behavior.
@@ -131,11 +137,11 @@ const stateConstructors = new Map();
 export default class State implements AbstractState {
   repository: Repository;
 
-  constructor(repository) {
+  constructor(repository: Repository) {
     this.repository = repository;
   }
 
-  static register(Subclass) {
+  static register(Subclass: StateConstructor) {
     stateConstructors.set(Subclass.name, Subclass);
   }
 
@@ -221,11 +227,11 @@ export default class State implements AbstractState {
   // These generally default to rejecting a `Promise` with an error.
 
   async init() {
-    throw new Error('Unsupported');
+    return unsupportedOperationPromise<void>(this, 'init');
   }
 
   async clone(_remoteUrl?: string, _remoteName?: string) {
-    throw new Error('Unsupported');
+    return unsupportedOperationPromise<void>(this, 'clone');
   }
 
   destroy() {
@@ -253,16 +259,19 @@ export default class State implements AbstractState {
 
   // Staging and unstaging
 
-  async stageFiles(_paths: string[]): Promise<any> {
-    throw new Error('Unsupported');
+  async stageFiles(_paths: string[]) {
+    return unsupportedOperationPromise<string>(this, 'stageFiles');
   }
 
-  async unstageFiles(_paths: string[]): Promise<any> {
-    throw new Error('Unsupported');
+  async unstageFiles(_paths: string[]) {
+    return unsupportedOperationPromise<string>(this, 'unstageFiles');
   }
 
-  async stageFilesFromParentCommit(_paths: string[]): Promise<any> {
-    throw new Error('Unsupported');
+  async stageFilesFromParentCommit(_paths: string[]) {
+    return unsupportedOperationPromise<string>(
+      this,
+      'stageFilesFromParentCommit'
+    );
   }
 
   async stageFileModeChange(_fileName: string, _newMode: string): Promise<any> {
@@ -273,11 +282,11 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise(this, 'stageFileSymlinkChange');
   }
 
-  async applyPatchToIndex(_patch) {
+  async applyPatchToIndex(_patch: MultiFilePatch) {
     return unsupportedOperationPromise(this, 'applyPatchToIndex');
   }
 
-  async applyPatchToWorkdir(_patch) {
+  async applyPatchToWorkdir(_patch: MultiFilePatch) {
     return unsupportedOperationPromise(this, 'applyPatchToWorkdir');
   }
 
@@ -382,7 +391,7 @@ export default class State implements AbstractState {
       replaceAll?: boolean;
       global?: boolean;
     } = {}
-  ) {
+  ): Promise<any> {
     let result = await this.workdirlessGit().setConfig(
       optionName,
       value,
@@ -478,11 +487,11 @@ export default class State implements AbstractState {
     });
   }
 
-  getFilePatchForPath(_filePath: string, _options: unknown) {
+  getFilePatchForPath(_filePath: string, _options?: unknown) {
     return Promise.resolve(MultiFilePatch.createNull());
   }
 
-  getDiffsForFilePath(_filePath: string, _options: unknown) {
+  getDiffsForFilePath(_filePath: string, _options?: unknown) {
     return Promise.resolve<SimpleDiff[]>([]);
   }
 
@@ -596,7 +605,15 @@ export default class State implements AbstractState {
     return [];
   }
 
-  getLastHistorySnapshots(_partialDiscardFilePath: string | null = null): any {
+  getLastHistorySnapshots(
+    _partialDiscardFilePath: string
+  ): HistorySnapshotWithFilePath | null;
+  getLastHistorySnapshots(
+    _partialDiscardFilePath: null
+  ): HistorySnapshotWithFilePath[];
+  getLastHistorySnapshots(
+    _partialDiscardFilePath: string | null = null
+  ): HistorySnapshotWithFilePath | HistorySnapshotWithFilePath[] | null {
     return null;
   }
 
@@ -606,11 +623,11 @@ export default class State implements AbstractState {
     return NULL_OPERATION_STATES;
   }
 
-  setCommitMessage(
+  async setCommitMessage(
     _message: string,
     _options: { suppressUpdate?: boolean } = {}
-  ): void {
-    // unsupportedOperationPromise(this, 'setCommitMessage');
+  ) {
+    return unsupportedOperationPromise<void>(this, 'setCommitMessage');
   }
 
   getCommitMessage() {
@@ -657,9 +674,12 @@ export default class State implements AbstractState {
   }
 
   // pipeline
-  executePipelineAction(...args: unknown[]) {
+  executePipelineAction<
+    T extends unknown = unknown,
+    P extends unknown[] = unknown[]
+  >(actionName: string, fn: (...args: P) => T, ...args: P) {
     // @ts-ignore
-    return this.repository.executePipelineAction(...args);
+    return this.repository.executePipelineAction(actionName, fn, ...args);
   }
 
   // Return a Promise that will resolve once the state transitions from Loading.
@@ -667,7 +687,7 @@ export default class State implements AbstractState {
     return this.repository.getLoadPromise();
   }
 
-  getRemoteForBranch(branchName) {
+  getRemoteForBranch(branchName: string) {
     return this.repository.getRemoteForBranch(branchName);
   }
 
@@ -680,6 +700,7 @@ export default class State implements AbstractState {
     const StateConstructor = stateConstructors.get(stateName);
     /* istanbul ignore if */
     if (StateConstructor === undefined) {
+      console.error('WTF?');
       throw new Error(
         `Attempt to transition to unrecognized state ${stateName}`
       );
@@ -697,7 +718,7 @@ export default class State implements AbstractState {
     return this.repository.emitter.emit('did-update');
   }
 
-  didGloballyInvalidate(spec) {
+  didGloballyInvalidate(spec: () => AbstractCacheKey[]) {
     return this.repository.emitter.emit('did-globally-invalidate', spec);
   }
 
@@ -724,12 +745,12 @@ export default class State implements AbstractState {
     return Promise.resolve(null);
   }
 
-  async directGetBlobContents(_historySha): Promise<any> {
+  async directGetBlobContents(_historySha: string): Promise<any> {
     throw new Error('Not a valid object name');
   }
 
   directInit(_workdir: string) {
-    return Promise.resolve('');
+    return Promise.resolve();
   }
 
   async directClone(
@@ -807,8 +828,8 @@ export default class State implements AbstractState {
 }
 
 function unsupportedOperationPromise<TReturnType = unknown>(
-  self,
-  opName
+  self: State,
+  opName: string
 ): Promise<TReturnType> {
   return Promise.reject(
     new Error(`${opName} is not available in ${self} state`)

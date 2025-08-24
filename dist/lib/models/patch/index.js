@@ -1,0 +1,52 @@
+'use strict';
+
+var lib_models_patch_builder = require('./builder.js');
+require('./file.js');
+require('./file-patch.js');
+require('../../../event-kit-C8-2dERA.js');
+require('../../../helpers-DimZuspN.js');
+require('atom');
+require('../../../_commonjsHelpers-Cfy8GtE8.js');
+require('../../../index-Bd1Ept0Z.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../../../solid-z-Hc6QoT.js');
+require('../../atom/pane-item.js');
+require('../../../web-A_fTijwr.js');
+require('../../atom/uri-pattern.js');
+require('url');
+require('../../items/stub-item.js');
+require('../../../index-Cpnpdtc7.js');
+require('../../views/loading-view.js');
+require('../author.js');
+require('../../../index-Br9Te2i6.js');
+require('../../atom/commands.js');
+require('../../atom/octicon.js');
+require('../../atom/button.js');
+require('../../views/file-patch-meta-view.js');
+require('../../atom/keystroke.js');
+require('../../items/commit-detail-item.js');
+require('../../containers/commit-detail-container.js');
+require('../../views/observe-model.js');
+require('../model-observer.js');
+require('../../controllers/commit-detail-controller.js');
+require('../../views/commit-detail-view.js');
+require('../../../index-CtnYcQC_.js');
+require('../../../moment-CqgAsJ81.js');
+require('../../items/issueish-detail-item.js');
+require('./patch-buffer.js');
+require('./patch.js');
+require('./hunk.js');
+require('./region.js');
+require('./multi-file-patch.js');
+
+
+
+exports.buildFilePatch = lib_models_patch_builder.buildFilePatch;
+exports.buildMultiFilePatch = lib_models_patch_builder.buildMultiFilePatch;

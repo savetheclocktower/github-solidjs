@@ -1,9 +1,9 @@
-import path from 'path';
 import fs from 'fs-extra';
+import path from 'path';
 
 import CompositeGitStrategy from '../composite-git-strategy';
-import { toNativePathSep } from '../helpers';
 import { GitError } from '../git-shell-out-strategy';
+import { toNativePathSep } from '../helpers';
 
 /**
  * Locate the nearest git working directory above a given starting point,
@@ -11,13 +11,13 @@ import { GitError } from '../git-shell-out-strategy';
  */
 export default class WorkdirCache {
   maxSize: number;
-  known = new Map<string, string | null>;
+  known = new Map<string, string | null>();
 
   constructor(maxSize = 1000) {
     this.maxSize = maxSize;
   }
 
-  async find(startPath): Promise<string | null> {
+  async find(startPath: string): Promise<string | null> {
     const cached = this.known.get(startPath);
     if (cached !== undefined) {
       return cached;
@@ -37,17 +37,18 @@ export default class WorkdirCache {
     this.known.clear();
   }
 
-  async revParse(startPath): Promise<string | null> {
+  async revParse(startPath: string): Promise<string | null> {
     try {
-      const startDir = (await fs.stat(startPath)).isDirectory() ?
-        startPath : path.dirname(startPath);
+      const startDir = (await fs.stat(startPath)).isDirectory()
+        ? startPath
+        : path.dirname(startPath);
 
       // Within a git worktree, return a non-empty string containing the path
       // to the worktree root. Throw if a gitdir, outside of a worktree, or
       // startDir does not exist.
       const topLevel = await CompositeGitStrategy.create(startDir)
         .exec(['rev-parse', '--show-toplevel'])
-        .catch(e => {
+        .catch((e) => {
           if (!GitError.is(e)) throw e;
           if (/this operation must be run in a work tree/.test(e.stdErr)) {
             return null;
@@ -60,15 +61,17 @@ export default class WorkdirCache {
 
       // Within a gitdir, return the absolute path to the gitdir.
       // Outside of a gitdir or worktree, throw.
-      const gitDir = await CompositeGitStrategy.create(startDir)
-        .exec(['rev-parse', '--absolute-git-dir']);
+      const gitDir = await CompositeGitStrategy.create(startDir).exec([
+        'rev-parse',
+        '--absolute-git-dir'
+      ]);
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
       if (atom.config.get('github.reportCannotLocateWorkspaceError')) {
         // eslint-disable-next-line no-console
         console.error(
           `Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`,
-          e,
+          e
         );
       }
       return null;

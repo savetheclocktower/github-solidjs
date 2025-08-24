@@ -1,21 +1,38 @@
-import { createMemo, createResource, createSignal, mergeProps, onCleanup, onMount, Show } from 'solid-js';
-import { CommandRegistry, CompositeDisposable, NotificationManager, TooltipManager, Workspace } from 'atom';
-import BranchView from '../views/branch-view';
-import BranchMenuView from '../views/branch-menu-view';
-import PushPullView from '../views/push-pull-view';
-import ChangedFilesCountView from '../views/changed-files-count-view';
+import {
+  CommandRegistry,
+  CompositeDisposable,
+  NotificationManager,
+  TooltipManager,
+  Workspace
+} from 'atom';
+import pProps from 'p-props';
+import {
+  Show,
+  createMemo,
+  createResource,
+  createSignal,
+  mergeProps,
+  onCleanup
+} from 'solid-js';
+
 // import GithubTileView from '../views/github-tile-view';
 // import Tooltip from '../atom/tooltip';
 import Commands, { Command } from '../atom/commands';
-import ObserveModel from '../views/observe-model';
-import pProps from 'p-props';
-import Repository from '../models/repository';
-import Branch, { AbstractBranch } from '../models/branch';
-import Remote, { AbstractRemote } from '../models/remote';
-import { EMPTY_FUNCTION } from '../helpers';
 
-function getChangedFilesCount(data) {
-  const { stagedFiles, unstagedFiles, mergeConflictFiles } = data().statusesForChangedFiles;
+import { AbstractBranch } from '../models/branch';
+import BranchSet from '../models/branch-set';
+import { AbstractRemote } from '../models/remote';
+import Repository from '../models/repository';
+import { Statuses } from '../models/repository-states/state';
+
+import { EMPTY_FUNCTION } from '../helpers';
+import BranchView from '../views/branch-view';
+import ChangedFilesCountView from '../views/changed-files-count-view';
+import PushPullView from '../views/push-pull-view';
+
+async function getChangedFilesCount(repository: Repository) {
+  let statuses = await repository.getStatusesForChangedFiles();
+  const { stagedFiles, unstagedFiles, mergeConflictFiles } = statuses;
   const changedFiles = new Set();
 
   for (const filePath in unstagedFiles) {
@@ -29,6 +46,18 @@ function getChangedFilesCount(data) {
   }
 
   return changedFiles.size;
+}
+
+async function mergeConflictsPresent(repository: Repository) {
+  let statuses = await repository.getStatusesForChangedFiles();
+  if (!statuses) return false;
+  return Object.keys(statuses.mergeConflictFiles).length > 0;
+}
+
+async function originExists(repository: Repository) {
+  return repository
+    .getRemotes()
+    .then((remotes) => remotes.withName('origin').isPresent());
 }
 
 interface StatusBarTileControllerProps {
@@ -47,22 +76,26 @@ interface StatusBarTileControllerProps {
 interface RepositoryData {
   repository: Repository;
   currentBranch: AbstractBranch;
-  branches: AbstractBranch[];
-  currentRemote: AbstractRemote;
+  branches: BranchSet;
+  currentRemote: AbstractRemote | null;
   aheadCount: number;
   behindCount: number;
   originExists: boolean;
   changedFilesCount: number;
+  statusesForChangedFiles: Statuses;
   mergeConflictsPresent: boolean;
 }
 
 export default function StatusBarTileController(
   rawProps: StatusBarTileControllerProps
 ) {
-  const props = mergeProps({
-    toggleGitTab: EMPTY_FUNCTION,
-    toggleGithubTab: EMPTY_FUNCTION
-  }, rawProps);
+  const props = mergeProps(
+    {
+      toggleGitTab: EMPTY_FUNCTION,
+      toggleGithubTab: EMPTY_FUNCTION
+    },
+    rawProps
+  );
 
   const [repoLoaded, setRepoLoaded] = createSignal(false);
 
@@ -77,107 +110,71 @@ export default function StatusBarTileController(
     })
   );
 
-  const fetchData = async (repository) => {
+  const fetchData = async (repository: Repository): Promise<RepositoryData> => {
+    let currentBranch = await repository.getCurrentBranch();
     return pProps({
-      currentBranch: repository.getCurrentBranch(),
+      repository,
+      currentBranch,
       branches: repository.getBranches(),
       statusesForChangedFiles: repository.getStatusesForChangedFiles(),
-      currentRemote: async (query) => (
-        repository.getRemoteForBranch(
-          (await query.currentBranch).getName()
-        )
-      ),
-      aheadCount: async (query) => (
-        repository.getAheadCount(
-          (await query.currentBranch).getName()
-        )
-      ),
-      behindCount: async (query) => (
-        repository.getBehindCount(
-          (await query.currentBranch).getName()
-        )
-      ),
-      originExists: async () => (
-        await repository.getRemotes()
-      ).withName('origin').isPresent(),
+      currentRemote: repository.getRemoteForBranch(currentBranch.getName()),
+      aheadCount: repository.getAheadCount(currentBranch.getName()),
+      behindCount: repository.getBehindCount(currentBranch.getName()),
+      changedFilesCount: getChangedFilesCount(repository),
+      originExists: originExists(repository),
+      mergeConflictsPresent: mergeConflictsPresent(repository)
     });
   };
 
-  const pushRepo = (data: ReturnType<typeof repoProps>) => {
-    return (
-      { force, setUpstream }: {
-        force?: boolean,
-        setUpstream?: boolean
-      } = {}
-    ) => {
-      return props.repository.push(
-        data.currentBranch.getName(),
-        {
-          force,
-          setUpstream,
-          refSpec: data.currentBranch.getRefSpec('PUSH')
-        }
-      );
+  const pushRepoHandler = (repoData: RepositoryData) => {
+    return ({
+      force,
+      setUpstream
+    }: {
+      force?: boolean;
+      setUpstream?: boolean;
+    } = {}) => {
+      return props.repository.push(repoData.currentBranch.getName(), {
+        force,
+        setUpstream,
+        refSpec: repoData.currentBranch.getRefSpec('PUSH')
+      });
     };
   };
 
-  const pullRepo = (data: ReturnType<typeof repoProps>) => {
+  const pullRepoHandler = (repoData: RepositoryData) => {
     return () => {
-      return props.repository.pull(
-        data.currentBranch.getName(),
-        { refSpec: data.currentBranch.getRefSpec('PULL') }
-      );
+      return props.repository.pull(repoData.currentBranch.getName(), {
+        refSpec: repoData.currentBranch.getRefSpec('PULL')
+      });
     };
   };
 
-  const fetchRepo = (data: ReturnType<typeof repoProps>) => {
+  const fetchRepoHandler = (repoData: RepositoryData) => {
     return () => {
-      let upstream = data.currentBranch.getUpstream();
-      return props.repository.fetch(
-        upstream.getRemoteRef(),
-        { remoteName: upstream.getRemoteName() }
-      );
-    }
-  };
-
-  const [branchView, setBranchView] = createSignal<HTMLDivElement | undefined>();
-
-  let changedFilesCount = () => {
-    if (!data()?.statusesForChangedFiles) return undefined;
-    return getChangedFilesCount(data);
-  };
-
-  let mergeConflictsPresent = () => {
-    if (!data()?.statusesForChangedFiles) return undefined;
-    return Object.keys(
-      data().statusesForChangedFiles.mergeConflictFiles
-    ).length > 0;
-  };
-
-  const [data] = createResource(
-    repoLoaded,
-    () => fetchData(props.repository)
-  );
-
-  const repoProps = () => {
-    if (!data()) return {};
-    console.log('Extracing repo props from data:', data());
-    return {
-      repository: props.repository,
-      currentBranch: data().currentBranch,
-      branches: data().branches,
-      currentRemote: data().currentRemote,
-      aheadCount: data().aheadCount,
-      behindCount: data().behindCount,
-      originExists: data().originExists,
-      changedFilesCount: changedFilesCount(),
-      mergeConflictsPresent: mergeConflictsPresent()
+      let upstream = repoData.currentBranch.getUpstream();
+      return props.repository.fetch(upstream.getRemoteRef(), {
+        remoteName: upstream.getRemoteName()
+      });
     };
   };
 
-  const checkout = (branchName, options) => {
-    return props.repository.checkout(branchName, options);
-  };
+  const [_branchView, setBranchView] = createSignal<
+    HTMLDivElement | undefined
+  >();
+
+  const [data] = createResource(repoLoaded, () => fetchData(props.repository));
+
+  // const checkout = (
+  //   branchName: string,
+  //   options: {
+  //     createNew?: boolean;
+  //     startPoint?: string;
+  //     track?: boolean;
+  //   } = {}
+  // ) => {
+  //   return props.repository.checkout(branchName, options);
+  // };
 
   const os = createMemo(() => {
     const operationStates = props.repository.getOperationStates();
@@ -192,21 +189,37 @@ export default function StatusBarTileController(
     <Show when={data()}>
       <Show when={props.repository.showStatusBarTiles()}>
         <Commands registry={props.commands} target="atom-workspace">
-          <Command command="github-solidjs:fetch" callback={fetchRepo(repoProps())} />
-          <Command command="github-solidjs:pull" callback={pullRepo(repoProps())} />
+          <Command
+            command="github-solidjs:fetch"
+            callback={fetchRepoHandler(data()!)}
+          />
+          <Command
+            command="github-solidjs:pull"
+            callback={pullRepoHandler(data()!)}
+          />
           <Command
             command="github-solidjs:push"
-            callback={() => pushRepo(repoProps())({ force: false, setUpstream: !repoProps().currentRemote.isPresent() })}
+            callback={() =>
+              pushRepoHandler(data()!)({
+                force: false,
+                setUpstream: !data()!.currentRemote?.isPresent()
+              })
+            }
           />
           <Command
             command="github-solidjs:force-push"
-            callback={() => pushRepo(repoProps())({ force: true, setUpstream: !repoProps().currentRemote.isPresent() })}
+            callback={() =>
+              pushRepoHandler(data()!)({
+                force: true,
+                setUpstream: !data()!.currentRemote?.isPresent()
+              })
+            }
           />
         </Commands>
 
         <BranchView
           refRoot={setBranchView}
-          currentBranch={repoProps().currentBranch}
+          currentBranch={data()!.currentBranch}
         />
         {/* <Tooltip
           manager={props.tooltips}
@@ -223,28 +236,29 @@ export default function StatusBarTileController(
           />
         </Tooltip> */}
         <PushPullView
-          isSyncing={os().fetchInProgress || os().pullInProgress || os().pushInProgress}
+          isSyncing={
+            os().fetchInProgress || os().pullInProgress || os().pushInProgress
+          }
           isFetching={os().fetchInProgress}
           isPulling={os().pullInProgress}
           isPushing={os().pushInProgress}
-          push={pushRepo(repoProps())}
-          pull={pullRepo(repoProps())}
-          fetch={fetchRepo(repoProps())}
-          tooltipManager={props.tooltips}
-          currentBranch={repoProps().currentBranch}
-          currentRemote={repoProps().currentRemote}
-          behindCount={repoProps().behindCount}
-          aheadCount={repoProps().aheadCount}
-          originExists={repoProps().originExists}
+          push={pushRepoHandler(data()!)}
+          pull={pullRepoHandler(data()!)}
+          fetch={fetchRepoHandler(data()!)}
+          tooltips={props.tooltips}
+          currentBranch={data()!.currentBranch}
+          currentRemote={data()!.currentRemote}
+          behindCount={data()!.behindCount}
+          aheadCount={data()!.aheadCount}
+          originExists={data()!.originExists}
         />
       </Show>
       {/* <GithubTileView didClick={props.toggleGithubTab} /> */}
       <ChangedFilesCountView
         didClick={props.toggleGitTab}
-        changedFilesCount={repoProps().changedFilesCount ?? 0}
-        mergeConflictsPresent={repoProps().mergeConflictsPresent ?? false}
+        changedFilesCount={data()!.changedFilesCount ?? 0}
+        mergeConflictsPresent={data()!.mergeConflictsPresent ?? false}
       />
     </Show>
-  )
-
+  );
 }

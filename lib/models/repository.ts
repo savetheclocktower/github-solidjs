@@ -1,20 +1,27 @@
-import path from 'path';
-
-import { Emitter } from 'event-kit';
+import { Disposable, Emitter } from 'event-kit';
 import fs from 'fs-extra';
 import pProps from 'p-props';
+import path from 'path';
 
-import ActionPipelineManager, { getNullActionPipelineManager } from '../action-pipeline';
+import ActionPipelineManager, {
+  getNullActionPipelineManager
+} from '../action-pipeline';
 import CompositeGitStrategy, { GitStrategy } from '../composite-git-strategy';
+import { isErrorWithCode } from '../helpers';
+
 import Author, { NULL_AUTHOR } from './author';
 import Branch, { AbstractBranch } from './branch';
-import { Loading, Absent, LoadingGuess, AbsentGuess } from './repository-states';
-
-import type RepositoryState from './repository-states/state';
-import { isErrorWithCode } from '../helpers';
-import { PromptCallback } from './workdir-context-pool';
 import { AbstractRemote } from './remote';
+import {
+  Absent,
+  AbsentGuess,
+  Loading,
+  LoadingGuess
+} from './repository-states';
 import { CacheKey } from './repository-states/cache/keys';
+import type RepositoryState from './repository-states/state';
+import { StateConstructor } from './repository-states/state';
+import { PromptCallback } from './workdir-context-pool';
 
 const MERGE_MARKER_REGEX = /^(>|<){7} \S+$/m;
 
@@ -23,20 +30,20 @@ const initialStateSym = Symbol('initialState');
 
 let uid = 0;
 
-type RepositoryConstructorOptions = {
+export type RepositoryConstructorOptions = {
   pipelineManager?: ActionPipelineManager;
-  [initialStateSym]?: RepositoryState;
-}
+  [initialStateSym]?: StateConstructor;
+};
 
 type DidChangeStateEvent = {
-  from: RepositoryState
-  to: RepositoryState
-}
+  from: RepositoryState;
+  to: RepositoryState;
+};
 
 export type SimpleFilePatch = {
   filePath: string;
   status: string;
-}
+};
 
 class Repository {
   git: GitStrategy;
@@ -45,19 +52,18 @@ class Repository {
   pipelineManager: ActionPipelineManager;
   workingDirectoryPath: string | null;
 
-  private _gitDirectoryPath?: string
+  private _gitDirectoryPath?: string;
 
   constructor(
     workingDirectoryPath: string | null,
-    gitStrategy: GitStrategy | undefined = undefined,
+    gitStrategy: GitStrategy | undefined | null = undefined,
     options: RepositoryConstructorOptions = {}
   ) {
     this.id = uid++;
-    console.error('[Repository] new', workingDirectoryPath, options, 'at', performance.now);
     this.workingDirectoryPath = workingDirectoryPath;
     this.git = gitStrategy || CompositeGitStrategy.create(workingDirectoryPath);
 
-    this.loadPromise = new Promise<void>(resolve => {
+    this.loadPromise = new Promise<void>((resolve) => {
       const sub = this.onDidChangeState(() => {
         if (!this.isLoading()) {
           resolve();
@@ -68,65 +74,58 @@ class Repository {
       });
     });
 
-    this.pipelineManager = options.pipelineManager || getNullActionPipelineManager();
+    this.pipelineManager =
+      options.pipelineManager || getNullActionPipelineManager();
 
     this.transitionTo(options[initialStateSym] || Loading);
     if (typeof this.state === 'undefined') {
-      throw new Error('Impossible!')
+      throw new Error('Impossible!');
     }
   }
 
-  static absent(options) {
-    return new Repository(
-      null,
-      undefined,
-      {
-        [initialStateSym]: Absent,
-        ...options
-      }
-    );
+  static absent(options: RepositoryConstructorOptions = {}) {
+    return new Repository(null, undefined, {
+      [initialStateSym]: Absent,
+      ...options
+    });
   }
 
-  static loadingGuess(options) {
-    return new Repository(
-      null,
-      undefined,
-      {
-        [initialStateSym]: LoadingGuess,
-        ...options
-      }
-    );
+  static loadingGuess(options: RepositoryConstructorOptions = {}) {
+    return new Repository(null, undefined, {
+      [initialStateSym]: LoadingGuess,
+      ...options
+    });
   }
 
-  static absentGuess(options) {
-    return new Repository(
-      null,
-      undefined,
-      {
-        [initialStateSym]: AbsentGuess,
-        ...options
-      }
-    );
+  static absentGuess(options: RepositoryConstructorOptions = {}) {
+    return new Repository(null, undefined, {
+      [initialStateSym]: AbsentGuess,
+      ...options
+    });
   }
 
   // STATE MANAGEMENT
   // ================
 
-  transition(currentState, StateConstructor, ...payload: unknown[]) {
+  transition(
+    currentState: RepositoryState,
+    StateConstructor: StateConstructor,
+    ...payload: any[]
+  ) {
     if (currentState !== this.state) {
       // Attempted transition from a non-active state, most likely from an asynchronous start() method.
       return Promise.resolve();
     }
 
+    // @ts-ignore TODO
     const nextState = new StateConstructor(this, ...payload);
     this.state = nextState;
 
-    this.emitter.emit(
-      'did-change-state',
-      { from: currentState, to: this.state }
-    );
+    this.emitter.emit('did-change-state', {
+      from: currentState,
+      to: this.state
+    });
 
-    console.log('[Repository]', this, 'changed state from', currentState, 'to', this.state);
     if (!this.isDestroyed()) {
       this.emitter.emit('did-update');
     }
@@ -138,12 +137,14 @@ class Repository {
     return this.state.start();
   }
 
-  transitionTo(StateConstructor, ...payload: unknown[]) {
-    return this.transition(this.state, StateConstructor, ...payload);
+  transitionTo(StateConstructor: StateConstructor, ...payload: unknown[]) {
+    return this.transition(this.state!, StateConstructor, ...payload);
   }
 
   getLoadPromise() {
-    return this.isAbsent() ? Promise.reject(new Error('An absent repository will never load')) : this.loadPromise;
+    return this.isAbsent()
+      ? Promise.reject(new Error('An absent repository will never load'))
+      : this.loadPromise;
   }
 
   /**
@@ -151,28 +152,33 @@ class Repository {
    */
   setPromptCallback(callback: PromptCallback) {
     // @ts-ignore
-    this.git.getImplementers().forEach(strategy => strategy.setPromptCallback(callback));
+    let implementers = this.git.getImplementers();
+    for (let strategy of implementers) {
+      strategy.setPromptCallback(callback);
+    }
   }
 
   // Pipeline
-  getPipeline(actionName) {
+  getPipeline(actionName: string) {
     const actionKey = this.pipelineManager.actionKeys[actionName];
     return this.pipelineManager.getPipeline(actionKey);
   }
 
-  executePipelineAction(
+  executePipelineAction<T, P extends unknown[] = unknown[]>(
     actionName: string,
-    fn: () => unknown,
-    ...args: unknown[]
+    fn: (repo: Repository, ...args: P) => T,
+    ...args: P
   ) {
     const pipeline = this.getPipeline(actionName);
-    return pipeline.run(fn, this, ...args);
+    // @ts-ignore We know the repo will be the first parameter of fn, even if
+    // we can't easily prove it.
+    return pipeline.run<T, P>(fn, this, ...args);
   }
 
   // EVENT SUBSCRIPTION
   // ==================
 
-  onDidDestroy(callback) {
+  onDidDestroy(callback: () => unknown) {
     return this.emitter.on('did-destroy', callback);
   }
 
@@ -180,7 +186,7 @@ class Repository {
     return this.emitter.on('did-change-state', callback);
   }
 
-  onDidUpdate(callback) {
+  onDidUpdate(callback: () => unknown): Disposable {
     return this.emitter.on('did-update', callback);
   }
 
@@ -188,7 +194,7 @@ class Repository {
     return this.emitter.on('did-globally-invalidate', callback);
   }
 
-  onPullError(callback) {
+  onPullError(callback: () => unknown) {
     return this.emitter.on('pull-error', callback);
   }
 
@@ -202,16 +208,15 @@ class Repository {
   // Actions that use direct filesystem access or otherwise don't need
   // `this.git` to be available.
 
-  async pathHasMergeMarkers(relativePath) {
+  async pathHasMergeMarkers(relativePath: string) {
     try {
       let workdirPath = this.getWorkingDirectoryPath();
       if (workdirPath === null) {
-        throw new Error(`No working directory path`)
+        throw new Error(`No working directory path`);
       }
-      const contents = await fs.readFile(
-        path.join(workdirPath, relativePath),
-        { encoding: 'utf8' }
-      );
+      const contents = await fs.readFile(path.join(workdirPath, relativePath), {
+        encoding: 'utf8'
+      });
       return MERGE_MARKER_REGEX.test(contents);
     } catch (error: unknown) {
       if (!isErrorWithCode(error)) return;
@@ -233,8 +238,9 @@ class Repository {
         path.join(this.getGitDirectoryPath()!, 'MERGE_MSG'),
         { encoding: 'utf8' }
       );
-      return contents.split(/\n/)
-        .filter(line => line.length > 0 && !line.startsWith('#'))
+      return contents
+        .split(/\n/)
+        .filter((line) => line.length > 0 && !line.startsWith('#'))
         .join('\n');
     } catch (e) {
       return null;
@@ -269,7 +275,9 @@ class Repository {
   }
 
   toString() {
-    return `Repository(state=${this.state?.constructor.name ?? 'Invalid'}, workdir="${this.getWorkingDirectoryPath()}")`;
+    return `Repository(state=${
+      this.state?.constructor.name ?? 'Invalid'
+    }, workdir="${this.getWorkingDirectoryPath()}")`;
   }
 
   // COMPOUND GETTERS
@@ -292,7 +300,7 @@ class Repository {
     const { unstagedFiles } = await this.getStatusBundle();
     return Object.keys(unstagedFiles)
       .sort()
-      .map(filePath => {
+      .map((filePath) => {
         return { filePath, status: unstagedFiles[filePath] };
       });
   }
@@ -301,31 +309,34 @@ class Repository {
     const { stagedFiles } = await this.getStatusBundle();
     return Object.keys(stagedFiles)
       .sort()
-      .map(filePath => {
+      .map((filePath) => {
         return { filePath, status: stagedFiles[filePath] };
       });
   }
 
   async getMergeConflicts() {
     const { mergeConflictFiles } = await this.getStatusBundle();
-    return Object.keys(mergeConflictFiles).map(filePath => {
+    return Object.keys(mergeConflictFiles).map((filePath) => {
       return { filePath, status: mergeConflictFiles[filePath] };
     });
   }
 
-  async isPartiallyStaged(fileName) {
+  async isPartiallyStaged(fileName: string) {
     const { unstagedFiles, stagedFiles } = await this.getStatusBundle();
     const u = unstagedFiles[fileName];
     const s = stagedFiles[fileName];
-    return (u === 'modified' && s === 'modified') ||
+    return (
+      (u === 'modified' && s === 'modified') ||
       (u === 'modified' && s === 'added') ||
       (u === 'added' && s === 'deleted') ||
-      (u === 'deleted' && s === 'modified');
+      (u === 'deleted' && s === 'modified')
+    );
   }
 
-  async getRemoteForBranch(branchName: string): Promise<AbstractRemote | null> {
-    const name: string | null = await this.getConfig(`branch.${branchName}.remote`);
-    if (!name) return null;
+  async getRemoteForBranch(branchName: string): Promise<AbstractRemote> {
+    const name: string | null = await this.getConfig(
+      `branch.${branchName}.remote`
+    );
     return (await this.getRemotes()).withName(name);
   }
 
@@ -344,7 +355,7 @@ class Repository {
   async getCommitter(options = {}) {
     const committer = await pProps({
       email: this.getConfig('user.email', options),
-      name: this.getConfig('user.name', options),
+      name: this.getConfig('user.name', options)
     });
 
     return committer.name !== null && committer.email !== null
@@ -358,7 +369,7 @@ class Repository {
 
     const remotes = await this.getRemotes();
 
-    const gitHubRemotes = remotes.filter(remote => remote.isGithubRepo());
+    const gitHubRemotes = remotes.filter((remote) => remote.isGithubRepo());
     const selectedRemoteName = await this.getConfig('atomGithub.currentRemote');
     currentRemote = gitHubRemotes.withName(selectedRemoteName);
 
@@ -369,8 +380,7 @@ class Repository {
     return currentRemote;
   }
 
-
-  async hasGitHubRemote(_host, owner, name) {
+  async hasGitHubRemote(_host: string, owner: string, name: string) {
     const remotes = await this.getRemotes();
     return remotes.matchingGitHubRepository(owner, name).length > 0;
   }
@@ -484,7 +494,7 @@ const delegates = [
   'getCommitMessage',
   'fetchCommitMessageTemplate',
   'getCache',
-  'acceptInvalidation',
+  'acceptInvalidation'
 ];
 
 interface Repository {
@@ -542,7 +552,7 @@ interface Repository {
   createBlob: RepositoryState['createBlob'];
   expandBlobToFile: RepositoryState['expandBlobToFile'];
 
-  createDiscardHistoryBlob: string; // RepositoryState['createDiscardHistoryBlob'];
+  createDiscardHistoryBlob: RepositoryState['createDiscardHistoryBlob'];
   updateDiscardHistory: RepositoryState['updateDiscardHistory'];
   storeBeforeAndAfterBlobs: RepositoryState['storeBeforeAndAfterBlobs'];
   restoreLastDiscardInTempFiles: RepositoryState['restoreLastDiscardInTempFiles'];
@@ -583,7 +593,7 @@ interface Repository {
 
   hasDiscardHistory: RepositoryState['hasDiscardHistory'];
   getDiscardHistory: RepositoryState['getDiscardHistory'];
-  getLastHistorySnapshots:  RepositoryState['getLastHistorySnapshots'];
+  getLastHistorySnapshots: RepositoryState['getLastHistorySnapshots'];
 
   getOperationStates: RepositoryState['getOperationStates'];
 
@@ -594,7 +604,6 @@ interface Repository {
   acceptInvalidation: RepositoryState['acceptInvalidation'];
   [key: string]: unknown;
 }
-
 
 export default Repository;
 

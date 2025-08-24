@@ -25,11 +25,21 @@ export type DiscardFilePathBundle = {
   commonBaseSha: string;
 };
 
+// No `resultPath` when the file is deleted.
 export type MergeResult = {
   filePath: string;
-  resultPath: string | null;
-  deleted?: boolean;
+  commonBaseSha?: string;
+  theirsSha?: string;
+  currentSha?: string | null;
   conflict: boolean;
+} & (
+  | { resultPath: null; deleted: true }
+  | { resultPath: string; deleted?: false }
+);
+
+export type MergeResultWithTheirsAndCommonBaseShas = MergeResult & {
+  commonBaseSha: string;
+  theirs: string;
 };
 
 export type DiscardFilePathBundleWithMergeResult = DiscardFilePathBundle &
@@ -292,7 +302,7 @@ export default class DiscardHistory {
         commonBaseSha
       } = filePathInfo;
       const currentSha = await this.createBlob({ filePath });
-      let mergeResult: MergeResult;
+      let mergeResult: Partial<MergeResult>;
       if (theirsPath && commonBasePath) {
         mergeResult = await this.mergeFile(
           filePath,
@@ -339,7 +349,12 @@ export default class DiscardHistory {
             `${theirsPath} or commonBasePath: ${commonBasePath}`
         );
       }
-      return { ...mergeResult, theirsSha, commonBaseSha, currentSha };
+      return {
+        ...mergeResult,
+        theirsSha,
+        commonBaseSha,
+        currentSha
+      } as MergeResult;
     });
     return await Promise.all(mergeFilePromises);
   }

@@ -1,12 +1,20 @@
+import {
+  CommandRegistry,
+  Config,
+  KeymapManager,
+  TextEditor,
+  TooltipManager,
+  Workspace
+} from 'atom';
 import { createEffect, createSignal, useContext } from 'solid-js';
-import { Emitter } from 'event-kit';
 
-import CommitPreviewContainer from '../containers/commit-preview-container';
-import { PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
-import WorkdirContextPool from '../models/workdir-context-pool';
-import { CommandRegistry, Config, KeymapManager, TextEditor, TooltipManager, Workspace } from 'atom';
+import { PaneItemContext } from '../atom/pane-item';
+
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
+import WorkdirContextPool from '../models/workdir-context-pool';
+
+import CommitPreviewContainer from '../containers/commit-preview-container';
 
 export interface CommitPreviewItemViewProps {
   workdirContextPool: WorkdirContextPool;
@@ -31,7 +39,6 @@ export interface CommitPreviewItemViewParams {
 }
 
 function CommitPreviewItemView(props: CommitPreviewItemViewProps) {
-
   // props.setTitle?.('Staged Changes');
   // props.setIconName?.('tasklist');
   // props.setSerializer?.(() => {
@@ -48,8 +55,10 @@ function CommitPreviewItemView(props: CommitPreviewItemViewProps) {
   const { params, openItem } = paneItemContextValue;
   let item = openItem.getPaneItem();
 
-  let repository = () => props.workdirContextPool
-    .getContext(params.workingDirectory).getRepository();
+  let repository = () =>
+    props.workdirContextPool
+      .getContext(params.workingDirectory)
+      .getRepository();
 
   if (item) {
     Object.assign(item, {
@@ -58,26 +67,26 @@ function CommitPreviewItemView(props: CommitPreviewItemViewProps) {
       },
 
       getIconName() {
-        return 'tasklist'
+        return 'tasklist';
       },
 
-      focus () {
+      focus() {
         initialFocus()?.focus();
       },
 
-      observeEmbeddedTextEditor(cb) {
-        setEditorCallbacks(prev => prev.concat([cb]));
+      observeEmbeddedTextEditor(cb: (editor: TextEditor) => unknown) {
+        setEditorCallbacks((prev) => prev.concat([cb]));
       },
 
       hasTerminatedPendingState: false,
 
-      terminatePendingState () {
+      terminatePendingState() {
         if (!this.hasTerminatedPendingState) {
           this.hasTerminatedPendingState = true;
         }
       },
 
-      getWorkingDirectory () {
+      getWorkingDirectory() {
         return params.workingDirectory;
       }
     });
@@ -147,9 +156,12 @@ function CommitPreviewItemView(props: CommitPreviewItemViewProps) {
 }
 
 const CommitPreviewItem = {
-  URI_PATTERN: 'atomx-github-solidjs://commit-preview?workdir={workingDirectory}',
-  buildURI(workingDirectory) {
-    return `atomx-github-solidjs://commit-preview?workdir=${encodeURIComponent(workingDirectory)}`;
+  URI_PATTERN:
+    'atomx-github-solidjs://commit-preview?workdir={workingDirectory}',
+  buildURI(workingDirectory: string) {
+    return `atomx-github-solidjs://commit-preview?workdir=${encodeURIComponent(
+      workingDirectory
+    )}`;
   },
   OVERRIDES: {
     getTitle() {
@@ -157,7 +169,7 @@ const CommitPreviewItem = {
     },
 
     getIconName() {
-      return 'tasklist'
+      return 'tasklist';
     }
   },
   View: CommitPreviewItemView

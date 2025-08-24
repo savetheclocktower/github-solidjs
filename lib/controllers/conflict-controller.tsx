@@ -1,6 +1,6 @@
 import { createSignal, mergeProps, Show } from 'solid-js';
 // @ts-ignore
-import { remote } from 'electron';
+import remote from '@electron/remote';
 const { Menu, MenuItem } = remote;
 
 import { EMPTY_FUNCTION } from '../helpers';

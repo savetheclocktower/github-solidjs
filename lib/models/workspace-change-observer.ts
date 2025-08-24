@@ -1,9 +1,19 @@
-import path from 'path';
+import {
+  FilesystemChange,
+  FilesystemChangeEvent,
+  FilesystemChangeRename,
+  PathWatcher,
+  TextBuffer,
+  TextEditor,
+  Workspace,
+  watchPath
+} from 'atom';
 import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
-import { PathWatcher, TextBuffer, TextEditor, watchPath, Workspace } from 'atom';
+import path from 'path';
+
+import { autobind } from '../helpers';
 
 import EventLogger from './event-logger';
-import { autobind } from '../helpers';
 import Repository from './repository';
 
 export const FOCUS = Symbol('focus');
@@ -33,7 +43,7 @@ export default class WorkspaceChangeObserver {
   }
 
   async start() {
-    const focusHandler = (_event) => {
+    const focusHandler = (_event: FocusEvent) => {
       if (this.repository) {
         this.logger.showFocusEvent();
         this.didChange([{ special: FOCUS }]);
@@ -42,7 +52,9 @@ export default class WorkspaceChangeObserver {
     this.window.addEventListener('focus', focusHandler);
     this.disposables.add(
       this.workspace.observeTextEditors(this.observeTextEditor),
-      new Disposable(() => this.window.removeEventListener('focus', focusHandler)),
+      new Disposable(() =>
+        this.window.removeEventListener('focus', focusHandler)
+      )
     );
     await this.watchActiveRepositoryGitDirectory();
     this.started = true;
@@ -61,7 +73,7 @@ export default class WorkspaceChangeObserver {
     return this.started;
   }
 
-  didChange(payload) {
+  didChange(payload: unknown) {
     this.emitter.emit('did-change', payload);
   }
 
@@ -69,11 +81,11 @@ export default class WorkspaceChangeObserver {
     this.emitter.emit('did-change-workdir-or-head');
   }
 
-  onDidChange(callback) {
+  onDidChange(callback: (event: FilesystemChangeEvent) => unknown) {
     return this.emitter.on('did-change', callback);
   }
 
-  onDidChangeWorkdirOrHead(callback) {
+  onDidChangeWorkdirOrHead(callback: () => unknown) {
     return this.emitter.on('did-change-workdir-or-head', callback);
   }
 
@@ -86,47 +98,62 @@ export default class WorkspaceChangeObserver {
     const gitDirectoryPath = repository.getGitDirectoryPath();
 
     if (!gitDirectoryPath) {
-      console.error('[github] Could not retrieve a directory for the active repository; exiting');
+      console.error(
+        '[github] Could not retrieve a directory for the active repository; exiting'
+      );
       return;
     }
 
     const basenamesOfInterest = ['config', 'index', 'HEAD', 'MERGE_HEAD'];
     const workdirOrHeadBasenames = ['config', 'index'];
 
-    const eventPaths = event => {
-      const ps = [event.path];
-      if (event.oldPath) { ps.push(event.oldPath); }
+    const eventPaths = (change: FilesystemChange) => {
+      const ps = [change.path];
+      if (isRenameChange(change)) {
+        ps.push(change.oldPath);
+      }
       return ps;
     };
 
-    const acceptEvent = event => {
-      return eventPaths(event).some(eventPath => {
-        return basenamesOfInterest.includes(path.basename(eventPath)) ||
-          path.dirname(eventPath).includes(path.join('.git', 'refs'));
+    const acceptEvent = (event: FilesystemChange) => {
+      return eventPaths(event).some((eventPath) => {
+        return (
+          basenamesOfInterest.includes(path.basename(eventPath)) ||
+          path.dirname(eventPath).includes(path.join('.git', 'refs'))
+        );
       });
     };
 
-    const isWorkdirOrHeadEvent = event => {
-      return eventPaths(event).some(eventPath => workdirOrHeadBasenames.includes(path.basename(eventPath)));
+    const isWorkdirOrHeadEvent = (event: FilesystemChange) => {
+      return eventPaths(event).some((eventPath) =>
+        workdirOrHeadBasenames.includes(path.basename(eventPath))
+      );
     };
 
-    this.currentFileWatcher = await watchPath(gitDirectoryPath, {}, events => {
-      const filteredEvents = events.filter(acceptEvent);
+    this.currentFileWatcher = await watchPath(
+      gitDirectoryPath,
+      {},
+      (events: FilesystemChangeEvent) => {
+        const filteredEvents = events.filter(acceptEvent);
 
-      if (filteredEvents.length) {
-        this.logger.showEvents(filteredEvents);
-        this.didChange(filteredEvents);
-        if (filteredEvents.some(isWorkdirOrHeadEvent)) {
-          this.logger.showWorkdirOrHeadEvents();
-          this.didChangeWorkdirOrHead();
+        if (filteredEvents.length) {
+          this.logger.showEvents(filteredEvents);
+          this.didChange(filteredEvents);
+          if (filteredEvents.some(isWorkdirOrHeadEvent)) {
+            this.logger.showWorkdirOrHeadEvents();
+            this.didChangeWorkdirOrHead();
+          }
         }
       }
-    });
+    );
 
-    this.currentFileWatcher.onDidError(error => {
+    this.currentFileWatcher.onDidError((error) => {
       const workingDirectory = repository.getWorkingDirectoryPath();
       // eslint-disable-next-line no-console
-      console.warn(`Error in WorkspaceChangeObserver in ${workingDirectory}:`, error);
+      console.warn(
+        `Error in WorkspaceChangeObserver in ${workingDirectory}:`,
+        error
+      );
       this.stopCurrentFileWatcher();
     });
 
@@ -160,11 +187,13 @@ export default class WorkspaceChangeObserver {
       let lastPath = buffer.getPath();
       const didChange = () => {
         const currentPath = buffer.getPath();
-        const events = currentPath === lastPath ?
-          [{ action: 'modified', path: currentPath }] :
-          [{ action: 'renamed', path: currentPath, oldPath: lastPath }];
+        const events =
+          currentPath === lastPath
+            ? [{ action: 'modified', path: currentPath }]
+            : [{ action: 'renamed', path: currentPath, oldPath: lastPath! }];
         lastPath = currentPath;
-        this.logger.showEvents(events);
+        // TODO: Fix.
+        this.logger.showEvents(events as FilesystemChangeEvent);
         this.didChange(events);
       };
 
@@ -185,9 +214,13 @@ export default class WorkspaceChangeObserver {
             didChange();
           }
           disposables.dispose();
-        }),
+        })
       );
       this.disposables.add(disposables);
     }
   }
+}
+
+function isRenameChange(change: any): change is FilesystemChangeRename {
+  return 'oldPath' in change && typeof change.oldPath === 'string';
 }

@@ -1,6 +1,6 @@
-import { Disposable, Emitter, TextBuffer } from 'atom';
 // @ts-ignore
-import { remote } from 'electron';
+import remote from '@electron/remote';
+import { Disposable, Emitter, TextBuffer } from 'atom';
 import fs from 'fs-extra';
 import memoize from 'lodash.memoize';
 import {

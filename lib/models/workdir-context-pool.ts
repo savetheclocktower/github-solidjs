@@ -39,7 +39,7 @@ export default class WorkdirContextPool {
   /**
    * Access the context mapped to a known directory.
    */
-  getContext(directory) {
+  getContext(directory: string) {
     const { pipelineManager } = this.options;
     return (
       this.contexts.get(directory) || WorkdirContext.absent({ pipelineManager })
@@ -52,7 +52,7 @@ export default class WorkdirContextPool {
    *
    * Returns a null context if zero or more than one contexts match.
    */
-  async getMatchingContext(host, owner, repo) {
+  async getMatchingContext(host: string, owner: string, repo: string) {
     const matches = await Promise.all(
       this.withResidentContexts(async (_workdir, context) => {
         const match = await context
@@ -123,7 +123,11 @@ export default class WorkdirContextPool {
     return context;
   }
 
-  replace(directory, options = {}, silenceEmitter = false) {
+  replace(
+    directory: string,
+    options: WorkdirContextOptions = {},
+    silenceEmitter: boolean = false
+  ) {
     this.remove(directory, true);
     this.add(directory, options, true);
 
@@ -134,7 +138,7 @@ export default class WorkdirContextPool {
     }
   }
 
-  remove(directory, silenceEmitter = false) {
+  remove(directory: string, silenceEmitter = false) {
     const existing = this.contexts.get(directory);
     this.contexts.delete(directory);
 

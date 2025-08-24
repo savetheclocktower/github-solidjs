@@ -1,9 +1,11 @@
+import { TooltipManager } from 'atom';
 import cx from 'classnames';
-import { createMemo, mergeProps, Show } from 'solid-js';
+import { Show, createMemo, mergeProps } from 'solid-js';
+
+import Tooltip from '../atom/tooltip';
+
 import Branch, { AbstractBranch } from '../models/branch';
 import { AbstractRemote } from '../models/remote';
-import { TooltipManager } from 'atom';
-import Tooltip from '../atom/tooltip';
 
 type TileState = {
   tooltip: string;
@@ -17,14 +19,10 @@ type TileState = {
 
 function getIconClass(icon: string | undefined, animation?: string) {
   if (!icon) return '';
-  return cx(
-    'github-PushPull-icon',
-    'icon',
-    `icon-${icon}`,
-    {[`animate-${animation}`]: !!animation},
-  );
+  return cx('github-PushPull-icon', 'icon', `icon-${icon}`, {
+    [`animate-${animation}`]: !!animation
+  });
 }
-
 
 const NULL_TILE_STATE: TileState = Object.freeze({
   tooltip: '',
@@ -34,7 +32,7 @@ const NULL_TILE_STATE: TileState = Object.freeze({
 
 interface PushPullViewProps {
   currentBranch: AbstractBranch;
-  currentRemote: AbstractRemote;
+  currentRemote: AbstractRemote | null;
 
   isSyncing?: boolean;
   isFetching?: boolean;
@@ -43,7 +41,7 @@ interface PushPullViewProps {
   aheadCount?: number;
   behindCount?: number;
 
-  push(options: { force?: boolean, setUpstream?: boolean }): unknown;
+  push(options: { force?: boolean; setUpstream?: boolean }): unknown;
   pull(): unknown;
   fetch(): unknown;
 
@@ -51,16 +49,19 @@ interface PushPullViewProps {
   tooltips: TooltipManager;
 }
 
-export default function PushPullView (rawProps: PushPullViewProps) {
-  let props: Required<PushPullViewProps> = mergeProps({
-    isSyncing: false,
-    isFetching: false,
-    isPulling: false,
-    isPushing: false,
-    behindCount: 0,
-    aheadCount: 0,
-    originExists: false
-  }, rawProps);
+export default function PushPullView(rawProps: PushPullViewProps) {
+  let props: Required<PushPullViewProps> = mergeProps(
+    {
+      isSyncing: false,
+      isFetching: false,
+      isPulling: false,
+      isPushing: false,
+      behindCount: 0,
+      aheadCount: 0,
+      originExists: false
+    },
+    rawProps
+  );
 
   let refTileNode: HTMLDivElement | undefined;
 
@@ -94,7 +95,6 @@ export default function PushPullView (rawProps: PushPullViewProps) {
     });
   };
 
-
   const onClickFetch = (_event: MouseEvent) => {
     if (props.isSyncing) return;
     props.fetch();
@@ -107,31 +107,31 @@ export default function PushPullView (rawProps: PushPullViewProps) {
         tooltip: 'Fetching from remote',
         icon: 'sync',
         text: 'Fetching',
-        iconAnimation: 'rotate',
+        iconAnimation: 'rotate'
       },
       pulling: {
         tooltip: 'Pulling from remote',
         icon: 'arrow-down',
         text: 'Pulling',
-        iconAnimation: 'down',
+        iconAnimation: 'down'
       },
       pushing: {
         tooltip: 'Pushing to remote',
         icon: 'arrow-up',
         text: 'Pushing',
-        iconAnimation: 'up',
+        iconAnimation: 'up'
       },
       ahead: {
         onClick: onClickPush,
         tooltip: `Click to push<br />${modKey}-click to force push<br />Right-click for more`,
         icon: 'arrow-up',
-        text: `Push ${props.aheadCount}`,
+        text: `Push ${props.aheadCount}`
       },
       behind: {
         onClick: onClickPull,
         tooltip: 'Click to pull<br />Right-click for more',
         icon: 'arrow-down',
-        text: `Pull ${props.behindCount}`,
+        text: `Pull ${props.behindCount}`
       },
       aheadBehind: {
         onClick: onClickPushPull,
@@ -139,29 +139,30 @@ export default function PushPullView (rawProps: PushPullViewProps) {
         icon: 'arrow-down',
         text: `Pull ${props.behindCount}`,
         secondaryIcon: 'arrow-up',
-        secondaryText: `${props.aheadCount} `,
+        secondaryText: `${props.aheadCount} `
       },
       published: {
         onClick: onClickFetch,
         tooltip: 'Click to fetch<br />Right-click for more',
         icon: 'sync',
-        text: 'Fetch',
+        text: 'Fetch'
       },
       unpublished: {
         onClick: onClickPublish,
-        tooltip: 'Click to set up a remote tracking branch<br />Right-click for more',
+        tooltip:
+          'Click to set up a remote tracking branch<br />Right-click for more',
         icon: 'cloud-upload',
-        text: 'Publish',
+        text: 'Publish'
       },
       noRemote: {
         tooltip: 'There is no remote named "origin"',
         icon: 'stop',
-        text: 'No remote',
+        text: 'No remote'
       },
       detached: {
         tooltip: 'Create a branch if you wish to push your work anywhere',
         icon: 'stop',
-        text: 'Not on branch',
+        text: 'Not on branch'
       }
     };
   });
@@ -199,18 +200,13 @@ export default function PushPullView (rawProps: PushPullViewProps) {
     return null;
   });
 
-  const classNames = () => cx(
-    'github-PushPull',
-    'inline-block',
-    { 'github-branch-detached': isDetached() }
-  );
+  const classNames = () =>
+    cx('github-PushPull', 'inline-block', {
+      'github-branch-detached': isDetached()
+    });
 
   return (
-    <div
-      onClick={tileState()?.onClick}
-      ref={refTileNode}
-      class={classNames()}
-    >
+    <div onClick={tileState()?.onClick} ref={refTileNode} class={classNames()}>
       <Show when={!!tileState()}>
         <>
           <span>
@@ -220,7 +216,12 @@ export default function PushPullView (rawProps: PushPullViewProps) {
                 {tileState()!.secondaryText}
               </span>
             </Show>
-            <span class={getIconClass(tileState()!.icon, tileState()!.iconAnimation)} />
+            <span
+              class={getIconClass(
+                tileState()!.icon,
+                tileState()!.iconAnimation
+              )}
+            />
             {tileState()!.text}
           </span>
           <Tooltip

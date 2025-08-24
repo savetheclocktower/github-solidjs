@@ -1,4 +1,5 @@
 import { DisplayMarker, TextEditor } from 'atom';
+
 import { deleteMarkerIn } from './marker-tools';
 
 export default class Banner {
@@ -28,7 +29,7 @@ export default class Banner {
   }
 
   isModified() {
-    const chomp = line => line.replace(/\r?\n$/, '');
+    const chomp = (line: string) => line.replace(/\r?\n$/, '');
 
     const text = this.editor.getTextInBufferRange(this.marker.getBufferRange());
     return chomp(text) !== chomp(this.originalText);

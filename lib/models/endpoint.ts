@@ -39,7 +39,7 @@ export class Endpoint {
 // API endpoint for GitHub.com
 export const DOTCOM = new Endpoint('github.com', 'api.github.com', []);
 
-export function getEndpoint(host) {
+export function getEndpoint(host: string) {
   if (host === 'github.com') {
     return DOTCOM;
   } else {

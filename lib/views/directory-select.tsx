@@ -1,5 +1,5 @@
 // @ts-ignore
-import { remote } from 'electron';
+import remote from '@electron/remote';
 import { TabbableTextEditor, TabbableButton } from './tabbable';
 import { CommandRegistry, TextBuffer } from 'atom';
 import TabGroup from '../tab-group';

@@ -1,13 +1,21 @@
 import * as os from 'os';
-import { firstImplementer } from './helpers';
+
 import AsyncQueue from './async-queue';
-import GitShellOutStrategy from './git-shell-out-strategy';
+import GitShellOutStrategy, {
+  GitShellOutStrategyOptions
+} from './git-shell-out-strategy';
+import { firstImplementer } from './helpers';
 
 export type GitStrategy = GitShellOutStrategy;
 
-type GitStrategyOptions = {
-  parallelism?: number;
-  queue?: AsyncQueue;
+type GitStrategyOptions = GitShellOutStrategyOptions;
+
+interface StrategyConstructor {
+  name: string;
+  new (
+    workingDir: string | null,
+    strategyOptions: GitStrategyOptions
+  ): GitStrategy;
 }
 
 /**
@@ -16,9 +24,9 @@ type GitStrategyOptions = {
  *
  * In practice, we have one strategy: shelling out via `dugite`.
  */
-function withStrategies (strategies) {
+function withStrategies(strategies: StrategyConstructor[]) {
   return function createForStrategies(
-    workingDir: string,
+    workingDir: string | null,
     options: GitStrategyOptions = {}
   ) {
     const parallelism = options.parallelism || Math.max(3, os.cpus().length);
@@ -28,15 +36,18 @@ function withStrategies (strategies) {
     };
 
     const strategyInstances = strategies.map(
-      Strategy => new Strategy(workingDir, strategyOptions)
+      (Strategy) => new Strategy(workingDir, strategyOptions)
     );
 
     return firstImplementer<GitStrategy>(...strategyInstances);
-  }
+  };
 }
 
 const CompositeGitStrategy = {
-  create (workingDir, options = {}) {
+  create(
+    workingDir: string | null,
+    options: GitStrategyOptions = {}
+  ): GitStrategy {
     let composite = withStrategies([GitShellOutStrategy]);
     return composite(workingDir, options);
   }

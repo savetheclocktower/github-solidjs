@@ -12,7 +12,7 @@ type ArrayElement<T> = T extends readonly (infer U)[] ? U : never;
 // Here's what these utility types produce:
 
 // [['foo', Foo[]], ['bar', Bar[]]];
-type ObjectEntries<T> = {
+export type ObjectEntries<T> = {
   [K in keyof T]: [K, T[K]];
 }[keyof T][];
 
@@ -129,11 +129,9 @@ export default class CompositeListSelection<
   }
 
   updateLists(listsByKey: ObjectEntries<TListSpec>) {
-    console.log('[CompositeListSelection] updateLists:', listsByKey);
     let isDifferent = false;
 
     if (listsByKey.length === 0) {
-      console.log('[CompositeListSelection] updateLists NAW');
       return this;
     }
 

@@ -1,18 +1,22 @@
+import { CommandRegistry, Workspace } from 'atom';
 import { createSignal } from 'solid-js';
 
-import CommitDetailItem from '../items/commit-detail-item';
-import URIPattern, { MinimalURIMatch } from '../atom/uri-pattern';
-import RecentCommitsView from '../views/recent-commits-view';
+import URIPattern from '../atom/uri-pattern';
+
 import Commit from '../models/commit';
-import { CommandRegistry, Workspace } from 'atom';
 import Repository from '../models/repository';
 
-function paneItemHasURI (item: any): item is { getURI(): string } {
-  return ('getURI' in item) && (typeof item.getURI === 'function');
+import CommitDetailItem from '../items/commit-detail-item';
+import RecentCommitsView from '../views/recent-commits-view';
+
+function paneItemHasURI(item: any): item is { getURI(): string } {
+  return 'getURI' in item && typeof item.getURI === 'function';
 }
 
-function paneItemCanPreventFocus (item: any): item is { preventFocus(): unknown } {
-  return ('preventFocus' in item) && (typeof item.preventFocus === 'function');
+function paneItemCanPreventFocus(
+  item: any
+): item is { preventFocus(): unknown } {
+  return 'preventFocus' in item && typeof item.preventFocus === 'function';
 }
 
 interface RecentCommitsControllerProps {
@@ -32,14 +36,11 @@ export default function RecentCommitsController(
   const [selectedCommitSha, setSelectedCommitSha] = createSignal('');
 
   const updateSelectedCommit = () => {
+    let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) return;
     let activeItem = props.workspace.getActivePaneItem();
     const pattern = new URIPattern(
-      decodeURIComponent(
-        CommitDetailItem.buildURI(
-          props.repository.getWorkingDirectoryPath(),
-          '{sha}'
-        )
-      )
+      decodeURIComponent(CommitDetailItem.buildURI(workdir, '{sha}'))
     );
 
     if (paneItemHasURI(activeItem)) {
@@ -51,10 +52,15 @@ export default function RecentCommitsController(
     }
   };
 
-  const openCommit = async (
-    { sha, preserveFocus }: { sha: string, preserveFocus?: boolean }
-  ) => {
+  const openCommit = async ({
+    sha,
+    preserveFocus
+  }: {
+    sha: string;
+    preserveFocus?: boolean;
+  }) => {
     let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) return;
     let uri = CommitDetailItem.buildURI(workdir, sha);
     let item = await props.workspace.open(uri, { pending: true });
     if (preserveFocus && paneItemCanPreventFocus(item)) {
@@ -64,7 +70,7 @@ export default function RecentCommitsController(
   };
 
   const selectedCommitIndex = () => {
-    return props.commits.findIndex(c => c.getSha() === selectedCommitSha())
+    return props.commits.findIndex((c) => c.getSha() === selectedCommitSha());
   };
 
   const setSelectedCommitIndex = (newIndex) => {
@@ -73,10 +79,9 @@ export default function RecentCommitsController(
     return setSelectedCommitSha(commit.getSha());
   };
 
-  const selectNextCommit = () => setSelectedCommitIndex(prev => prev + 1);
-  const selectPreviousCommit = () => setSelectedCommitIndex(
-    prev => Math.max(prev - 1, 0)
-  );
+  const selectNextCommit = () => setSelectedCommitIndex((prev) => prev + 1);
+  const selectPreviousCommit = () =>
+    setSelectedCommitIndex((prev) => Math.max(prev - 1, 0));
 
   const getFocus = () => {
     // TODO

@@ -1,3 +1,5 @@
+import { Setter } from 'solid-js';
+
 const DISABLEMENT = Symbol('disablement');
 const ENABLED = Symbol('enabled');
 const NO_REASON = Symbol('no-reason');
@@ -8,16 +10,17 @@ const NO_REASON = Symbol('no-reason');
 type Enabled = typeof ENABLED;
 type NoReason = typeof NO_REASON;
 type Reason = NoReason | string | unknown;
-type DisabledWithMessage = { message: string, reason: Reason };
+type DisabledWithMessage = { message: string; reason: Reason };
 
 type Disablement = Enabled | DisabledWithMessage;
 
-
 type EnableableOperationOptions = {
-  [DISABLEMENT]?: Disablement
+  [DISABLEMENT]?: Disablement;
 };
 
-function assertIsDisabled(disablement: Disablement): asserts disablement is DisabledWithMessage {
+function assertIsDisabled(
+  disablement: Disablement
+): asserts disablement is DisabledWithMessage {
   if (typeof disablement === 'symbol') {
     throw new Error('Not disabled!');
   }
@@ -32,38 +35,27 @@ function assertIsDisabled(disablement: Disablement): asserts disablement is Disa
  * instance with the same callback.
  */
 export default class EnableableOperation {
-  beforeOp: (() => void | Promise<void>) | null;
-  afterOp: (() => void | Promise<void>) | null;
+  beforeOp?: (() => void | Promise<void>) | null = null;
+  afterOp?: (() => void | Promise<void>) | null = null;
 
   op: () => unknown | Promise<unknown>;
 
   disablement: Disablement;
 
-  constructor(op: () => unknown, options: EnableableOperationOptions = {}) {
-    this.beforeOp = null;
-    this.op = op;
-    this.afterOp = null;
+  constructor(
+    operation: EnableableOperation['op'],
+    options: EnableableOperationOptions = {}
+  ) {
+    this.op = operation;
     this.disablement = options[DISABLEMENT] || ENABLED;
   }
 
-  setToggleState(stateSetter) {
-    this.beforeOp = () => stateSetter(true);
-    this.afterOp = () => stateSetter(false);
-  }
-
-  toggleState(component, stateKey) {
+  toggleState(setter: Setter<boolean>) {
     this.beforeOp = () => {
-      component.setState(prevState => {
-        return !prevState[stateKey] ? { [stateKey]: true } : {};
-      });
+      setter(true);
     };
-
     this.afterOp = () => {
-      return new Promise(resolve => {
-        component.setState(prevState => {
-          return prevState[stateKey] ? { [stateKey]: false } : {};
-        }, resolve);
-      });
+      setter(false);
     };
   }
 
@@ -112,7 +104,9 @@ export default class EnableableOperation {
       }
     }
 
-    return new EnableableOperation(this.op, { [DISABLEMENT]: { reason, message } });
+    return new EnableableOperation(this.op, {
+      [DISABLEMENT]: { reason, message }
+    });
   }
 
   enable() {

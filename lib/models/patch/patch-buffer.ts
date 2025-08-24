@@ -1,14 +1,31 @@
-import { TextBuffer, Range, Point, MarkerLayer, FindMarkerOptions, Marker, PointCompatible, RangeCompatible } from 'atom';
+import {
+  FindMarkerOptions,
+  Marker,
+  MarkerLayer,
+  Point,
+  PointCompatible,
+  Range,
+  RangeCompatible,
+  TextBuffer
+} from 'atom';
 import { inspect } from 'util';
 
-const LAYER_NAMES = Object.freeze(['unchanged', 'addition', 'deletion', 'nonewline', 'hunk', 'patch'] as const);
+const LAYER_NAMES = Object.freeze([
+  'unchanged',
+  'addition',
+  'deletion',
+  'nonewline',
+  'hunk',
+  'patch'
+] as const);
 
-export type LayerName = typeof LAYER_NAMES[number];
+export type LayerName = (typeof LAYER_NAMES)[number];
 
-type MarkerOptions = Parameters<MarkerLayer['markRange']>[1] & Record<string, unknown>;
+type MarkerOptions = Parameters<MarkerLayer['markRange']>[1] &
+  Record<string, unknown>;
 
 type MarkerOptionsWithCallback = MarkerOptions & {
-  callback?: (newMarker: Marker) => unknown
+  callback?: (newMarker: Marker) => unknown;
 };
 
 export default class PatchBuffer {
@@ -19,10 +36,13 @@ export default class PatchBuffer {
     this.buffer = new TextBuffer();
     this.buffer.retain();
 
-    this.layers = LAYER_NAMES.reduce<Partial<Record<LayerName, MarkerLayer>>>((map, layerName) => {
-      map[layerName] = this.buffer.addMarkerLayer();
-      return map;
-    }, {}) as Record<LayerName, MarkerLayer>;
+    this.layers = LAYER_NAMES.reduce<Partial<Record<LayerName, MarkerLayer>>>(
+      (map, layerName) => {
+        map[layerName] = this.buffer.addMarkerLayer();
+        return map;
+      },
+      {}
+    ) as Record<LayerName, MarkerLayer>;
   }
 
   getBuffer() {
@@ -46,9 +66,7 @@ export default class PatchBuffer {
 
   findAllMarkers(params: FindMarkerOptions) {
     return LAYER_NAMES.reduce<Marker[]>((arr, layerName) => {
-      arr.push(
-        ...this.findMarkers(layerName, params)
-      );
+      arr.push(...this.findMarkers(layerName, params));
       return arr;
     }, []);
   }
@@ -75,7 +93,7 @@ export default class PatchBuffer {
     }
   }
 
-  createInserterAt(insertionPoint) {
+  createInserterAt(insertionPoint: PointCompatible) {
     return new Inserter(this, Point.fromObject(insertionPoint));
   }
 
@@ -83,18 +101,23 @@ export default class PatchBuffer {
     return this.createInserterAt(this.getInsertionPoint());
   }
 
-  createSubBuffer(rangeLike, options = {}) {
+  createSubBuffer(
+    rangeLike: RangeCompatible,
+    options: { exclude?: Set<Marker> } = {}
+  ) {
     const opts = {
       exclude: new Set(),
-      ...options,
+      ...options
     };
 
     const range = Range.fromObject(rangeLike);
     const baseOffset = range.start.negate();
-    const includedMarkersByLayer = LAYER_NAMES.reduce<Partial<Record<LayerName, Marker[]>>>((map, layerName) => {
+    const includedMarkersByLayer = LAYER_NAMES.reduce<
+      Partial<Record<LayerName, Marker[]>>
+    >((map, layerName) => {
       map[layerName] = this.layers[layerName]
         .findMarkers({ intersectsRange: range })
-        .filter(m => !opts.exclude.has(m));
+        .filter((m) => !opts.exclude.has(m));
       return map;
     }, {}) as Record<LayerName, Marker[]>;
     const markerMap = new Map();
@@ -106,21 +129,35 @@ export default class PatchBuffer {
       for (const oldMarker of includedMarkersByLayer[layerName]) {
         const oldRange = oldMarker.getRange();
 
-        const clippedStart = oldRange.start.isLessThanOrEqual(range.start) ? range.start : oldRange.start;
-        const clippedEnd = oldRange.end.isGreaterThanOrEqual(range.end) ? range.end : oldRange.end;
+        const clippedStart = oldRange.start.isLessThanOrEqual(range.start)
+          ? range.start
+          : oldRange.start;
+        const clippedEnd = oldRange.end.isGreaterThanOrEqual(range.end)
+          ? range.end
+          : oldRange.end;
 
         // Exclude non-empty markers that intersect *only* at the range start or end
-        if (clippedStart.isEqual(clippedEnd) && !oldRange.start.isEqual(oldRange.end)) {
+        if (
+          clippedStart.isEqual(clippedEnd) &&
+          !oldRange.start.isEqual(oldRange.end)
+        ) {
           continue;
         }
 
-        const startOffset: Point | [number, number] = clippedStart.row === range.start.row ? baseOffset : [baseOffset.row, 0];
-        const endOffset: Point | [number, number] = clippedEnd.row === range.start.row ? baseOffset : [baseOffset.row, 0];
+        const startOffset: Point | [number, number] =
+          clippedStart.row === range.start.row
+            ? baseOffset
+            : [baseOffset.row, 0];
+        const endOffset: Point | [number, number] =
+          clippedEnd.row === range.start.row ? baseOffset : [baseOffset.row, 0];
 
         const newMarker = subBuffer.markRange(
           layerName,
-          [clippedStart.translate(startOffset), clippedEnd.translate(endOffset)],
-          oldMarker.getProperties(),
+          [
+            clippedStart.translate(startOffset),
+            clippedEnd.translate(endOffset)
+          ],
+          oldMarker.getProperties()
         );
         markerMap.set(oldMarker, newMarker);
       }
@@ -129,8 +166,11 @@ export default class PatchBuffer {
     return { patchBuffer: subBuffer, markerMap };
   }
 
-  extractPatchBuffer(rangeLike, options = {}) {
-    const { patchBuffer: subBuffer, markerMap } = this.createSubBuffer(rangeLike, options);
+  extractPatchBuffer(rangeLike: RangeCompatible, options = {}) {
+    const { patchBuffer: subBuffer, markerMap } = this.createSubBuffer(
+      rangeLike,
+      options
+    );
 
     for (const oldMarker of markerMap.keys()) {
       oldMarker.destroy();
@@ -148,14 +188,18 @@ export default class PatchBuffer {
     return this;
   }
 
-  adopt(original) {
+  adopt(original: PatchBuffer) {
     this.clearAllLayers();
     this.buffer.setText(original.getBuffer().getText());
 
     const markerMap = new Map();
     for (const layerName of LAYER_NAMES) {
       for (const originalMarker of original.getLayer(layerName).getMarkers()) {
-        const newMarker = this.markRange(layerName, originalMarker.getRange(), originalMarker.getProperties());
+        const newMarker = this.markRange(
+          layerName,
+          originalMarker.getRange(),
+          originalMarker.getProperties()
+        );
         markerMap.set(originalMarker, newMarker);
       }
     }
@@ -165,7 +209,7 @@ export default class PatchBuffer {
   inspect(opts = {}) {
     const options = {
       layerNames: LAYER_NAMES,
-      ...opts,
+      ...opts
     };
 
     let inspectString = '';
@@ -173,8 +217,18 @@ export default class PatchBuffer {
     const increasingMarkers = [];
     for (const layerName of options.layerNames) {
       for (const marker of this.findMarkers(layerName, {})) {
-        increasingMarkers.push({ layerName, point: marker.getRange().start, start: true, id: marker.id });
-        increasingMarkers.push({ layerName, point: marker.getRange().end, end: true, id: marker.id });
+        increasingMarkers.push({
+          layerName,
+          point: marker.getRange().start,
+          start: true,
+          id: marker.id
+        });
+        increasingMarkers.push({
+          layerName,
+          point: marker.getRange().end,
+          end: true,
+          id: marker.id
+        });
       }
     }
     increasingMarkers.sort((a, b) => {
@@ -195,7 +249,9 @@ export default class PatchBuffer {
     let inspectPoint = Point.fromObject([0, 0]);
     for (const marker of increasingMarkers) {
       if (!marker.point.isEqual(inspectPoint)) {
-        inspectString += inspect(this.buffer.getTextInRange([inspectPoint, marker.point])) + '\n';
+        inspectString +=
+          inspect(this.buffer.getTextInRange([inspectPoint, marker.point])) +
+          '\n';
       }
 
       if (marker.start) {
@@ -212,13 +268,13 @@ export default class PatchBuffer {
 }
 
 type MarkerBlueprint = {
-  markerOpts: MarkerOptionsWithCallback
-  layerName: LayerName
-  range: Range
-}
+  markerOpts: MarkerOptionsWithCallback;
+  layerName: LayerName;
+  range: Range;
+};
 type MarkerMapCallback = {
-  markerMap?: Map<Marker, Marker>
-  callback?: (markerMap: Map<Marker, Marker>) => unknown
+  markerMap?: Map<Marker, Marker>;
+  callback?: (markerMap: Map<Marker, Marker>) => unknown;
 };
 
 class Inserter {
@@ -263,7 +319,11 @@ class Inserter {
     return this;
   }
 
-  markWhile(layerName: LayerName, block: () => unknown, markerOpts) {
+  markWhile(
+    layerName: LayerName,
+    block: () => unknown,
+    markerOpts: MarkerOptions
+  ) {
     const start = this.insertionPoint.copy();
     block();
     const end = this.insertionPoint.copy();
@@ -276,22 +336,15 @@ class Inserter {
   }
 
   insert(text: string) {
-    const insertedRange = this.patchBuffer.getBuffer()
+    const insertedRange = this.patchBuffer
+      .getBuffer()
       .insert(this.insertionPoint, text);
     this.insertionPoint = insertedRange.end;
     return this;
   }
 
-  insertMarked(
-    text: string,
-    layerName: LayerName,
-    markerOpts: MarkerOptions
-  ) {
-    return this.markWhile(
-      layerName,
-      () => this.insert(text),
-      markerOpts
-    );
+  insertMarked(text: string, layerName: LayerName, markerOpts: MarkerOptions) {
+    return this.markWhile(layerName, () => this.insert(text), markerOpts);
   }
 
   insertPatchBuffer(subPatchBuffer: PatchBuffer, opts: MarkerMapCallback) {
@@ -301,15 +354,19 @@ class Inserter {
     const subMarkerMap = new Map<Marker, Marker>();
     for (const layerName of LAYER_NAMES) {
       for (const oldMarker of subPatchBuffer.findMarkers(layerName, {})) {
-        const startOffset: Point | [number, number] = oldMarker.getRange().start.row === 0 ? baseOffset : [baseOffset.row, 0];
-        const endOffset: Point | [number, number] = oldMarker.getRange().end.row === 0 ? baseOffset : [baseOffset.row, 0];
+        const startOffset: Point | [number, number] =
+          oldMarker.getRange().start.row === 0
+            ? baseOffset
+            : [baseOffset.row, 0];
+        const endOffset: Point | [number, number] =
+          oldMarker.getRange().end.row === 0 ? baseOffset : [baseOffset.row, 0];
 
         const range = oldMarker.getRange().translate(startOffset, endOffset);
         const markerOpts: MarkerOptions = {
           ...oldMarker.getProperties(),
-          callback: (newMarker) => {
+          callback: (newMarker: Marker) => {
             subMarkerMap.set(oldMarker, newMarker);
-          },
+          }
         };
         this.markerBlueprints.push({
           layerName,

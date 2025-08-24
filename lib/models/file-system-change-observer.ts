@@ -1,12 +1,15 @@
+import {
+  FilesystemChange,
+  FilesystemChangeEvent,
+  FilesystemChangeRename,
+  PathWatcher,
+  watchPath
+} from 'atom';
 import { Emitter } from 'event-kit';
-import { PathWatcher, watchPath } from 'atom';
-
 import path from 'path';
 
 import EventLogger from './event-logger';
 import Repository from './repository';
-
-type FileSystemEvent = unknown;
 
 export default class FileSystemChangeObserver {
   repository: Repository;
@@ -15,7 +18,7 @@ export default class FileSystemChangeObserver {
   logger = new EventLogger('fs watcher');
   started: boolean = false;
 
-  currentFileWatcher?: PathWatcher
+  currentFileWatcher?: PathWatcher;
 
   constructor(repository: Repository) {
     this.repository = repository;
@@ -37,7 +40,7 @@ export default class FileSystemChangeObserver {
     return this.started;
   }
 
-  didChange(payload: FileSystemEvent[]) {
+  didChange(payload: FilesystemChangeEvent) {
     this.emitter.emit('did-change', payload);
   }
 
@@ -45,7 +48,7 @@ export default class FileSystemChangeObserver {
     this.emitter.emit('did-change-workdir-or-head');
   }
 
-  onDidChange(callback: (events: FileSystemEvent[]) => unknown) {
+  onDidChange(callback: (events: FilesystemChangeEvent) => unknown) {
     return this.emitter.on('did-change', callback);
   }
 
@@ -60,36 +63,39 @@ export default class FileSystemChangeObserver {
   // TODO: Fix because of recursion ban on `core.ignoredNames` items (like
   // `.git`).
   async watchRepository() {
-    const allPaths = event => {
+    const allPaths = (event: FilesystemChange) => {
       const ps = [event.path];
-      if (event.oldPath) { ps.push(event.oldPath); }
+      if (isRenameChange(event)) {
+        ps.push(event.oldPath);
+      }
       return ps;
     };
 
-    const isNonGitFile = event => allPaths(event).some(
-      eventPath => !eventPath.split(path.sep).includes('.git')
-    );
+    const isNonGitFile = (event: FilesystemChange) =>
+      allPaths(event).some(
+        (eventPath) => !eventPath.split(path.sep).includes('.git')
+      );
 
-    const isWatchedGitFile = event => allPaths(event).some(
-      eventPath => {
+    const isWatchedGitFile = (event: FilesystemChange) =>
+      allPaths(event).some((eventPath) => {
         return (
-          ['config', 'index', 'HEAD', 'MERGE_HEAD']
-            .includes(path.basename(eventPath)) ||
-          path.dirname(eventPath).includes(path.join('.git', 'refs'))
+          ['config', 'index', 'HEAD', 'MERGE_HEAD'].includes(
+            path.basename(eventPath)
+          ) || path.dirname(eventPath).includes(path.join('.git', 'refs'))
         );
-      }
-    );
+      });
 
-    const handleEvents = events => {
+    const handleEvents = (events: FilesystemChangeEvent) => {
       const filteredEvents = events.filter(
-        e => isNonGitFile(e) || isWatchedGitFile(e)
+        (e) => isNonGitFile(e) || isWatchedGitFile(e)
       );
       if (filteredEvents.length) {
         this.logger.showEvents(filteredEvents);
         this.didChange(filteredEvents);
-        const workdirOrHeadEvent = filteredEvents.find(event => {
+        const workdirOrHeadEvent = filteredEvents.find((event) => {
           return allPaths(event).every(
-            eventPath => !['config', 'index'].includes(path.basename(eventPath))
+            (eventPath) =>
+              !['config', 'index'].includes(path.basename(eventPath))
           );
         });
         if (workdirOrHeadEvent) {
@@ -115,4 +121,8 @@ export default class FileSystemChangeObserver {
     }
     return Promise.resolve();
   }
+}
+
+function isRenameChange(change: any): change is FilesystemChangeRename {
+  return 'oldPath' in change && typeof change.oldPath === 'string';
 }

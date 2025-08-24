@@ -1,7 +1,8 @@
 import util from 'util';
 
-import Branch, { AbstractBranch, NULL_BRANCH } from './branch';
 import { pushAtKey } from '../helpers';
+
+import Branch, { AbstractBranch, NULL_BRANCH } from './branch';
 
 /**
  * Store and index a set of Branches in a repository.
@@ -44,7 +45,7 @@ export default class BranchSet {
   }
 
   getNames() {
-    return this.all.map(branch => branch.getName());
+    return this.all.map((branch) => branch.getName());
   }
 
   /**
@@ -62,7 +63,7 @@ export default class BranchSet {
    * _upstream_ and takes into account the current `branch.remote` setting and
    * `remote.<name>.fetch` refspec.
    */
-  getPullTargets(remoteName, remoteRefName): AbstractBranch[] {
+  getPullTargets(remoteName: string, remoteRefName: string): AbstractBranch[] {
     return this.byUpstreamRef.get(`${remoteName}\0${remoteRefName}`) ?? [];
   }
 
@@ -71,7 +72,7 @@ export default class BranchSet {
    * an unqualified `git push`. This accounts for the current
    * `branch.pushRemote` setting and `remote.<name>.push` refspec.
    */
-  getPushSources(remoteName, remoteRefName): AbstractBranch[] {
+  getPushSources(remoteName: string, remoteRefName: string): AbstractBranch[] {
     return this.byPushRef.get(`${remoteName}\0${remoteRefName}`) || [];
   }
 

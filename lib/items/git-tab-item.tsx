@@ -1,35 +1,49 @@
-import { createEffect, splitProps, useContext } from 'solid-js';
+import {
+  CommandRegistry,
+  Config,
+  GrammarRegistry,
+  NotificationManager,
+  Project,
+  TooltipManager,
+  Workspace
+} from 'atom';
+import { createEffect, useContext } from 'solid-js';
 
-import { OpenItem, PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
-import GitTabContainer from '../containers/git-tab-container';
-import { CommandRegistry, Config, GrammarRegistry, NotificationManager, Project, TooltipManager, Workspace } from 'atom';
+import { PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
+
+import ResolutionProgress from '../models/conflicts/resolution-progress';
+import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
 import RepositoryState from '../models/repository-states/state';
-import GitHubLoginModel from '../models/github-login-model';
-import ResolutionProgress from '../models/conflicts/resolution-progress';
-import { RootControllerProps } from '../controllers/root-controller';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
-export interface GitTabItemViewProps {
-  workspace: Workspace
-  commands: CommandRegistry
-  notificationManager: NotificationManager
-  tooltips: TooltipManager
-  grammars: GrammarRegistry
-  project: Project
-  confirm: typeof atom.confirm
-  config: Config
+import { RootControllerProps } from '../controllers/root-controller';
 
-  repository: Repository
-  repositoryState: RepositoryState
-  loginModel: GitHubLoginModel
-  contextLocked: boolean
-  resolutionProgress: ResolutionProgress
-  changeWorkingDirectory: RootControllerProps['changeWorkingDirectory']
-  setContextLock: RootControllerProps['setContextLock']
-  openInitializeDialog: (dirPath: string | undefined) => Promise<void>
-  ensureGitTab: () => Promise<boolean>
-  openFiles: (filePaths: string[], repository?: Repository) => Promise<object[]>;
+import GitTabContainer from '../containers/git-tab-container';
+
+export interface GitTabItemViewProps {
+  workspace: Workspace;
+  commands: CommandRegistry;
+  notificationManager: NotificationManager;
+  tooltips: TooltipManager;
+  grammars: GrammarRegistry;
+  project: Project;
+  confirm: typeof atom.confirm;
+  config: Config;
+
+  repository: Repository;
+  repositoryState: RepositoryState;
+  loginModel: GitHubLoginModel;
+  contextLocked: boolean;
+  resolutionProgress: ResolutionProgress;
+  changeWorkingDirectory: RootControllerProps['changeWorkingDirectory'];
+  setContextLock: RootControllerProps['setContextLock'];
+  openInitializeDialog: (dirPath: string | undefined) => Promise<void>;
+  ensureGitTab: () => Promise<boolean>;
+  openFiles: (
+    filePaths: string[],
+    repository?: Repository
+  ) => Promise<object[]>;
   discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
   undoLastDiscard: (
     partialDiscardFilePath?: string | null,
@@ -43,7 +57,7 @@ export interface GitTabItemViewProps {
   ) => Disposable;
 }
 
-function GitTabItemView (props: GitTabItemViewProps) {
+function GitTabItemView(props: GitTabItemViewProps) {
   const paneItemContextValue = useContext(PaneItemContext);
   if (!paneItemContextValue) {
     throw new Error('Must exist beneath a PaneItem component');
@@ -62,25 +76,30 @@ function GitTabItemView (props: GitTabItemViewProps) {
   });
 
   createEffect(() => {
-    console.log('[GitTabItemView] props.repositoryState:', props.repositoryState);
+    console.log(
+      '[GitTabItemView] props.repositoryState:',
+      props.repositoryState
+    );
   });
 
   const getWorkingDirectory = () => props.repository.getWorkingDirectoryPath();
 
   useOverridePaneItem({
     ...GitTabPaneItem.OVERRIDES,
-    getWorkingDirectory () {
+    getWorkingDirectory() {
       return getWorkingDirectory();
     }
   });
 
   createEffect(() => {
-    console.error(`[GitTabItemView] PROPS.REPOSITORY __ACTUALLY__ CHANGED!`, props.repository, props.repository.state)
-  })
+    console.error(
+      `[GitTabItemView] PROPS.REPOSITORY __ACTUALLY__ CHANGED!`,
+      props.repository,
+      props.repository.state
+    );
+  });
 
-  return (
-    <GitTabContainer {...props} />
-  );
+  return <GitTabContainer {...props} />;
 }
 
 // const GitTabItem = {
@@ -96,7 +115,7 @@ function GitTabItemView (props: GitTabItemViewProps) {
 const GitTabPaneItem = {
   URI_PATTERN: 'atomx-github-solidjs://dock-item/git',
 
-  buildURI () {
+  buildURI() {
     return this.URI_PATTERN;
   },
 
@@ -117,7 +136,6 @@ const GitTabPaneItem = {
 
   View: GitTabItemView
 };
-
 
 // class _GitTabPaneItem extends OpenItem {
 //   static URI_PATTERN = 'atomx-github-solidjs://dock-item/git';

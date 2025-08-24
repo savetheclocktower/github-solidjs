@@ -1,16 +1,19 @@
 export type HistorySnapshot = {
-  beforeSha: string,
-  afterSha: string,
-  filePath?: string
+  beforeSha: string;
+  afterSha: string;
+  filePath?: string;
 };
 
 export type HistorySnapshotWithFilePath = HistorySnapshot & {
-  filePath: string
+  filePath: string;
 };
 
 export type WholeHistorySnapshotsByFilePath = Record<string, HistorySnapshot>;
 
-export type PartialHistorySnapshotsByFilePath = Record<string, HistorySnapshot[]>;
+export type PartialHistorySnapshotsByFilePath = Record<
+  string,
+  HistorySnapshot[]
+>;
 
 export class PartialFileDiscardHistory {
   blobHistoryByFilePath: PartialHistorySnapshotsByFilePath = {};
@@ -30,10 +33,7 @@ export class PartialFileDiscardHistory {
     }
   }
 
-  setHistoryForPath(
-    filePath: string,
-    history: HistorySnapshot[]
-  ) {
+  setHistoryForPath(filePath: string, history: HistorySnapshot[]) {
     this.blobHistoryByFilePath[filePath] = history;
   }
 
@@ -60,7 +60,9 @@ export class PartialFileDiscardHistory {
     }
   }
 
-  getLastSnapshotsForPath(filePath: string): HistorySnapshotWithFilePath | null {
+  getLastSnapshotsForPath(
+    filePath: string
+  ): HistorySnapshotWithFilePath | null {
     const history = this.getHistoryForPath(filePath);
     const snapshots = history[history.length - 1];
     if (!snapshots) return null;
@@ -93,20 +95,18 @@ export class WholeFileDiscardHistory {
     return this.getHistory().pop();
   }
 
-  addHistory(snapshotsByPath) {
+  addHistory(snapshotsByPath: WholeHistorySnapshotsByFilePath) {
     const history = this.getHistory();
     history.push(snapshotsByPath);
     if (history.length >= this.maxHistoryLength) {
-      this.setHistory(
-        history.slice(Math.ceil(this.maxHistoryLength / 2))
-      );
+      this.setHistory(history.slice(Math.ceil(this.maxHistoryLength / 2)));
     }
   }
 
   getLastSnapshots(): HistorySnapshotWithFilePath[] {
     const history = this.getHistory();
     const snapshotsByPath = history[history.length - 1] || {};
-    return Object.keys(snapshotsByPath).map(p => {
+    return Object.keys(snapshotsByPath).map((p) => {
       return { filePath: p, ...snapshotsByPath[p] };
     });
   }

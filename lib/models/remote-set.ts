@@ -1,5 +1,6 @@
-import { AbstractRemote, NULL_REMOTE } from './remote';
 import { pushAtKey } from '../helpers';
+
+import { AbstractRemote, NULL_REMOTE } from './remote';
 
 export default class RemoteSet {
   byName = new Map<string, AbstractRemote>();
@@ -12,14 +13,14 @@ export default class RemoteSet {
     }
   }
 
-  add(remote) {
+  add(remote: AbstractRemote) {
     this.byName.set(remote.getName(), remote);
     if (remote.isGithubRepo()) {
       pushAtKey(this.byDotcomRepo, remote.getSlug(), remote);
     }
     if (remote.getProtocol()) {
-      const count = this.protocolCount.get(remote.getProtocol()) || 0;
-      this.protocolCount.set(remote.getProtocol(), count + 1);
+      const count = this.protocolCount.get(remote.getProtocol() ?? '') || 0;
+      this.protocolCount.set(remote.getProtocol() ?? '', count + 1);
     }
   }
 
@@ -31,7 +32,8 @@ export default class RemoteSet {
     return this.byName.size;
   }
 
-  withName(name: string): AbstractRemote {
+  withName(name: string | null): AbstractRemote {
+    if (!name) return NULL_REMOTE;
     return this.byName.get(name) || NULL_REMOTE;
   }
 
@@ -39,10 +41,14 @@ export default class RemoteSet {
     return this.byName.values();
   }
 
-  filter(predicate) {
-    return new RemoteSet(
-      Array.from(this).filter(predicate),
-    );
+  filter(
+    predicate: (
+      remote: AbstractRemote,
+      index: number,
+      array: AbstractRemote[]
+    ) => boolean
+  ) {
+    return new RemoteSet(Array.from(this).filter(predicate));
   }
 
   matchingGitHubRepository(owner: string, name: string): AbstractRemote[] {

@@ -1,23 +1,22 @@
+import { TextEditor, Workspace } from 'atom';
+import createDOMPurify from 'dompurify';
+import * as fs from 'fs-extra';
+import marked from 'marked';
 import * as os from 'os';
 import * as path from 'path';
-import * as fs from 'fs-extra';
+import { Ref } from 'solid-js';
 import temp from 'temp';
 
-import Author, { AbstractAuthor } from './models/author';
-
-import marked from 'marked';
-import createDOMPurify from 'dompurify';
-import { TextEditor, Workspace } from 'atom';
-import Repository from './models/repository';
-import ChangedFileItem from './items/changed-file-item';
 import { AbstractPaneItem } from './atom/pane-item';
-import { Ref } from 'solid-js';
+import ChangedFileItem from './items/changed-file-item';
+import Author, { AbstractAuthor } from './models/author';
+import Repository from './models/repository';
 
 const domPurify = createDOMPurify();
 marked.setOptions({
   silent: true,
   sanitize: true,
-  sanitizer: html => domPurify.sanitize(html),
+  sanitizer: (html: string) => domPurify.sanitize(html)
 });
 
 let DUGITE_PATH: string;
@@ -25,25 +24,23 @@ const SHARED_MODULE_PATHS = new Map();
 
 // STUB!
 export class RefHolder {
-  constructor() {
-
-  }
+  constructor() {}
 }
 
-export async function wait(ms) {
-  return new Promise(r => setTimeout(r, ms));
+export async function wait(ms: number) {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
-function descriptorsFromProto(proto) {
+function descriptorsFromProto(proto: any) {
   return Object.getOwnPropertyNames(proto).reduce((acc, name) => {
     Object.assign(acc, {
-      [name]: Reflect.getOwnPropertyDescriptor(proto, name),
+      [name]: Reflect.getOwnPropertyDescriptor(proto, name)
     });
     return acc;
   }, {});
 }
 
-function isRoot(dir) {
+function isRoot(dir: string) {
   return path.resolve(dir, '..') === dir;
 }
 
@@ -67,17 +64,19 @@ export const classNameForStatus = {
   deleted: 'removed',
   modified: 'modified',
   typechange: 'modified',
-  equivalent: 'ignored',
-}
+  equivalent: 'ignored'
+};
 
-function isPresentInClassNameForStatus(status: string): status is keyof typeof classNameForStatus {
+function isPresentInClassNameForStatus(
+  status: string
+): status is keyof typeof classNameForStatus {
   if (!(status in classNameForStatus)) {
     return false;
   }
   return true;
 }
 
-export function getClassNameForStatus (status: string) {
+export function getClassNameForStatus(status: string) {
   if (!isPresentInClassNameForStatus(status)) return '';
   return classNameForStatus[status];
 }
@@ -90,7 +89,7 @@ export const reactionTypeToEmoji = {
   CONFUSED: '😕',
   HEART: '❤️',
   ROCKET: '🚀',
-  EYES: '👀',
+  EYES: '👀'
 };
 
 export function autobind(self, ...methods: string[]) {
@@ -136,8 +135,15 @@ export function getAtomHelperPath() {
   if (process.platform === 'darwin') {
     const appName = getAtomAppName();
     // @ts-ignore `resourcesPath` is Electron-specific
-    return path.resolve(process.resourcesPath, '..', 'Frameworks',
-      `${appName}.app`, 'Contents', 'MacOS', appName);
+    return path.resolve(
+      process.resourcesPath,
+      '..',
+      'Frameworks',
+      `${appName}.app`,
+      'Contents',
+      'MacOS',
+      appName
+    );
   } else {
     return process.execPath;
   }
@@ -150,7 +156,11 @@ export function getDugitePath() {
       // Assume we're snapshotted
       const { resourcePath } = atom.getLoadSettings();
       if (path.extname(resourcePath) === '.asar') {
-        DUGITE_PATH = path.join(`${resourcePath}.unpacked`, 'node_modules', 'dugite');
+        DUGITE_PATH = path.join(
+          `${resourcePath}.unpacked`,
+          'node_modules',
+          'dugite'
+        );
       } else {
         DUGITE_PATH = path.join(resourcePath, 'node_modules', 'dugite');
       }
@@ -160,10 +170,16 @@ export function getDugitePath() {
   return DUGITE_PATH;
 }
 
-export function getSharedModulePath(relPath) {
+export function getSharedModulePath(relPath: string) {
+  let initialPath = path.resolve(__dirname);
+  while (path.basename(initialPath) !== 'dist') {
+    initialPath = path.resolve(initialPath, '..');
+  }
   let modulePath = SHARED_MODULE_PATHS.get(relPath);
   if (!modulePath) {
-    modulePath = require.resolve(path.join(__dirname, 'shared', relPath));
+    modulePath = require.resolve(
+      path.join(__dirname, 'lib', 'shared', relPath)
+    );
     if (!path.isAbsolute(modulePath)) {
       // Assume we're snapshotted
       const { resourcePath } = atom.getLoadSettings();
@@ -195,66 +211,77 @@ export function isBinary(data) {
  * first object in `targets` where the target implements that property.
  */
 export function firstImplementer<TDesiredType = unknown>(...targets: any[]) {
-  let result = new Proxy({ __implementations: targets }, {
-    get(target, name) {
-      if (name === 'getImplementers') {
-        return () => targets;
+  let result = new Proxy(
+    { __implementations: targets },
+    {
+      get(target, name) {
+        // A special method that can be used to retrieve all the targets.
+        if (name === 'getImplementers') {
+          return () => targets;
+        }
+
+        if (Reflect.has(target, name)) {
+          return Reflect.get(target, name);
+        }
+
+        const firstValidTarget = targets.find((t) => Reflect.has(t, name));
+        if (firstValidTarget) {
+          return firstValidTarget[name];
+        } else {
+          return undefined;
+        }
+      },
+
+      set(target, name, value) {
+        const firstValidTarget = targets.find((t) => Reflect.has(t, name));
+        if (firstValidTarget) {
+          return (firstValidTarget[name] = value);
+        } else {
+          return Reflect.set(target, name, value);
+        }
+      },
+
+      // Used by sinon
+      has(_target, name) {
+        if (name === 'getImplementers') {
+          return true;
+        }
+
+        return targets.some((t) => Reflect.has(t, name));
+      },
+
+      // Used by sinon
+      getOwnPropertyDescriptor(target, name) {
+        const firstValidTarget = targets.find((t) =>
+          Reflect.getOwnPropertyDescriptor(t, name)
+        );
+        const compositeOwnPropertyDescriptor = Reflect.getOwnPropertyDescriptor(
+          target,
+          name
+        );
+        if (firstValidTarget) {
+          return Reflect.getOwnPropertyDescriptor(firstValidTarget, name);
+        } else if (compositeOwnPropertyDescriptor) {
+          return compositeOwnPropertyDescriptor;
+        } else {
+          return undefined;
+        }
+      },
+
+      // Used by sinon
+      getPrototypeOf(_target) {
+        return targets.reduceRight((acc, t) => {
+          return Object.create(
+            acc,
+            descriptorsFromProto(Object.getPrototypeOf(t))
+          );
+        }, Object.prototype);
       }
-
-      if (Reflect.has(target, name)) {
-        return Reflect.get(target, name);
-      }
-
-      const firstValidTarget = targets.find(t => Reflect.has(t, name));
-      if (firstValidTarget) {
-        return firstValidTarget[name];
-      } else {
-        return undefined;
-      }
-    },
-
-    set(target, name, value) {
-      const firstValidTarget = targets.find(t => Reflect.has(t, name));
-      if (firstValidTarget) {
-        return firstValidTarget[name] = value;
-      } else {
-        return Reflect.set(target, name, value);
-      }
-    },
-
-    // Used by sinon
-    has(_target, name) {
-      if (name === 'getImplementers') {
-        return true;
-      }
-
-      return targets.some(t => Reflect.has(t, name));
-    },
-
-    // Used by sinon
-    getOwnPropertyDescriptor(target, name) {
-      const firstValidTarget = targets.find(t => Reflect.getOwnPropertyDescriptor(t, name));
-      const compositeOwnPropertyDescriptor = Reflect.getOwnPropertyDescriptor(target, name);
-      if (firstValidTarget) {
-        return Reflect.getOwnPropertyDescriptor(firstValidTarget, name);
-      } else if (compositeOwnPropertyDescriptor) {
-        return compositeOwnPropertyDescriptor;
-      } else {
-        return undefined;
-      }
-    },
-
-    // Used by sinon
-    getPrototypeOf(_target) {
-      return targets.reduceRight((acc, t) => {
-        return Object.create(acc, descriptorsFromProto(Object.getPrototypeOf(t)));
-      }, Object.prototype);
-    },
-  });
+    }
+  );
 
   return result as TDesiredType;
 }
-
 
 export function isValidWorkdir(dir) {
   return dir !== os.homedir() && !isRoot(dir);
@@ -262,9 +289,9 @@ export function isValidWorkdir(dir) {
 
 export function getTempDir(
   options: {
-    symlinkOk?: boolean
-    dir?: string
-    prefix?: string
+    symlinkOk?: boolean;
+    dir?: string;
+    prefix?: string;
   } = {}
 ): Promise<string> {
   temp.track();
@@ -279,7 +306,9 @@ export function getTempDir(
       if (options.symlinkOk) {
         resolve(folder);
       } else {
-        fs.realpath(folder, (realError, rpath) => (realError ? reject(realError) : resolve(rpath)));
+        fs.realpath(folder, (realError, rpath) =>
+          realError ? reject(realError) : resolve(rpath)
+        );
       }
     });
   });
@@ -345,7 +374,8 @@ export function toNativePathSep(rawPath: string): string {
 /**
  * Convert Windows paths back to /-delimited paths to be presented to git.
  */
-export function toGitPathSep(rawPath: string) {
+export function toGitPathSep(rawPath: string | null | undefined) {
+  if (!rawPath) return '';
   if (process.platform !== 'win32') {
     return rawPath;
   } else {
@@ -402,20 +432,23 @@ export function getCommitMessagePath(repository: Repository) {
   return path.join(workdir, 'ATOM_COMMIT_EDITMSG');
 }
 
-export function getCommitMessageEditors(repository: Repository, workspace: Workspace) {
+export function getCommitMessageEditors(
+  repository: Repository,
+  workspace: Workspace
+) {
   if (!repository.isPresent()) {
     return [];
   }
-  return workspace.getTextEditors().filter(
-    editor => editor.getPath() === getCommitMessagePath(repository)
-  );
+  return workspace
+    .getTextEditors()
+    .filter((editor) => editor.getPath() === getCommitMessagePath(repository));
 }
 
 export function getFilePatchPaneItems(
-  { onlyStaged, empty }: { onlyStaged?: boolean, empty?: boolean } = {},
+  { onlyStaged, empty }: { onlyStaged?: boolean; empty?: boolean } = {},
   workspace: Workspace
 ) {
-  return workspace.getPaneItems().filter(item => {
+  return workspace.getPaneItems().filter((item) => {
     // TEMP
     const isFilePatchItem = ChangedFileItem.is(item);
     if (onlyStaged) {
@@ -433,12 +466,12 @@ export function destroyFilePatchPaneItems(
   workspace: Workspace
 ) {
   const itemsToDestroy = getFilePatchPaneItems({ onlyStaged }, workspace);
-  itemsToDestroy.forEach(item => item.destroy());
+  itemsToDestroy.forEach((item) => item.destroy());
 }
 
 export function destroyEmptyFilePatchPaneItems(workspace: Workspace) {
   const itemsToDestroy = getFilePatchPaneItems({ empty: true }, workspace);
-  itemsToDestroy.forEach(item => item.destroy());
+  itemsToDestroy.forEach((item) => item.destroy());
 }
 
 export function extractCoAuthorsAndRawCommitMessage(commitMessage: string) {
@@ -495,19 +528,23 @@ export function pluralizeWord(count, singular, plural) {
   return count === 1 ? singular : plural;
 }
 
-export function titleize (str: string) {
+export function titleize(str: string) {
   return `${str[0].toUpperCase()}${str.slice(1)}`;
 }
 
 export type ErrorWithCode = Error & { code: string | number };
 
-export function isErrorWithCode (item: unknown): item is ErrorWithCode {
+export function isErrorWithCode(item: unknown): item is ErrorWithCode {
   if (!(item instanceof Error)) return false;
-  if (!('code' in item) || (typeof item.code !== 'string' && typeof item.code !== 'number')) return false;
+  if (
+    !('code' in item) ||
+    (typeof item.code !== 'string' && typeof item.code !== 'number')
+  )
+    return false;
   return true;
 }
 
-export function isTextEditor (item: any): item is TextEditor {
+export function isTextEditor(item: any): item is TextEditor {
   return item instanceof TextEditor;
 }
 
@@ -515,7 +552,10 @@ function isRefSetter<T>(ref: Ref<T>): ref is (val: T) => void {
   return typeof ref === 'function' && ref.length === 1;
 }
 
-export function assignRef<T extends Exclude<unknown, Function>>(ref: Ref<T>, value: T) {
+export function assignRef<T extends Exclude<unknown, Function>>(
+  ref: Ref<T>,
+  value: T
+) {
   if (isRefSetter(ref)) {
     ref(value);
   } else {
@@ -526,17 +566,14 @@ export function assignRef<T extends Exclude<unknown, Function>>(ref: Ref<T>, val
 export function debounce<
   TReturnType extends unknown,
   TParameters extends unknown[]
->(
-  fn: (...args: TParameters) => TReturnType,
-  waitMs: number
-) {
+>(fn: (...args: TParameters) => TReturnType, waitMs: number) {
   let timeout: ReturnType<typeof setTimeout>;
   return (...args: Parameters<typeof fn>) => {
-    return new Promise<TReturnType>(resolve => {
+    return new Promise<TReturnType>((resolve) => {
       clearTimeout(timeout);
       timeout = setTimeout(() => {
         resolve(fn(...args));
       }, waitMs);
     });
   };
-};
+}

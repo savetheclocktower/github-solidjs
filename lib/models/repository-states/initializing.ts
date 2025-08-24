@@ -15,8 +15,8 @@ export default class Initializing extends State {
     return true;
   }
 
-  directInit() {
-    return this.git().init();
+  async directInit(_workdir: string) {
+    await this.git().init();
   }
 }
 

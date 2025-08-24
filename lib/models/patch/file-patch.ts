@@ -1,11 +1,18 @@
+import { Marker, TextBuffer } from 'atom';
 import { Emitter } from 'event-kit';
 
-import { AbstractFile, NULL_FILE } from './file';
-import Patch, { AbstractPatch, COLLAPSED, HiddenPatch, InspectOptions } from './patch';
-import { toGitPathSep } from '../../helpers';
-import { Marker, TextBuffer } from 'atom';
-import PatchBuffer from './patch-buffer';
 import { SimpleDiff } from '../../git-shell-out-strategy';
+import { toGitPathSep } from '../../helpers';
+
+import { AbstractFile, NULL_FILE } from './file';
+import Patch, {
+  AbstractPatch,
+  COLLAPSED,
+  HiddenPatch,
+  InspectOptions,
+  RenderStatus
+} from './patch';
+import PatchBuffer from './patch-buffer';
 
 // const rawPatches = opts.preserveOriginal ? { content: contentChangeDiff, mode: modeChangeDiff } : null;
 
@@ -24,16 +31,20 @@ export default class FilePatch {
     oldFile: AbstractFile,
     newFile: AbstractFile,
     marker: Marker,
-    renderStatus: unknown,
-    showFn: () => unknown
+    renderStatus: RenderStatus,
+    showFn: () => { patch: Patch; patchBuffer: PatchBuffer }
   ) {
-    return new this(oldFile, newFile, Patch.createHiddenPatch(marker, renderStatus, showFn));
+    return new this(
+      oldFile,
+      newFile,
+      Patch.createHiddenPatch(marker, renderStatus, showFn)
+    );
   }
 
   oldFile: AbstractFile;
   newFile: AbstractFile;
   patch: AbstractPatch;
-  rawPatches: { content: SimpleDiff, mode?: SimpleDiff } | null = null;
+  rawPatches: { content: SimpleDiff; mode?: SimpleDiff } | null = null;
 
   emitter = new Emitter();
 
@@ -41,7 +52,7 @@ export default class FilePatch {
     oldFile: AbstractFile,
     newFile: AbstractFile,
     patch: AbstractPatch,
-    rawPatches?: { content: SimpleDiff, mode?: SimpleDiff } | null
+    rawPatches?: { content: SimpleDiff; mode?: SimpleDiff } | null
   ) {
     this.oldFile = oldFile;
     this.newFile = newFile;
@@ -50,9 +61,11 @@ export default class FilePatch {
   }
 
   isPresent() {
-    return this.oldFile.isPresent() ||
+    return (
+      this.oldFile.isPresent() ||
       this.newFile.isPresent() ||
-      this.patch.isPresent();
+      this.patch.isPresent()
+    );
   }
 
   getRenderStatus() {
@@ -69,7 +82,9 @@ export default class FilePatch {
 
   getRawContentPatch() {
     if (!this.rawPatches) {
-      throw new Error('FilePatch was not parsed with { preserveOriginal: true }');
+      throw new Error(
+        'FilePatch was not parsed with { preserveOriginal: true }'
+      );
     }
 
     return this.rawPatches.content;
@@ -119,7 +134,7 @@ export default class FilePatch {
     return this.getPatch().getMaxLineNumberWidth();
   }
 
-  containsRow(row) {
+  containsRow(row: number) {
     return this.getPatch().containsRow(row);
   }
 
@@ -128,12 +143,16 @@ export default class FilePatch {
       return false;
     }
 
-    return this.oldFile.isExecutable() && !this.newFile.isExecutable() ||
-      !this.oldFile.isExecutable() && this.newFile.isExecutable();
+    return (
+      (this.oldFile.isExecutable() && !this.newFile.isExecutable()) ||
+      (!this.oldFile.isExecutable() && this.newFile.isExecutable())
+    );
   }
 
   hasSymlink() {
-    return Boolean(this.getOldFile().getSymlink() || this.getNewFile().getSymlink());
+    return Boolean(
+      this.getOldFile().getSymlink() || this.getNewFile().getSymlink()
+    );
   }
 
   hasTypechange() {
@@ -141,8 +160,10 @@ export default class FilePatch {
       return false;
     }
 
-    return this.oldFile.isSymlink() && !this.newFile.isSymlink() ||
-      !this.oldFile.isSymlink() && this.newFile.isSymlink();
+    return (
+      (this.oldFile.isSymlink() && !this.newFile.isSymlink()) ||
+      (!this.oldFile.isSymlink() && this.newFile.isSymlink())
+    );
   }
 
   getPath() {
@@ -157,13 +178,13 @@ export default class FilePatch {
     return this.getPatch().getHunks();
   }
 
-  updateMarkers(map) {
+  updateMarkers(map: Map<Marker, Marker>) {
     return this.patch.updateMarkers(map);
   }
 
   triggerCollapseIn(
     patchBuffer: PatchBuffer,
-    { before, after }: { before: Marker[], after: Marker[] }
+    { before, after }: { before: Marker[]; after: Marker[] }
   ) {
     if (!this.patch.getRenderStatus().isVisible()) {
       return false;
@@ -173,7 +194,8 @@ export default class FilePatch {
     const oldRange = oldPatch.getRange().copy();
     const insertionPosition = oldRange.start;
     const exclude = new Set([...before, ...after]);
-    const { patchBuffer: subPatchBuffer, markerMap } = patchBuffer.extractPatchBuffer(oldRange, { exclude });
+    const { patchBuffer: subPatchBuffer, markerMap } =
+      patchBuffer.extractPatchBuffer(oldRange, { exclude });
     if (isPatch(oldPatch)) {
       oldPatch.destroyMarkers();
     }
@@ -187,7 +209,7 @@ export default class FilePatch {
     const patchMarker = patchBuffer.markPosition(
       Patch.layerName,
       insertionPosition,
-      { invalidate: 'never', exclusive: true },
+      { invalidate: 'never', exclusive: true }
     );
     this.patch = Patch.createHiddenPatch(patchMarker, COLLAPSED, () => {
       return { patch: oldPatch, patchBuffer: subPatchBuffer };
@@ -199,7 +221,7 @@ export default class FilePatch {
 
   triggerExpandIn(
     patchBuffer: PatchBuffer,
-    { before, after }: { before: Marker[], after: Marker[] }
+    { before, after }: { before: Marker[]; after: Marker[] }
   ) {
     if (this.patch.getRenderStatus().isVisible()) {
       return false;
@@ -210,7 +232,9 @@ export default class FilePatch {
     }
     const { patch: nextPatch, patchBuffer: subPatchBuffer } = this.patch.show();
     const atStart = this.patch.getInsertionPoint().isEqual([0, 0]);
-    const atEnd = this.patch.getInsertionPoint().isEqual(patchBuffer.getBuffer().getEndPosition());
+    const atEnd = this.patch
+      .getInsertionPoint()
+      .isEqual(patchBuffer.getBuffer().getEndPosition());
     const willHaveContent = !subPatchBuffer.getBuffer().isEmpty();
 
     // The expanding patch's insertion point is just after the unmarked newline that separates adjacent visible
@@ -251,10 +275,9 @@ export default class FilePatch {
       .createInserterAt(this.patch.getInsertionPoint())
       .keepBefore(before)
       .keepAfter(after)
-      .insertPatchBuffer(
-        subPatchBuffer,
-        { callback: map => nextPatch.updateMarkers(map) }
-      )
+      .insertPatchBuffer(subPatchBuffer, {
+        callback: (map) => nextPatch.updateMarkers(map)
+      })
       .insert(!atEnd ? '\n' : '')
       .apply();
 
@@ -268,7 +291,7 @@ export default class FilePatch {
     return this.emitter.emit('change-render-status', this);
   }
 
-  onDidChangeRenderStatus(callback) {
+  onDidChangeRenderStatus(callback: (filePatch: FilePatch) => unknown) {
     return this.emitter.on('change-render-status', callback);
   }
 
@@ -276,7 +299,7 @@ export default class FilePatch {
     return new FilePatch(
       opts.oldFile !== undefined ? opts.oldFile : this.oldFile,
       opts.newFile !== undefined ? opts.newFile : this.newFile,
-      opts.patch !== undefined ? opts.patch : this.patch,
+      opts.patch !== undefined ? opts.patch : this.patch
     );
   }
 
@@ -297,7 +320,9 @@ export default class FilePatch {
     if (this.getStatus() === 'deleted') {
       if (
         this.patch.getChangedLineCount() === selectedLineSet.size &&
-        Array.from(selectedLineSet, row => this.patch.containsRow(row)).every(Boolean)
+        Array.from(selectedLineSet, (row) => this.patch.containsRow(row)).every(
+          Boolean
+        )
       ) {
         // Whole file deletion staged.
         newFile = NULL_FILE;
@@ -310,7 +335,7 @@ export default class FilePatch {
     const patch = this.patch.buildStagePatchForLines(
       originalBuffer,
       nextPatchBuffer,
-      selectedLineSet,
+      selectedLineSet
     );
     return this.clone({ newFile, patch });
   }
@@ -320,15 +345,18 @@ export default class FilePatch {
     nextPatchBuffer: PatchBuffer,
     selectedLineSet: Set<number>
   ) {
-    const nonNullFile = this.getNewFile().isPresent() ?
-      this.getNewFile() : this.getOldFile();
+    const nonNullFile = this.getNewFile().isPresent()
+      ? this.getNewFile()
+      : this.getOldFile();
     let oldFile = this.getNewFile();
     let newFile = nonNullFile;
 
     if (this.getStatus() === 'added') {
       if (
         selectedLineSet.size === this.patch.getChangedLineCount() &&
-        Array.from(selectedLineSet, row => this.patch.containsRow(row)).every(Boolean)
+        Array.from(selectedLineSet, (row) => this.patch.containsRow(row)).every(
+          Boolean
+        )
       ) {
         // Ensure that `newFile` is null if the patch is an addition because
         // we're deleting the entire file from the index. If a symlink was
@@ -340,7 +368,9 @@ export default class FilePatch {
     } else if (this.getStatus() === 'deleted') {
       if (
         selectedLineSet.size === this.patch.getChangedLineCount() &&
-        Array.from(selectedLineSet, row => this.patch.containsRow(row)).every(Boolean)
+        Array.from(selectedLineSet, (row) => this.patch.containsRow(row)).every(
+          Boolean
+        )
       ) {
         oldFile = NULL_FILE;
         newFile = nonNullFile;
@@ -350,7 +380,7 @@ export default class FilePatch {
     const patch = this.patch.buildUnstagePatchForLines(
       originalBuffer,
       nextPatchBuffer,
-      selectedLineSet,
+      selectedLineSet
     );
     return this.clone({ oldFile, newFile, patch });
   }
@@ -363,25 +393,34 @@ export default class FilePatch {
     if (this.hasTypechange()) {
       const left = this.clone({
         newFile: NULL_FILE,
-        patch: this.getOldSymlink() ? this.getPatch().clone({ status: 'deleted' }) : this.getPatch(),
+        patch: this.getOldSymlink()
+          ? this.getPatch().clone({ status: 'deleted' })
+          : this.getPatch()
       });
 
       const right = this.clone({
         oldFile: NULL_FILE,
-        patch: this.getNewSymlink() ? this.getPatch().clone({ status: 'added' }) : this.getPatch(),
+        patch: this.getNewSymlink()
+          ? this.getPatch().clone({ status: 'added' })
+          : this.getPatch()
       });
 
       return left.toStringIn(buffer) + right.toStringIn(buffer);
-    } else if (
-      this.getStatus() === 'added' && this.getNewFile().isSymlink()
-    ) {
+    } else if (this.getStatus() === 'added' && this.getNewFile().isSymlink()) {
       const symlinkPath = this.getNewSymlink();
-      return this.getHeaderString() + `@@ -0,0 +1 @@\n+${symlinkPath}\n\\ No newline at end of file\n`;
+      return (
+        this.getHeaderString() +
+        `@@ -0,0 +1 @@\n+${symlinkPath}\n\\ No newline at end of file\n`
+      );
     } else if (
-      this.getStatus() === 'deleted' && this.getOldFile().isSymlink()
+      this.getStatus() === 'deleted' &&
+      this.getOldFile().isSymlink()
     ) {
       const symlinkPath = this.getOldSymlink();
-      return this.getHeaderString() + `@@ -1 +0,0 @@\n-${symlinkPath}\n\\ No newline at end of file\n`;
+      return (
+        this.getHeaderString() +
+        `@@ -1 +0,0 @@\n-${symlinkPath}\n\\ No newline at end of file\n`
+      );
     } else {
       return this.getHeaderString() + this.getPatch().toStringIn(buffer);
     }
@@ -394,7 +433,7 @@ export default class FilePatch {
   inspect(opts: InspectOptions = {}) {
     const options = {
       indent: 0,
-      ...opts,
+      ...opts
     };
 
     let indentation = '';
@@ -419,7 +458,9 @@ export default class FilePatch {
   getHeaderString() {
     const fromPath = this.getOldPath() || this.getNewPath();
     const toPath = this.getNewPath() || this.getOldPath();
-    let header = `diff --git a/${toGitPathSep(fromPath)} b/${toGitPathSep(toPath)}`;
+    let header = `diff --git a/${toGitPathSep(fromPath)} b/${toGitPathSep(
+      toPath
+    )}`;
     header += '\n';
     if (this.getStatus() === 'added') {
       header += `new file mode ${this.getNewMode()}`;
@@ -428,9 +469,13 @@ export default class FilePatch {
       header += `deleted file mode ${this.getOldMode()}`;
       header += '\n';
     }
-    header += this.getOldPath() ? `--- a/${toGitPathSep(this.getOldPath())}` : '--- /dev/null';
+    header += this.getOldPath()
+      ? `--- a/${toGitPathSep(this.getOldPath())}`
+      : '--- /dev/null';
     header += '\n';
-    header += this.getNewPath() ? `+++ b/${toGitPathSep(this.getNewPath())}` : '+++ /dev/null';
+    header += this.getNewPath()
+      ? `+++ b/${toGitPathSep(this.getNewPath())}`
+      : '+++ /dev/null';
     header += '\n';
     return header;
   }
@@ -440,6 +485,6 @@ function isHiddenPatch(patch: AbstractPatch): patch is HiddenPatch {
   return patch instanceof HiddenPatch;
 }
 
-function isPatch (patch: AbstractPatch): patch is Patch {
+function isPatch(patch: AbstractPatch): patch is Patch {
   return patch instanceof Patch;
 }

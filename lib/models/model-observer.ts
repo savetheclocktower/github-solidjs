@@ -1,16 +1,15 @@
-import { Disposable } from 'atom';
+import { Disposable } from 'event-kit';
 
 export type AbstractModel = {
-  onDidUpdate(callback: (newData) => unknown ): Disposable
-}
+  onDidUpdate(callback: () => unknown): Disposable;
+};
 
 export default class ModelObserver<
   TModel extends AbstractModel = AbstractModel,
   TData extends unknown = unknown
 > {
-
   fetchData: (model: TModel) => Promise<TData | null>;
-  didUpdate: (model: TModel) => unknown;
+  didUpdate: (model: TModel | null) => unknown;
 
   activeModel: TModel | null = null;
   activeModelData: TData | null = null;
@@ -22,13 +21,14 @@ export default class ModelObserver<
   lastFetchDataPromise?: Promise<TData | null>;
   lastModelDataRefreshPromise?: Promise<void>;
 
-  constructor(
-    { fetchData, didUpdate }: {
-      fetchData?: (model: TModel) => Promise<TData>,
-      didUpdate?: (model: TModel) => unknown
-    }
-  ) {
-    console.log('[ModelOberver] new', fetchData, didUpdate);
+  constructor({
+    fetchData,
+    didUpdate
+  }: {
+    fetchData?: (model: TModel) => Promise<TData>;
+    didUpdate?: (model: TModel | null) => unknown;
+  }) {
+    // console.log('[ModelOberver] new', fetchData, didUpdate);
     this.fetchData = fetchData || (() => Promise.resolve(null));
     this.didUpdate = didUpdate || (() => {});
     this.activeModel = null;
@@ -36,7 +36,7 @@ export default class ModelObserver<
     this.activeModelUpdateSubscription = null;
   }
 
-  setActiveModel(model) {
+  setActiveModel(model: TModel | null) {
     if (model !== this.activeModel) {
       if (this.activeModelUpdateSubscription) {
         this.activeModelUpdateSubscription.dispose();
@@ -48,45 +48,44 @@ export default class ModelObserver<
       this.pending = false;
       this.didUpdate(model);
       if (model) {
-        this.activeModelUpdateSubscription = model.onDidUpdate(() => this.refreshModelData(model));
+        this.activeModelUpdateSubscription = model.onDidUpdate(() =>
+          this.refreshModelData(model)
+        );
         return this.refreshModelData(model);
       }
     }
     return null;
   }
 
-  refreshModelData(model = this.activeModel) {
-    console.log('[ModelObserver] refreshModelData:', model, this.inProgress);
+  refreshModelData(model: TModel | null = this.activeModel) {
+    // console.log('[ModelObserver] refreshModelData:', model, this.inProgress);
     if (this.inProgress) {
       this.pending = true;
       return null;
     }
+    if (!model) return null;
     this.lastModelDataRefreshPromise = this._refreshModelData(model);
     return this.lastModelDataRefreshPromise;
   }
 
-  async _refreshModelData(model) {
-    console.log('[ModelObserver][?!?] _refreshModelData:', model, performance.now());
+  async _refreshModelData(model: TModel) {
     try {
       this.inProgress = true;
-      // await wait(2000);
       const fetchDataPromise = this.fetchData(model);
       this.lastFetchDataPromise = fetchDataPromise;
-      console.log('[ModelObserver][?!?] awaiting…');
       const modelData = await fetchDataPromise;
-      console.log('[ModelObserver][?!?] model data is now:', modelData, 'for model:', model);
-      // Since we re-fetch immediately when the model changes,
-      // we need to ensure a fetch for an old active model
-      // does not trample the newer fetch for the newer active model.
+      // Since we re-fetch immediately when the model changes, we need to
+      // ensure a fetch for an old active model does not trample the newer
+      // fetch for the newer active model.
       if (fetchDataPromise === this.lastFetchDataPromise) {
         this.activeModel = model;
         this.activeModelData = modelData;
         this.didUpdate(model);
       }
-      console.log('[GitHub!?] Done refreshing:', model, performance.now(), modelData);
     } catch (err) {
-      console.error('[ModelObserver] ERROR:');
+      console.error('[ModelObserver] Error:');
       console.error(err);
+      throw err;
     } finally {
       this.inProgress = false;
       if (this.pending) {
@@ -112,7 +111,7 @@ export default class ModelObserver<
     return this.pending;
   }
 
-  async getNewestModelData () {
+  async getNewestModelData() {
     await this.lastFetchDataPromise;
     return this.activeModelData;
   }

@@ -1,4 +1,4 @@
-import { getEndpoint, DOTCOM, Endpoint } from './endpoint';
+import { DOTCOM, Endpoint, getEndpoint } from './endpoint';
 
 type GithubInfo = {
   isGithubRepo: boolean;
@@ -10,7 +10,7 @@ type GithubInfo = {
 
 export interface AbstractRemote {
   getName(): string;
-  getUrl(): string;
+  getUrl(): string | undefined;
   isGithubRepo(): boolean;
   getDomain(): string | null;
   getProtocol(): string | null;
@@ -23,7 +23,7 @@ export interface AbstractRemote {
   isPresent(): boolean;
 }
 
-function githubInfoFromRemote(remoteUrl: string): GithubInfo {
+function githubInfoFromRemote(remoteUrl: string | undefined): GithubInfo {
   if (!remoteUrl) {
     return {
       isGithubRepo: false,
@@ -56,10 +56,9 @@ function githubInfoFromRemote(remoteUrl: string): GithubInfo {
   }
 }
 
-
 export default class Remote implements AbstractRemote {
   name: string;
-  url: string;
+  url?: string;
 
   githubRepo: boolean;
   domain: string | null;
@@ -67,17 +66,12 @@ export default class Remote implements AbstractRemote {
   owner: string | null;
   repo: string | null;
 
-  constructor(name: string, url: string) {
+  constructor(name: string, url?: string) {
     this.name = name;
     this.url = url;
 
-    let {
-      isGithubRepo,
-      domain,
-      protocol,
-      owner,
-      repo
-    } = githubInfoFromRemote(url);
+    let { isGithubRepo, domain, protocol, owner, repo } =
+      githubInfoFromRemote(url);
 
     this.githubRepo = isGithubRepo;
     this.domain = domain;

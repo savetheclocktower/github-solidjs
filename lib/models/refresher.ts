@@ -5,9 +5,9 @@ type RetryCallback = () => unknown;
  * hierarchy.
  */
 export default class Refresher {
-  retryByKey = new Map<string, RetryCallback>();
+  retryByKey = new Map<string | symbol, RetryCallback>();
 
-  setRetryCallback(key, retryCallback) {
+  setRetryCallback(key: string | symbol, retryCallback: RetryCallback) {
     this.retryByKey.set(key, retryCallback);
   }
 
@@ -17,7 +17,7 @@ export default class Refresher {
     }
   }
 
-  deregister(key) {
+  deregister(key: string | symbol) {
     this.retryByKey.delete(key);
   }
 

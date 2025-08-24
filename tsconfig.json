@@ -17,11 +17,6 @@
     "outDir": "dist",
     "jsxImportSource": "solid-js"
   },
-  "include": [
-    "lib/**/*"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["lib/**/*", "spec/**/*"],
+  "exclude": ["node_modules", "dist"]
 }

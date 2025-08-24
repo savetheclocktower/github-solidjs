@@ -1,6 +1,7 @@
-import { Marker, TextBuffer } from "atom";
-import { LayerName } from "./patch-buffer";
-import { Region } from "./region";
+import { Marker, TextBuffer } from 'atom';
+
+import { LayerName } from './patch-buffer';
+import { Region } from './region';
 
 type HunkOptions = {
   oldStartRow: number;
@@ -10,7 +11,7 @@ type HunkOptions = {
   sectionHeading: unknown;
   marker: Marker;
   regions: Region[];
-}
+};
 
 export default class Hunk {
   static layerName: LayerName = 'hunk';
@@ -30,7 +31,7 @@ export default class Hunk {
     newRowCount,
     sectionHeading,
     marker,
-    regions,
+    regions
   }: HunkOptions) {
     this.oldStartRow = oldStartRow;
     this.newStartRow = newStartRow;
@@ -71,7 +72,7 @@ export default class Hunk {
   }
 
   getChanges() {
-    return this.regions.filter(change => change.isChange());
+    return this.regions.filter((change) => change.isChange());
   }
 
   getMarker() {
@@ -90,11 +91,11 @@ export default class Hunk {
     return this.getRange().getRowCount();
   }
 
-  includesBufferRow(row) {
+  includesBufferRow(row: number) {
     return this.getRange().intersectsRow(row);
   }
 
-  getOldRowAt(row) {
+  getOldRowAt(row: number) {
     let current = this.oldStartRow;
 
     for (const region of this.getRegions()) {
@@ -105,14 +106,14 @@ export default class Hunk {
           unchanged: () => current + offset,
           addition: () => null,
           deletion: () => current + offset,
-          nonewline: () => null,
+          nonewline: () => null
         });
       } else {
         current += region.when<number>({
           unchanged: () => region.bufferRowCount(),
           addition: () => 0,
           deletion: () => region.bufferRowCount(),
-          nonewline: () => 0,
+          nonewline: () => 0
         });
       }
     }
@@ -120,7 +121,7 @@ export default class Hunk {
     return null;
   }
 
-  getNewRowAt(row) {
+  getNewRowAt(row: number) {
     let current = this.newStartRow;
 
     for (const region of this.getRegions()) {
@@ -131,14 +132,14 @@ export default class Hunk {
           unchanged: () => current + offset,
           addition: () => current + offset,
           deletion: () => null,
-          nonewline: () => null,
+          nonewline: () => null
         });
       } else {
         current += region.when({
           unchanged: () => region.bufferRowCount(),
           addition: () => region.bufferRowCount(),
           deletion: () => 0,
-          nonewline: () => 0,
+          nonewline: () => 0
         });
       }
     }
@@ -149,13 +150,13 @@ export default class Hunk {
   getMaxLineNumberWidth() {
     return Math.max(
       (this.oldStartRow + this.oldRowCount).toString().length,
-      (this.newStartRow + this.newRowCount).toString().length,
+      (this.newStartRow + this.newRowCount).toString().length
     );
   }
 
   changedLineCount() {
     return this.regions
-      .filter(region => region.isChange())
+      .filter((region) => region.isChange())
       .reduce((count, change) => count + change.bufferRowCount(), 0);
   }
 
@@ -185,7 +186,7 @@ export default class Hunk {
   inspect(opts = {}) {
     const options = {
       indent: 0,
-      ...opts,
+      ...opts
     };
 
     let indentation = '';

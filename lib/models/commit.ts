@@ -1,14 +1,15 @@
 import { RawCommit, SimpleDiff } from '../git-shell-out-strategy';
-import Author, { AbstractAuthor, NULL_AUTHOR } from './author';
+
+import { AbstractAuthor, NULL_AUTHOR } from './author';
 import { buildMultiFilePatch } from './patch';
 import MultiFilePatch from './patch/multi-file-patch';
 
 const UNBORN = Symbol('unborn');
 
-// Truncation elipsis styles
-const WORD_ELLIPSES = '...';
-const NEWLINE_ELLIPSES = '\n...';
-const PARAGRAPH_ELLIPSES = '\n\n...';
+// Truncation elipsis styles.
+const WORD_ELLIPSES = '…';
+const NEWLINE_ELLIPSES = '\n…';
+const PARAGRAPH_ELLIPSES = '\n\n…';
 
 export interface AbstractCommit {
   getSha(): string;
@@ -26,18 +27,18 @@ export interface AbstractCommit {
   isUnbornRef(): boolean;
   isPresent(): boolean;
   isEqual(other: AbstractCommit): boolean;
-  getMultiFileDiff(): MultiFilePatch
+  getMultiFileDiff(): MultiFilePatch;
 }
 
 type CommitConstructorOptions = {
-  sha?: string
-  author?: Author
-  coAuthors?: Author[]
-  authorDate?: number
-  messageSubject?: string
-  messageBody?: string
-  unbornRef?: typeof UNBORN
-  patch?: SimpleDiff[]
+  sha?: string;
+  author?: AbstractAuthor;
+  coAuthors?: AbstractAuthor[];
+  authorDate?: number;
+  messageSubject?: string;
+  messageBody?: string;
+  unbornRef?: typeof UNBORN;
+  patch?: SimpleDiff[];
 };
 
 export default class Commit implements AbstractCommit {
@@ -70,16 +71,16 @@ export default class Commit implements AbstractCommit {
   }
 
   sha?: string;
-  author?: Author;
-  coAuthors: Author[];
+  author?: AbstractAuthor;
+  coAuthors: AbstractAuthor[];
   authorDate?: number;
   messageSubject?: string;
   messageBody?: string;
-  unbornRef?: typeof UNBORN
+  unbornRef?: typeof UNBORN;
 
-  private _isUnbornRef: boolean = false
+  private _isUnbornRef: boolean = false;
 
-  multiFileDiff: MultiFilePatch
+  multiFileDiff: MultiFilePatch;
 
   constructor({
     sha,
@@ -100,31 +101,33 @@ export default class Commit implements AbstractCommit {
     this.unbornRef = unbornRef;
     this._isUnbornRef = unbornRef === UNBORN;
 
-    this.multiFileDiff = patch ? buildMultiFilePatch(patch) : buildMultiFilePatch([]);
+    this.multiFileDiff = patch
+      ? buildMultiFilePatch(patch)
+      : buildMultiFilePatch([]);
   }
 
-  getSha () {
+  getSha() {
     return this.sha ?? '';
   }
 
-  getAuthor () {
+  getAuthor() {
     // TODO: Make `NULL_AUTHOR` agree with `Author`.
     return this.author!;
   }
 
-  getAuthorEmail () {
+  getAuthorEmail() {
     return this.author?.getEmail() ?? '';
   }
 
-  getAuthorAvatarUrl () {
+  getAuthorAvatarUrl() {
     return this.author?.getAvatarUrl() ?? '';
   }
 
-  getAuthorName () {
+  getAuthorName() {
     return this.author?.getFullName() ?? '';
   }
 
-  getAuthorDate () {
+  getAuthorDate() {
     return this.authorDate ?? -1;
   }
 
@@ -144,18 +147,21 @@ export default class Commit implements AbstractCommit {
     if ((this.messageBody ?? '').length > Commit.LONG_MESSAGE_THRESHOLD) {
       return true;
     }
-    if ((this.getMessageBody().match(/\r?\n/g) || []).length > Commit.NEWLINE_THRESHOLD) {
+    if (
+      (this.getMessageBody().match(/\r?\n/g) || []).length >
+      Commit.NEWLINE_THRESHOLD
+    ) {
       return true;
     }
 
     return false;
   }
 
-  getFullMessage () {
+  getFullMessage() {
     return `${this.messageSubject}\n\n${this.messageBody}`.trim();
   }
 
-  abbreviatedBody () {
+  abbreviatedBody() {
     if (!this.isBodyLong()) return this.getMessageBody();
 
     let lastNewlineCutoff = null;
@@ -177,9 +183,15 @@ export default class Commit implements AbstractCommit {
         break;
       }
 
-      if (newlineCount < 2 && result.index <= LONG_MESSAGE_THRESHOLD - WORD_ELLIPSES.length) {
+      if (
+        newlineCount < 2 &&
+        result.index <= LONG_MESSAGE_THRESHOLD - WORD_ELLIPSES.length
+      ) {
         lastWordCutoff = result.index;
-      } else if (result.index < LONG_MESSAGE_THRESHOLD - PARAGRAPH_ELLIPSES.length) {
+      } else if (
+        result.index <
+        LONG_MESSAGE_THRESHOLD - PARAGRAPH_ELLIPSES.length
+      ) {
         lastParagraphCutoff = result.index;
       }
     }
@@ -198,7 +210,7 @@ export default class Commit implements AbstractCommit {
     return this.getMessageBody().substring(0, cutoffIndex) + ELLIPSES;
   }
 
-  setMultiFileDiff(multiFileDiff) {
+  setMultiFileDiff(multiFileDiff: MultiFilePatch) {
     this.multiFileDiff = multiFileDiff;
   }
 
@@ -210,11 +222,11 @@ export default class Commit implements AbstractCommit {
     return this._isUnbornRef;
   }
 
-  isPresent () {
+  isPresent() {
     return true;
   }
 
-  isEqual (other: AbstractCommit) {
+  isEqual(other: AbstractCommit) {
     for (let property of Commit.COMPARABLE_METHODS) {
       // @ts-ignore
       if (this[property]() !== other[property]()) return false;
@@ -230,7 +242,8 @@ export default class Commit implements AbstractCommit {
     if (ourAuthor && theirAuthor) {
       if (
         ourAuthor.getEmail() !== theirAuthor.getEmail() ||
-        ourAuthor.getFullName() !== theirAuthor.getFullName()) {
+        ourAuthor.getFullName() !== theirAuthor.getFullName()
+      ) {
         return false;
       }
     }
@@ -248,17 +261,15 @@ export default class Commit implements AbstractCommit {
       const otherCoAuthor = theirCoAuthors[i];
 
       if (
-        thisCoAuthor.getFullName() !== otherCoAuthor.getFullName()
-        || thisCoAuthor.getEmail() !== otherCoAuthor.getEmail()
+        thisCoAuthor.getFullName() !== otherCoAuthor.getFullName() ||
+        thisCoAuthor.getEmail() !== otherCoAuthor.getEmail()
       ) {
         return false;
       }
     }
 
     // Multi-file patch
-    if (
-      !this.getMultiFileDiff().isEqual(other.getMultiFileDiff())
-    ) {
+    if (!this.getMultiFileDiff().isEqual(other.getMultiFileDiff())) {
       return false;
     }
 
@@ -284,5 +295,5 @@ export const NULL_COMMIT = Object.freeze({
   isEqual(other: AbstractCommit): boolean {
     return other === NULL_COMMIT;
   },
-  getMultiFileDiff: () =>  MultiFilePatch.createNull()
+  getMultiFileDiff: () => MultiFilePatch.createNull()
 }) satisfies AbstractCommit;

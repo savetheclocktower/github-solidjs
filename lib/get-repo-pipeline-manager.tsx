@@ -1,4 +1,4 @@
-import { NotificationManager, Workspace } from 'atom';
+import { Workspace, notifications } from 'atom';
 import * as fs from 'fs-extra';
 
 import ActionPipelineManager from './action-pipeline';
@@ -17,11 +17,11 @@ import Repository from './models/repository';
 
 export default function manager({
   confirm,
-  notifications: _notifications,
+  notifications,
   workspace
 }: {
-  confirm: typeof atom.confirm;
-  notifications: NotificationManager;
+  confirm: (...args: unknown[]) => number | boolean;
+  notifications: notifications;
   workspace: Workspace;
 }) {
   let pipelineManager = new ActionPipelineManager({
@@ -37,6 +37,7 @@ export default function manager({
 
   pushPipeline.addMiddleware(
     'confirm-force-push',
+    // @ts-ignore
     async (
       next: () => unknown,
       _repository: Repository,
@@ -64,6 +65,7 @@ export default function manager({
 
   pushPipeline.addMiddleware(
     'set-push-in-progress',
+    // @ts-ignore
     async (next: () => unknown, repository: Repository) => {
       repository.getOperationStates().setPushInProgress(true);
       try {
@@ -74,6 +76,7 @@ export default function manager({
     }
   );
 
+  // @ts-ignore
   pushPipeline.addMiddleware('failed-to-push-error', async (next) => {
     try {
       const result = await next();
@@ -81,14 +84,14 @@ export default function manager({
     } catch (error) {
       if (error instanceof GitError) {
         if (/rejected[\s\S]*failed to push/.test(error.stdErr)) {
-          notificationManager.addError('Push rejected', {
+          notifications.addError('Push rejected', {
             description:
               'The tip of your current branch is behind its remote counterpart.' +
               ' Try pulling before pushing.<br />To force push, hold `cmd` or `ctrl` while clicking.',
             dismissable: true
           });
         } else {
-          notificationManager.addError('Unable to push', {
+          notifications.addError('Unable to push', {
             detail: error.stdErr,
             dismissable: true
           });
@@ -136,7 +139,7 @@ export default function manager({
               .slice(3, lines.length - 3)
               .map((l) => `\`${l.trim()}\``)
               .join('\n');
-            notificationManager.addError('Pull aborted', {
+            notifications.addError('Pull aborted', {
               description:
                 'Local changes to the following would be overwritten by merge:<br/>' +
                 files +
@@ -148,7 +151,7 @@ export default function manager({
               error.stdOut
             )
           ) {
-            notificationManager.addWarning('Merge conflicts', {
+            notifications.addWarning('Merge conflicts', {
               description: `Your local changes conflicted with changes made on the remote branch. Resolve the conflicts
               with the Git panel and commit to continue.`,
               dismissable: true
@@ -156,14 +159,14 @@ export default function manager({
           } else if (
             /fatal: Not possible to fast-forward, aborting./.test(error.stdErr)
           ) {
-            notificationManager.addWarning('Unmerged changes', {
+            notifications.addWarning('Unmerged changes', {
               description:
                 'Your local branch has diverged from its remote counterpart.<br/>' +
                 'Merge or rebase your local work to continue.',
               dismissable: true
             });
           } else {
-            notificationManager.addError('Unable to pull', {
+            notifications.addError('Unable to pull', {
               detail: error.stdErr,
               dismissable: true
             });
@@ -198,7 +201,7 @@ export default function manager({
       return result;
     } catch (error) {
       if (error instanceof GitError) {
-        notificationManager.addError('Unable to fetch', {
+        notifications.addError('Unable to fetch', {
           detail: error.stdErr,
           dismissable: true
         });
@@ -262,7 +265,7 @@ export default function manager({
           if (description === undefined && detail === undefined) {
             detail = error.stdErr;
           }
-          notificationManager.addError(message, {
+          notifications.addError(message, {
             description,
             detail,
             dismissable: true
@@ -339,7 +342,7 @@ export default function manager({
         return result;
       } catch (error) {
         if (error instanceof GitError) {
-          notificationManager.addError('Unable to commit', {
+          notifications.addError('Unable to commit', {
             detail: error.stdErr,
             dismissable: true
           });
@@ -367,7 +370,7 @@ export default function manager({
           if (error.stdErr.match(/^fatal: remote .* already exists\./)) {
             detail = `The repository already contains a remote named ${remoteName}.`;
           }
-          notificationManager.addError('Cannot create remote', {
+          notifications.addError('Cannot create remote', {
             detail,
             dismissable: true
           });

@@ -1,22 +1,24 @@
+import { CommandRegistry, Config, Workspace } from 'atom';
+import { CompositeDisposable } from 'event-kit';
+import pProps from 'p-props';
+import path from 'path';
 import {
   For,
+  Match,
   Switch,
-  Match, createResource,
+  createResource,
   createSignal,
   mergeProps,
-  onMount,
-  onCleanup
+  onCleanup,
+  onMount
 } from 'solid-js';
-import path from 'path';
-import pProps from 'p-props';
-import { CompositeDisposable } from 'event-kit';
+
+import ResolutionProgress from '../models/conflicts/resolution-progress';
+import Repository from '../models/repository';
 
 import { EMPTY_FUNCTION } from '../helpers';
 
-import ResolutionProgress from '../models/conflicts/resolution-progress';
 import EditorConflictController from './editor-conflict-controller';
-import { CommandRegistry, Config, Workspace } from 'atom';
-import Repository from '../models/repository';
 
 interface RepositoryConflictControllerData {
   workingDirectoryPath?: string;
@@ -27,10 +29,10 @@ interface RepositoryConflictControllerData {
 const DEFAULT_REPO_DATA = {
   workingDirectoryPath: undefined,
   mergeConflictPaths: [],
-  isRebasing: false,
+  isRebasing: false
 } satisfies RepositoryConflictControllerData;
 
-interface RepositoryConflictController {
+interface RepositoryConflictControllerProps {
   commands: CommandRegistry;
   config: Config;
   workspace: Workspace;
@@ -38,28 +40,35 @@ interface RepositoryConflictController {
   resolutionProgress: ResolutionProgress;
   repository: Repository;
 
-  refreshResolutionProgress(): unknown;
+  refreshResolutionProgress(fullPath: string): unknown;
 }
 
-export default function RepositoryConflictController (rawProps) {
-  let props = mergeProps({
-    refreshResolutionProgress: EMPTY_FUNCTION,
-    resolutionProgress: new ResolutionProgress()
-  }, rawProps);
+export default function RepositoryConflictController(
+  rawProps: RepositoryConflictControllerProps
+) {
+  let props = mergeProps(
+    {
+      refreshResolutionProgress: EMPTY_FUNCTION,
+      resolutionProgress: new ResolutionProgress()
+    },
+    rawProps
+  );
 
   const [key, setKey] = createSignal<number>(0);
-  const [openEditors, setOpenEditors] = createSignal(props.workspace.getTextEditors());
+  const [openEditors, setOpenEditors] = createSignal(
+    props.workspace.getTextEditors()
+  );
 
   let subs = new CompositeDisposable();
 
-  const forceUpdate = () => setKey(prev => prev + 1);
+  const forceUpdate = () => setKey((prev) => prev + 1);
 
   const fetchData = async (): Promise<RepositoryConflictControllerData> => {
     let repo = props.repository;
     return await pProps({
-      workingDirectoryPath: repo.getWorkingDirectoryPath(),
-      mergeConflictPaths: repo.getMergeConflicts().then(conflicts => {
-        return conflicts.map(conflict => conflict.filePath);
+      workingDirectoryPath: repo.getWorkingDirectoryPath() ?? undefined,
+      mergeConflictPaths: repo.getMergeConflicts().then((conflicts) => {
+        return conflicts.map((conflict) => conflict.filePath);
       }),
       isRebasing: repo.isRebasing()
     });
@@ -73,13 +82,17 @@ export default function RepositoryConflictController (rawProps) {
     subs.add(
       props.workspace.observeTextEditors(updateState),
       props.workspace.onDidDestroyPaneItem(updateState),
-      props.config.observe('github.graphicalConflictResolution', () => forceUpdate())
+      props.config.observe('github.graphicalConflictResolution', () =>
+        forceUpdate()
+      )
     );
   });
 
   onCleanup(() => subs.dispose());
 
-  const getConflictingEditors = (repoData: RepositoryConflictControllerData) => {
+  const getConflictingEditors = (
+    repoData: RepositoryConflictControllerData
+  ) => {
     if (
       repoData.mergeConflictPaths.length === 0 ||
       openEditors().length === 0 ||
@@ -89,20 +102,23 @@ export default function RepositoryConflictController (rawProps) {
     }
 
     const commonBasePath = props.repository.getWorkingDirectoryPath();
+    if (!commonBasePath) throw new Error('No workdir');
     const fullMergeConflictPaths = new Set(
-      repoData.mergeConflictPaths.map(
-        relativePath => path.join(commonBasePath, relativePath)
+      repoData.mergeConflictPaths.map((relativePath) =>
+        path.join(commonBasePath, relativePath)
       )
     );
 
-    return openEditors().filter(
-      editor => fullMergeConflictPaths.has(editor.getPath())
-    );
+    return openEditors().filter((editor) => {
+      let editorPath = editor.getPath();
+      return editorPath && fullMergeConflictPaths.has(editorPath);
+    });
   };
 
   const repoData = () => data() ?? DEFAULT_REPO_DATA;
 
-  const conflictingEditors = () => repoData() ? getConflictingEditors(repoData()) : [];
+  const conflictingEditors = () =>
+    repoData() ? getConflictingEditors(repoData()) : [];
 
   return (
     <div data-key={key()}>
@@ -122,6 +138,5 @@ export default function RepositoryConflictController (rawProps) {
         </Match>
       </Switch>
     </div>
-  )
-
+  );
 }

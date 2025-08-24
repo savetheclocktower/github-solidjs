@@ -1,16 +1,56 @@
 import babel from '@rollup/plugin-babel';
-import nodeResolve from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 import json from '@rollup/plugin-json';
+import nodeResolve from '@rollup/plugin-node-resolve';
 import typescript from '@rollup/plugin-typescript';
+import { globSync } from 'glob';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+let specObject = Object.fromEntries(
+  globSync('spec/**/*.{ts,tsx}', { ignore: 'spec/**/*.d.ts' }).map((file) => {
+    // This removes `src/` as well as the file extension from each
+    // file, so e.g. src/nested/foo.js becomes nested/foo
+    // file,
+    let name = file.slice(0, file.length - path.extname(file).length);
+    // This expands the relative paths to absolute paths, so e.g.
+    // src/nested/foo becomes /project/src/nested/foo.js
+    let filePath = fileURLToPath(new URL(file, import.meta.url));
+
+    console.log('NAME:', name, 'FILEPATH:', filePath);
+
+    return [name, filePath];
+  })
+);
+
+let libObject = Object.fromEntries(
+  globSync('lib/**/*.{ts,tsx}', { ignore: 'lib/**/*.d.ts' }).map((file) => {
+    // The name of the input; `lib/foo/bar.js` becomes `lib/foo/bar`.
+    let name = file.slice(0, file.length - path.extname(file).length);
+
+    // The absolute path of the input; `lib/foo/bar.js becomes
+    // `/full/path/to/lib/foo/bar.js`.
+    let filePath = fileURLToPath(new URL(file, import.meta.url));
+    return [name, filePath];
+  })
+);
 
 export default {
-  input: 'lib/index.jsx',
+  input: {
+    ...libObject,
+    ...specObject
+  },
   output: {
-    file: 'dist/bundle.js',
+    dir: 'dist',
     format: 'cjs',
+    entryFileNames: '[name].js'
+    // entryFileNames: (chunkInfo) => {
+    //   // '[name].js'
+    //   return `${chunkInfo.name}.js`;
+    // }
   },
   external: [
+    '@electron-remote',
     'atom',
     'dugite',
     'electron',
@@ -21,7 +61,7 @@ export default {
     nodeResolve({
       extensions: ['.js', '.jsx', '.json', '.ts', '.tsx'],
       browser: true,
-      preferBuiltins: true,
+      preferBuiltins: true
     }),
 
     json(),
@@ -37,7 +77,7 @@ export default {
       extensions: ['.js', '.jsx', '.ts', '.tsx'],
       babelHelpers: 'bundled',
       exclude: 'node_modules/**',
-      presets: ['solid'],
+      presets: ['solid']
     })
   ]
 };
