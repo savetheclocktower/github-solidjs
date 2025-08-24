@@ -1,8 +1,8 @@
 'use strict';
 
-var index = require('../../index2.js');
+var index = require('../../index.js');
 var _commonjsHelpers = require('../../_commonjsHelpers.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var os = require('os');
 var path = require('path');
 var lib_models_discardHistoryStores = require('./discard-history-stores.js');
@@ -12,30 +12,48 @@ require('stream');
 require('util');
 require('assert');
 require('atom');
+require('electron');
+require('../../event-kit.js');
+require('querystring');
 require('events');
 require('../../solid.js');
 require('../atom/pane-item.js');
 require('../../web.js');
-require('../../event-kit.js');
+require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('../views/loading-view.js');
+require('../../index3.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../async-queue.js');
+require('net');
 require('./author.js');
-require('../../index4.js');
-require('../atom/commands.js');
 require('./patch/file.js');
+require('./branch.js');
 require('../utils/console.js');
 require('../../tslib.es6.js');
-require('../atom/button.js');
+require('./patch/patch.js');
+require('./patch/hunk.js');
+require('./patch/region.js');
+require('./patch/multi-file-patch.js');
+require('./patch/patch-buffer.js');
+require('./operation-states.js');
+require('./remote.js');
+require('./endpoint.js');
+require('./repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
 require('../atom/octicon.js');
+require('../../index4.js');
+require('../atom/commands.js');
+require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
 require('./model-observer.js');
-require('./patch/patch-buffer.js');
 
-var mkdirpExports = lib_atom_atomTextEditor.requireMkdirp();
+var mkdirpExports = lib_gitPromptServer.requireMkdirp();
 var mkdirp = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(mkdirpExports);
 
 const emptyFilePath = path.join(os.tmpdir(), 'empty-file.txt');
@@ -164,7 +182,7 @@ class DiscardHistory {
     return await this.mergeFiles(tempFolderPaths);
   }
   async expandBlobsToFilesInTempFolder(snapshots) {
-    const tempFolderPath = await lib_atom_atomTextEditor.getTempDir({
+    const tempFolderPath = await lib_gitPromptServer.getTempDir({
       prefix: 'github-discard-history-'
     });
     const pathPromises = snapshots.map(async ({
@@ -234,7 +252,7 @@ class DiscardHistory {
         }
       } else if (theirsPath && !commonBasePath) {
         // added file
-        const fileDoesExist = await lib_atom_atomTextEditor.fileExists(path.join(this.workdirPath, filePath));
+        const fileDoesExist = await lib_gitPromptServer.fileExists(path.join(this.workdirPath, filePath));
         if (!fileDoesExist) {
           await index.fs.copy(theirsPath, resultPath);
           mergeResult = {

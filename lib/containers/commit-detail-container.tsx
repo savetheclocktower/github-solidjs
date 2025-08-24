@@ -1,27 +1,36 @@
-import { createSignal, onCleanup } from 'solid-js';
-import pProps from 'p-props';
 import { CompositeDisposable } from 'event-kit';
+import pProps from 'p-props';
+import {
+  Match,
+  Switch,
+  createEffect,
+  createSignal,
+  on,
+  onCleanup
+} from 'solid-js';
 
-import ObserveModel from '../views/observe-model';
-import LoadingView from '../views/loading-view';
-import CommitDetailController from '../controllers/commit-detail-controller';
-import Repository from '../models/repository';
-import Commit, { AbstractCommit } from '../models/commit';
 import { AbstractBranch } from '../models/branch';
+import Commit, { AbstractCommit } from '../models/commit';
+import ModelObserver from '../models/model-observer';
 import { AbstractRemote } from '../models/remote';
-import { CommitDetailItemViewParams, CommitDetailItemViewProps } from '../items/commit-detail-item';
+import Repository from '../models/repository';
 
-// repository: PropTypes.object.isRequired,
-// sha: PropTypes.string.isRequired,
-// itemType: PropTypes.func.isRequired,
-export type CommitDetailContainerProps = &
-  CommitDetailItemViewProps &
+import CommitDetailController from '../controllers/commit-detail-controller';
+
+import {
+  CommitDetailItemViewParams,
+  CommitDetailItemViewProps
+} from '../items/commit-detail-item';
+import LoadingView from '../views/loading-view';
+import { ItemType } from '../views/multi-file-patch-view';
+
+export type CommitDetailContainerProps = CommitDetailItemViewProps &
   CommitDetailItemViewParams & {
     repository: Repository;
     sha: string;
-    itemType: string;
+    itemType: ItemType;
     workingDirectory: string;
-  }
+  };
 
 export interface CommitDetailContainerData {
   commit: AbstractCommit;
@@ -33,57 +42,103 @@ export interface CommitDetailContainerData {
 export default function CommitDetailContainer(
   props: CommitDetailContainerProps
 ) {
-
-  const [key, setKey] = createSignal(0);
+  const [_key, setKey] = createSignal(0);
   let sub = new CompositeDisposable();
-  let lastCommit: Commit | null = null;
 
-  const forceUpdate = () => setKey(k => k + 1);
+  const forceUpdate = () => setKey((k) => k + 1);
 
   onCleanup(() => sub?.dispose());
 
-  const fetchData = async (repository: Repository): Promise<CommitDetailContainerData> => {
+  const fetchData = async (
+    repository: Repository
+  ): Promise<CommitDetailContainerData> => {
+    console.log(
+      '[CommitDetailContainer] Commit for sha',
+      props.sha,
+      'is',
+      await repository.getCommit(props.sha)
+    );
     return await pProps({
       commit: repository.getCommit(props.sha),
       currentBranch: repository.getCurrentBranch(),
-      currentRemote: repository.getCurrentBranch()
+      currentRemote: repository
+        .getCurrentBranch()
         .then((branch) => branch.getName())
         .then((branchName) => repository.getRemoteForBranch(branchName)),
       isCommitPushed: repository.isCommitPushed(props.sha)
     });
   };
 
-  const renderResult = (data) => {
-    const currentCommit = data?.commit;
-    if (currentCommit !== lastCommit) {
+  let [commitData, setCommitData] =
+    createSignal<CommitDetailContainerData | null>(null);
+
+  const didUpdate = () => {
+    let newData = observer.getActiveModelData();
+    console.log(
+      '[CommitDetailContainer] Updating commitData with new data:',
+      newData
+    );
+    setCommitData(newData);
+  };
+
+  let observer = new ModelObserver({ fetchData, didUpdate });
+  observer.setActiveModel(props.repository);
+
+  createEffect(
+    on(commitData, (data, prevData) => {
       sub.dispose();
-      if (currentCommit?.isPresent()) {
-        let disposables = currentCommit.getMultiFileDiff().getFilePatches().map(
-          fp => {
-            return fp.onDidChangeRenderStatus(() => forceUpdate())
-          }
-        );
+      if (!data) return;
+      if (data.commit?.isPresent() && data.commit !== prevData?.commit) {
+        let disposables = data.commit
+          .getMultiFileDiff()
+          .getFilePatches()
+          .map((fp) => {
+            return fp.onDidChangeRenderStatus(() => forceUpdate());
+          });
         sub = new CompositeDisposable(...disposables);
       }
-      lastCommit = currentCommit;
-    }
+    })
+  );
 
-    if (props.repository.isLoading() || data === null || !data.commit.isPresent()) {
-      return <LoadingView />;
-    }
+  // const renderResult = (data: CommitDetailContainerData) => {
+  //   console.log('[CommitDetailContainer] renderResult:', data);
+  //   if (!data) return null;
+  //   const currentCommit = data?.commit;
+  //   if (currentCommit !== lastCommit) {
+  //     sub.dispose();
+  //     if (currentCommit?.isPresent()) {
+  //       let disposables = currentCommit
+  //         .getMultiFileDiff()
+  //         .getFilePatches()
+  //         .map((fp) => {
+  //           return fp.onDidChangeRenderStatus(() => forceUpdate());
+  //         });
+  //       sub = new CompositeDisposable(...disposables);
+  //     }
+  //     lastCommit = currentCommit;
+  //   }
+  //
+  //   if (
+  //     props.repository.isLoading() ||
+  //     data === null ||
+  //     !data.commit.isPresent()
+  //   ) {
+  //     return <LoadingView />;
+  //   }
+  //
+  //   return <CommitDetailController {...data} {...props} />;
+  // };
 
-    return (
-      <CommitDetailController
-        key={key()}
-        {...data}
-        {...props}
-      />
-    );
+  let readyToShow = () => {
+    let data = commitData();
+    return !props.repository.isLoading() && data?.commit.isPresent();
   };
 
   return (
-    <ObserveModel model={props.repository} fetchData={fetchData}>
-      {renderResult}
-    </ObserveModel>
+    <Switch fallback={<LoadingView />}>
+      <Match when={readyToShow()}>
+        <CommitDetailController {...commitData()!} {...props} />
+      </Match>
+    </Switch>
   );
 }

@@ -1,12 +1,12 @@
-import { Ref } from 'solid-js';
 import { CommandRegistry, Config, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
-import Repository, { SimpleFilePatch } from '../models/repository';
-import { AbstractCommit } from '../models/commit';
-import UserStore from '../models/user-store';
+import { Ref } from 'solid-js';
 import { AbstractAuthor } from '../models/author';
-import ResolutionProgress from '../models/conflicts/resolution-progress';
-import { SimpleMergeConflictItem } from '../models/repository-states/state';
 import { AbstractBranch } from '../models/branch';
+import { AbstractCommit } from '../models/commit';
+import ResolutionProgress from '../models/conflicts/resolution-progress';
+import Repository, { SimpleFilePatch } from '../models/repository';
+import { SimpleMergeConflictItem } from '../models/repository-states/state';
+import UserStore from '../models/user-store';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
 interface GitTabViewProps {
     refRoot: Ref<HTMLElement>;
@@ -33,7 +33,7 @@ interface GitTabViewProps {
     commands: CommandRegistry;
     config: Config;
     grammars: GrammarRegistry;
-    notificationManager: NotificationManager;
+    notifications: NotificationManager;
     project: Project;
     resolutionProgress: ResolutionProgress;
     tooltips: TooltipManager;
@@ -62,7 +62,7 @@ interface GitTabViewProps {
     contextLocked: boolean;
     setContextLock(workDir: string, lock?: boolean | null): void;
     onDidChangeWorkDirs(callback: (event: DidChangeContextEvent) => unknown): void;
-    getCurrentWorkDirs(): void;
+    getCurrentWorkDirs(): Promise<Iterable<string>>;
     checkout(branchName: string, options: {
         createNew?: boolean;
         track?: boolean;

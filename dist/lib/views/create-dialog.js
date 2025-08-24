@@ -2,7 +2,7 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var index = require('../../index2.js');
+var index = require('../../index.js');
 var lib_containers_createDialogContainer = require('../containers/create-dialog-container.js');
 var lib_mutations_createRepository = require('../mutations/create-repository.js');
 var solid = require('../../solid.js');

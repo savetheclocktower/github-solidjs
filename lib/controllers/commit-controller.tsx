@@ -89,7 +89,7 @@ interface CommitControllerProps {
   commands: CommandRegistry;
   config: Config;
   grammars: GrammarRegistry;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   tooltips: TooltipManager;
   workspace: Workspace;
 

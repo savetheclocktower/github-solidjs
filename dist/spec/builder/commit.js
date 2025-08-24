@@ -2,46 +2,57 @@
 
 var moment = require('../../moment.js');
 var lib_models_author = require('../../lib/models/author.js');
-var lib_models_commit = require('../../lib/models/commit.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var spec_builder_patch = require('./patch.js');
 require('../../_commonjsHelpers.js');
-require('../../lib/models/patch/builder.js');
-require('../../lib/utils/console.js');
-require('../../tslib.es6.js');
-require('../../lib/models/patch/file.js');
-require('../../lib/models/patch/file-patch.js');
-require('../../event-kit.js');
-require('../../helpers.js');
 require('atom');
-require('../../index2.js');
+require('electron');
+require('../../event-kit.js');
+require('path');
+require('querystring');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('path');
 require('os');
 require('events');
 require('../../solid.js');
 require('../../lib/atom/pane-item.js');
 require('../../web.js');
+require('../../lib/items/stub-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('../../lib/views/loading-view.js');
-require('../../index4.js');
-require('../../lib/atom/commands.js');
-require('../../lib/atom/button.js');
-require('../../lib/atom/octicon.js');
-require('../../lib/views/file-patch-meta-view.js');
-require('../../lib/atom/keystroke.js');
-require('../../lib/models/model-observer.js');
-require('../../lib/models/patch/patch-buffer.js');
+require('../../index3.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../../lib/async-queue.js');
+require('net');
+require('../../lib/models/patch/file.js');
+require('../../lib/models/branch.js');
+require('../../lib/utils/console.js');
+require('../../tslib.es6.js');
 require('../../lib/models/patch/patch.js');
 require('../../lib/models/patch/hunk.js');
 require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
+require('../../lib/models/patch/patch-buffer.js');
+require('../../lib/models/operation-states.js');
+require('../../lib/models/remote.js');
+require('../../lib/models/endpoint.js');
+require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../lib/atom/octicon.js');
+require('../../index4.js');
+require('../../lib/atom/commands.js');
+require('../../lib/atom/button.js');
+require('../../lib/views/file-patch-meta-view.js');
+require('../../lib/atom/keystroke.js');
+require('../../lib/models/model-observer.js');
 
 class CommitBuilder {
   constructor() {
@@ -85,7 +96,7 @@ class CommitBuilder {
     return this;
   }
   build() {
-    const commit = new lib_models_commit.default({
+    const commit = new lib_gitPromptServer.Commit({
       sha: this._sha,
       author: this._author,
       authorDate: this._authorDate,

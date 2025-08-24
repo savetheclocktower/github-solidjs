@@ -1,12 +1,58 @@
 'use strict';
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
-var index = require('../../index5.js');
 var moment = require('../../moment.js');
+var index = require('../../index5.js');
+var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_utils_console = require('../utils/console.js');
 require('../../_commonjsHelpers.js');
 require('atom');
+require('electron');
+require('../../event-kit.js');
+require('path');
+require('querystring');
+require('../../index.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('os');
+require('events');
+require('../atom/pane-item.js');
+require('../items/stub-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../index2.js');
+require('./loading-view.js');
+require('../../index3.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../async-queue.js');
+require('net');
+require('../models/author.js');
+require('../models/patch/file.js');
+require('../models/branch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('./git-timings-view.js');
+require('../atom/octicon.js');
+require('../../index4.js');
+require('../atom/button.js');
+require('./file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../models/model-observer.js');
+require('../../tslib.es6.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<span>`),
@@ -15,8 +61,13 @@ var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div class=github-CommitDetailView><div class="github-CommitDetailView-header native-key-bindings"tabindex=-1><div class=github-CommitDetailView-commit><h3 class=github-CommitDetailView-title></h3><div class=github-CommitDetailView-meta><span class=github-CommitDetailView-metaText> committed </span><div class=github-CommitDetailView-sha>`),
   _tmpl$6 = /*#__PURE__*/web.template(`<span class="github-CommitDetailView-authors github-RecentCommit-authors">`),
   _tmpl$7 = /*#__PURE__*/web.template(`<img class="github-CommitDetailView-avatar github-RecentCommit-avatar">`);
+const DEBUG = false;
+new lib_utils_console('[CommitDetailView]', {
+  enabled: DEBUG
+});
 function CommitDetailView(props) {
   let refRoot;
+  let [multiFilePatchControllerProps] = solid.splitProps(props, ['repository', 'itemType', 'commands', 'config', 'keymaps', 'tooltips', 'workspace']);
   const emojifiedCommitSubject = () => {
     return index.nodeEmojiExports.emojify(props.commit.getMessageSubject());
   };
@@ -102,7 +153,10 @@ function CommitDetailView(props) {
     }), _el$6);
     web.insert(_el$8, emojifiedCommitSubject);
     web.insert(_el$9, solid.createComponent(Authors, {
-      get authors() {
+      get author() {
+        return props.commit.getAuthor();
+      },
+      get coAuthors() {
         return props.commit.getCoAuthors();
       }
     }), _el$0);
@@ -111,21 +165,30 @@ function CommitDetailView(props) {
     web.insert(_el$10, dotComLink);
     web.insert(_el$7, showMoreButton, null);
     web.insert(_el$7, commitMessageBody, null);
+    web.insert(_el$5, solid.createComponent(lib_gitPromptServer.MultiFilePatchController, solid.mergeProps({
+      get multiFilePatch() {
+        return props.commit.getMultiFileDiff();
+      },
+      get surface() {
+        return props.surfaceCommit;
+      }
+    }, multiFilePatchControllerProps)), null);
     return _el$5;
   })();
 }
 function Authors(props) {
+  let allAuthors = () => [props.author, ...props.coAuthors];
   return (() => {
     var _el$11 = _tmpl$6();
     web.insert(_el$11, solid.createComponent(solid.For, {
       get each() {
-        return props.authors;
+        return allAuthors();
       },
       children: author => (() => {
         var _el$12 = _tmpl$7();
         solid.createRenderEffect(_p$ => {
           var _v$ = `${author.getEmail()}’s avatar`,
-            _v$2 = author.getEmail(),
+            _v$2 = author.getEmail() ?? '',
             _v$3 = author.getAvatarUrl();
           _v$ !== _p$.e && web.setAttribute(_el$12, "alt", _p$.e = _v$);
           _v$2 !== _p$.t && web.setAttribute(_el$12, "title", _p$.t = _v$2);

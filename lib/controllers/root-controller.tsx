@@ -52,6 +52,7 @@ import GitTabPaneItem from '../items/git-tab-item';
 import GitHubTabItem from '../items/github-tab-item';
 import RelayNetworkLayerManager from '../relay-network-layer-manager';
 import Switchboard from '../switchboard';
+import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
 import GitTimingsView from '../views/git-timings-view';
 import ObserveModel from '../views/observe-model';
@@ -64,6 +65,9 @@ import DialogsController, {
 } from './dialogs-controller';
 import RepositoryConflictController from './repository-conflict-controller';
 import StatusBarTileController from './status-bar-tile-controller';
+
+const DEBUG = true;
+const CONSOLE = new Console('[RootController]', { enabled: DEBUG });
 
 export interface RootControllerProps {
   refOpenCredentialsDialog: Ref<(query: string) => void>;
@@ -113,7 +117,6 @@ export interface RootControllerProps {
 
 export default function RootController(props: RootControllerProps) {
   let tag = Math.random();
-  console.error(tag, '[RootController] at', performance.now(), 'props', props);
   // const [dialogRequest, setDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
 
   let currentDialogRequest: AbstractDialogRequest = DialogRequests.null;
@@ -138,7 +141,7 @@ export default function RootController(props: RootControllerProps) {
     on(
       () => props.repository,
       (repo) => {
-        console.log('[RootController][$$$] Repo __actually changed__ to', repo);
+        CONSOLE.log('Repo __actually changed__ to', repo);
       }
     )
   );
@@ -790,11 +793,7 @@ export default function RootController(props: RootControllerProps) {
     // statusBar?.disableGitInfoTile?.();
   };
 
-  console.error(
-    tag,
-    '[RootController] About to return JSX!',
-    performance.now()
-  );
+  CONSOLE.warn(tag, 'About to return JSX!', performance.now());
 
   return (
     <>

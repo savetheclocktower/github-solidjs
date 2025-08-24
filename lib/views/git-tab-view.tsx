@@ -1,28 +1,46 @@
-import { Match, Ref, Switch, createEffect, mergeProps, onCleanup, onMount } from 'solid-js';
+import {
+  CommandRegistry,
+  CompositeDisposable,
+  Config,
+  GrammarRegistry,
+  NotificationManager,
+  Project,
+  TextBuffer,
+  TooltipManager,
+  Workspace
+} from 'atom';
 import cx from 'classnames';
-import { CommandRegistry, CompositeDisposable, Config, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
+import {
+  Match,
+  Ref,
+  Switch,
+  createEffect,
+  mergeProps,
+  onCleanup,
+  onMount
+} from 'solid-js';
 
-import StagingView from './staging-view';
-import GitIdentityView from './git-identity-view';
-import GitTabHeaderController from '../controllers/git-tab-header-controller';
+import { AbstractAuthor } from '../models/author';
+import { AbstractBranch } from '../models/branch';
+import { AbstractCommit } from '../models/commit';
+import ResolutionProgress from '../models/conflicts/resolution-progress';
+import Repository, { SimpleFilePatch } from '../models/repository';
+import { SimpleMergeConflictItem } from '../models/repository-states/state';
+import UserStore from '../models/user-store';
+import { DidChangeContextEvent } from '../models/workdir-context-pool';
+
 import CommitController from '../controllers/commit-controller';
+import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
+
 import { assignRef, isValidWorkdir } from '../helpers';
 import { getFocusManagerForElement } from '../hooks/use-focus-management';
 
+import GitIdentityView from './git-identity-view';
 import { focus as focusRecentCommits } from './recent-commits-view';
-import Repository, { SimpleFilePatch } from '../models/repository';
-import { AbstractCommit } from '../models/commit';
-import UserStore from '../models/user-store';
-import { AbstractAuthor } from '../models/author';
-import ResolutionProgress from '../models/conflicts/resolution-progress';
-import { SimpleMergeConflictItem } from '../models/repository-states/state';
-import { AbstractBranch } from '../models/branch';
-import { DidChangeContextEvent } from '../models/workdir-context-pool';
+import StagingView from './staging-view';
 
-const FOCUS_STATES = [
-  focusRecentCommits.states.RECENT_COMMIT
-];
+const FOCUS_STATES = [focusRecentCommits.states.RECENT_COMMIT];
 
 interface GitTabViewProps {
   refRoot: Ref<HTMLElement>;
@@ -55,7 +73,7 @@ interface GitTabViewProps {
   commands: CommandRegistry;
   config: Config;
   grammars: GrammarRegistry;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   project: Project;
   resolutionProgress: ResolutionProgress;
   tooltips: TooltipManager;
@@ -67,11 +85,14 @@ interface GitTabViewProps {
   closeIdentityEditor(): void;
   openInitializeDialog(workdir?: string): void;
   abortMerge(): void;
-  commit(message: string, options: {
-    amend?: boolean,
-    verbatim?: boolean,
-    coAuthors: AbstractAuthor[]
-  }): void;
+  commit(
+    message: string,
+    options: {
+      amend?: boolean;
+      verbatim?: boolean;
+      coAuthors: AbstractAuthor[];
+    }
+  ): void;
   undoLastCommit(): void;
   prepareToCommit(): void;
   resolveAsOurs(filePaths: string[]): void;
@@ -86,47 +107,50 @@ interface GitTabViewProps {
     stageStatus: 'staged' | 'unstaged'
   ): void;
   discardWorkDirChangesForPaths(filePaths: string[]): Promise<void>;
-  openFiles(
-    filePaths: string[],
-    repository: Repository
-  ): Promise<object[]>;
+  openFiles(filePaths: string[], repository: Repository): Promise<object[]>;
   changeWorkingDirectory(newWorkDir: string): Promise<void>;
   contextLocked: boolean;
   setContextLock(workDir: string, lock?: boolean | null): void;
   onDidChangeWorkDirs(
     callback: (event: DidChangeContextEvent) => unknown
   ): void;
-  getCurrentWorkDirs(): void;
+  getCurrentWorkDirs(): Promise<Iterable<string>>;
   checkout(
     branchName: string,
-    options: { createNew?: boolean, track?: boolean, startPoint?: string }
+    options: { createNew?: boolean; track?: boolean; startPoint?: string }
   ): void;
   confirm: typeof atom.confirm;
 }
 
 export default function GitTabView(rawProps: GitTabViewProps) {
   const subs = new CompositeDisposable();
-  const props = mergeProps({
-    stagedChanges: [] as SimpleFilePatch[],
-    unstagedChanges: [] as SimpleFilePatch[],
-    mergeConflicts: [] as SimpleMergeConflictItem[],
-    hasUndoHistory: false,
-    isMerging: false,
-    selectedCoAuthors: [] as AbstractAuthor[],
-  }, rawProps);
+  const props = mergeProps(
+    {
+      stagedChanges: [] as SimpleFilePatch[],
+      unstagedChanges: [] as SimpleFilePatch[],
+      mergeConflicts: [] as SimpleMergeConflictItem[],
+      hasUndoHistory: false,
+      isMerging: false,
+      selectedCoAuthors: [] as AbstractAuthor[]
+    },
+    rawProps
+  );
 
   let refRoot: HTMLDivElement | undefined;
   let refStagingView;
   let refCommitController;
   let refRecentCommitsController;
 
-
   // FOCUS MANAGEMENT
   // ================
 
   const getFocus = (element: Element | null) => {
     if (!element) return null;
-    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+    for (const ref of [
+      refStagingView,
+      refCommitController,
+      refRecentCommitsController
+    ]) {
       // @ts-ignore
       let focus = ref?.getFocus(element) ?? null;
       if (focus !== null) return focus;
@@ -138,45 +162,53 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     const currentFocus = getFocus(document.activeElement);
     let nextSeen = false;
 
-    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+    for (const ref of [
+      refStagingView,
+      refCommitController,
+      refRecentCommitsController
+    ]) {
       let manager = getFocusManagerForElement(ref);
       if (!manager) continue;
 
-      let next = manager.advanceFocusFrom(currentFocus);
+      let next = await manager.advanceFocusFrom(currentFocus);
 
       if (next !== null && !nextSeen) {
         nextSeen = true;
         evt.stopPropagation();
-        if (next !== currentFocus) {
+        if (next !== currentFocus && next !== false) {
           setFocus(next);
         }
       }
     }
   };
 
-  const setFocus = (focus) => {
+  const setFocus = (focus: symbol) => {
     if (FOCUS_STATES.includes(focus)) {
       // @ts-ignore
       refRoot?.focus();
       return true;
     }
     return false;
-  }
+  };
 
-  const retreatFocusFrom = (evt) => {
+  const retreatFocusFrom = async (evt: Event) => {
     const currentFocus = getFocus(document.activeElement);
     let nextSeen = false;
 
-    for (const ref of [refStagingView, refCommitController, refRecentCommitsController]) {
+    for (const ref of [
+      refStagingView,
+      refCommitController,
+      refRecentCommitsController
+    ]) {
       let manager = getFocusManagerForElement(ref);
       if (!manager) continue;
 
-      let next = manager.retreatFocusFrom(currentFocus);
+      let next = await manager.retreatFocusFrom(currentFocus);
 
       if (next !== null && !nextSeen) {
         nextSeen = true;
         evt.stopPropagation();
-        if (next !== currentFocus) {
+        if (next !== currentFocus && next !== false) {
           setFocus(next);
         }
       }
@@ -198,10 +230,11 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
   onCleanup(() => subs.dispose());
 
-  const initializeRepo = (event) => {
+  const initializeRepo = (event: MouseEvent) => {
     event?.preventDefault();
-    let workdir = repo().isAbsent() ? undefined :
-      repo().getWorkingDirectoryPath() ?? undefined;
+    let workdir = repo().isAbsent()
+      ? undefined
+      : repo().getWorkingDirectoryPath() ?? undefined;
     return props.openInitializeDialog(workdir);
   };
 
@@ -243,10 +276,11 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     return props.isLoading || props.repository.showGitTabLoading();
   };
 
-  let classNames = () => cx('github-Git', {
-    'is-empty': isEmpty(),
-    'is-loading': !isEmpty() && isLoading()
-  })
+  let classNames = () =>
+    cx('github-Git', {
+      'is-empty': isEmpty(),
+      'is-loading': !isEmpty() && isLoading()
+    });
 
   let repo = () => props.repository;
 
@@ -261,7 +295,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
         <StagingView
           ref={props.refStagingView}
           commands={props.commands}
-          notificationManager={props.notificationManager}
+          notifications={props.notifications}
           workspace={props.workspace}
           stagedChanges={props.stagedChanges}
           unstagedChanges={props.unstagedChanges}
@@ -289,7 +323,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           currentBranch={props.currentBranch}
           workspace={props.workspace}
           commands={props.commands}
-          notifications={props.notificationManager}
+          notifications={props.notifications}
           grammars={props.grammars}
           mergeMessage={props.mergeMessage}
           isMerging={props.isMerging}
@@ -309,27 +343,20 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           workspace={props.workspace}
           repository={props.repository}
         />
-
       </>
-    )
-  }
+    );
+  };
 
   return (
-    <div
-      class={classNames()}
-      tabIndex="-1"
-      ref={refRoot}
-    >
+    <div class={classNames()} tabIndex="-1" ref={refRoot}>
       <GitTabHeaderController
         getCommitter={repo().getCommitter.bind(props.repository)}
-
         // Workspace
         currentWorkDir={props.workingDirectoryPath}
         getCurrentWorkDirs={props.getCurrentWorkDirs}
         contextLocked={props.contextLocked}
         changeWorkingDirectory={props.changeWorkingDirectory}
         setContextLock={props.setContextLock}
-
         // Event Handlers
         onDidClickAvatar={props.toggleIdentityEditor}
         onDidChangeWorkDirs={props.onDidChangeWorkDirs}
@@ -355,9 +382,11 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <div class="github-Git-LargeIcon icon icon-diff" />
             <h1>Too many changes</h1>
             <div class="initialize-repo-description">
-              The repository at <strong>{props.workingDirectoryPath}</strong> has too many changed files to display
+              The repository at <strong>{props.workingDirectoryPath}</strong>{' '}
+              has too many changed files to display
               {/* @ts-ignore */}
-              in {atom.branding.name}. Ensure that you have set up an appropriate <code>.gitignore</code> file.
+              in {atom.branding.name}. Ensure that you have set up an
+              appropriate <code>.gitignore</code> file.
             </div>
           </div>
         </Match>
@@ -369,7 +398,8 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <h1>Unsupported directory</h1>
             <div class="initialize-repo-description">
               {/* @ts-ignore */}
-              {atom.branding.name} does not support managing Git repositories in your home or root directories.
+              {atom.branding.name} does not support managing Git repositories in
+              your home or root directories.
             </div>
           </div>
         </Match>
@@ -379,27 +409,29 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <div class="github-Git-LargeIcon icon icon-repo" />
             <h1>Create Repository</h1>
             <div class="initialize-repo-description">
-              {
-                repo().hasDirectory()
-                  ?
-                  (
-                    <span>Initialize <strong>{props.workingDirectoryPath}</strong> with a
-                      Git repository</span>
-                  )
-                  : <span>Initialize a new project directory with a Git repository</span>
-              }
+              {repo().hasDirectory() ? (
+                <span>
+                  Initialize <strong>{props.workingDirectoryPath}</strong> with
+                  a Git repository
+                </span>
+              ) : (
+                <span>
+                  Initialize a new project directory with a Git repository
+                </span>
+              )}
             </div>
             <button
               onClick={initializeRepo}
               disabled={repo().showGitTabInitInProgress()}
-              class="btn btn-primary">
+              class="btn btn-primary"
+            >
               {repo().showGitTabInitInProgress()
-                ? 'Creating repository...' : 'Create repository'}
+                ? 'Creating repository...'
+                : 'Create repository'}
             </button>
           </div>
         </Match>
       </Switch>
     </div>
-  )
-
+  );
 }

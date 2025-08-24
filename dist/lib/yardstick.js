@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../index2.js');
+var index = require('../index.js');
 var path = require('path');
 require('../_commonjsHelpers.js');
 require('fs');

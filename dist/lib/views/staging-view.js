@@ -3,16 +3,16 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index = require('../../index.js');
+var index = require('../../index3.js');
 var index$2 = require('../../index4.js');
 var eventKit = require('../../event-kit.js');
-var index$1 = require('../../index2.js');
+var index$1 = require('../../index.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_compositeListSelection = require('../models/composite-list-selection.js');
 var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_items_stubItem = require('../items/stub-item.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
@@ -26,21 +26,37 @@ require('util');
 require('assert');
 require('atom');
 require('../models/list-selection.js');
+require('querystring');
 require('os');
 require('events');
 require('../atom/pane-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index3.js');
+require('../../index2.js');
 require('./loading-view.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../async-queue.js');
+require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
-require('../atom/button.js');
+require('../models/branch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('./git-timings-view.js');
 require('../atom/octicon.js');
+require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
 require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
 require('../../tslib.es6.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-StagingView-group-truncatedMsg>List truncated to the first 1000 items`),
@@ -118,7 +134,7 @@ function StagingView(rawProps) {
     if (value === 0) {
       debouncedDidChangeSelectedItems = didChangeSelectedItems;
     } else {
-      debouncedDidChangeSelectedItems = lib_atom_atomTextEditor.debounce(didChangeSelectedItems, value);
+      debouncedDidChangeSelectedItems = lib_gitPromptServer.debounce(didChangeSelectedItems, value);
     }
   }));
   const getFocusClass = listKey => {
@@ -245,7 +261,7 @@ function StagingView(rawProps) {
       // TODO: Fix this.
       if (!lib_items_stubItem.is(pendingItem)) return false;
       const realItem = pendingItem.getRealItem();
-      if (!realItem || !lib_atom_atomTextEditor.ChangedFileItemObj.is(realItem)) {
+      if (!realItem || !lib_gitPromptServer.ChangedFileItemObj.is(realItem)) {
         return false;
       }
       // We only want to update pending diff views for the currently active
@@ -325,7 +341,7 @@ function StagingView(rawProps) {
           // Selection was changed via keyboard navigation, update pending item in active pane
           const activePane = props.workspace.getCenter().getActivePane();
           const activePendingItem = activePane.getPendingItem();
-          const activePaneHasPendingFilePatchItem = activePendingItem && lib_items_stubItem.is(activePendingItem) && lib_atom_atomTextEditor.ChangedFileItemObj.is(activePendingItem.getRealItem());
+          const activePaneHasPendingFilePatchItem = activePendingItem && lib_items_stubItem.is(activePendingItem) && lib_gitPromptServer.ChangedFileItemObj.is(activePendingItem.getRealItem());
           if (activePaneHasPendingFilePatchItem) {
             await showFilePatchItem(selectedItem.filePath, sel.getActiveListKey(), {
               activate: false,
@@ -340,14 +356,14 @@ function StagingView(rawProps) {
     activate = false,
     pane
   } = {}) => {
-    let uri = lib_atom_atomTextEditor.ChangedFileItemObj.buildURI(filePath, props.workingDirectoryPath ?? '', stagingStatus);
+    let uri = lib_gitPromptServer.ChangedFileItemObj.buildURI(filePath, props.workingDirectoryPath ?? '', stagingStatus);
     const changedFileItem = await props.workspace.open(uri, {
       pending: true,
       activatePane: activate,
       activateItem: activate,
       pane
     });
-    if (!lib_atom_atomTextEditor.ChangedFileItemObj.is(changedFileItem)) {
+    if (!lib_gitPromptServer.ChangedFileItemObj.is(changedFileItem)) {
       throw new Error('A very confusing thing has happened');
     }
     if (activate) {
@@ -523,7 +539,7 @@ function StagingView(rawProps) {
     const realItemPromise = item.getRealItemPromise && item.getRealItemPromise();
     const realItem = await realItemPromise;
     if (!realItem) return;
-    const isMatch = lib_atom_atomTextEditor.ChangedFileItemObj.is(realItem) && realItem.getWorkingDirectory && realItem.getWorkingDirectory() === props.workingDirectoryPath;
+    const isMatch = lib_gitPromptServer.ChangedFileItemObj.is(realItem) && realItem.getWorkingDirectory && realItem.getWorkingDirectory() === props.workingDirectoryPath;
     if (isMatch) {
       quietlySelectItem(realItem.getFilePath(), realItem.getStagingStatus());
     }

@@ -3,11 +3,11 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
+var atom$1 = require('atom');
 var eventKit = require('../../event-kit.js');
 var solid = require('../../solid.js');
-var atom$1 = require('atom');
-var lib_atom_uriPattern = require('./uri-pattern.js');
 var lib_items_stubItem = require('../items/stub-item.js');
+var lib_atom_uriPattern = require('./uri-pattern.js');
 require('url');
 
 class Holder {
@@ -139,7 +139,7 @@ class OpenItem {
     this.handle = new Holder();
     this.paneItem = null;
     this.isOpenItem = true;
-    this.isDestroyed = false;
+    this.destroyed = false;
     this.emitter = new eventKit.eventKitExports.Emitter();
     this.stubItem = null;
     this.stubProps = {};
@@ -171,10 +171,13 @@ class OpenItem {
   onDidChangePaneItem(callback) {
     return this.emitter.on('did-change-pane-item', callback);
   }
+  isDestroyed() {
+    return this.destroyed;
+  }
   setOverrides(rawOverrides) {
     let overrides = typeof rawOverrides === 'function' ? rawOverrides(this) : rawOverrides;
     console.log('[OpenItem] Setting handle overrides to', overrides);
-    return this.handle.set(overrides);
+    return this.handle.set(overrides ?? null);
   }
   getStubProps() {
     let override = this.handle.get() ?? {};
@@ -218,13 +221,13 @@ class OpenItem {
   }
   destroy() {
     this.subscriptions.dispose();
-    this.isDestroyed = true;
+    this.destroyed = true;
   }
   getURI() {
-    return this.match.getURI();
+    return this.match.getURI() ?? '';
   }
   getTitle() {
-    return typeof this.title === 'function' ? this.title(this) : this.title;
+    return typeof this.title === 'function' ? this.title(this) : this.title ?? '';
   }
   setTitle(newTitle) {
     this.title = newTitle;
@@ -248,6 +251,7 @@ class OpenItem {
       return handleValue.focus();
     }
   }
+  // TODO
   setSerialize(serializer) {
     this.serializer = serializer;
   }
@@ -317,7 +321,7 @@ function PaneItem(props) {
     setCurrentlyOpen(prev => [...prev]);
     forceUpdate();
   };
-  const [key, setKey] = solid.createSignal(0);
+  const [_key, setKey] = solid.createSignal(0);
   const forceUpdate = () => setKey(prev => prev + 1);
   subscriptions.add(OpenItem.onDidChangePaneItems(handleDidChangePaneItems));
   // The opener function that runs against all URIs that Pulsar requests to
@@ -484,9 +488,9 @@ function useOverridePaneItem(initialOverrides) {
   solid.createEffect(() => openItem?.handle.set(overrides()));
   return tuple;
 }
-function usePaneItemTitle(_paneItem) {
-  // TODO
-}
+// export function usePaneItemTitle(_paneItem) {
+//   // TODO
+// }
 function implementsFocusMethod(item) {
   if (typeof item !== 'object' || item == null) return false;
   if (!('focus' in item)) return false;
@@ -497,4 +501,3 @@ exports.OpenItem = OpenItem;
 exports.PaneItemContext = PaneItemContext;
 exports.default = PaneItem;
 exports.useOverridePaneItem = useOverridePaneItem;
-exports.usePaneItemTitle = usePaneItemTitle;

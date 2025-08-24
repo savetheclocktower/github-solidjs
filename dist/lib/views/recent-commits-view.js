@@ -3,10 +3,10 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
-var moment = require('../../moment.js');
 var index = require('../../index4.js');
+var moment = require('../../moment.js');
 var index$1 = require('../../index5.js');
+var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
@@ -83,11 +83,11 @@ function RecentCommitView(props) {
   let authorMoment = () => moment.moment(props.commit.getAuthorDate() * 1000);
   const copyCommitSha = event => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.sha ?? '');
+    props.clipboard.write(props.commit.getSha() ?? '');
   };
   const copyCommitSubject = event => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.messageSubject ?? '');
+    props.clipboard.write(props.commit.getMessageSubject() ?? '');
   };
   return (() => {
     var _el$ = _tmpl$2(),
@@ -120,7 +120,7 @@ function RecentCommitView(props) {
         var _el$5 = _tmpl$3();
         solid.createRenderEffect(_p$ => {
           var _v$ = author.getAvatarUrl(),
-            _v$2 = author.getEmail(),
+            _v$2 = author.getEmail() ?? undefined,
             _v$3 = `${author.getEmail()}’s avatar`;
           _v$ !== _p$.e && web.setAttribute(_el$5, "src", _p$.e = _v$);
           _v$2 !== _p$.t && web.setAttribute(_el$5, "title", _p$.t = _v$2);
@@ -198,6 +198,7 @@ function RecentCommitsView(props) {
     });
   };
   const openCommit = commit => {
+    console.log('[RecentCommitsView] openCommit:', commit.getSha());
     props.openCommit({
       sha: commit.getSha(),
       preserveFocus: true

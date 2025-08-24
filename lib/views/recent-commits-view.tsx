@@ -1,18 +1,18 @@
-import { For, Match, Show, Switch, createEffect } from 'solid-js';
-
-import moment from 'moment';
+// import { FocusManager } from '../hooks/use-focus-management';
+// import { focus as commitViewFocus } from './commit-view';
+import { Clipboard, CommandEvent, CommandRegistry } from 'atom';
 import cx from 'classnames';
+import moment from 'moment';
 import * as Emoji from 'node-emoji';
-const { emojify } = Emoji;
+import { For, Match, Show, Switch, createEffect } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 
-import TimeAgo from './time-ago';
-// import { FocusManager } from '../hooks/use-focus-management';
+import { AbstractCommit } from '../models/commit';
 
-// import { focus as commitViewFocus } from './commit-view';
-import { Clipboard, CommandRegistry } from 'atom';
-import Commit from '../models/commit';
+import TimeAgo from './time-ago';
+
+const { emojify } = Emoji;
 
 export const focus = {
   states: {
@@ -27,12 +27,12 @@ interface RecentCommitViewProps {
   clipboard: Clipboard;
   commands: CommandRegistry;
 
-  commit: Commit;
+  commit: AbstractCommit;
 
   isMostRecent: boolean;
   isSelected: boolean;
 
-  openCommit(): unknown;
+  openCommit(commit: AbstractCommit): unknown;
   undoLastCommit(): unknown;
 }
 
@@ -88,7 +88,7 @@ function RecentCommitView(props: RecentCommitViewProps) {
     'is-selected': props.isSelected
   });
 
-  const undoLastCommit = (event) => {
+  const undoLastCommit = (event: MouseEvent) => {
     event.stopPropagation();
     props.undoLastCommit();
   };
@@ -98,33 +98,36 @@ function RecentCommitView(props: RecentCommitViewProps) {
 
   let authorMoment = () => moment(props.commit.getAuthorDate() * 1000);
 
-  const copyCommitSha = event => {
+  const copyCommitSha = (event: CommandEvent) => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.sha ?? '');
+    props.clipboard.write(props.commit.getSha() ?? '');
   };
 
-  const copyCommitSubject = event => {
+  const copyCommitSubject = (event: CommandEvent) => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.messageSubject ?? '');
+    props.clipboard.write(props.commit.getMessageSubject() ?? '');
   };
 
   return (
-    <li
-      ref={refRoot}
-      class={classNames}
-      onClick={props.openCommit}
-    >
+    <li ref={refRoot} class={classNames} onClick={props.openCommit}>
       <Commands registry={props.commands} target={refRoot}>
-        <Command command="github-solidjs:copy-commit-sha" callback={copyCommitSha} />
-        <Command command="github-solidjs:copy-commit-subject" callback={copyCommitSubject} />
+        <Command
+          command="github-solidjs:copy-commit-sha"
+          callback={copyCommitSha}
+        />
+        <Command
+          command="github-solidjs:copy-commit-subject"
+          callback={copyCommitSubject}
+        />
       </Commands>
 
       <span class="github-RecentCommit-authors">
         <For each={authors()}>
           {(author) => (
-            <img class="github-RecentCommit-avatar"
+            <img
+              class="github-RecentCommit-avatar"
               src={author.getAvatarUrl()}
-              title={author.getEmail()}
+              title={author.getEmail() ?? undefined}
               alt={`${author.getEmail()}’s avatar`}
             />
           )}
@@ -132,13 +135,15 @@ function RecentCommitView(props: RecentCommitViewProps) {
       </span>
       <span
         class="github-RecentCommit-message"
-        title={emojify(props.commit.getFullMessage())}>
+        title={emojify(props.commit.getFullMessage())}
+      >
         {emojify(props.commit.getMessageSubject())}
       </span>
       <Show when={props.isMostRecent}>
         <button
           class="btn github-RecentCommit-undoButton"
-          onClick={undoLastCommit}>
+          onClick={undoLastCommit}
+        >
           Undo
         </button>
       </Show>
@@ -153,10 +158,9 @@ function RecentCommitView(props: RecentCommitViewProps) {
   );
 }
 
-
 interface RecentCommitsViewProps {
   // Model state
-  commits: Commit[];
+  commits: AbstractCommit[];
   isLoading: boolean;
   selectedCommitSha: string;
 
@@ -165,7 +169,7 @@ interface RecentCommitsViewProps {
   commands: CommandRegistry;
 
   // Action methods
-  openCommit(options: { sha: string, preserveFocus?: boolean }): unknown;
+  openCommit(options: { sha: string; preserveFocus?: boolean }): unknown;
   undoLastCommit(): unknown;
   selectNextCommit(): unknown;
   selectPreviousCommit(): unknown;
@@ -211,7 +215,8 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
     });
   };
 
-  const openCommit = (commit: Commit) => {
+  const openCommit = (commit: AbstractCommit) => {
+    console.log('[RecentCommitsView] openCommit:', commit.getSha());
     props.openCommit({
       sha: commit.getSha(),
       preserveFocus: true

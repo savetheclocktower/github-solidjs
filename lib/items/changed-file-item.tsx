@@ -167,9 +167,9 @@ const ChangedFileItemObj = {
         return item.emitter.on('did-terminate-pending-state', callback);
       },
       destroy() {
-        if (item.isDestroyed) return;
+        if (item.destroyed) return;
         item.emitter.emit('did-destroy');
-        item.isDestroyed = true;
+        item.destroyed = true;
       },
       onDidDestroy(callback: () => unknown) {
         return item.emitter.on('did-destroy', callback);

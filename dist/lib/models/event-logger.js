@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index.js');
+var index = require('../../index3.js');
 var path = require('path');
 require('../../_commonjsHelpers.js');
 require('electron');

@@ -15,10 +15,6 @@ import WorkdirContextPool from '../models/workdir-context-pool';
 
 import CommitDetailContainer from '../containers/commit-detail-container';
 
-// workdirContextPool: WorkdirContextPoolPropType.isRequired,
-// workingDirectory: PropTypes.string.isRequired,
-// sha: PropTypes.string.isRequired,
-
 export interface CommitDetailItemViewParams {
   workingDirectory: string;
   sha: string;

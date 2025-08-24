@@ -2,64 +2,55 @@
 
 var web = require('../../web.js');
 var solid = require('../../solid.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_atom_commands = require('../atom/commands.js');
 var index = require('../../index4.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 require('atom');
+require('electron');
+require('../../event-kit.js');
+require('path');
+require('querystring');
 require('../../_commonjsHelpers.js');
-require('../../index2.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('path');
 require('os');
 require('events');
 require('../atom/pane-item.js');
-require('../../event-kit.js');
+require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('./loading-view.js');
-require('../models/author.js');
-require('../models/patch/file.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
-require('../atom/button.js');
-require('../atom/octicon.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index.js');
-require('electron');
+require('../../index3.js');
 require('child_process');
 require('dugite');
 require('what-the-status');
 require('../async-queue.js');
-require('../git-prompt-server.js');
 require('net');
-require('../git-temp-dir.js');
-require('./git-timings-view.js');
-require('../worker-manager.js');
-require('querystring');
-require('../models/branch-set.js');
+require('../models/author.js');
+require('../models/patch/file.js');
 require('../models/branch.js');
-require('../models/commit.js');
-require('../models/patch/builder.js');
-require('../models/patch/file-patch.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
-require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('./git-timings-view.js');
+require('../atom/octicon.js');
+require('../atom/button.js');
+require('./file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../models/model-observer.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<option value=detached>`),
@@ -73,7 +64,7 @@ function BranchMenuView(rawProps) {
     emptyComponent: NULL_FUNCTION,
     moreComponent: NULL_FUNCTION,
     reviewsButton: NULL_FUNCTION,
-    onClickItem: lib_atom_atomTextEditor.EMPTY_FUNCTION
+    onClickItem: lib_gitPromptServer.EMPTY_FUNCTION
   }, rawProps);
   let [createNew, setCreateNew] = solid.createSignal(false);
   let [checkedOutBranch, setCheckedOutBranch] = solid.createSignal(null);
@@ -112,7 +103,7 @@ function BranchMenuView(rawProps) {
       refEditorElement.classList.add('is-focused');
       // TODO: Weird promise magic
       setCheckedOutBranch(null);
-      if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
+      if (!lib_gitPromptServer.GitError.is(error)) throw error;
     }
   };
   const cancelCreateNewBranch = () => {
@@ -151,7 +142,7 @@ function BranchMenuView(rawProps) {
   });
   const newBranchEditor = (() => {
     var _el$ = _tmpl$();
-    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.AtomTextEditor, {
+    web.insert(_el$, solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
       ref(r$) {
         var _ref$ = refEditorElement;
         typeof _ref$ === "function" ? _ref$(r$) : refEditorElement = r$;

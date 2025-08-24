@@ -3,9 +3,9 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index = require('../../index.js');
+var index = require('../../index3.js');
 var atom$1 = require('atom');
-var index$1 = require('../../index2.js');
+var index$1 = require('../../index.js');
 var _commonjsHelpers = require('../../_commonjsHelpers.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');

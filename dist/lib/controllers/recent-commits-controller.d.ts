@@ -1,8 +1,8 @@
 import { CommandRegistry, Workspace } from 'atom';
-import Commit from '../models/commit';
+import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
 interface RecentCommitsControllerProps {
-    commits: Commit[];
+    commits: AbstractCommit[];
     isLoading: boolean;
     repository: Repository;
     commands: CommandRegistry;

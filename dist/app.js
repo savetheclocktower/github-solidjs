@@ -1,13 +1,13 @@
 'use strict';
 
 var eventKit = require('./event-kit.js');
-var index = require('./index2.js');
+var index = require('./index.js');
 var path = require('path');
 var solid = require('./solid.js');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_controllers_rootController = require('./lib/controllers/root-controller.js');
 var lib_getRepoPipelineManager = require('./lib/get-repo-pipeline-manager.js');
-var lib_atom_atomTextEditor = require('./helpers.js');
+var lib_gitPromptServer = require('./worker-manager.js');
 var lib_models_githubLoginModel = require('./lib/models/github-login-model.js');
 var lib_models_repository = require('./lib/models/repository.js');
 var lib_models_styleCalculator = require('./lib/models/style-calculator.js');
@@ -160,7 +160,7 @@ function App(props) {
       ...DEFAULT_STATE,
       ...savedState
     });
-    const firstRun = !(await lib_atom_atomTextEditor.fileExists(configPath()));
+    const firstRun = !(await lib_gitPromptServer.fileExists(configPath()));
     let isNewProject = state().firstRun ?? state().newProject;
     setStartOpen(!!(firstRun || isNewProject));
     setStartRevealed(startOpen() && !props.config.get('welcome.showOnStartup'));

@@ -9943,8 +9943,8 @@ function MultiFilePatchController(props) {
       unstaged: 'staged'
     });
     const workingDirectory = props.repository.getWorkingDirectoryPath();
-    const uri = ChangedFileItemObj.buildURI(filePatch.getPath(), workingDirectory, mirrorStatus);
-    props.destroy();
+    const uri = ChangedFileItemObj.buildURI(filePatch.getPath() ?? '', workingDirectory ?? '', mirrorStatus);
+    props.destroy?.();
     return props.workspace.open(uri);
   };
   const openFile = async (filePatch, positions, pending) => {
@@ -10011,17 +10011,24 @@ function MultiFilePatchController(props) {
     });
   };
   const toggleModeChange = filePatch => {
+    let filePatchPath = filePatch.getPath();
+    if (!filePatchPath) {
+      throw new Error('File patch must have path');
+    }
     return stagingOperation(() => {
       let targetMode = withStagingStatus({
         unstaged: filePatch.getNewMode(),
         staged: filePatch.getOldMode()
       });
-      return props.repository.stageFileModeChange(filePatch.getPath(), targetMode);
+      return props.repository.stageFileModeChange(filePatchPath, targetMode);
     });
   };
   const toggleSymlinkChange = filePatch => {
     return stagingOperation(() => {
       let relPath = filePatch.getPath();
+      if (!relPath) {
+        throw new Error('File patch must have path');
+      }
       let repo = props.repository;
       return withStagingStatus({
         unstaged() {
@@ -10060,7 +10067,7 @@ function MultiFilePatchController(props) {
     return props.discardLines?.(props.multiFilePatch, chosenRows, props.repository);
   };
   const selectedRowsChanged = (rows, nextSelectionMode, nextMultipleFileSelections) => {
-    if (equalSets(selectedRows(), rows) && selectionMode() === nextSelectionMode && hasMultipleFileSelections === nextMultipleFileSelections) {
+    if (equalSets(selectedRows(), rows) && selectionMode() === nextSelectionMode && hasMultipleFileSelections() === nextMultipleFileSelections) {
       return;
     }
     setSelectedRows(rows);
@@ -10068,11 +10075,14 @@ function MultiFilePatchController(props) {
     setHasMultipleFileSelections(nextMultipleFileSelections);
   };
   const withStagingStatus = callbacks => {
+    if (!props.stagingStatus) {
+      throw new Error('No staging status present');
+    }
     let callback = callbacks[props.stagingStatus];
     if (!callback) {
       throw new Error(`Unknown staging status: ${props.stagingStatus}`);
     }
-    return typeof callback === 'function' ? callback() : callback;
+    return isStagingStatusCallback(callback) ? callback() : callback;
   };
   const stagingOperation = fn => {
     if (stagingOperationInProgress) return null;
@@ -10322,9 +10332,9 @@ const ChangedFileItemObj = {
         return item.emitter.on('did-terminate-pending-state', callback);
       },
       destroy() {
-        if (item.isDestroyed) return;
+        if (item.destroyed) return;
         item.emitter.emit('did-destroy');
-        item.isDestroyed = true;
+        item.destroyed = true;
       },
       onDidDestroy(callback) {
         return item.emitter.on('did-destroy', callback);

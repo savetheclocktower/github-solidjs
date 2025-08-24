@@ -2788,6 +2788,9 @@ async function parseStatus(status) {
   let result = await whatTheStatus.parse(status);
   return result;
 }
+function isStagingStatusCallback(value) {
+  return typeof value === 'function' && value.length === 0;
+}
 const MAX_STATUS_OUTPUT_LENGTH = 1024 * 1024 * 10;
 let headless = null;
 let execPathPromise = null;
@@ -3998,5 +4001,6 @@ exports.GitError = GitError;
 exports.GitShellOutStrategy = GitShellOutStrategy;
 exports.LargeRepoError = LargeRepoError;
 exports.State = State;
+exports.isStagingStatusCallback = isStagingStatusCallback;
 exports.isStatusCode = isStatusCode;
 exports.statusNameForStatusCode = statusNameForStatusCode;

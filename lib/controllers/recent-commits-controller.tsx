@@ -3,7 +3,7 @@ import { createSignal } from 'solid-js';
 
 import URIPattern from '../atom/uri-pattern';
 
-import Commit from '../models/commit';
+import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
 
 import CommitDetailItem from '../items/commit-detail-item';
@@ -20,7 +20,7 @@ function paneItemCanPreventFocus(
 }
 
 interface RecentCommitsControllerProps {
-  commits: Commit[];
+  commits: AbstractCommit[];
   isLoading: boolean;
   repository: Repository;
 
@@ -33,7 +33,7 @@ interface RecentCommitsControllerProps {
 export default function RecentCommitsController(
   props: RecentCommitsControllerProps
 ) {
-  const [selectedCommitSha, setSelectedCommitSha] = createSignal('');
+  const [selectedCommitSha, setSelectedCommitSha] = createSignal<string>('');
 
   const updateSelectedCommit = () => {
     let workdir = props.repository.getWorkingDirectoryPath();
@@ -59,13 +59,18 @@ export default function RecentCommitsController(
     sha: string;
     preserveFocus?: boolean;
   }) => {
+    console.log('[RecentCommitsController] openCommit:', sha);
     let workdir = props.repository.getWorkingDirectoryPath();
-    if (!workdir) return;
+    if (!workdir) {
+      console.error(`[RecentCommitsController] No workdir!`);
+      return;
+    }
     let uri = CommitDetailItem.buildURI(workdir, sha);
+    console.log('[RecentCommitsController] Opening URI:', uri);
     let item = await props.workspace.open(uri, { pending: true });
     if (preserveFocus && paneItemCanPreventFocus(item)) {
       item.preventFocus?.();
-      setFocus(RecentCommitsController.focus.RECENT_COMMIT);
+      // setFocus(RecentCommitsController.focus.RECENT_COMMIT);
     }
   };
 
@@ -73,8 +78,16 @@ export default function RecentCommitsController(
     return props.commits.findIndex((c) => c.getSha() === selectedCommitSha());
   };
 
-  const setSelectedCommitIndex = (newIndex) => {
-    let commit = props.commits[newIndex];
+  const setSelectedCommitIndex = (
+    newIndex: number | ((prev: number) => number)
+  ) => {
+    let newValue: number;
+    if (typeof newIndex === 'function') {
+      newValue = newIndex(selectedCommitIndex());
+    } else {
+      newValue = newIndex;
+    }
+    let commit = props.commits[newValue];
     if (!commit) return;
     return setSelectedCommitSha(commit.getSha());
   };
@@ -83,21 +96,21 @@ export default function RecentCommitsController(
   const selectPreviousCommit = () =>
     setSelectedCommitIndex((prev) => Math.max(prev - 1, 0));
 
-  const getFocus = () => {
-    // TODO
-  };
-
-  const setFocus = (_x) => {
-    // TODO
-  };
-
-  const advanceFocusFrom = (focus) => {
-    // TODO
-  };
-
-  const retreatFocusFrom = (focus) => {
-    // TODO
-  };
+  // const getFocus = () => {
+  //   // TODO
+  // };
+  //
+  // const setFocus = (_x) => {
+  //   // TODO
+  // };
+  //
+  // const advanceFocusFrom = (focus) => {
+  //   // TODO
+  // };
+  //
+  // const retreatFocusFrom = (focus) => {
+  //   // TODO
+  // };
 
   let refCommitsView: HTMLDivElement | undefined;
 

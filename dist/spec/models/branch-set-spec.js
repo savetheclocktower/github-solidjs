@@ -1,44 +1,60 @@
 'use strict';
 
 var lib_models_branch = require('../../lib/models/branch.js');
-var lib_models_branchSet = require('../../lib/models/branch-set.js');
-require('util');
-require('../../helpers.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 require('atom');
+require('electron');
+require('../../event-kit.js');
+require('path');
+require('querystring');
 require('../../_commonjsHelpers.js');
-require('../../index2.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
+require('util');
 require('assert');
-require('path');
 require('os');
 require('events');
 require('../../solid.js');
 require('../../lib/atom/pane-item.js');
 require('../../web.js');
-require('../../event-kit.js');
+require('../../lib/items/stub-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('../../lib/views/loading-view.js');
+require('../../index3.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../../lib/async-queue.js');
+require('net');
 require('../../lib/models/author.js');
-require('../../index4.js');
-require('../../lib/atom/commands.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/utils/console.js');
 require('../../tslib.es6.js');
-require('../../lib/atom/button.js');
+require('../../lib/models/patch/patch.js');
+require('../../lib/models/patch/hunk.js');
+require('../../lib/models/patch/region.js');
+require('../../lib/models/patch/multi-file-patch.js');
+require('../../lib/models/patch/patch-buffer.js');
+require('../../lib/models/operation-states.js');
+require('../../lib/models/remote.js');
+require('../../lib/models/endpoint.js');
+require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
 require('../../lib/atom/octicon.js');
+require('../../index4.js');
+require('../../lib/atom/commands.js');
+require('../../lib/atom/button.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/atom/keystroke.js');
 require('../../lib/models/model-observer.js');
-require('../../lib/models/patch/patch-buffer.js');
 
 describe('BranchSet', () => {
   it('earmarks HEAD', () => {
-    const bs = new lib_models_branchSet();
+    const bs = new lib_gitPromptServer.BranchSet();
     bs.add(new lib_models_branch.default('foo'));
     bs.add(new lib_models_branch.default('bar', lib_models_branch.default.createRemoteTracking('upstream/bar', 'upstream', 'refs/heads/bar')));
     const current = new lib_models_branch.default('currentBranch', lib_models_branch.NULL_BRANCH, lib_models_branch.NULL_BRANCH, true);
@@ -46,7 +62,7 @@ describe('BranchSet', () => {
     expect(current === bs.getHeadBranch()).toBe(true);
   });
   it('returns a NULL_BRANCH if no ref is HEAD', () => {
-    const bs = new lib_models_branchSet();
+    const bs = new lib_gitPromptServer.BranchSet();
     bs.add(new lib_models_branch.default('foo'));
     bs.add(new lib_models_branch.default('bar', lib_models_branch.default.createRemoteTracking('upstream/bar', 'upstream', 'refs/heads/bar')));
     expect(bs.getHeadBranch().isPresent()).toBe(false);
@@ -61,7 +77,7 @@ describe('BranchSet', () => {
     let sharedUp;
     let sharedPush;
     beforeEach(function () {
-      bs = new lib_models_branchSet();
+      bs = new lib_gitPromptServer.BranchSet();
       // A branch with no upstream or push target
       bs.add(new lib_models_branch.default('foo'));
       // A branch with a consistent upstream and push

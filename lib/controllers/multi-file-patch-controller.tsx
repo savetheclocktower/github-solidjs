@@ -1,19 +1,34 @@
-import { createSignal } from 'solid-js';
+import {
+  CommandRegistry,
+  Config,
+  KeymapManager,
+  PointCompatible,
+  TooltipManager,
+  Workspace
+} from 'atom';
 import path from 'path';
+import { createSignal } from 'solid-js';
 
+import FilePatch from '../models/patch/file-patch';
+import MultiFilePatch from '../models/patch/multi-file-patch';
+import Repository from '../models/repository';
+import RepositoryState from '../models/repository-states/state';
+
+import {
+  StagingCallbacks,
+  isStagingStatusCallback
+} from '../git-shell-out-strategy';
 import { equalSets, isTextEditor } from '../helpers';
 import ChangedFileItem from '../items/changed-file-item';
-import MultiFilePatchView, { ItemType, ReviewCommentThread } from '../views/multi-file-patch-view';
-import { CommandRegistry, Config, KeymapManager, PointCompatible, TooltipManager, Workspace } from 'atom';
-import MultiFilePatch from '../models/patch/multi-file-patch';
-import FilePatch from '../models/patch/file-patch';
-import RepositoryState from '../models/repository-states/state';
-import Repository from '../models/repository';
+import MultiFilePatchView, {
+  ItemType,
+  ReviewCommentThread
+} from '../views/multi-file-patch-view';
 
 export interface MultiFilePatchControllerProps {
   repository: Repository;
   multiFilePatch: MultiFilePatch;
-  stagingStatus: 'staged' | 'unstaged';
+  stagingStatus?: 'staged' | 'unstaged';
   hasUndoHistory?: boolean;
   itemType: ItemType;
 
@@ -26,24 +41,26 @@ export interface MultiFilePatchControllerProps {
   tooltips: TooltipManager;
   workspace: Workspace;
 
-  destroy(): unknown;
+  destroy?(): unknown;
   discardLines?(
     multiFilePatch: MultiFilePatch,
     lines: Set<number>,
     repository?: Repository
   ): unknown;
-  undoLastDiscard?(
-    filePatchPath: string,
-    repository: Repository
-  ): unknown;
+  undoLastDiscard?(filePatchPath: string, repository: Repository): unknown;
   surface?(): unknown;
   switchToIssueish?(): unknown;
 }
 
-export default function MultiFilePatchController(props: MultiFilePatchControllerProps) {
-  const [selectionMode, setSelectionMode] = createSignal<'line' | 'hunk'>('hunk');
+export default function MultiFilePatchController(
+  props: MultiFilePatchControllerProps
+) {
+  const [selectionMode, setSelectionMode] = createSignal<'line' | 'hunk'>(
+    'hunk'
+  );
   const [selectedRows, setSelectedRows] = createSignal<Set<number>>(new Set());
-  const [hasMultipleFileSelections, setHasMultipleFileSelections] = createSignal(false);
+  const [hasMultipleFileSelections, setHasMultipleFileSelections] =
+    createSignal<boolean>(false);
 
   let mouseSelectionInProgress: boolean = false;
   let stagingOperationInProgress: boolean = false;
@@ -51,25 +68,25 @@ export default function MultiFilePatchController(props: MultiFilePatchController
   let lastPatchString: string | null = null;
 
   let resolvePatchChangePromise;
-  let patchChangePromise = new Promise(
-    r => resolvePatchChangePromise = r
-  );
+  let patchChangePromise = new Promise((r) => (resolvePatchChangePromise = r));
 
-  const undoLastDiscard = (filePatch) => {
-    return props.undoLastDiscard?.(filePatch.getPath(), props.repository);
+  const undoLastDiscard = (filePatch: FilePatch) => {
+    return props.undoLastDiscard?.(filePatch.getPath()!, props.repository);
   };
 
-  const diveIntoMirrorPatch = (filePatch) => {
+  const diveIntoMirrorPatch = (filePatch: FilePatch) => {
     const mirrorStatus = withStagingStatus({
       staged: 'unstaged',
       unstaged: 'staged'
     });
     const workingDirectory = props.repository.getWorkingDirectoryPath();
     const uri = ChangedFileItem.buildURI(
-      filePatch.getPath(), workingDirectory, mirrorStatus
+      filePatch.getPath() ?? '',
+      workingDirectory ?? '',
+      mirrorStatus
     );
 
-    props.destroy();
+    props.destroy?.();
     return props.workspace.open(uri);
   };
 
@@ -89,17 +106,16 @@ export default function MultiFilePatchController(props: MultiFilePatchController
     const absolutePath = path.join(workdir, filePath);
     const editor = await props.workspace.open(absolutePath, { pending });
     if (!isTextEditor(editor)) {
-      throw new Error(`Could not open text editor for path: ${absolutePath}`)
+      throw new Error(`Could not open text editor for path: ${absolutePath}`);
     }
     if (positions.length > 0) {
       editor.setCursorBufferPosition(positions[0], { autoscroll: false });
       for (const position of positions.slice(1)) {
         editor.addCursorAtBufferPosition(position);
       }
-      editor.scrollToBufferPosition(
-        positions[positions.length - 1],
-        { center: true }
-      );
+      editor.scrollToBufferPosition(positions[positions.length - 1], {
+        center: true
+      });
     }
     return editor;
   };
@@ -127,8 +143,13 @@ export default function MultiFilePatchController(props: MultiFilePatchController
   ) => {
     let chosenRows = rowSet;
     if (chosenRows) {
-      let nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
-      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
+      let nextMultipleFileSelections =
+        props.multiFilePatch.spansMultipleFiles(chosenRows);
+      selectedRowsChanged(
+        chosenRows,
+        nextSelectionMode,
+        nextMultipleFileSelections
+      );
     } else {
       chosenRows = selectedRows();
     }
@@ -145,22 +166,29 @@ export default function MultiFilePatchController(props: MultiFilePatchController
     });
   };
 
-  const toggleModeChange = (filePatch) => {
+  const toggleModeChange = (filePatch: FilePatch) => {
+    let filePatchPath = filePatch.getPath();
+    if (!filePatchPath) {
+      throw new Error('File patch must have path');
+    }
     return stagingOperation(() => {
       let targetMode = withStagingStatus({
         unstaged: filePatch.getNewMode(),
         staged: filePatch.getOldMode()
       });
-      return props.repository.stageFileModeChange(
-        filePatch.getPath(),
-        targetMode
-      );
-    })
+      if (!targetMode) {
+        throw new Error('Unable to determine old or new mode');
+      }
+      return props.repository.stageFileModeChange(filePatchPath, targetMode);
+    });
   };
 
-  const toggleSymlinkChange = (filePatch) => {
+  const toggleSymlinkChange = (filePatch: FilePatch) => {
     return stagingOperation(() => {
       let relPath = filePatch.getPath();
+      if (!relPath) {
+        throw new Error('File patch must have path');
+      }
       let repo = props.repository;
       return withStagingStatus({
         unstaged() {
@@ -171,7 +199,10 @@ export default function MultiFilePatchController(props: MultiFilePatchController
         },
 
         staged() {
-          if (filePatch.hasTypechange() && filePatch.getStatus() === 'deleted') {
+          if (
+            filePatch.hasTypechange() &&
+            filePatch.getStatus() === 'deleted'
+          ) {
             return repo.stageFileSymlinkChange(relPath);
           }
           return repo.unstageFiles([relPath]);
@@ -180,7 +211,10 @@ export default function MultiFilePatchController(props: MultiFilePatchController
     });
   };
 
-  const discardRows = async (rowSet, nextSelectionMode) => {
+  const discardRows = async (
+    rowSet: Set<number>,
+    nextSelectionMode: 'line' | 'hunk'
+  ) => {
     // (kuychaco) For now we only support discarding rows for
     // `MultiFilePatches` that contain a single file patch.
     //
@@ -194,8 +228,13 @@ export default function MultiFilePatchController(props: MultiFilePatchController
 
     let chosenRows = rowSet;
     if (chosenRows) {
-      const nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
-      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
+      const nextMultipleFileSelections =
+        props.multiFilePatch.spansMultipleFiles(chosenRows);
+      selectedRowsChanged(
+        chosenRows,
+        nextSelectionMode,
+        nextMultipleFileSelections
+      );
     } else {
       chosenRows = selectedRows();
     }
@@ -205,17 +244,17 @@ export default function MultiFilePatchController(props: MultiFilePatchController
       chosenRows,
       props.repository
     );
-  }
+  };
 
   const selectedRowsChanged = (
-    rows,
-    nextSelectionMode,
-    nextMultipleFileSelections
+    rows: Set<number>,
+    nextSelectionMode: 'line' | 'hunk',
+    nextMultipleFileSelections: boolean
   ) => {
     if (
       equalSets(selectedRows(), rows) &&
       selectionMode() === nextSelectionMode &&
-      hasMultipleFileSelections === nextMultipleFileSelections
+      hasMultipleFileSelections() === nextMultipleFileSelections
     ) {
       return;
     }
@@ -225,15 +264,18 @@ export default function MultiFilePatchController(props: MultiFilePatchController
     setHasMultipleFileSelections(nextMultipleFileSelections);
   };
 
-  const withStagingStatus = (callbacks) => {
+  const withStagingStatus = <T,>(callbacks: StagingCallbacks<T>) => {
+    if (!props.stagingStatus) {
+      throw new Error('No staging status present');
+    }
     let callback = callbacks[props.stagingStatus];
     if (!callback) {
       throw new Error(`Unknown staging status: ${props.stagingStatus}`);
     }
-    return typeof callback === 'function' ? callback() : callback;
+    return isStagingStatusCallback<T>(callback) ? callback() : callback;
   };
 
-  const stagingOperation = (fn) => {
+  const stagingOperation = (fn: () => Promise<unknown>) => {
     if (stagingOperationInProgress) return null;
     stagingOperationInProgress = true;
     lastPatchString = props.multiFilePatch.toString();

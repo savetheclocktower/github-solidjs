@@ -14,11 +14,13 @@ var lib_views_credentialDialog = require('../views/credential-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 require('../atom/commands.js');
+require('electron');
+require('../../event-kit.js');
+require('querystring');
 require('../../_commonjsHelpers.js');
-require('../../index2.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
@@ -27,58 +29,47 @@ require('assert');
 require('os');
 require('events');
 require('../atom/pane-item.js');
-require('../../event-kit.js');
-require('../atom/uri-pattern.js');
 require('../items/stub-item.js');
-require('../../index3.js');
+require('../atom/uri-pattern.js');
+require('../../index2.js');
 require('../views/loading-view.js');
-require('../models/author.js');
-require('../../index4.js');
-require('../models/patch/file.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
-require('../atom/button.js');
-require('../atom/octicon.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../atom/panel.js');
-require('../items/issueish-detail-item.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../views/observe-model.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../index5.js');
-require('../../moment.js');
-require('../../index.js');
-require('electron');
+require('../../index3.js');
 require('child_process');
 require('dugite');
 require('what-the-status');
 require('../async-queue.js');
-require('../git-prompt-server.js');
 require('net');
-require('../git-temp-dir.js');
-require('../views/git-timings-view.js');
-require('../worker-manager.js');
-require('querystring');
-require('../models/branch-set.js');
+require('../models/author.js');
+require('../models/patch/file.js');
 require('../models/branch.js');
-require('../models/commit.js');
-require('../models/patch/builder.js');
-require('../models/patch/file-patch.js');
+require('../utils/console.js');
+require('../../tslib.es6.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
-require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
+require('../atom/octicon.js');
+require('../../index4.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../atom/keystroke.js');
+require('../models/model-observer.js');
+require('../atom/panel.js');
+require('../items/issueish-detail-item.js');
+require('../items/commit-detail-item.js');
+require('../containers/commit-detail-container.js');
+require('./commit-detail-controller.js');
+require('../views/commit-detail-view.js');
+require('../../moment.js');
+require('../../index5.js');
 require('../containers/create-dialog-container.js');
+require('../views/observe-model.js');
 require('../mutations/create-repository.js');
 
 function _interopNamespaceDefault(e) {
@@ -321,8 +312,8 @@ class DialogRequest {
   }
   constructor(identifier, params = {}) {
     this.isProgressing = false;
-    this.accept = lib_atom_atomTextEditor.EMPTY_FUNCTION;
-    this.cancel = lib_atom_atomTextEditor.EMPTY_FUNCTION;
+    this.accept = lib_gitPromptServer.EMPTY_FUNCTION;
+    this.cancel = lib_gitPromptServer.EMPTY_FUNCTION;
     this.identifier = identifier;
     this.params = params;
   }
@@ -362,7 +353,7 @@ function DialogsController(props) {
           setPendingRequest(null);
           return result;
         } catch (error) {
-          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
+          if (!lib_gitPromptServer.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           setPendingRequest(null);
           return undefined;
@@ -374,7 +365,7 @@ function DialogsController(props) {
         try {
           return request.accept(...args);
         } catch (error) {
-          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
+          if (!lib_gitPromptServer.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           return undefined;
         }
@@ -411,8 +402,8 @@ const DialogRequests = {
     identifier: 'null',
     isProgressing: false,
     params: {},
-    accept: lib_atom_atomTextEditor.EMPTY_FUNCTION,
-    cancel: lib_atom_atomTextEditor.EMPTY_FUNCTION
+    accept: lib_gitPromptServer.EMPTY_FUNCTION,
+    cancel: lib_gitPromptServer.EMPTY_FUNCTION
   },
   init({
     dirPath

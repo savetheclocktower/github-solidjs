@@ -78,6 +78,21 @@ async function parseStatus(status: string): Promise<RawStatusParseResult> {
   return result as RawStatusParseResult;
 }
 
+export type StagingStatus = 'staged' | 'unstaged';
+
+type StagingStatusCallback<T> = () => T;
+
+export function isStagingStatusCallback<T>(
+  value: any
+): value is StagingStatusCallback<T> {
+  return typeof value === 'function' && value.length === 0;
+}
+
+export type StagingCallbacks<T = unknown> = Record<
+  StagingStatus,
+  T | (() => T)
+>;
+
 type Timing = {
   execTime: number;
   spawnTime: number;

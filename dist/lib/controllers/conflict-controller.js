@@ -2,40 +2,56 @@
 
 var web = require('../../web.js');
 var solid = require('../../solid.js');
-var index = require('../../index.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
+var index = require('../../index3.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 require('../../_commonjsHelpers.js');
 require('electron');
 require('atom');
-require('../../index2.js');
+require('../../event-kit.js');
+require('path');
+require('querystring');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('path');
 require('os');
 require('events');
 require('../atom/pane-item.js');
-require('../../event-kit.js');
+require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('../views/loading-view.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../async-queue.js');
+require('net');
 require('../models/author.js');
-require('../../index4.js');
-require('../atom/commands.js');
 require('../models/patch/file.js');
+require('../models/branch.js');
 require('../utils/console.js');
 require('../../tslib.es6.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
+require('../../index4.js');
+require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
 require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn btn-sm inline-block">Revert`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div><span class=github-ResolutionControls><button class="btn btn-sm inline-block">Use me</button></span><span class=github-SideDescription>`),
@@ -51,7 +67,7 @@ function ConflictSide(props) {
   const showResolveMenu = event => props.showResolveMenu(event);
   return (() => {
     var _el$ = _tmpl$3();
-    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
       get editor() {
         return props.editor;
       },
@@ -63,7 +79,7 @@ function ConflictSide(props) {
         return props.side.getBannerCSSClass();
       }
     }), null);
-    web.insert(_el$, () => props.side.isBannerModified() || solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+    web.insert(_el$, () => props.side.isBannerModified() || solid.createComponent(lib_gitPromptServer.Decoration, {
       get editor() {
         return props.editor;
       },
@@ -73,7 +89,7 @@ function ConflictSide(props) {
       type: "line",
       "class": "github-ConflictUnmodifiedBanner"
     }), null);
-    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
       get editor() {
         return props.editor;
       },
@@ -85,7 +101,7 @@ function ConflictSide(props) {
         return props.side.getLineCSSClass();
       }
     }), null);
-    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
       get editor() {
         return props.editor;
       },
@@ -127,8 +143,8 @@ function ConflictSide(props) {
 }
 function ConflictController(rawProps) {
   let props = solid.mergeProps({
-    resolveAsSequence: lib_atom_atomTextEditor.EMPTY_FUNCTION,
-    dismiss: lib_atom_atomTextEditor.EMPTY_FUNCTION
+    resolveAsSequence: lib_gitPromptServer.EMPTY_FUNCTION,
+    dismiss: lib_gitPromptServer.EMPTY_FUNCTION
   }, rawProps);
   const [chosenSide, setChosenSide] = solid.createSignal(props.conflict.getChosenSide());
   const resolveAsSequence = sources => {
@@ -237,7 +253,7 @@ function ConflictController(rawProps) {
           return !chosenSide().isEmpty();
         },
         get children() {
-          return solid.createComponent(lib_atom_atomTextEditor.Decoration, {
+          return solid.createComponent(lib_gitPromptServer.Decoration, {
             get editor() {
               return props.editor;
             },

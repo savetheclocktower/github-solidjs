@@ -6,36 +6,54 @@ var web = require('../../web.js');
 var solid = require('../../solid.js');
 var atom$1 = require('atom');
 var index = require('../../index4.js');
-var lib_atom_atomTextEditor = require('../../helpers.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_author = require('../models/author.js');
 var lib_views_observeModel = require('./observe-model.js');
 require('../../_commonjsHelpers.js');
-require('../../index2.js');
+require('electron');
+require('../../event-kit.js');
+require('path');
+require('querystring');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('path');
 require('os');
 require('events');
 require('../atom/pane-item.js');
-require('../../event-kit.js');
+require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../items/stub-item.js');
-require('../../index3.js');
+require('../../index2.js');
 require('./loading-view.js');
+require('../../index3.js');
+require('child_process');
+require('dugite');
+require('what-the-status');
+require('../async-queue.js');
+require('net');
 require('../models/patch/file.js');
+require('../models/branch.js');
 require('../utils/console.js');
 require('../../tslib.es6.js');
-require('../atom/button.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('./git-timings-view.js');
 require('../atom/octicon.js');
+require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
 require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
 
 // src/create-select.tsx
 var createSelect = (props) => {
@@ -571,8 +589,8 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-CoAuthorForm native-k
 
 function CoAuthorForm(rawProps) {
   const props = solid.mergeProps({
-    onSubmit: lib_atom_atomTextEditor.EMPTY_FUNCTION,
-    onCancel: lib_atom_atomTextEditor.EMPTY_FUNCTION
+    onSubmit: lib_gitPromptServer.EMPTY_FUNCTION,
+    onCancel: lib_gitPromptServer.EMPTY_FUNCTION
   }, rawProps);
   let [name, setName] = solid.createSignal(props.name);
   let [email, setEmail] = solid.createSignal('');
@@ -979,7 +997,7 @@ function CommitView(props) {
   //   }
   // }
   const isValidMessage = () => props.messageBuffer.getText().replace(/^#.*$/gm, '').trim().length !== 0;
-  const isSingleLineMessage = () => props.messageBuffer.getText().split(lib_atom_atomTextEditor.LINE_ENDING_REGEX).length === 1;
+  const isSingleLineMessage = () => props.messageBuffer.getText().split(lib_gitPromptServer.LINE_ENDING_REGEX).length === 1;
   solid.createMemo(() => {
     return !props.isCommitting && !props.mergeConflictsExist && props.lastCommit?.isPresent() && (props.deactivateCommitBox || true);
   });
@@ -1207,7 +1225,7 @@ function CommitView(props) {
     var _ref$2 = commitPreviewButtonRef;
     typeof _ref$2 === "function" ? web.use(_ref$2, _el$15) : commitPreviewButtonRef = _el$15;
     web.insert(_el$15, () => props.commitPreviewActive ? 'Hide All Staged Changes' : 'See All Staged Changes');
-    web.insert(_el$16, solid.createComponent(lib_atom_atomTextEditor.AtomTextEditor, {
+    web.insert(_el$16, solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
       ref: setRefEditorElement,
       refModel: setRefEditor,
       softWrapped: true,
@@ -1233,7 +1251,7 @@ function CommitView(props) {
         return showCoAuthorInput();
       }
     }));
-    web.insert(_el$16, solid.createComponent(lib_atom_atomTextEditor.Tooltip, {
+    web.insert(_el$16, solid.createComponent(lib_gitPromptServer.Tooltip, {
       get manager() {
         return props.tooltips;
       },
@@ -1254,7 +1272,7 @@ function CommitView(props) {
         return isSingleLineMessage() || props.deactivateCommitBox;
       }
     }));
-    web.insert(_el$16, solid.createComponent(lib_atom_atomTextEditor.Tooltip, {
+    web.insert(_el$16, solid.createComponent(lib_gitPromptServer.Tooltip, {
       get manager() {
         return props.tooltips;
       },
@@ -1266,7 +1284,7 @@ function CommitView(props) {
     _el$19.$$click = toggleExpandedCommitMessageEditor;
     var _ref$5 = expandToggleButtonRef;
     typeof _ref$5 === "function" ? web.use(_ref$5, _el$19) : expandToggleButtonRef = _el$19;
-    web.insert(_el$16, solid.createComponent(lib_atom_atomTextEditor.Tooltip, {
+    web.insert(_el$16, solid.createComponent(lib_gitPromptServer.Tooltip, {
       get manager() {
         return props.tooltips;
       },
@@ -1340,7 +1358,7 @@ function CommitView(props) {
         return commitIsEnabledIfNotAmending();
       },
       get children() {
-        return solid.createComponent(lib_atom_atomTextEditor.Tooltip, {
+        return solid.createComponent(lib_gitPromptServer.Tooltip, {
           get manager() {
             return props.tooltips;
           },

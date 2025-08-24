@@ -1,12 +1,12 @@
 import { Clipboard, CommandRegistry } from 'atom';
-import Commit from '../models/commit';
+import { AbstractCommit } from '../models/commit';
 export declare const focus: {
     states: {
         RECENT_COMMIT: symbol;
     };
 };
 interface RecentCommitsViewProps {
-    commits: Commit[];
+    commits: AbstractCommit[];
     isLoading: boolean;
     selectedCommitSha: string;
     clipboard: Clipboard;

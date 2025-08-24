@@ -1,8 +1,8 @@
+import { CommandRegistry, CommandRegistryListener, CompositeDisposable, TextEditor, Workspace } from 'atom';
 import { Emitter } from 'event-kit';
 import { JSX } from 'solid-js';
-import { CompositeDisposable, TextEditor, Workspace } from 'atom';
-import URIPattern, { MinimalURIMatch } from './uri-pattern';
 import StubItem from '../items/stub-item';
+import URIPattern, { MinimalURIMatch } from './uri-pattern';
 export type AbstractPaneItem = OpenItem & {
     [key: string]: any;
 };
@@ -33,15 +33,15 @@ export declare class OpenItem {
     static emitter: Emitter<{
         [key: string]: any;
     }, {}>;
-    static setNodeForItem(item: any, node: any): Map<OpenItem, HTMLElement>;
+    static setNodeForItem(item: OpenItem, node: HTMLElement): Map<OpenItem, HTMLElement>;
     static onDidChangeNodeForItem(callback: (event: OpenItemDidChangeNodeEvent) => unknown): import("event-kit").Disposable;
-    static getNodeForItem(item: any): HTMLElement | undefined;
+    static getNodeForItem(item: OpenItem): HTMLElement | undefined;
     static didChangePaneItems(): void;
     static onDidChangePaneItems(callback: (openItems: OpenItem[]) => unknown): import("event-kit").Disposable;
     handle: Holder<Record<string | symbol, unknown>>;
     paneItem: AbstractPaneItem | null;
     isOpenItem: boolean;
-    isDestroyed: boolean;
+    destroyed: boolean;
     embeddedEditor?: TextEditor;
     id: number;
     emitter: Emitter;
@@ -53,26 +53,27 @@ export declare class OpenItem {
     stubItem: StubItem | null;
     stubProps: StubItem['props'];
     constructor(match: MinimalURIMatch, element?: HTMLElement | null, stub?: StubItem | null);
-    registerCommands(commandRegistry: any, commands: any): any;
+    registerCommands(commandRegistry: CommandRegistry, commands: Record<string, CommandRegistryListener<HTMLElement>>): CompositeDisposable;
     hydrateStub(extra?: {}): void;
     getPaneItem(): AbstractPaneItem | null;
     setPaneItem(item: AbstractPaneItem): void;
     onDidChangePaneItem(callback: (item: AbstractPaneItem) => unknown): import("event-kit").Disposable;
-    setOverrides(rawOverrides: any): void;
+    isDestroyed(): boolean;
+    setOverrides(rawOverrides: PaneItemContextValue['initialOverrides']): void;
     getStubProps(): {
         title: any;
         iconName: any;
     };
     create(extra?: {}): OpenItem;
     getElement(): HTMLElement;
-    setElement(node: any): void;
-    onDidChangeNode(callback: any): import("event-kit").Disposable;
+    setElement(node: HTMLElement): void;
+    onDidChangeNode(callback: (node: HTMLElement) => unknown): import("event-kit").Disposable;
     destroy(): void;
-    getURI(): string | undefined;
-    getTitle(): string | undefined;
-    setTitle(newTitle: any): void;
-    onDidChangeTitle(callback: any): import("event-kit").Disposable;
-    addClassName(className: any): void;
+    getURI(): string;
+    getTitle(): string;
+    setTitle(newTitle: string): void;
+    onDidChangeTitle(callback: (newTitle: string) => unknown): import("event-kit").Disposable;
+    addClassName(className: string): void;
     getKey(): number;
     onFocus(): void;
     setSerialize(serializer: any): void;
@@ -95,7 +96,7 @@ interface PaneItemContextValue {
     /**
      * Any overrides that were known at build time.
      */
-    initialOverrides: PaneItemOverrides | (() => PaneItemOverrides) | undefined;
+    initialOverrides: PaneItemOverrides | ((item: OpenItem) => PaneItemOverrides) | undefined;
 }
 export declare const PaneItemContext: import("solid-js").Context<PaneItemContextValue | undefined>;
 interface PaneItemProps {
@@ -154,6 +155,5 @@ export default function PaneItem(props: PaneItemProps): JSX.Element;
  * to change the interface after creation, invoke the setter; the proxied pane
  * item will be updated to reflect the newly injected object.
  */
-export declare function useOverridePaneItem(initialOverrides: any): import("solid-js").Signal<Record<string, unknown>>;
-export declare function usePaneItemTitle(_paneItem: any): void;
+export declare function useOverridePaneItem(initialOverrides: PaneItemOverrides): import("solid-js").Signal<Record<string, unknown>>;
 export {};

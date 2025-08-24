@@ -42,11 +42,9 @@ export default {
     dir: 'dist',
     format: 'cjs',
     entryFileNames: '[name].js',
+    // Disable chunk IDs; we don't need them for cache-busting and they just
+    // litter up the `dist` folder with old versions.
     chunkFileNames: '[name].js'
-    // entryFileNames: (chunkInfo) => {
-    //   // '[name].js'
-    //   return `${chunkInfo.name}.js`;
-    // }
   },
   external: [
     '@electron-remote',
