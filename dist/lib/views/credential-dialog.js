@@ -2,18 +2,17 @@
 
 var web = require('../../web.js');
 var solid = require('../../solid.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var tabGroup = require('../../tab-group.js');
-var lib_views_tabbable = require('./tabbable.js');
 var lib_views_dialogView = require('./dialog-view.js');
-require('../atom/commands.js');
+var lib_views_tabbable = require('./tabbable.js');
 require('atom');
-require('../../worker-manager.js');
 require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -26,35 +25,36 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
+require('../atom/commands.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
 require('../atom/panel.js');
+require('../../index7.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal">Username:`),
   _tmpl$2 = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal">Password:`),
@@ -85,6 +85,14 @@ function CredentialDialog(props) {
     }
     return props.request.accept(payload);
   };
+  const handleUsernameChange = event => {
+    if (!lib_gitPromptServer.eventHasTargetValue(event)) return;
+    setUsername(event.target.value);
+  };
+  const handlePasswordChange = event => {
+    if (!lib_gitPromptServer.eventHasTargetValue(event)) return;
+    setPassword(event.target.value);
+  };
   let params = () => props.request.getParams();
   return solid.createComponent(lib_views_dialogView, {
     get prompt() {
@@ -100,7 +108,7 @@ function CredentialDialog(props) {
     },
     tabGroup: tabGroup$1,
     get inProgress() {
-      return props.inProgress;
+      return props.inProgress ?? false;
     },
     get error() {
       return props.error;
@@ -130,7 +138,7 @@ function CredentialDialog(props) {
             get value() {
               return username();
             },
-            onChange: e => setUsername(e.target.value)
+            onChange: handleUsernameChange
           }), null);
           return _el$;
         }
@@ -150,7 +158,7 @@ function CredentialDialog(props) {
           get value() {
             return password();
           },
-          onChange: e => setPassword(e.target.value)
+          onChange: handlePasswordChange
         }), null);
         web.insert(_el$3, solid.createComponent(lib_views_tabbable.TabbableButton, {
           tabGroup: tabGroup$1,

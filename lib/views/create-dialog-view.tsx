@@ -1,40 +1,45 @@
-import { CommandRegistry, Config, TextBuffer, Workspace } from "atom";
-import { GitError } from "../git-shell-out-strategy";
-import DialogView from "./dialog-view";
-import TabGroup from "../tab-group";
-import Octicon from "../atom/octicon";
-import { TabbableInput } from "./tabbable";
-import DirectorySelect from "./directory-select";
+import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
+import type { BaseWindow } from 'electron';
+import { Show } from 'solid-js';
+
+import Octicon from '../atom/octicon';
+
+import { GitError } from '../git-shell-out-strategy';
+import TabGroup from '../tab-group';
+
+import DialogView from './dialog-view';
+import DirectorySelect from './directory-select';
+import RemoteConfigurationView from './remote-configuration-view';
+import RepositoryHomeSelectionView from './repository-home-selection-view';
+import { TabbableInput } from './tabbable';
 
 const DIALOG_TEXT = {
   create: {
     heading: 'Create GitHub repository',
     hostPath: 'Destination path:',
     progressMessage: 'Creating repository...',
-    acceptText: 'Create',
+    acceptText: 'Create'
   },
   publish: {
     heading: 'Publish GitHub repository',
     hostPath: 'Local path:',
     progressMessage: 'Publishing repository...',
-    acceptText: 'Publish',
-  },
+    acceptText: 'Publish'
+  }
 };
 
-interface CreateDialogViewProps {
-  user: { id: string; };
-
+type CreateDialogViewProps = {
   // Model
   request: {
     identifier: 'create' | 'publish';
     getParams(): Record<string, string>;
     cancel(): unknown;
   };
-  error?: GitError;
   isLoading: boolean;
   inProgress: boolean;
   selectedOwnerID: string;
-  selectedVisibility: 'PUBLIC' | 'PRIVATE';
+  selectedVisibility: RepositoryVisibility;
   repoName: TextBuffer;
   localPath: TextBuffer;
   sourceRemoteName: TextBuffer;
@@ -42,19 +47,19 @@ interface CreateDialogViewProps {
   acceptEnabled: boolean;
 
   // Change callbacks
-  didChangeOwnerID(): unknown;
+  didChangeOwnerID(ownerID: string): unknown;
   didChangeVisibility(newValue: string): unknown;
-  didChangeProtocol(): unknown;
+  didChangeProtocol(newProtocol: 'https' | 'ssh'): unknown;
   accept(): unknown;
 
   // Atom environment
   commands: CommandRegistry;
   config: Config;
   workspace: Workspace;
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
-}
+  currentWindow: BaseWindow;
+} & ({ user: null; error: GitError } | { user: User; error?: GitError });
 
-export default function CreateDialogView (props: CreateDialogViewProps) {
+export default function CreateDialogView(props: CreateDialogViewProps) {
   let text = () => DIALOG_TEXT[props.request.identifier];
 
   const tabGroup = new TabGroup();
@@ -82,16 +87,18 @@ export default function CreateDialogView (props: CreateDialogViewProps) {
         {text().heading}
       </h1>
       <div class="github-Create-repo block">
-        <RepositoryHomeSelectionView
-          tabGroup={tabGroup}
-          commands={props.commands}
-          autofocusName
-          user={props.user}
-          nameBuffer={props.repoName}
-          selectedOwnerID={props.selectedOwnerID}
-          didChangeOwnerID={props.didChangeOwnerID}
-          isLoading={props.isLoading}
-        />
+        <Show when={!!props.user}>
+          <RepositoryHomeSelectionView
+            tabGroup={tabGroup}
+            commands={props.commands}
+            autofocusName
+            user={props.user!}
+            nameBuffer={props.repoName}
+            selectedOwnerID={props.selectedOwnerID}
+            didChangeOwnerID={props.didChangeOwnerID}
+            isLoading={props.isLoading}
+          />
+        </Show>
       </div>
       <div class="github-Create-visibility block">
         <span class="github-Create-visibilityHeading">Visibility:</span>

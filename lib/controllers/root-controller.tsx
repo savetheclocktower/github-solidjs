@@ -50,7 +50,8 @@ import CommitDetailItem from '../items/commit-detail-item';
 import CommitPreviewItem from '../items/commit-preview-item';
 import GitTabPaneItem from '../items/git-tab-item';
 import GitHubTabItem from '../items/github-tab-item';
-import RelayNetworkLayerManager from '../relay-network-layer-manager';
+import IssueishDetailItem from '../items/issueish-detail-item';
+import ReviewsItem from '../items/reviews-item';
 import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
@@ -76,7 +77,7 @@ export interface RootControllerProps {
   deserializers: DeserializerManager;
   grammars: GrammarRegistry;
   keymaps: KeymapManager;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   project: Project;
   styles: StyleManager;
   tooltips: TooltipManager;
@@ -267,12 +268,9 @@ export default function RootController(props: RootControllerProps) {
     const dialogRequest = DialogRequests.create();
     dialogRequest.onProgressingAccept(async (result) => {
       const dotcom = getEndpoint('github.com');
-      const relayEnvironment =
-        RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
 
       await createRepository(result, {
-        clone: props.clone,
-        relayEnvironment
+        clone: props.clone
       });
       closeDialog();
     });
@@ -289,10 +287,10 @@ export default function RootController(props: RootControllerProps) {
     });
     dialogRequest.onProgressingAccept(async (result) => {
       const dotcom = getEndpoint('github.com');
-      const relayEnvironment =
-        RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
+      // const relayEnvironment =
+      //   RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
 
-      await publishRepository(result, { repository, relayEnvironment });
+      await publishRepository(result, { repository });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -369,7 +367,7 @@ export default function RootController(props: RootControllerProps) {
 
     if (repoPath === null) {
       // const [projectPath] = props.project.relativizePath(editorPath);
-      const notification = props.notificationManager.addInfo(
+      const notification = props.notifications.addInfo(
         "Hmm, there's nothing to compare this file to",
         {
           description:
@@ -473,7 +471,7 @@ export default function RootController(props: RootControllerProps) {
       .map((filePath) => `\`${filePath}\``)
       .join('<br>');
     if (unsavedFiles.length) {
-      props.notificationManager.addError(message, {
+      props.notifications.addError(message, {
         description: `You have unsaved changes in:<br>${unsavedFiles}.`,
         dismissable: true
       });
@@ -622,7 +620,7 @@ export default function RootController(props: RootControllerProps) {
     const filePathsStr = filePaths
       .map((filePath) => `\`${filePath}\``)
       .join('<br>');
-    props.notificationManager.addError('Discard history has expired.', {
+    props.notifications.addError('Discard history has expired.', {
       description: `Cannot undo discard for<br>${filePathsStr}<br>Stale discard history has been deleted.`,
       dismissable: true
     });
@@ -695,7 +693,7 @@ export default function RootController(props: RootControllerProps) {
       opts.detail = err.stack;
     }
 
-    props.notificationManager.addError(friendlyMessage, opts);
+    props.notifications.addError(friendlyMessage, opts);
   };
 
   /**
@@ -904,7 +902,7 @@ export default function RootController(props: RootControllerProps) {
           workspace={props.workspace}
           repository={props.repository}
           commands={props.commands}
-          notificationManager={props.notificationManager}
+          notifications={props.notifications}
           tooltips={props.tooltips}
           confirm={props.confirm}
           toggleGitTab={gitTabTracker.toggle}
@@ -924,7 +922,7 @@ export default function RootController(props: RootControllerProps) {
           <GitTabPaneItem.View
             workspace={props.workspace}
             commands={props.commands}
-            notificationManager={props.notificationManager}
+            notifications={props.notifications}
             tooltips={props.tooltips}
             grammars={props.grammars}
             project={props.project}
@@ -949,31 +947,29 @@ export default function RootController(props: RootControllerProps) {
           />
         </PaneItem>
 
-        {/* <PaneItem
+        <PaneItem
           workspace={props.workspace}
           uriPattern={GitHubTabItem.URI_PATTERN}
+          overrides={GitHubTabItem.OVERRIDES}
           class="github-GitHub-root"
         >
-          {(ref) => (
-            <GitHubTabItem.View
-              ref={ref}
-              workspace={props.workspace}
-              repository={props.repository}
-              loginModel={props.loginModel}
-              commands={props.commands}
-              currentWorkDir={currentWorkDir}
-              getCurrentWorkDirs={getCurrentWorkDirs}
-              onDidChangeWorkDirs={onDidChangeWorkDirs}
-              contextLocked={props.contextLocked}
-              setContextLock={props.setContextLock}
-              changeWorkingDirectory={props.changeWorkingDirectory}
-              openCreateDialog={openCreateDialog}
-              openPublishDialog={openPublishDialog}
-              openCloneDialog={openCloneDialog}
-              openGitTab={gitTabTracker.toggleFocus}
-            />
-          )}
-        </PaneItem> */}
+          <GitHubTabItem.View
+            workspace={props.workspace}
+            repository={props.repository}
+            loginModel={props.loginModel}
+            commands={props.commands}
+            currentWorkDir={props.currentWorkDir}
+            getCurrentWorkDirs={getCurrentWorkDirs}
+            onDidChangeWorkDirs={onDidChangeWorkDirs}
+            contextLocked={props.contextLocked}
+            setContextLock={props.setContextLock}
+            changeWorkingDirectory={props.changeWorkingDirectory}
+            openCreateDialog={openCreateDialog}
+            openPublishDialog={openPublishDialog}
+            openCloneDialog={openCloneDialog}
+            openGitTab={gitTabTracker.toggleFocus}
+          />
+        </PaneItem>
 
         {/* A file diff view. */}
         <PaneItem
@@ -1030,56 +1026,39 @@ export default function RootController(props: RootControllerProps) {
           />
         </PaneItem>
 
-        {/* Issue detail. */}
-        {/* <PaneItem
+        {/* Issue/PR detail. */}
+        <PaneItem
           workspace={props.workspace}
           uriPattern={IssueishDetailItem.URI_PATTERN}
         >
           <IssueishDetailItem.View
-            host={params.host}
-            owner={params.owner}
-            repo={params.repo}
-            workingDirectory={params.workingDirectory}
-            issueishNumber={parseInt(params.issueishNumber, 10)}
-
             workdirContextPool={props.workdirContextPool}
             loginModel={props.loginModel}
-            initSelectedTab={deserialized.initSelectedTab}
-
+            //initSelectedTab={deserialized.initSelectedTab}
             workspace={props.workspace}
             commands={props.commands}
             keymaps={props.keymaps}
             tooltips={props.tooltips}
             config={props.config}
-
-            reportRelayError={reportRelayError}
           />
-        </PaneItem> */}
+        </PaneItem>
 
         {/* Reviews. */}
-        {/* <PaneItem
+        <PaneItem
           workspace={props.workspace}
           uriPattern={ReviewsItem.URI_PATTERN}
+          overrides={ReviewsItem.OVERRIDES}
         >
-          {(ref, params) => (
-            <ReviewsItem.View
-              ref={ref}
-              host={params.host}
-              owner={params.owner}
-              repo={params.repo}
-              number={parseInt(params.number, 10)}
-              workdir={params.workdir}
-              workdirContextPool={props.workdirContextPool}
-              loginModel={props.loginModel}
-              workspace={props.workspace}
-              tooltips={props.tooltips}
-              config={props.config}
-              commands={props.commands}
-              confirm={props.confirm}
-              reportRelayError={reportRelayError}
-            />
-          )}
-        </PaneItem> */}
+          <ReviewsItem.View
+            workdirContextPool={props.workdirContextPool}
+            loginModel={props.loginModel}
+            workspace={props.workspace}
+            tooltips={props.tooltips}
+            config={props.config}
+            commands={props.commands}
+            confirm={props.confirm}
+          />
+        </PaneItem>
 
         {/* Timings. */}
         <PaneItem

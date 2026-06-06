@@ -1,4 +1,4 @@
-import dedent from 'dedent-js';
+import dedent from 'dedent';
 
 import { NULL_COMMIT } from '../../lib/models/commit';
 import { commitBuilder } from '../builder/commit';

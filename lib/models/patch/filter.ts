@@ -4,7 +4,7 @@ export function filter(original: string) {
   let accumulating = false;
   let accumulated = '';
   let includedChars = 0;
-  const removed = new Set();
+  const removed = new Set<string>();
   const pathRx = /\n?diff --git (?:a|b)\/(\S+) (?:a|b)\/(\S+)/y;
 
   let index = 0;

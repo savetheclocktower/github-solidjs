@@ -1,4 +1,5 @@
 import { CommandRegistry, TextBuffer } from 'atom';
+import { type BaseWindow } from 'electron';
 import TabGroup from '../tab-group';
 interface DirectorySelectProps {
     buffer: TextBuffer;
@@ -6,7 +7,7 @@ interface DirectorySelectProps {
     showOpenDialog?(): unknown;
     tabGroup: TabGroup;
     commands: CommandRegistry;
-    currentWindow: ReturnType<typeof atom.getCurrentWindow>;
+    currentWindow: BaseWindow;
 }
 export default function DirectorySelect(rawProps: DirectorySelectProps): import("solid-js").JSX.Element;
 export {};

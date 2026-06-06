@@ -11,8 +11,8 @@ require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -25,33 +25,32 @@ require('../../web.js');
 require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../views/loading-view.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
+require('../views/loading-view.js');
 require('../models/user-store.js');
 require('../shared/keytar-strategy.js');
 require('../views/git-tab-view.js');
@@ -61,6 +60,7 @@ require('../items/commit-preview-item.js');
 require('./commit-preview-container.js');
 require('../controllers/commit-preview-controller.js');
 require('../views/commit-view.js');
+require('../../index7.js');
 require('../views/observe-model.js');
 require('../controllers/git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
@@ -70,7 +70,7 @@ require('./commit-detail-container.js');
 require('../controllers/commit-detail-controller.js');
 require('../views/commit-detail-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../index6.js');
 require('../views/recent-commits-view.js');
 require('../views/time-ago.js');
 require('../views/git-identity-view.js');
@@ -121,30 +121,9 @@ function GitTabContainer(props) {
     });
     return result;
   };
-  // onMount(() => {
-  //   console.warn('[ref-quest] GitTabContainer MOUNTS:', performance.now(), props.ref);
-  // });
-  //
-  // createEffect(() => {
-  //   console.log('[GitTabContainer] data is now', repoData());
-  // });
-  //
-  // createEffect(() => {
-  //   console.log('[GitTabContainer] New repo state:', props.repositoryState);
-  // });
-  // let [xData, { refetch }] = createResource(() => fetchData(props.repository));
-  // props.repository.onDidFinishUpdating(async () => {
-  //   console.log('[GitHub!?] FINISHED UPDATING! ARE THEY THERE?', await props.repository.getUnstagedChanges());
-  //   await wait(2000);
-  //   console.log('[GitHub!?] ARE THEY THERE NOW?!?', await props.repository.getUnstagedChanges());
-  //   console.error(`[GitHub!?] REFETCHING!`);
-  //   refetch();
-  // });
   let [repoData, setRepoData] = solid.createSignal(null);
   const didUpdate = () => {
-    // console.log('[GitTabContainer] didUpdate:', performance.now());
     let newData = observer.getActiveModelData();
-    // console.log('[GitTabContainer] Setting new data:', performance.now(), newData);
     setRepoData(newData);
   };
   let observer = new lib_models_modelObserver({
@@ -156,18 +135,11 @@ function GitTabContainer(props) {
   let stateChangeSub = new atom.Disposable();
   solid.createEffect(solid.on(() => props.repository, repo => {
     observer.setActiveModel(repo);
-    stateChangeSub.dispose();
-    console.log('[GitTabContainer][$$$] repo __actually changed__ to:', repo.id, repo, repo.state);
-    stateChangeSub = repo.onDidChangeState(({
-      to
-    }) => {
-      console.log('[GitTabContainer][$$$] repo state __actually changed__ to:', repo.id, repo, to);
+    stateChangeSub?.dispose();
+    stateChangeSub = repo.onDidChangeState(() => {
       observer.refreshModelData();
     });
   }));
-  // createEffect(() => {
-  //   observer.setActiveModel(props.repository);
-  // });
   let combinedProps = () => solid.mergeProps(repoData() ?? DEFAULT_REPO_DATA, props);
   return solid.createComponent(lib_controllers_gitTabController, solid.mergeProps(combinedProps, {
     get repositoryDrift() {

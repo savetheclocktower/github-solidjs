@@ -1,16 +1,17 @@
 'use strict';
 
 var web = require('../../web.js');
+var index = require('../../index3.js');
 var atom = require('atom');
-var lib_gitPromptServer = require('../../worker-manager.js');
-var index = require('../../index4.js');
-var lib_atom_commands = require('../atom/commands.js');
-var require$$0 = require('electron');
+var index$1 = require('../../index4.js');
 var solid = require('../../solid.js');
+var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_commands = require('../atom/commands.js');
+require('../../_commonjsHelpers.js');
+require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -24,46 +25,44 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
-require('../../index3.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><footer class=github-Review-editable-footer><button class="github-Review-editableCancelButton btn btn-sm"title="Cancel editing comment">Cancel</button><button class="github-Review-updateCommentButton btn btn-sm btn-primary"title="Update comment">Update comment`);
 const {
   Menu,
   MenuItem,
   getCurrentWindow
-} = require$$0.remote;
+} = index.remote;
 const FUNC_EMPTY = () => {};
 function ActionableReviewView(rawProps) {
   const props = solid.mergeProps({
     confirm: FUNC_EMPTY,
     createMenu: () => new Menu(),
-    createMenuItem: () => (...args) => new MenuItem(...args)
+    createMenuItem: options => new MenuItem(options)
   }, rawProps);
   let [editing, setEditing] = solid.createSignal(false);
   const onCancel = () => {
@@ -94,10 +93,10 @@ function ActionableReviewView(rawProps) {
   };
   const reportAbuse = async (commentUrl, author) => {
     const url = `https://github.com/contact/report-content?report=${encodeURIComponent(author)}&content_url=${encodeURIComponent(commentUrl)}`;
-    await require$$0.shell.openExternal(url);
+    await index.rendererExports.shell.openExternal(url);
   };
   const openOnGitHub = async url => {
-    await require$$0.shell.openExternal(url);
+    await index.rendererExports.shell.openExternal(url);
   };
   const showActionsMenu = (event, content, author) => {
     event.preventDefault();
@@ -112,11 +111,16 @@ function ActionableReviewView(rawProps) {
       label: 'Open on GitHub',
       click: () => openOnGitHub(content.url)
     }));
-    menu.append(props.createMenuItem({
-      label: 'Report abuse',
-      click: () => reportAbuse(content.url, author.login)
-    }));
-    menu.popup(getCurrentWindow());
+    let login = author?.login;
+    if (login) {
+      menu.append(props.createMenuItem({
+        label: 'Report abuse',
+        click: () => reportAbuse(content.url, login)
+      }));
+    }
+    menu.popup({
+      window: getCurrentWindow()
+    });
   };
   const [refEditor, setRefEditor] = solid.createSignal();
   let refRoot;
@@ -128,7 +132,7 @@ function ActionableReviewView(rawProps) {
       // TODO: Ref editor?
     }
   }, editing());
-  const editorClassName = index.classnames('github-Review-editable', {
+  const editorClassName = index$1.classnames('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting
   });
   const commandsContent = solid.createComponent(lib_atom_commands.default, {

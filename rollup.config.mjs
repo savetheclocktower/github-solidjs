@@ -52,7 +52,10 @@ export default {
     'dugite',
     'electron',
     'keytar',
-    'what-the-status'
+    'superstring',
+    'what-the-diff',
+    'what-the-status',
+    'whats-my-line'
   ],
   plugins: [
     nodeResolve({

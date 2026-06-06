@@ -1,6 +1,6 @@
 import { Disposable } from 'atom';
 import compareSets from 'compare-sets';
-import dedent from 'dedent-js';
+import dedent from 'dedent';
 import fs from 'fs-extra';
 import isEqualWith from 'lodash.isequalwith';
 import path from 'path';

@@ -1,41 +1,42 @@
 'use strict';
 
-var solid = require('../../solid.js');
+var atom = require('atom');
 var index = require('../../index2.js');
-var eventKit = require('../../event-kit.js');
-var lib_views_loadingView = require('../views/loading-view.js');
-var lib_controllers_commitPreviewController = require('../controllers/commit-preview-controller.js');
+var solid = require('../../solid.js');
 var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
-require('../../web.js');
+var lib_controllers_commitPreviewController = require('../controllers/commit-preview-controller.js');
+var lib_views_loadingView = require('../views/loading-view.js');
+require('util');
 require('../../worker-manager.js');
-require('atom');
 require('electron');
+require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
-require('util');
 require('assert');
 require('os');
 require('events');
 require('../atom/pane-item.js');
+require('../../web.js');
 require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../models/model-observer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
@@ -44,19 +45,17 @@ require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
 
 function CommitPreviewContainer(props) {
   let [renderStatusOverrides, setRenderStatusOverrides] = solid.createSignal({});
   let patchBuffer = new lib_models_patch_patchBuffer();
-  const emitter = new eventKit.eventKitExports.Emitter();
+  const emitter = new atom.Emitter();
   const onWillUpdatePatch = cb => {
     return emitter.on('will-update-patch', cb);
   };
@@ -90,7 +89,7 @@ function CommitPreviewContainer(props) {
   };
   let [data] = solid.createResource(fetchIsEnabled, fetchData);
   let currentMultiFilePatch = () => data()?.multiFilePatch;
-  let sub = new eventKit.eventKitExports.CompositeDisposable();
+  let sub = new atom.CompositeDisposable();
   solid.createEffect(prevMultiFilePatch => {
     if (currentMultiFilePatch() !== prevMultiFilePatch) {
       sub.dispose();
@@ -109,7 +108,7 @@ function CommitPreviewContainer(props) {
           acc.push(disposable);
           return acc;
         }, []) ?? [];
-        sub = new eventKit.eventKitExports.CompositeDisposable(disposables);
+        sub = new atom.CompositeDisposable(...disposables);
       }
       return currentMultiFilePatch();
     }
@@ -129,7 +128,11 @@ function CommitPreviewContainer(props) {
             stagingStatus: "staged",
             onWillUpdatePatch: onWillUpdatePatch,
             onDidUpdatePatch: onDidUpdatePatch
-          }, props, data));
+          }, props, data, {
+            get multiFilePatch() {
+              return data().multiFilePatch;
+            }
+          }));
         }
       });
     }

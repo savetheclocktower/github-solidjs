@@ -232,7 +232,6 @@ class OpenItem {
   setTitle(newTitle) {
     this.title = newTitle;
     this.emitter.emit('did-change-title', newTitle);
-    // TODO: Trigger did-change-title?
   }
   onDidChangeTitle(callback) {
     return this.emitter.on('did-change-title', callback);

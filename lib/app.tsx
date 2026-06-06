@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import {
   AbstractPaneItem,
   CommandRegistry,
@@ -29,7 +30,35 @@ import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
 import Switchboard from './switchboard';
+import Console from './utils/console';
 import Yardstick from './yardstick';
+
+export type ConfirmOptions = {
+  message: string;
+  detailedMessage?: string | undefined;
+  buttons?: readonly string[] | undefined;
+};
+
+export type Confirm = (options: ConfirmOptions) => number | boolean;
+
+const DEBUG = false;
+const CONSOLE = new Console('[App]', { enabled: DEBUG });
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 20,
+      retry(failureCount: number, error: any) {
+        // Don't retry on 404s or auth errors
+        if (error?.status === 404 || error?.status === 401) {
+          return false;
+        }
+        return failureCount < 3;
+      }
+    }
+  }
+});
 
 type OpenCredentialsDialog = { open: (query: string) => void };
 
@@ -39,7 +68,7 @@ interface AppProps {
   deserializers: DeserializerManager;
   grammars: GrammarRegistry;
   keymaps: KeymapManager;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   project: Project;
   styles: StyleManager;
   tooltips: TooltipManager;
@@ -79,7 +108,7 @@ export default function App(props: AppProps) {
 
   const pipelineManager = getRepoPipelineManager({
     confirm: props.confirm,
-    notifications: props.notificationManager,
+    notifications: props.notifications,
     workspace: props.workspace
   });
 
@@ -97,8 +126,8 @@ export default function App(props: AppProps) {
     createSignal<WorkdirContext | null>(guessedContext);
 
   createEffect(() => {
-    console.warn(
-      '[github-solidjs][?!?] activeContext is now:',
+    CONSOLE.warn(
+      'Active context is now',
       activeContext(),
       'at',
       performance.now()
@@ -707,36 +736,38 @@ export default function App(props: AppProps) {
   };
 
   return (
-    <RootController
-      refOpenCredentialsDialog={refOpenCredentialsDialog}
-      workspace={props.workspace}
-      deserializers={props.deserializers}
-      commands={props.commands}
-      notificationManager={props.notificationManager}
-      tooltips={props.tooltips}
-      grammars={props.grammars}
-      config={props.config}
-      project={props.project}
-      confirm={props.confirm}
-      keymaps={props.keymaps}
-      styles={props.styles}
-      currentWindow={props.currentWindow}
-      workdirContextPool={contextPool}
-      loginModel={loginModel}
-      repository={activeRepository()!}
-      resolutionProgress={activeResolutionProgress()!}
-      statusBar={statusBar()!}
-      initialize={initialize}
-      clone={clone}
-      switchboard={switchboard}
-      startOpen={startOpen()}
-      startRevealed={startRevealed()}
-      currentWorkDir={activeWorkdir()!}
-      contextLocked={lockedContext() !== null}
-      changeWorkingDirectory={changeWorkingDirectory}
-      setContextLock={setContextLock}
-      pipelineManager={pipelineManager}
-    />
+    <QueryClientProvider client={queryClient}>
+      <RootController
+        refOpenCredentialsDialog={refOpenCredentialsDialog}
+        workspace={props.workspace}
+        deserializers={props.deserializers}
+        commands={props.commands}
+        notifications={props.notifications}
+        tooltips={props.tooltips}
+        grammars={props.grammars}
+        config={props.config}
+        project={props.project}
+        confirm={props.confirm}
+        keymaps={props.keymaps}
+        styles={props.styles}
+        currentWindow={props.currentWindow}
+        workdirContextPool={contextPool}
+        loginModel={loginModel}
+        repository={activeRepository()!}
+        resolutionProgress={activeResolutionProgress()!}
+        statusBar={statusBar()!}
+        initialize={initialize}
+        clone={clone}
+        switchboard={switchboard}
+        startOpen={startOpen()}
+        startRevealed={startRevealed()}
+        currentWorkDir={activeWorkdir()!}
+        contextLocked={lockedContext() !== null}
+        changeWorkingDirectory={changeWorkingDirectory}
+        setContextLock={setContextLock}
+        pipelineManager={pipelineManager}
+      />
+    </QueryClientProvider>
   );
 }
 

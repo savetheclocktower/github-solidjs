@@ -1,9 +1,10 @@
-import { Emitter, Disposable } from 'event-kit';
-import Repository from './repository';
+import { Disposable, Emitter } from 'event-kit';
+
 import OperationStates from './operation-states';
+import Repository from './repository';
 
 interface Operation {
-  getter(os: OperationStates): boolean
+  getter(os: OperationStates): boolean;
 }
 
 export const PUSH = {
@@ -25,8 +26,8 @@ export const FETCH = {
 } satisfies Operation;
 
 interface AbstractOperationStateObserver {
-  onDidComplete(cb: () => unknown): Disposable
-  dispose(): void
+  onDidComplete(cb: () => unknown): Disposable;
+  dispose(): void;
 }
 
 /**
@@ -36,9 +37,11 @@ interface AbstractOperationStateObserver {
  *
  * For example, use this to perform actions when a push completes.
  */
-export default class OperationStateObserver implements AbstractOperationStateObserver {
+export default class OperationStateObserver
+  implements AbstractOperationStateObserver
+{
   repository: Repository;
-  operations: Set<Operation>
+  operations: Set<Operation>;
 
   emitter = new Emitter();
   lastStates = new Map<unknown, unknown>();
@@ -61,7 +64,7 @@ export default class OperationStateObserver implements AbstractOperationStateObs
     this.sub = this.repository.onDidUpdate(this.handleUpdate.bind(this));
   }
 
-  onDidComplete(handler) {
+  onDidComplete(handler: () => unknown) {
     return this.emitter.on('did-complete', handler);
   }
 
@@ -87,6 +90,8 @@ export default class OperationStateObserver implements AbstractOperationStateObs
 }
 
 export const NULL_OPERATION_STATE_OBSERVER = {
-  onDidComplete() { return new Disposable(); },
+  onDidComplete() {
+    return new Disposable();
+  },
   dispose() {}
 } satisfies AbstractOperationStateObserver;

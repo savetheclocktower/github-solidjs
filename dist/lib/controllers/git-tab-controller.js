@@ -15,8 +15,8 @@ require('../models/author.js');
 require('../models/model-observer.js');
 require('electron');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('constants');
 require('stream');
 require('util');
@@ -28,38 +28,38 @@ require('../../web.js');
 require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../views/loading-view.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
+require('../views/loading-view.js');
 require('./commit-controller.js');
 require('../hooks/use-is-active-pane-item.js');
 require('../items/commit-preview-item.js');
 require('../containers/commit-preview-container.js');
 require('./commit-preview-controller.js');
 require('../views/commit-view.js');
+require('../../index7.js');
 require('../views/observe-model.js');
 require('./git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
@@ -69,7 +69,7 @@ require('../containers/commit-detail-container.js');
 require('./commit-detail-controller.js');
 require('../views/commit-detail-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../index6.js');
 require('../views/recent-commits-view.js');
 require('../views/time-ago.js');
 require('../views/git-identity-view.js');
@@ -214,7 +214,7 @@ function GitTabController(props) {
     } catch (e) {
       if (!lib_gitPromptServer.GitError.is(e)) throw e;
       if (e.code === 'EDIRTYSTAGED') {
-        props.notificationManager.addError(`Cannot abort because ${e.path} is both dirty and staged.`, {
+        props.notifications.addError(`Cannot abort because ${e.path} is both dirty and staged.`, {
           dismissable: true
         });
       } else {
@@ -332,8 +332,8 @@ function GitTabController(props) {
     get tooltips() {
       return props.tooltips;
     },
-    get notificationManager() {
-      return props.notificationManager;
+    get notifications() {
+      return props.notifications;
     },
     get project() {
       return props.project;

@@ -1,8 +1,9 @@
+import moment from 'moment';
 import { type JSX } from 'solid-js';
 interface TimeAgoProps {
-    type: string | (() => JSX.Element);
-    time: string | Date;
-    title: string;
+    type?: string | (() => JSX.Element);
+    time: string | moment.Moment;
+    title?: string;
     displayStyle: 'short' | 'long';
     class?: string;
 }

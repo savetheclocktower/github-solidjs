@@ -28,7 +28,7 @@ class Author {
     this.fullName = fullName;
     this.login = login;
     this.new = isNew === NEW;
-    this.avatarUrl = avatarUrl ?? getFallbackAvatarUrl(email);
+    this.avatarUrl = avatarUrl ?? getFallbackAvatarUrl(email ?? undefined);
   }
   isNoReply() {
     return this.email === NO_REPLY_GITHUB_EMAIL;

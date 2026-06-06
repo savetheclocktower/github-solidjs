@@ -5,6 +5,7 @@ import {
   buildMultiFilePatch
 } from '../../lib/models/patch/builder';
 import File from '../../lib/models/patch/file';
+import MultiFilePatch from '../../lib/models/patch/multi-file-patch';
 import { EXPANDED, RenderStatus } from '../../lib/models/patch/patch';
 
 const UNSET = Symbol('unset');
@@ -26,9 +27,9 @@ export class MultiFilePatchBuilder {
     return this;
   }
 
-  build(opts = {}) {
+  build(opts = {}): { raw: SimpleDiff[]; multiFilePatch: MultiFilePatch } {
     const raw = this.rawFilePatches;
-    const multiFilePatch = buildMultiFilePatch(raw, {
+    const multiFilePatch = buildMultiFilePatch(raw as any, {
       renderStatusOverrides: this.renderStatusOverrides,
       ...opts
     });
@@ -150,10 +151,11 @@ export class FilePatchBuilder {
       oldMode: this._oldMode,
       newPath: this._newPath,
       newMode: this._newMode,
-      ...rawPatch
+      ...rawPatch,
+      binary: false
     };
 
-    const mfp = buildMultiFilePatch([raw], option);
+    const mfp = buildMultiFilePatch([raw as any], option);
     const [filePatch] = mfp.getFilePatches();
 
     return {
@@ -287,8 +289,9 @@ class PatchBuilder {
           oldMode: File.modes.NORMAL,
           newPath: 'file',
           newMode: File.modes.NORMAL,
-          ...raw
-        }
+          ...raw,
+          binary: false
+        } as any
       ],
       {
         renderStatusOverrides: { file: this._renderStatus },
@@ -388,7 +391,8 @@ export class HunkBuilder {
         newPath: 'file',
         newMode: File.modes.NORMAL,
         status: 'modified',
-        hunks: [raw]
+        hunks: [raw],
+        binary: false
       }
     ]);
     const [fp] = mfp.getFilePatches();

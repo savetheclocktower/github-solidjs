@@ -9,13 +9,21 @@
     "allowSyntheticDefaultImports": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": false,
     "jsx": "preserve",
     "outDir": "dist",
-    "jsxImportSource": "solid-js"
+    "jsxImportSource": "solid-js",
+    "typeRoots": ["./node_modules/@types", "./types"],
+    "plugins": [
+      {
+        "name": "gql.tada/ts-plugin",
+        "schema": "./lib/graphql/schema.docs.graphql",
+        "tadaOutputLocation": "./lib/types/graphql-env.d.ts"
+      }
+    ]
   },
   "include": ["lib/**/*", "spec/**/*"],
   "exclude": ["node_modules", "dist"]

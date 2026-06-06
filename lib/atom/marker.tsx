@@ -1,44 +1,48 @@
 import {
+  CompositeDisposable,
+  CopyMarkerOptions,
+  type DisplayMarker,
+  type DisplayMarkerChangedEvent,
+  type DisplayMarkerLayer,
+  Disposable,
+  type Marker,
+  Range,
+  TextEditor
+} from 'atom';
+import {
+  JSX,
   createContext,
   createEffect,
   createSignal,
-  JSX,
   mergeProps,
   onCleanup,
   splitProps,
   useContext
 } from 'solid-js';
-import {
-  CompositeDisposable,
-  CopyMarkerOptions,
-  type DisplayMarker,
-  type DisplayMarkerLayer,
-  Disposable,
-  type Marker,
-  type MarkerChangedEvent,
-  Range,
-  TextEditor
-} from 'atom';
+
+import { EMPTY_FUNCTION } from '../helpers';
 
 import { TextEditorContext } from './atom-text-editor';
 import { MarkerLayerContext } from './marker-layer';
 
-import { EMPTY_FUNCTION } from '../helpers';
-
 interface NativeMarkerProps {
-  exclusive?: CopyMarkerOptions['exclusive']
-  reversed?: CopyMarkerOptions['reversed']
-  invalidate?: CopyMarkerOptions['invalidate']
+  exclusive?: CopyMarkerOptions['exclusive'];
+  reversed?: CopyMarkerOptions['reversed'];
+  invalidate?: CopyMarkerOptions['invalidate'];
 }
 
-const MARKER_PROPS: Array<keyof NativeMarkerProps> = ['exclusive', 'reversed', 'invalidate'];
+const MARKER_PROPS: Array<keyof NativeMarkerProps> = [
+  'exclusive',
+  'reversed',
+  'invalidate'
+];
 
 export const MarkerContext = createContext<DisplayMarker>();
 
 export interface DecorableContextValue {
-  layerRef?: DisplayMarkerLayer
-  markerRef?: DisplayMarker
-  decorateMethod: 'decorateMarker' | 'decorateMarkerLayer'
+  layerRef?: DisplayMarkerLayer;
+  markerRef?: DisplayMarker;
+  decorateMethod: 'decorateMarker' | 'decorateMarkerLayer';
 }
 
 export const DecorableContext = createContext<DecorableContextValue>();
@@ -53,53 +57,65 @@ export const DecorableContext = createContext<DecorableContextValue>();
 
 type Markable = TextEditor | DisplayMarkerLayer;
 
-type AugmentedMarkerChangedEvent = MarkerChangedEvent & {
-  oldRange: Range,
-  newRange: Range
-}
+type AugmentedDisplayMarkerChangedEvent = DisplayMarkerChangedEvent & {
+  oldRange: Range;
+  newRange: Range;
+};
 
 interface BareMarkerPropsExtra {
-  id?: number
-  bufferRange: Range
-  markable?: Markable
-  children?: JSX.Element
-  onDidChange?(event: AugmentedMarkerChangedEvent): unknown
-  handleID?(id: string): unknown
-  handleMarker?(marker: DisplayMarker): unknown
+  id?: number;
+  bufferRange: Range;
+  markable?: Markable;
+  children?: JSX.Element;
+  onDidChange?(event: AugmentedDisplayMarkerChangedEvent): unknown;
+  handleID?(id: string): unknown;
+  handleMarker?(marker: DisplayMarker): unknown;
 }
 
 type BareMarkerProps = BareMarkerPropsExtra & NativeMarkerProps;
 
-
 function BareMarker(rawProps: BareMarkerProps) {
-  const props = mergeProps({
-    onDidChange: EMPTY_FUNCTION,
-    handleID: EMPTY_FUNCTION,
-    handleMarker: EMPTY_FUNCTION
-  }, rawProps);
+  const props = mergeProps(
+    {
+      onDidChange: EMPTY_FUNCTION,
+      handleID: EMPTY_FUNCTION,
+      handleMarker: EMPTY_FUNCTION
+    },
+    rawProps
+  );
 
   console.log('[BareMarker] props:', props);
 
   let markerRef: DisplayMarker | undefined;
 
-  const [marker, setMarker] = createSignal<DisplayMarker | undefined>(undefined);
+  const [marker, setMarker] = createSignal<DisplayMarker | undefined>(
+    undefined
+  );
 
   let markerSubs = new CompositeDisposable();
   let subs = new CompositeDisposable();
 
   createEffect(() => {
     if (!markerRef) return;
-    props.handleMarker(markerRef)
+    props.handleMarker(markerRef);
   });
 
-  const didChange = (event) => {
-    let reversed = markerRef?.isReversed() ?? false
+  const didChange = (event: DisplayMarkerChangedEvent) => {
+    let reversed = markerRef?.isReversed() ?? false;
 
-    let oldBufferStartPosition = reversed ? event.oldHeadBufferPosition : event.oldTailBufferPosition;
-    let oldBufferEndPosition = reversed ? event.oldTailBufferPosition : event.oldHeadBufferPosition;
+    let oldBufferStartPosition = reversed
+      ? event.oldHeadBufferPosition
+      : event.oldTailBufferPosition;
+    let oldBufferEndPosition = reversed
+      ? event.oldTailBufferPosition
+      : event.oldHeadBufferPosition;
 
-    let newBufferStartPosition = reversed ? event.newHeadBufferPosition : event.newTailBufferPosition;
-    let newBufferEndPosition = reversed ? event.newTailBufferPosition : event.newHeadBufferPosition;
+    let newBufferStartPosition = reversed
+      ? event.newHeadBufferPosition
+      : event.newTailBufferPosition;
+    let newBufferEndPosition = reversed
+      ? event.newTailBufferPosition
+      : event.newHeadBufferPosition;
 
     props.onDidChange({
       oldRange: new Range(oldBufferStartPosition, oldBufferEndPosition),
@@ -126,13 +142,11 @@ function BareMarker(rawProps: BareMarkerProps) {
       }
       newMarker.setProperties(options);
     } else {
-      if (!props.bufferRange) return
+      if (!props.bufferRange) return;
       // No `id` property given, so we'll create a new `Marker`.
       newMarker = props.markable.markBufferRange(props.bufferRange, options);
-      markerSubs.add(
-        new Disposable(() => newMarker?.destroy())
-      );
-    };
+      markerSubs.add(new Disposable(() => newMarker?.destroy()));
+    }
 
     markerSubs.add(newMarker.onDidChange(didChange));
     markerRef = newMarker;
@@ -189,8 +203,8 @@ function BareMarker(rawProps: BareMarkerProps) {
 }
 
 type MarkerProps = BareMarkerProps & {
-  editor?: TextEditor
-  layer?: DisplayMarkerLayer
+  editor?: TextEditor;
+  layer?: DisplayMarkerLayer;
 };
 
 /**
@@ -209,7 +223,5 @@ export default function Marker(props: MarkerProps) {
   }
   let { editor } = editorContextValue;
   const markable = () => layer ?? editor;
-  return (
-    <BareMarker {...props} markable={markable()} />
-  );
+  return <BareMarker {...props} markable={markable()} />;
 }

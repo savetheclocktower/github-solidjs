@@ -12,7 +12,7 @@ export default class GitTempDir {
     constructor();
     ensure(): Promise<void>;
     getRootPath(): string | undefined;
-    getScriptPath(filename: any): string;
+    getScriptPath(filename: string): string;
     getSocketOptions(): {
         port: number;
         host: string;
@@ -22,7 +22,7 @@ export default class GitTempDir {
         port?: undefined;
         host?: undefined;
     };
-    dispose(): Promise<void> & void;
+    dispose(): void;
     getCredentialHelperJs(): string;
     getCredentialHelperSh(): string;
     getAskPassJs(): string;

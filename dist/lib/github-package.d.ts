@@ -72,7 +72,7 @@ type GithubPackageConstructorOptions = {
     styles: StyleManager;
     tooltips: TooltipManager;
     workspace: Workspace;
-    confirm: typeof atom.confirm;
+    confirm: any;
     getLoadSettings: typeof atom.getLoadSettings;
     currentWindow: ReturnType<typeof atom.getCurrentWindow>;
     configDirPath: string;

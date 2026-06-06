@@ -1,19 +1,47 @@
-// import { graphql, createFragmentContainer } from 'react-relay';
-import EnableableOperation from '../models/enableable-operation';
-import { GitError } from '../git-shell-out-strategy';
-import { createSignal, JSX } from 'solid-js';
-import Repository from '../models/repository';
+import { PullRequest } from '@octokit/graphql-schema';
+
+import { JSX, createSignal } from 'solid-js';
+
 import BranchSet from '../models/branch-set';
+import EnableableOperation from '../models/enableable-operation';
 import RemoteSet from '../models/remote-set';
+import Repository from '../models/repository';
+
+import type { QueryResult as IssueishDetailContainerQueryResult } from '../containers/issueish-detail-container';
+
+import { GitError } from '../git-shell-out-strategy';
+import { FragmentOf, graphql, readFragment } from '../graphql/index';
+
+export const PR_CHECKOUT_CONTROLLER_REPOSITORY = graphql(`
+  fragment prCheckoutController_repository on Repository {
+    name
+    owner {
+      login
+    }
+  }
+`);
+
+export const PR_CHECKOUT_CONTROLLER_PULL_REQUEST = graphql(`
+  fragment prCheckoutController_pullRequest on PullRequest {
+    number
+    headRefName
+    headRepository {
+      name
+      url
+      sshUrl
+      owner {
+        login
+      }
+    }
+  }
+`);
 
 type CheckoutStateName = 'hidden' | 'disabled' | 'busy' | 'current';
-type CheckoutStateCases<T> = (
-  // Either some of the states along with a fallback `default` case…
-  Partial<Record<CheckoutStateName, T>> & { default: T }
-) | (
+type CheckoutStateCases<T> =
+  | // Either some of the states along with a fallback `default` case…
+  (Partial<Record<CheckoutStateName, T>> & { default: T })
   // …or all of the states with or without a fallback `default` case.
-  Record<CheckoutStateName, T> & { default?: T }
-);
+  | (Record<CheckoutStateName, T> & { default?: T });
 
 class CheckoutState {
   name: CheckoutStateName;
@@ -27,7 +55,6 @@ class CheckoutState {
   }
 }
 
-
 export const CHECKOUT_STATES: Record<
   Uppercase<CheckoutStateName>,
   CheckoutState
@@ -35,56 +62,27 @@ export const CHECKOUT_STATES: Record<
   HIDDEN: new CheckoutState('hidden'),
   DISABLED: new CheckoutState('disabled'),
   BUSY: new CheckoutState('busy'),
-  CURRENT: new CheckoutState('current'),
+  CURRENT: new CheckoutState('current')
 };
 
-
-// repository: PropTypes.shape({
-//   name: PropTypes.string.isRequired,
-//   owner: PropTypes.shape({
-//     login: PropTypes.string.isRequired,
-//   }).isRequired,
-// }).isRequired,
-// pullRequest: PropTypes.shape({
-//   number: PropTypes.number.isRequired,
-//   headRefName: PropTypes.string.isRequired,
-//   headRepository: PropTypes.shape({
-//     name: PropTypes.string.isRequired,
-//     url: PropTypes.string.isRequired,
-//     sshUrl: PropTypes.string.isRequired,
-//     owner: PropTypes.shape({
-//       login: PropTypes.string.isRequired,
-//     }),
-//   }),
-// }).isRequired,
-//
-// // Repository model and attributes
-// localRepository: PropTypes.object.isRequired,
-// isAbsent: PropTypes.bool.isRequired,
-// isLoading: PropTypes.bool.isRequired,
-// isPresent: PropTypes.bool.isRequired,
-// isMerging: PropTypes.bool.isRequired,
-// isRebasing: PropTypes.bool.isRequired,
-// branches: BranchSetPropType.isRequired,
-// remotes: RemoteSetPropType.isRequired,
-//
-// children: PropTypes.func.isRequired,
-
-interface BarePullRequestCheckoutControllerProps {
-  repository: {
-    name: string;
-    owner: { login: string; };
-  };
-  pullRequest: {
-    number: number;
-    headRefName: string;
-    headRepository: {
-      name: string;
-      url: string;
-      sshUrl: string;
-      owner: { login: string; };
-    };
-  };
+interface PullRequestCheckoutControllerProps {
+  repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
+  // repository: {
+  //   name: string;
+  //   owner: { login: string };
+  // };
+  pullRequest: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_PULL_REQUEST>;
+  // pullRequest: IssueishDetailContainerQueryResult['repository']['issueish'];
+  // {
+  //   number: number;
+  //   headRefName: string;
+  //   headRepository: {
+  //     name: string;
+  //     url: string;
+  //     sshUrl: string;
+  //     owner: { login: string };
+  //   };
+  // };
 
   // Repository model and attributes
   localRepository: Repository;
@@ -100,33 +98,30 @@ interface BarePullRequestCheckoutControllerProps {
   children: (op: EnableableOperation) => JSX.Element;
 }
 
-export default function BarePullRequestCheckoutController(
-  props: BarePullRequestCheckoutControllerProps
+export default function PullRequestCheckoutController(
+  props: PullRequestCheckoutControllerProps
 ) {
-  const [checkoutInProgress, setCheckoutInProgress] = createSignal<boolean>(false);
+  const repo = () =>
+    readFragment(PR_CHECKOUT_CONTROLLER_REPOSITORY, props.repository);
+  const pullRequest = () =>
+    readFragment(PR_CHECKOUT_CONTROLLER_PULL_REQUEST, props.pullRequest);
+  const [checkoutInProgress, setCheckoutInProgress] =
+    createSignal<boolean>(false);
 
-  let checkoutOp = new EnableableOperation(
-    () => {
-      return checkout().catch((e) => {
-        if (!GitError.is(e)) throw e;
-      });
-    }
-  );
+  let checkoutOp = new EnableableOperation(() => {
+    return checkout().catch((e) => {
+      if (!GitError.is(e)) throw e;
+    });
+  });
 
-  checkoutOp.setToggleState(setCheckoutInProgress);
+  checkoutOp.toggleState(setCheckoutInProgress);
 
   const nextCheckoutOp = () => {
     if (props.isAbsent) {
-      return checkoutOp.disable(
-        CHECKOUT_STATES.HIDDEN,
-        'No repository found'
-      );
+      return checkoutOp.disable(CHECKOUT_STATES.HIDDEN, 'No repository found');
     }
     if (props.isLoading) {
-      return checkoutOp.disable(
-        CHECKOUT_STATES.DISABLED,
-        'Loading'
-      );
+      return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Loading');
     }
     if (props.isPresent) {
       return checkoutOp.disable(
@@ -135,27 +130,18 @@ export default function BarePullRequestCheckoutController(
       );
     }
     if (props.isMerging) {
-      return checkoutOp.disable(
-        CHECKOUT_STATES.DISABLED,
-        'Merge in progress'
-      );
+      return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Merge in progress');
     }
     if (props.isRebasing) {
-      return checkoutOp.disable(
-        CHECKOUT_STATES.DISABLED,
-        'Rebase in progress'
-      );
+      return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Rebase in progress');
     }
     if (checkoutInProgress()) {
-      return checkoutOp.disable(
-        CHECKOUT_STATES.DISABLED,
-        'Checking out…'
-      );
+      return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Checking out…');
     }
 
     // Determine if `pullRequest.headRepository` is null; this can happen if a
     // repository has been deleted.
-    if (!props.pullRequest.headRepository) {
+    if (!pullRequest().headRepository) {
       return checkoutOp.disable(
         CHECKOUT_STATES.DISABLED,
         'Pull request head repository does not exist'
@@ -168,15 +154,15 @@ export default function BarePullRequestCheckoutController(
 
     // (detect checkout from pull/### refspec)
     const fromPullRefspec =
-      headRemote.getOwner() === props.repository.owner.login &&
-      headRemote.getRepo() === props.repository.name &&
-      headPush.getShortRemoteRef() === `pull/${props.pullRequest.number}/head`;
+      headRemote.getOwner() === repo()?.owner.login &&
+      headRemote.getRepo() === repo()?.name &&
+      headPush.getShortRemoteRef() === `pull/${pullRequest().number}/head`;
 
     // (detect checkout from head repository)
     const fromHeadRepo =
-      headRemote.getOwner() === props.pullRequest.headRepository.owner.login &&
-      headRemote.getRepo() === props.pullRequest.headRepository.name &&
-      headPush.getShortRemoteRef() === props.pullRequest.headRefName;
+      headRemote.getOwner() === pullRequest()!.headRepository!.owner.login &&
+      headRemote.getRepo() === pullRequest()!.headRepository!.name &&
+      headPush.getShortRemoteRef() === pullRequest().headRefName;
 
     if (fromPullRefspec || fromHeadRepo) {
       return checkoutOp.disable(CHECKOUT_STATES.CURRENT, 'Current');
@@ -186,8 +172,9 @@ export default function BarePullRequestCheckoutController(
   };
 
   const checkout = async () => {
-    const headRepository = props.pullRequest.headRepository;
-    const fullHeadRef = `refs/heads/${props.pullRequest.headRefName}`;
+    const headRepository = pullRequest().headRepository;
+    if (!headRepository) return;
+    const fullHeadRef = `refs/heads/${pullRequest().headRefName}`;
     let sourceRemoteName, localRefName;
 
     // Discover or create a remote pointing to the repo containing the pull
@@ -195,24 +182,35 @@ export default function BarePullRequestCheckoutController(
     // repository specified as a remote, that remote will be used, so that any
     // related configuration is picked up for the fetch. Otherwise, the head
     // repository fetch URL is used directly.
-    const headRemotes = props.remotes.matchingGitHubRepository(headRepository.owner.login, headRepository.name);
+    const headRemotes = props.remotes.matchingGitHubRepository(
+      headRepository.owner.login,
+      headRepository.name
+    );
     if (headRemotes.length > 0) {
       sourceRemoteName = headRemotes[0].getName();
     } else {
-      const url = {
+      const urls: Record<'https' | 'ssh', string> = {
         https: headRepository.url + '.git',
-        ssh: headRepository.sshUrl,
-      }[props.remotes.mostUsedProtocol(['https', 'ssh'])];
+        ssh: headRepository.sshUrl as string
+      };
+
+      let url = urls[props.remotes.mostUsedProtocol(['https', 'ssh'])];
 
       // This will throw if a remote with this name already exists (and points
       // somewhere else, or we would have found it above). ¯\_(ツ)_/¯
-      const remote = await props.localRepository.addRemote(headRepository.owner.login, url ?? '');
+      const remote = await props.localRepository.addRemote(
+        headRepository.owner.login,
+        url ?? ''
+      );
       sourceRemoteName = remote.getName();
     }
 
     // Identify an existing local ref that already corresponds to the pull
     // request, if one exists. Otherwise, generate a new local ref name.
-    const pullTargets = props.branches.getPullTargets(sourceRemoteName, fullHeadRef);
+    const pullTargets = props.branches.getPullTargets(
+      sourceRemoteName,
+      fullHeadRef
+    );
     if (pullTargets.length > 0) {
       localRefName = pullTargets[0].getName();
 
@@ -226,23 +224,24 @@ export default function BarePullRequestCheckoutController(
       return;
     }
 
-    await props.localRepository.fetch(fullHeadRef, { remoteName: sourceRemoteName });
+    await props.localRepository.fetch(fullHeadRef, {
+      remoteName: sourceRemoteName
+    });
 
     // Check out the local ref and set it up to track the head ref.
     await props.localRepository.checkout(
-      `pr-${props.pullRequest.number}/${headRepository.owner.login}/${props.pullRequest.headRefName}`,
+      `pr-${pullRequest().number}/${headRepository.owner.login}/${
+        pullRequest().headRefName
+      }`,
       {
         createNew: true,
         track: true,
-        startPoint: `refs/remotes/${sourceRemoteName}/${props.pullRequest.headRefName}`
+        startPoint: `refs/remotes/${sourceRemoteName}/${
+          pullRequest().headRefName
+        }`
       }
     );
-
   };
 
-  return (
-    <>
-      {props.children(nextCheckoutOp())}
-    </>
-  );
+  return <>{props.children(nextCheckoutOp())}</>;
 }

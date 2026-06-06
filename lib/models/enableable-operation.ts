@@ -9,13 +9,16 @@ const NO_REASON = Symbol('no-reason');
 
 type Enabled = typeof ENABLED;
 type NoReason = typeof NO_REASON;
-type Reason = NoReason | string | unknown;
-type DisabledWithMessage = { message: string; reason: Reason };
+type Reason<TReason = unknown> = NoReason | string | TReason;
+type DisabledWithMessage<TReason = unknown> = {
+  message: string;
+  reason: Reason<TReason>;
+};
 
-type Disablement = Enabled | DisabledWithMessage;
+type Disablement<TReason = unknown> = Enabled | DisabledWithMessage<TReason>;
 
-type EnableableOperationOptions = {
-  [DISABLEMENT]?: Disablement;
+type EnableableOperationOptions<TReason = unknown> = {
+  [DISABLEMENT]?: Disablement<TReason>;
 };
 
 function assertIsDisabled(
@@ -34,17 +37,17 @@ function assertIsDisabled(
  * component props; call `.enable()` or `.disable()` to derive a new operation
  * instance with the same callback.
  */
-export default class EnableableOperation {
+export default class EnableableOperation<TReason = unknown> {
   beforeOp?: (() => void | Promise<void>) | null = null;
   afterOp?: (() => void | Promise<void>) | null = null;
 
   op: () => unknown | Promise<unknown>;
 
-  disablement: Disablement;
+  disablement: Disablement<TReason>;
 
   constructor(
     operation: EnableableOperation['op'],
-    options: EnableableOperationOptions = {}
+    options: EnableableOperationOptions<TReason> = {}
   ) {
     this.op = operation;
     this.disablement = options[DISABLEMENT] || ENABLED;

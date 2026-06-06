@@ -2,6 +2,7 @@ import { CompositeDisposable, Disposable } from 'atom';
 import { createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 
 import { AbstractAuthor, NULL_AUTHOR } from '../models/author';
+import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
 import GitTabHeaderView from '../views/git-tab-header-view';
 
@@ -10,7 +11,7 @@ interface GitTabHeaderControllerProps {
 
   // Workspace
   currentWorkDir?: string;
-  getCurrentWorkDirs(): Promise<Iterable<string>>;
+  getCurrentWorkDirs(): Iterable<string> | Promise<Iterable<string>>;
   changeWorkingDirectory(nextWorkDir: string | null): void | Promise<void>;
   contextLocked: boolean;
   setContextLock(
@@ -20,8 +21,10 @@ interface GitTabHeaderControllerProps {
 
   // Event Handlers
   onDidClickAvatar: (event: MouseEvent) => unknown;
-  onDidChangeWorkDirs: (callback: (event: Event) => unknown) => Disposable;
-  onDidUpdateRepo: (callback: (event: Event) => unknown) => Disposable;
+  onDidChangeWorkDirs: (
+    callback: (event: DidChangeContextEvent) => unknown
+  ) => Disposable;
+  onDidUpdateRepo: (callback: () => unknown) => Disposable;
 }
 
 export default function GitTabHeaderController(

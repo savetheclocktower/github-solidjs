@@ -1,12 +1,12 @@
 'use strict';
 
 var index = require('../../index.js');
-var _commonjsHelpers = require('../../_commonjsHelpers.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
-var os = require('os');
 var path = require('path');
+var fs = require('fs');
+var os = require('os');
+var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_models_discardHistoryStores = require('./discard-history-stores.js');
-require('fs');
+require('../../_commonjsHelpers.js');
 require('constants');
 require('stream');
 require('util');
@@ -23,38 +23,275 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../views/loading-view.js');
+require('./model-observer.js');
+require('./patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('./author.js');
 require('./patch/file.js');
 require('./branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('./patch/patch.js');
 require('./patch/hunk.js');
 require('./patch/region.js');
 require('./patch/multi-file-patch.js');
-require('./patch/patch-buffer.js');
 require('./operation-states.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('./model-observer.js');
+require('../views/loading-view.js');
 
-var mkdirpExports = lib_gitPromptServer.requireMkdirp();
-var mkdirp = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(mkdirpExports);
+const optsArg = (opts) => {
+    if (!opts) {
+        opts = { mode: 0o777 };
+    }
+    else if (typeof opts === 'object') {
+        opts = { mode: 0o777, ...opts };
+    }
+    else if (typeof opts === 'number') {
+        opts = { mode: opts };
+    }
+    else if (typeof opts === 'string') {
+        opts = { mode: parseInt(opts, 8) };
+    }
+    else {
+        throw new TypeError('invalid options argument');
+    }
+    const resolved = opts;
+    const optsFs = opts.fs || {};
+    opts.mkdir = opts.mkdir || optsFs.mkdir || fs.mkdir;
+    opts.mkdirAsync = opts.mkdirAsync
+        ? opts.mkdirAsync
+        : async (path, options) => {
+            return new Promise((res, rej) => resolved.mkdir(path, options, (er, made) => er ? rej(er) : res(made)));
+        };
+    opts.stat = opts.stat || optsFs.stat || fs.stat;
+    opts.statAsync = opts.statAsync
+        ? opts.statAsync
+        : async (path) => new Promise((res, rej) => resolved.stat(path, (err, stats) => (err ? rej(err) : res(stats))));
+    opts.statSync = opts.statSync || optsFs.statSync || fs.statSync;
+    opts.mkdirSync = opts.mkdirSync || optsFs.mkdirSync || fs.mkdirSync;
+    return resolved;
+};
+
+const mkdirpManualSync = (path$1, options, made) => {
+    const parent = path.dirname(path$1);
+    const opts = { ...optsArg(options), recursive: false };
+    if (parent === path$1) {
+        try {
+            return opts.mkdirSync(path$1, opts);
+        }
+        catch (er) {
+            // swallowed by recursive implementation on posix systems
+            // any other error is a failure
+            const fer = er;
+            if (fer && fer.code !== 'EISDIR') {
+                throw er;
+            }
+            return;
+        }
+    }
+    try {
+        opts.mkdirSync(path$1, opts);
+        return made || path$1;
+    }
+    catch (er) {
+        const fer = er;
+        if (fer && fer.code === 'ENOENT') {
+            return mkdirpManualSync(path$1, opts, mkdirpManualSync(parent, opts, made));
+        }
+        if (fer && fer.code !== 'EEXIST' && fer && fer.code !== 'EROFS') {
+            throw er;
+        }
+        try {
+            if (!opts.statSync(path$1).isDirectory())
+                throw er;
+        }
+        catch (_) {
+            throw er;
+        }
+    }
+};
+const mkdirpManual = Object.assign(async (path$1, options, made) => {
+    const opts = optsArg(options);
+    opts.recursive = false;
+    const parent = path.dirname(path$1);
+    if (parent === path$1) {
+        return opts.mkdirAsync(path$1, opts).catch(er => {
+            // swallowed by recursive implementation on posix systems
+            // any other error is a failure
+            const fer = er;
+            if (fer && fer.code !== 'EISDIR') {
+                throw er;
+            }
+        });
+    }
+    return opts.mkdirAsync(path$1, opts).then(() => made || path$1, async (er) => {
+        const fer = er;
+        if (fer && fer.code === 'ENOENT') {
+            return mkdirpManual(parent, opts).then((made) => mkdirpManual(path$1, opts, made));
+        }
+        if (fer && fer.code !== 'EEXIST' && fer.code !== 'EROFS') {
+            throw er;
+        }
+        return opts.statAsync(path$1).then(st => {
+            if (st.isDirectory()) {
+                return made;
+            }
+            else {
+                throw er;
+            }
+        }, () => {
+            throw er;
+        });
+    });
+}, { sync: mkdirpManualSync });
+
+const findMade = async (opts, parent, path$1) => {
+    // we never want the 'made' return value to be a root directory
+    if (path$1 === parent) {
+        return;
+    }
+    return opts.statAsync(parent).then(st => (st.isDirectory() ? path$1 : undefined), // will fail later
+    // will fail later
+    er => {
+        const fer = er;
+        return fer && fer.code === 'ENOENT'
+            ? findMade(opts, path.dirname(parent), parent)
+            : undefined;
+    });
+};
+const findMadeSync = (opts, parent, path$1) => {
+    if (path$1 === parent) {
+        return undefined;
+    }
+    try {
+        return opts.statSync(parent).isDirectory() ? path$1 : undefined;
+    }
+    catch (er) {
+        const fer = er;
+        return fer && fer.code === 'ENOENT'
+            ? findMadeSync(opts, path.dirname(parent), parent)
+            : undefined;
+    }
+};
+
+const mkdirpNativeSync = (path$1, options) => {
+    const opts = optsArg(options);
+    opts.recursive = true;
+    const parent = path.dirname(path$1);
+    if (parent === path$1) {
+        return opts.mkdirSync(path$1, opts);
+    }
+    const made = findMadeSync(opts, path$1);
+    try {
+        opts.mkdirSync(path$1, opts);
+        return made;
+    }
+    catch (er) {
+        const fer = er;
+        if (fer && fer.code === 'ENOENT') {
+            return mkdirpManualSync(path$1, opts);
+        }
+        else {
+            throw er;
+        }
+    }
+};
+const mkdirpNative = Object.assign(async (path$1, options) => {
+    const opts = { ...optsArg(options), recursive: true };
+    const parent = path.dirname(path$1);
+    if (parent === path$1) {
+        return await opts.mkdirAsync(path$1, opts);
+    }
+    return findMade(opts, path$1).then((made) => opts
+        .mkdirAsync(path$1, opts)
+        .then(m => made || m)
+        .catch(er => {
+        const fer = er;
+        if (fer && fer.code === 'ENOENT') {
+            return mkdirpManual(path$1, opts);
+        }
+        else {
+            throw er;
+        }
+    }));
+}, { sync: mkdirpNativeSync });
+
+const platform = process.env.__TESTING_MKDIRP_PLATFORM__ || process.platform;
+const pathArg = (path$1) => {
+    if (/\0/.test(path$1)) {
+        // simulate same failure that node raises
+        throw Object.assign(new TypeError('path must be a string without null bytes'), {
+            path: path$1,
+            code: 'ERR_INVALID_ARG_VALUE',
+        });
+    }
+    path$1 = path.resolve(path$1);
+    if (platform === 'win32') {
+        const badWinChars = /[*|"<>?:]/;
+        const { root } = path.parse(path$1);
+        if (badWinChars.test(path$1.substring(root.length))) {
+            throw Object.assign(new Error('Illegal characters in path.'), {
+                path: path$1,
+                code: 'EINVAL',
+            });
+        }
+    }
+    return path$1;
+};
+
+const version = process.env.__TESTING_MKDIRP_NODE_VERSION__ || process.version;
+const versArr = version.replace(/^v/, '').split('.');
+const hasNative = +versArr[0] > 10 || (+versArr[0] === 10 && +versArr[1] >= 12);
+const useNativeSync = !hasNative
+    ? () => false
+    : (opts) => optsArg(opts).mkdirSync === fs.mkdirSync;
+const useNative = Object.assign(!hasNative
+    ? () => false
+    : (opts) => optsArg(opts).mkdir === fs.mkdir, {
+    sync: useNativeSync,
+});
+
+/* c8 ignore stop */
+const mkdirpSync = (path, opts) => {
+    path = pathArg(path);
+    const resolved = optsArg(opts);
+    return useNativeSync(resolved)
+        ? mkdirpNativeSync(path, resolved)
+        : mkdirpManualSync(path, resolved);
+};
+const mkdirp = Object.assign(async (path, opts) => {
+    path = pathArg(path);
+    const resolved = optsArg(opts);
+    return useNative(resolved)
+        ? mkdirpNative(path, resolved)
+        : mkdirpManual(path, resolved);
+}, {
+    mkdirpSync,
+    mkdirpNative,
+    mkdirpNativeSync,
+    mkdirpManual,
+    mkdirpManualSync,
+    sync: mkdirpSync,
+    native: mkdirpNative,
+    nativeSync: mkdirpNativeSync,
+    manual: mkdirpManual,
+    manualSync: mkdirpManualSync,
+    useNative,
+    useNativeSync,
+});
 
 const emptyFilePath = path.join(os.tmpdir(), 'empty-file.txt');
 const emptyFilePromise = index.fs.writeFile(emptyFilePath, '');

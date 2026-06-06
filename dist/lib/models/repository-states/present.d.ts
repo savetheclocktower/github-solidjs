@@ -55,7 +55,7 @@ export default class Present extends State {
     commit(message: string, options?: GitMethodOptions['commit']): Promise<void>;
     merge(branchName: string): Promise<string>;
     abortMerge(): Promise<void>;
-    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
+    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
     mergeFile(oursPath: string, commonBasePath: string, theirsPath: string, resultPath: string): Promise<import("../discard-history").MergeResult>;
     writeMergeConflictToIndex(filePath: string, commonBaseSha: string, oursSha: string, theirsSha: string): Promise<string>;
     checkout(revision: string, options?: GitMethodOptions['checkout']): Promise<string>;
@@ -98,7 +98,7 @@ export default class Present extends State {
         }>;
     }>;
     getFilePatchForPath<TPayload extends unknown = unknown>(filePath: string, options?: GitGetFilePatchForPathOptions<TPayload>): Promise<MultiFilePatch>;
-    getDiffsForFilePath(filePath: string, baseCommit: string): Promise<import("../../git-shell-out-strategy").SimpleDiff[]>;
+    getDiffsForFilePath(filePath: string, baseCommit: string): Promise<import("what-the-diff").Diff[]>;
     getStagedChangesPatch(options?: GitMethodOptions['getStagedChangesPatch']): Promise<MultiFilePatch>;
     readFileFromIndex(filePath: string): Promise<string>;
     getLastCommit(): Promise<Commit>;

@@ -4,7 +4,7 @@ export type AbstractModel = {
 };
 export default class ModelObserver<TModel extends AbstractModel = AbstractModel, TData extends unknown = unknown> {
     fetchData: (model: TModel) => Promise<TData | null>;
-    didUpdate: (model: TModel | null) => unknown;
+    didUpdate: (model: TModel | null, modelData: TData | null) => unknown;
     activeModel: TModel | null;
     activeModelData: TData | null;
     activeModelUpdateSubscription: Disposable | null;
@@ -14,7 +14,7 @@ export default class ModelObserver<TModel extends AbstractModel = AbstractModel,
     lastModelDataRefreshPromise?: Promise<void>;
     constructor({ fetchData, didUpdate }: {
         fetchData?: (model: TModel) => Promise<TData>;
-        didUpdate?: (model: TModel | null) => unknown;
+        didUpdate?: (model: TModel | null, modelData: TData | null) => unknown;
     });
     setActiveModel(model: TModel | null): Promise<void> | null;
     refreshModelData(model?: TModel | null): Promise<void> | null;

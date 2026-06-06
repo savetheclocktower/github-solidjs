@@ -1,74 +1,77 @@
+// import { CheckRun } from '@octokit/graphql-schema';
 import { Show } from 'solid-js';
+
 import Octicon from '../atom/octicon';
+
+import { buildStatusFromCheckResult } from '../models/build-status';
+
+import { FragmentOf, ResultOf, graphql, readFragment } from '../graphql/index';
+import { ActionMethods } from '../types/action-methods';
+
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';
-import { buildStatusFromCheckResult, CheckConclusion, CheckStatusName } from '../models/build-status';
 
-export type CheckRun = {
-  name: string;
-  summary: string;
-  status: CheckStatusName;
-  conclusion?: CheckConclusion;
-  title?: string;
-  detailsUrl?: string;
-  permalink?: string
-};
+export const CHECK_RUN_VIEW_CHECK_RUN = graphql(`
+  fragment checkRunView_checkRun on CheckRun {
+    name
+    status
+    conclusion
+    title
+    summary
+    permalink
+    detailsUrl
+  }
+`);
 
-interface BareCheckRunViewProps {
+export type CheckRun = FragmentOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
+export type ResolvedCheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
+
+interface CheckRunViewProps {
   // GraphQL
   checkRun: CheckRun;
 
   // Actions
-  switchToIssueish(): unknown
+  switchToIssueish: ActionMethods['switchToIssueish'];
 }
 
-function BareCheckRunView (props: BareCheckRunViewProps) {
-  const { icon, classSuffix } = buildStatusFromCheckResult(props.checkRun);
+function CheckRunView(props: CheckRunViewProps) {
+  let checkRun = () => readFragment(CHECK_RUN_VIEW_CHECK_RUN, props.checkRun);
+  let sb = () => buildStatusFromCheckResult(checkRun());
 
   return (
     <li class="github-PrStatuses-list-item github-PrStatuses-list-item--checkRun">
       <span class="github-PrStatuses-list-item-icon">
-        <Octicon icon={icon} class={`github-PrStatuses--${classSuffix}`} />
+        <Octicon
+          icon={sb().icon}
+          class={`github-PrStatuses--${sb().classSuffix}`}
+        />
       </span>
-      <a
-        href={props.checkRun.permalink}
-        class="github-PrStatuses--list-item-name"
-      >
-        {props.checkRun.name}
+      <a href={checkRun().permalink} class="github-PrStatuses--list-item-name">
+        {checkRun().name}
       </a>
       <div class="github-PrStatuses-list-item-context">
-        <Show when={props.checkRun.title}>
-          <span class="github-PrStatuses-list-item-title">{props.checkRun.title}</span>
+        <Show when={checkRun().title}>
+          <span class="github-PrStatuses-list-item-title">
+            {checkRun().title}
+          </span>
         </Show>
-        <Show when={props.checkRun.summary}>
+        <Show when={checkRun().summary}>
           <GithubDotcomMarkdown
             class="github-PrStatuses-list-item-summary"
             switchToIssueish={props.switchToIssueish}
-            markdown={props.checkRun.summary}
+            markdown={checkRun().summary ?? ''}
           />
         </Show>
       </div>
-      <Show when={props.checkRun.detailsUrl}>
+      <Show when={checkRun().detailsUrl}>
         <a
-          href={props.checkRun.detailsUrl}
+          href={checkRun().detailsUrl!}
           class="github-PrStatuses-list-item-details-link"
         >
           Details
         </a>
       </Show>
     </li>
-  )
+  );
 }
-// TODO: Wire it up to the graphql query below:
 
-// graphql`
-//     fragment checkRunView_checkRun on CheckRun {
-//       name
-//       status
-//       conclusion
-//       title
-//       summary
-//       permalink
-//       detailsUrl
-//     }
-//   `,
-export default BareCheckRunView
+export default CheckRunView;

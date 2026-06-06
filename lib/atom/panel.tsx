@@ -1,23 +1,24 @@
-import { createEffect, mergeProps, onCleanup, onMount } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import { CompositeDisposable, Disposable } from 'atom';
+import type { Panel, Workspace } from 'atom';
+import { JSX, createEffect, mergeProps, onCleanup, onMount } from 'solid-js';
+import { Portal } from 'solid-js/web';
+
 import { EMPTY_FUNCTION } from '../helpers';
 
-import type { Panel, Workspace } from 'atom';
+type PanelLocation =
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'header'
+  | 'footer'
+  | 'modal';
 
-type PanelLocation = 'top' | 'bottom' | 'left' | 'right' | 'header' | 'footer' | 'modal';
 type AddPanelOptions<T> = {
   item: T;
   visible?: boolean | undefined;
-  priority?: number | undefined
+  priority?: number | undefined;
 };
-
-// workspace: object
-// location: 'top' | 'bottom' | 'left' | 'right' | 'header' | 'footer' | 'modal'
-// children: element
-// options?: object
-// onDidClosePanel?: function
-// itemHolder?: RefHolder
 
 function addPanelForLocation<T>(
   workspace: Workspace,
@@ -44,11 +45,23 @@ function addPanelForLocation<T>(
   }
 }
 
-export default function Panel(rawProps) {
-  const props = mergeProps({
-    options: {},
-    onDidClosePanel: EMPTY_FUNCTION
-  }, rawProps);
+interface PanelProps {
+  workspace: Workspace;
+  location: PanelLocation;
+  options?: AddPanelOptions<unknown>;
+  onDidClosePanel?(panel: Panel): Disposable;
+
+  children: JSX.Element;
+}
+
+export default function Panel(rawProps: PanelProps) {
+  const props = mergeProps(
+    {
+      options: {},
+      onDidClosePanel: EMPTY_FUNCTION
+    },
+    rawProps
+  );
 
   const node = document.createElement('div');
   node.classList.add('atom-panel');
@@ -61,8 +74,8 @@ export default function Panel(rawProps) {
 
   const addOnDidDestroy = () => {
     didDestroyDisposable?.dispose();
-    didDestroyDisposable = panel.onDidDestroy(
-      () => props.onDidClosePanel(panel)
+    didDestroyDisposable = panel.onDidDestroy(() =>
+      props.onDidClosePanel(panel)
     );
     subscriptions.add(didDestroyDisposable);
   };
@@ -71,7 +84,11 @@ export default function Panel(rawProps) {
     let item = node;
     let options = mergeProps(props.options, { item });
 
-    panel = addPanelForLocation<typeof node>(props.workspace, props.location, options);
+    panel = addPanelForLocation<typeof node>(
+      props.workspace,
+      props.location,
+      options
+    );
 
     addOnDidDestroy();
   };
@@ -80,9 +97,7 @@ export default function Panel(rawProps) {
 
   createEffect(() => {
     if (!panel) return;
-    if (props.onDidClosePanel) {
-      addOnDidDestroy();
-    }
+    addOnDidDestroy();
   });
 
   onCleanup(() => {
@@ -90,7 +105,5 @@ export default function Panel(rawProps) {
     panel?.destroy();
   });
 
-  return (
-    <Portal mount={node}>{props.children}</Portal>
-  );
+  return <Portal mount={node}>{props.children}</Portal>;
 }

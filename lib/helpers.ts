@@ -1,10 +1,11 @@
+import { ReactionContent } from '@octokit/graphql-schema';
 import { TextEditor, Workspace } from 'atom';
 import createDOMPurify from 'dompurify';
 import * as fs from 'fs-extra';
 import marked from 'marked';
 import * as os from 'os';
 import * as path from 'path';
-import { Ref } from 'solid-js';
+import { Accessor, Ref } from 'solid-js';
 import temp from 'temp';
 
 import { AbstractPaneItem } from './atom/pane-item';
@@ -81,7 +82,7 @@ export function getClassNameForStatus(status: string) {
   return classNameForStatus[status];
 }
 
-export const reactionTypeToEmoji = {
+export const reactionTypeToEmoji: Record<ReactionContent, string> = {
   THUMBS_UP: '👍',
   THUMBS_DOWN: '👎',
   LAUGH: '😆',
@@ -92,7 +93,7 @@ export const reactionTypeToEmoji = {
   EYES: '👀'
 };
 
-export function autobind(self, ...methods: string[]) {
+export function autobind(self: any, ...methods: string[]) {
   for (const method of methods) {
     if (typeof self[method] !== 'function') {
       throw new Error(`Unable to autobind method ${method}`);
@@ -192,7 +193,7 @@ export function getSharedModulePath(relPath: string) {
   return modulePath;
 }
 
-export function isBinary(data) {
+export function isBinary(data: string) {
   for (let i = 0; i < 50; i++) {
     const code = data.charCodeAt(i);
     // Char code 65533 is the "replacement character";
@@ -283,7 +284,7 @@ export function firstImplementer<TDesiredType = unknown>(...targets: any[]) {
   return result as TDesiredType;
 }
 
-export function isValidWorkdir(dir) {
+export function isValidWorkdir(dir: string) {
   return dir !== os.homedir() && !isRoot(dir);
 }
 
@@ -314,7 +315,7 @@ export function getTempDir(
   });
 }
 
-export async function fileExists(absoluteFilePath) {
+export async function fileExists(absoluteFilePath: string) {
   try {
     await fs.access(absoluteFilePath);
     return true;
@@ -328,17 +329,17 @@ export async function fileExists(absoluteFilePath) {
   }
 }
 
-export async function isFileExecutable(absoluteFilePath) {
+export async function isFileExecutable(absoluteFilePath: string) {
   const stat = await fs.stat(absoluteFilePath);
   return stat.mode & fs.constants.S_IXUSR; // eslint-disable-line no-bitwise
 }
 
-export async function isFileSymlink(absoluteFilePath) {
+export async function isFileSymlink(absoluteFilePath: string) {
   const stat = await fs.lstat(absoluteFilePath);
   return stat.isSymbolicLink();
 }
 
-export function shortenSha(sha) {
+export function shortenSha(sha: string) {
   return sha.slice(0, 8);
 }
 
@@ -350,7 +351,7 @@ export function shortenSha(sha) {
  * path that the sh.exe used to execute git's credential helpers will
  * understand.
  */
-export function normalizeGitHelperPath(inPath) {
+export function normalizeGitHelperPath(inPath: string) {
   if (process.platform === 'win32') {
     return inPath.replace(/\\/g, '/').replace(/^([^:]+):/, '/$1');
   } else {
@@ -493,7 +494,7 @@ export function extractCoAuthorsAndRawCommitMessage(commitMessage: string) {
 }
 
 // Set functions
-export function equalSets(left, right) {
+export function equalSets<T>(left: Set<T>, right: Set<T>) {
   if (left.size !== right.size) {
     return false;
   }
@@ -513,18 +514,18 @@ export function blankLabel() {
 
 // Markdown
 
-export function renderMarkdown(md) {
+export function renderMarkdown(md: string) {
   return marked(md);
 }
 
 // Text
 
-export function pluralize(count, singular, plural) {
+export function pluralize(count: number, singular: string, plural: string) {
   let noun = count === 1 ? singular : plural;
   return `${count} ${noun}`;
 }
 
-export function pluralizeWord(count, singular, plural) {
+export function pluralizeWord(count: number, singular: string, plural: string) {
   return count === 1 ? singular : plural;
 }
 
@@ -576,4 +577,40 @@ export function debounce<
       }, waitMs);
     });
   };
+}
+
+export function eventHasElementTarget(
+  item: Event
+): item is Event & { target: EventTarget & HTMLElement } {
+  if (!item.target) return false;
+  return item.target instanceof HTMLElement;
+}
+
+export function eventHasTargetValue(
+  item: Event
+): item is Event & { target: EventTarget & { value: string } } {
+  if (!eventHasElementTarget(item)) return false;
+  if (!(item.target instanceof HTMLInputElement)) return false;
+  return true;
+}
+
+export function last<T>(items: T[]): T | undefined {
+  if (items.length === 0) return undefined;
+  return items[items.length - 1];
+}
+
+export function isDisposable(item: any): item is Disposable {
+  if (typeof item !== 'object' || item == null) return false;
+  return typeof item.dispose === 'function';
+}
+
+export function narrow<A, B extends A>(
+  accessor: Accessor<A>,
+  guard: (v: A) => v is B
+): B | null {
+  const val = accessor();
+  if (guard(val)) {
+    return val;
+  }
+  return null;
 }

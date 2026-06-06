@@ -1,25 +1,38 @@
+import { RepositoryVisibility, User } from '@octokit/graphql-schema';
 import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
+import type { BaseWindow } from 'electron';
 import { CompositeDisposable } from 'event-kit';
 import path from 'path';
+import { createEffect, createSignal, on, onCleanup } from 'solid-js';
+
 import { GitError } from '../git-shell-out-strategy';
-import { createEffect, createSignal, on } from 'solid-js';
 import { useConfig } from '../hooks/use-config';
+import CreateDialogView from '../views/create-dialog-view';
 
 // import CreateDialogView from '../views/create-dialog-view';
 
-type ConfigOnDidChangeHandler<T> = (values: { oldValue?: T, newValue: T }) => unknown;
+type ConfigOnDidChangeHandler<T> = (values: {
+  oldValue?: T;
+  newValue: T;
+}) => unknown;
 
-type Visibility = 'PUBLIC' | 'PRIVATE';
+export type AcceptProps = {
+  ownerID: string;
+  name: string;
+  visibility: RepositoryVisibility;
+  localPath: string;
+  sourceRemoteName: string;
+  protocol: 'https' | 'ssh';
+};
 
-interface BareCreateDialogControllerProps {
-  user: { id: string };
-
+type CreateDialogControllerProps = {
   // Model
   request: {
+    identifier: 'create' | 'publish';
     getParams(): Record<string, string>;
-    accept(): unknown;
+    cancel(): unknown;
+    accept(props: AcceptProps): unknown;
   };
-  error?: GitError;
   isLoading: boolean;
   inProgress: boolean;
 
@@ -27,13 +40,15 @@ interface BareCreateDialogControllerProps {
   commands: CommandRegistry;
   config: Config;
   workspace: Workspace;
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
-};
+  currentWindow: BaseWindow;
+} & ({ user: null; error: GitError } | { user: User; error?: GitError });
 
-export function BareCreateDialogController (
-  props: BareCreateDialogControllerProps
+export default function CreateDialogController(
+  props: CreateDialogControllerProps
 ) {
-  const [params, setParams] = createSignal<Record<string, string | undefined>>({});
+  const [params, setParams] = createSignal<Record<string, string | undefined>>(
+    {}
+  );
   const projectHome = useConfig<string>(props.config, 'core.projectHome');
 
   const repoName = new TextBuffer({
@@ -49,18 +64,25 @@ export function BareCreateDialogController (
   });
 
   const acceptIsEnabled = () => {
-    return !repoName.isEmpty() &&
+    return (
+      !repoName.isEmpty() &&
       !localPath.isEmpty() &&
       !sourceRemoteName.isEmpty() &&
-      props.user !== null;
+      props.user !== null
+    );
   };
 
-  const [acceptEnabled, setAcceptEnabled] = createSignal<boolean>(acceptIsEnabled());
-  const [selectedVisibility, setSelectedVisibility] = createSignal<Visibility>('PUBLIC');
-  const [selectedProtocol, setSelectedProtocol] = createSignal<string>(
+  const [acceptEnabled, setAcceptEnabled] = createSignal<boolean>(
+    acceptIsEnabled()
+  );
+  const [selectedVisibility, setSelectedVisibility] =
+    createSignal<RepositoryVisibility>('PUBLIC');
+  const [selectedProtocol, setSelectedProtocol] = createSignal<'https' | 'ssh'>(
     props.config.get('github.remoteFetchProtocol')
   );
-  const [selectedOwnerID, setSelectedOwnerID] = createSignal<string | undefined>(props.user?.id ?? '');
+  const [selectedOwnerID, setSelectedOwnerID] = createSignal<string>(
+    props.user?.id ?? ''
+  );
   createEffect(
     on(
       () => props.request,
@@ -73,32 +95,30 @@ export function BareCreateDialogController (
     modified.repoName = true;
     if (!modified.localPath) {
       if (localPath.getText() === projectHome()) {
-        localPath.setText(
-          path.join(projectHome(), repoName.getText())
-        );
+        localPath.setText(path.join(projectHome(), repoName.getText()));
       } else {
         let dirName = path.dirname(localPath.getText());
-        localPath.setText(
-          path.join(dirName, repoName.getText())
-        );
+        localPath.setText(path.join(dirName, repoName.getText()));
       }
       modified.localPath = false;
     }
     recheckAcceptEnablement();
   };
 
+  const didChangeOwnerID = (ownerID: string) => {
+    setSelectedOwnerID(ownerID);
+  };
+
   const didChangeLocalPath = () => {
     modified.localPath = true;
     if (!modified.repoName) {
-      repoName.setText(
-        path.basename(localPath.getText())
-      );
+      repoName.setText(path.basename(localPath.getText()));
       modified.repoName = false;
     }
     recheckAcceptEnablement();
   };
 
-  const didChangeVisibility = (visibility) => {
+  const didChangeVisibility = (visibility: RepositoryVisibility) => {
     setSelectedVisibility(visibility);
   };
 
@@ -107,9 +127,38 @@ export function BareCreateDialogController (
     recheckAcceptEnablement();
   };
 
+  const didChangeProtocol = (protocol: 'https' | 'ssh') => {
+    setSelectedProtocol(protocol);
+    writeRemoteFetchProtocolSetting(protocol);
+  };
+
+  const readSourceRemoteNameSetting: ConfigOnDidChangeHandler<string> = ({
+    newValue
+  }) => {
+    if (newValue !== sourceRemoteName.getText()) {
+      sourceRemoteName.setText(newValue);
+    }
+  };
+
   const writeSourceRemoteNameSetting = () => {
-    if (props.config.get('github.sourceRemoteName') !== sourceRemoteName.getText()) {
+    if (
+      props.config.get('github.sourceRemoteName') !== sourceRemoteName.getText()
+    ) {
       props.config.set('github.sourceRemoteName', sourceRemoteName.getText());
+    }
+  };
+
+  const readRemoteFetchProtocolSetting: ConfigOnDidChangeHandler<
+    'https' | 'ssh'
+  > = ({ newValue }) => {
+    if (newValue !== selectedProtocol()) {
+      setSelectedProtocol(newValue);
+    }
+  };
+
+  const writeRemoteFetchProtocolSetting = (protocol: 'https' | 'ssh') => {
+    if (props.config.get('github.remoteFetchProtocol') !== protocol) {
+      props.config.set('github.remoteFetchProtocol', protocol);
     }
   };
 
@@ -120,25 +169,36 @@ export function BareCreateDialogController (
     }
   };
 
-  const readSourceRemoteNameSetting: ConfigOnDidChangeHandler<string> = ({ newValue }) => {
-    if (newValue !== sourceRemoteName.getText()) {
-      sourceRemoteName.setText(newValue);
-    }
-  };
+  const accept = () => {
+    if (!acceptIsEnabled()) return;
+    if (!props.user) return;
+    let ownerID = selectedOwnerID() !== '' ? selectedOwnerID() : props.user.id;
 
-  const readRemoteFetchProtocolSetting: ConfigOnDidChangeHandler<string> = ({ newValue }) => {
-    if (newValue !== selectedProtocol()) {
-      setSelectedProtocol(newValue);
-    }
+    return props.request.accept({
+      ownerID,
+      name: repoName.getText(),
+      visibility: selectedVisibility(),
+      localPath: localPath.getText(),
+      protocol: selectedProtocol(),
+      sourceRemoteName: sourceRemoteName.getText()
+    });
   };
 
   let subs = new CompositeDisposable(
     repoName.onDidChange(didChangeRepoName),
     localPath.onDidChange(didChangeLocalPath),
     sourceRemoteName.onDidChange(didChangeSourceRemoteName),
-    props.config.onDidChange('github.sourceRemoteName', readSourceRemoteNameSetting),
-    props.config.onDidChange('github.remoteFetchProtocol', readRemoteFetchProtocolSetting)
+    props.config.onDidChange(
+      'github.sourceRemoteName',
+      readSourceRemoteNameSetting
+    ),
+    props.config.onDidChange(
+      'github.remoteFetchProtocol',
+      readRemoteFetchProtocolSetting
+    )
   );
+
+  onCleanup(() => subs?.dispose());
 
   return (
     <CreateDialogView
@@ -148,7 +208,12 @@ export function BareCreateDialogController (
       localPath={localPath}
       sourceRemoteName={sourceRemoteName}
       selectedProtocol={selectedProtocol()}
+      didChangeOwnerID={didChangeOwnerID}
+      didChangeVisibility={didChangeVisibility}
+      didChangeProtocol={didChangeProtocol}
+      acceptEnabled={acceptEnabled()}
+      accept={accept}
+      {...props}
     />
   );
-
 }

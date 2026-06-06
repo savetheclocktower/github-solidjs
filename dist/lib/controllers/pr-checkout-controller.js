@@ -3,16 +3,17 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
+var solid = require('../../solid.js');
 var lib_models_enableableOperation = require('../models/enableable-operation.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
-var solid = require('../../solid.js');
+var lib_graphql_index = require('../graphql/index.js');
 require('atom');
 require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -25,36 +26,58 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../views/loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('../views/loading-view.js');
+require('../../graphql.web.js');
 
+const PR_CHECKOUT_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
+  fragment prCheckoutController_repository on Repository {
+    name
+    owner {
+      login
+    }
+  }
+`);
+const PR_CHECKOUT_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
+  fragment prCheckoutController_pullRequest on PullRequest {
+    number
+    headRefName
+    headRepository {
+      name
+      url
+      sshUrl
+      owner {
+        login
+      }
+    }
+  }
+`);
 class CheckoutState {
   constructor(name) {
     this.name = name;
@@ -69,14 +92,16 @@ const CHECKOUT_STATES = {
   BUSY: new CheckoutState('busy'),
   CURRENT: new CheckoutState('current')
 };
-function BarePullRequestCheckoutController(props) {
+function PullRequestCheckoutController(props) {
+  const repo = () => lib_graphql_index.readFragment(PR_CHECKOUT_CONTROLLER_REPOSITORY, props.repository);
+  const pullRequest = () => lib_graphql_index.readFragment(PR_CHECKOUT_CONTROLLER_PULL_REQUEST, props.pullRequest);
   const [checkoutInProgress, setCheckoutInProgress] = solid.createSignal(false);
   let checkoutOp = new lib_models_enableableOperation(() => {
     return checkout().catch(e => {
       if (!lib_gitPromptServer.GitError.is(e)) throw e;
     });
   });
-  checkoutOp.setToggleState(setCheckoutInProgress);
+  checkoutOp.toggleState(setCheckoutInProgress);
   const nextCheckoutOp = () => {
     if (props.isAbsent) {
       return checkoutOp.disable(CHECKOUT_STATES.HIDDEN, 'No repository found');
@@ -98,24 +123,25 @@ function BarePullRequestCheckoutController(props) {
     }
     // Determine if `pullRequest.headRepository` is null; this can happen if a
     // repository has been deleted.
-    if (!props.pullRequest.headRepository) {
+    if (!pullRequest().headRepository) {
       return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Pull request head repository does not exist');
     }
     // Determine if we already have this PR checked out.
     const headPush = props.branches.getHeadBranch().getPush();
     const headRemote = props.remotes.withName(headPush.getRemoteName());
     // (detect checkout from pull/### refspec)
-    const fromPullRefspec = headRemote.getOwner() === props.repository.owner.login && headRemote.getRepo() === props.repository.name && headPush.getShortRemoteRef() === `pull/${props.pullRequest.number}/head`;
+    const fromPullRefspec = headRemote.getOwner() === repo()?.owner.login && headRemote.getRepo() === repo()?.name && headPush.getShortRemoteRef() === `pull/${pullRequest().number}/head`;
     // (detect checkout from head repository)
-    const fromHeadRepo = headRemote.getOwner() === props.pullRequest.headRepository.owner.login && headRemote.getRepo() === props.pullRequest.headRepository.name && headPush.getShortRemoteRef() === props.pullRequest.headRefName;
+    const fromHeadRepo = headRemote.getOwner() === pullRequest().headRepository.owner.login && headRemote.getRepo() === pullRequest().headRepository.name && headPush.getShortRemoteRef() === pullRequest().headRefName;
     if (fromPullRefspec || fromHeadRepo) {
       return checkoutOp.disable(CHECKOUT_STATES.CURRENT, 'Current');
     }
     return checkoutOp.enable();
   };
   const checkout = async () => {
-    const headRepository = props.pullRequest.headRepository;
-    const fullHeadRef = `refs/heads/${props.pullRequest.headRefName}`;
+    const headRepository = pullRequest().headRepository;
+    if (!headRepository) return;
+    const fullHeadRef = `refs/heads/${pullRequest().headRefName}`;
     let sourceRemoteName, localRefName;
     // Discover or create a remote pointing to the repo containing the pull
     // request's head ref. If the local repository already has the head
@@ -126,10 +152,11 @@ function BarePullRequestCheckoutController(props) {
     if (headRemotes.length > 0) {
       sourceRemoteName = headRemotes[0].getName();
     } else {
-      const url = {
+      const urls = {
         https: headRepository.url + '.git',
         ssh: headRepository.sshUrl
-      }[props.remotes.mostUsedProtocol(['https', 'ssh'])];
+      };
+      let url = urls[props.remotes.mostUsedProtocol(['https', 'ssh'])];
       // This will throw if a remote with this name already exists (and points
       // somewhere else, or we would have found it above). ¯\_(ツ)_/¯
       const remote = await props.localRepository.addRemote(headRepository.owner.login, url ?? '');
@@ -152,14 +179,16 @@ function BarePullRequestCheckoutController(props) {
       remoteName: sourceRemoteName
     });
     // Check out the local ref and set it up to track the head ref.
-    await props.localRepository.checkout(`pr-${props.pullRequest.number}/${headRepository.owner.login}/${props.pullRequest.headRefName}`, {
+    await props.localRepository.checkout(`pr-${pullRequest().number}/${headRepository.owner.login}/${pullRequest().headRefName}`, {
       createNew: true,
       track: true,
-      startPoint: `refs/remotes/${sourceRemoteName}/${props.pullRequest.headRefName}`
+      startPoint: `refs/remotes/${sourceRemoteName}/${pullRequest().headRefName}`
     });
   };
   return web.memo(() => props.children(nextCheckoutOp()));
 }
 
 exports.CHECKOUT_STATES = CHECKOUT_STATES;
-exports.default = BarePullRequestCheckoutController;
+exports.PR_CHECKOUT_CONTROLLER_PULL_REQUEST = PR_CHECKOUT_CONTROLLER_PULL_REQUEST;
+exports.PR_CHECKOUT_CONTROLLER_REPOSITORY = PR_CHECKOUT_CONTROLLER_REPOSITORY;
+exports.default = PullRequestCheckoutController;

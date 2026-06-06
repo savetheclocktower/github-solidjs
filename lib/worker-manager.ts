@@ -68,11 +68,13 @@ export default class WorkerManager {
         resolve,
         reject
       );
+      // @ts-ignore TODO
       this.activeWorker?.executeOperation(operation);
     });
     operation!.setPromise(requestPromise);
 
     return {
+      // @ts-ignore TODO
       cancel: () => this.activeWorker!.cancelOperation(operation),
       promise: requestPromise
     };
@@ -81,6 +83,7 @@ export default class WorkerManager {
   createNewWorker({ operationCountLimit = 10 } = {}) {
     if (this.destroyed) return;
 
+    // @ts-ignore TODO
     this.activeWorker = new Worker<object, WorkerResult, EnhancedWorkerResult>({
       operationCountLimit,
       onDestroyed: this.onDestroyed,
@@ -283,6 +286,7 @@ export class Worker<
 
   executeOperation(operation: WorkerOperation<TData, TRawResult>) {
     this.operationsById.set(operation.id, operation);
+    // @ts-ignore TODO
     operation.onComplete(this.onOperationComplete);
     return this.workerProcess.executeOperation(operation);
   }
@@ -292,7 +296,7 @@ export class Worker<
   }
 
   // TODO: Fix type
-  handleDataReceived({ id, result }: { id: number; result: TRawResult }) {
+  handleDataReceived({ id }: { id: number; result: TRawResult }) {
     const operation = this.operationsById.get(id);
     if (!operation) throw new Error('Unrecognized operation');
     // @ts-ignore I give up

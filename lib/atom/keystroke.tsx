@@ -34,7 +34,7 @@ export default function Keystroke(props: KeystrokeProps) {
 
   return (
     <Show when={!!keystrokes()}>
-      <span class="keystroke">{_.humanizeKeystroke(keystrokes())}</span>
+      <span class="keystroke">{_.humanizeKeystroke(keystrokes()!)}</span>
     </Show>
   );
 }

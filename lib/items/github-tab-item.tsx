@@ -1,21 +1,33 @@
-import { Workspace } from 'atom';
+import { CommandRegistry, Disposable, Workspace } from 'atom';
 
 import GithubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
+import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
 import GithubTabContainer from '../containers/github-tab-container';
 
 export interface GithubTabItemViewProps {
-  refRoot: unknown;
   repository: Repository;
   loginModel: GithubLoginModel;
+  currentWorkDir: string;
+  contextLocked: boolean;
+  setContextLock: (
+    workDir: string,
+    lock: boolean | null | undefined
+  ) => Promise<void>;
+
+  // Atom environment
+  commands: CommandRegistry;
   workspace: Workspace;
 
-  changeWorkingDirectory(): unknown;
-  onDidChangeWorkDirs(): unknown;
-  getCurrentWorkDirs(): unknown;
+  // Actions
+  changeWorkingDirectory(workDir: string): Promise<void>;
+  onDidChangeWorkDirs(
+    callback: (event: DidChangeContextEvent) => unknown
+  ): Disposable;
+  getCurrentWorkDirs(): Iterable<string>;
   openCreateDialog(): unknown;
-  openPublishDialog(): unknown;
+  openPublishDialog(repository: Repository): void;
   openCloneDialog(): unknown;
   openGitTab(): unknown;
 }
@@ -23,27 +35,31 @@ export interface GithubTabItemViewProps {
 function GithubTabItemView(props: GithubTabItemViewProps) {
   return <GithubTabContainer {...props} />;
 }
-//
-// class GithubTabItem extends BaseTabItem {
-//   static URI_PATTERN = 'atomx-github-solidjs://dock-item/github';
-//   static buildURI () {
-//     return this.URI_PATTERN;
-//   }
-//
-//   render () {
-//     return (
-//       <GithubTabItemView
-//
-//       />
-//     )
-//   }
-// }
 
 const GithubTabItem = {
   URI_PATTERN: 'atomx-github-solidjs://dock-item/github',
   buildURI() {
     return this.URI_PATTERN;
   },
+
+  OVERRIDES: {
+    getIconName() {
+      return 'octoface';
+    },
+
+    getDefaultLocation() {
+      return 'right';
+    },
+
+    getTitle() {
+      return 'GitHub';
+    },
+
+    getPreferredWidth() {
+      return 400;
+    }
+  },
+
   View: GithubTabItemView
 };
 

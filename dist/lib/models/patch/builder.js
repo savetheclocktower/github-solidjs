@@ -1,6 +1,6 @@
 'use strict';
 
-require('../../utils/console.js');
+require('../../../console.js');
 require('./file.js');
 var lib_gitPromptServer = require('../../../worker-manager.js');
 require('./hunk.js');
@@ -8,14 +8,13 @@ require('./multi-file-patch.js');
 require('./patch.js');
 require('./patch-buffer.js');
 require('./region.js');
-require('../../../tslib.es6.js');
 require('atom');
 require('electron');
 require('../../../event-kit.js');
 require('path');
 require('querystring');
-require('../../../_commonjsHelpers.js');
 require('../../../index.js');
+require('../../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -30,10 +29,11 @@ require('../../items/stub-item.js');
 require('../../atom/uri-pattern.js');
 require('url');
 require('../../../index2.js');
-require('../../views/loading-view.js');
+require('../model-observer.js');
 require('../../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../../async-queue.js');
 require('net');
@@ -43,14 +43,13 @@ require('../operation-states.js');
 require('../remote.js');
 require('../endpoint.js');
 require('../repository-states/cache/keys.js');
-require('../../views/git-timings-view.js');
 require('../../atom/octicon.js');
 require('../../../index4.js');
 require('../../atom/commands.js');
 require('../../atom/button.js');
 require('../../views/file-patch-meta-view.js');
 require('../../atom/keystroke.js');
-require('../model-observer.js');
+require('../../views/loading-view.js');
 
 
 

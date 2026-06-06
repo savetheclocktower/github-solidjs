@@ -1,20 +1,34 @@
+import { RepositoryVisibility, User } from '@octokit/graphql-schema';
 import { CommandRegistry, Config, Workspace } from 'atom';
+import type { BaseWindow } from 'electron';
 import { GitError } from '../git-shell-out-strategy';
-interface BareCreateDialogControllerProps {
-    user: {
-        id: string;
-    };
+export type AcceptProps = {
+    ownerID: string;
+    name: string;
+    visibility: RepositoryVisibility;
+    localPath: string;
+    sourceRemoteName: string;
+    protocol: 'https' | 'ssh';
+};
+type CreateDialogControllerProps = {
     request: {
+        identifier: 'create' | 'publish';
         getParams(): Record<string, string>;
-        accept(): unknown;
+        cancel(): unknown;
+        accept(props: AcceptProps): unknown;
     };
-    error?: GitError;
     isLoading: boolean;
     inProgress: boolean;
     commands: CommandRegistry;
     config: Config;
     workspace: Workspace;
-    currentWindow: ReturnType<typeof atom.getCurrentWindow>;
-}
-export declare function BareCreateDialogController(props: BareCreateDialogControllerProps): import("solid-js").JSX.Element;
+    currentWindow: BaseWindow;
+} & ({
+    user: null;
+    error: GitError;
+} | {
+    user: User;
+    error?: GitError;
+});
+export default function CreateDialogController(props: CreateDialogControllerProps): import("solid-js").JSX.Element;
 export {};

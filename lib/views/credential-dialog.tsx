@@ -1,16 +1,24 @@
+import { CommandRegistry, Workspace } from 'atom';
 import { Show, createSignal, onMount } from 'solid-js';
-import { CommandRegistry, TextBuffer, Workspace } from 'atom';
 
-import TabGroup from '../tab-group';
-import { TabbableButton, TabbableInput, TabbableTextEditor } from './tabbable';
-import DialogView from './dialog-view';
 import { GitError } from '../git-shell-out-strategy';
+import { eventHasTargetValue } from '../helpers';
+import TabGroup from '../tab-group';
+
+import DialogView from './dialog-view';
+import { TabbableButton, TabbableInput } from './tabbable';
+
+interface CredentialPayload {
+  username?: string;
+  password: string;
+  remember?: boolean;
+}
 
 interface CredentialDialogProps {
   // Model
   request: {
-    getParams(): Record<string, unknown>;
-    accept(): unknown;
+    getParams(): { prompt?: string } & Record<string, unknown>;
+    accept(payload: CredentialPayload): unknown;
     cancel(): unknown;
   };
   inProgress?: boolean;
@@ -21,7 +29,7 @@ interface CredentialDialogProps {
   workspace: Workspace;
 }
 
-export default function CredentialDialog (props: CredentialDialogProps) {
+export default function CredentialDialog(props: CredentialDialogProps) {
   const tabGroup = new TabGroup();
 
   let [username, setUsername] = createSignal('');
@@ -42,7 +50,7 @@ export default function CredentialDialog (props: CredentialDialogProps) {
 
     let params = props.request.getParams();
 
-    let payload = { password: password() };
+    let payload: CredentialPayload = { password: password() };
 
     if (params.includeUsername) {
       payload.username = username();
@@ -55,6 +63,16 @@ export default function CredentialDialog (props: CredentialDialogProps) {
     return props.request.accept(payload);
   };
 
+  const handleUsernameChange = (event: InputEvent) => {
+    if (!eventHasTargetValue(event)) return;
+    setUsername(event.target.value);
+  };
+
+  const handlePasswordChange = (event: InputEvent) => {
+    if (!eventHasTargetValue(event)) return;
+    setPassword(event.target.value);
+  };
+
   let params = () => props.request.getParams();
 
   return (
@@ -65,7 +83,7 @@ export default function CredentialDialog (props: CredentialDialogProps) {
       accept={accept}
       cancel={props.request.cancel}
       tabGroup={tabGroup}
-      inProgress={props.inProgress}
+      inProgress={props.inProgress ?? false}
       error={props.error}
       workspace={props.workspace}
       commands={props.commands}
@@ -80,7 +98,7 @@ export default function CredentialDialog (props: CredentialDialogProps) {
             type="text"
             class="input-text native-key-bindings github-Credential-username"
             value={username()}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={handleUsernameChange}
           />
         </label>
       </Show>
@@ -94,13 +112,14 @@ export default function CredentialDialog (props: CredentialDialogProps) {
           type={showPassword() ? 'text' : 'password'}
           class="input-text native-key-bindings github-Credential-password"
           value={password()}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={handlePasswordChange}
         />
         <TabbableButton
           tabGroup={tabGroup}
           commands={props.commands}
           class="github-Dialog--insetButton github-Credential-visibility"
-          onClick={() => setShowPassword(!showPassword())}>
+          onClick={() => setShowPassword(!showPassword())}
+        >
           {showPassword() ? 'Hide' : 'Show'}
         </TabbableButton>
       </label>

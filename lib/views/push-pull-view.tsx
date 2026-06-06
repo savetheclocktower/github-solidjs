@@ -32,7 +32,7 @@ const NULL_TILE_STATE: TileState = Object.freeze({
 
 interface PushPullViewProps {
   currentBranch: AbstractBranch;
-  currentRemote: AbstractRemote | null;
+  currentRemote: AbstractRemote;
 
   isSyncing?: boolean;
   isFetching?: boolean;

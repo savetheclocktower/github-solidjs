@@ -5,8 +5,8 @@ var require$$0$1 = require('electron');
 var eventKit = require('./event-kit.js');
 var path = require('path');
 var querystring = require('querystring');
-var _commonjsHelpers = require('./_commonjsHelpers.js');
 var index = require('./index.js');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
 var os = require('os');
 var fs = require('fs');
 var require$$0 = require('constants');
@@ -16,34 +16,34 @@ var util = require('util');
 var solid = require('./solid.js');
 var lib_atom_paneItem = require('./lib/atom/pane-item.js');
 var index$3 = require('./index2.js');
-var lib_views_loadingView = require('./lib/views/loading-view.js');
+var lib_models_modelObserver = require('./lib/models/model-observer.js');
+var lib_models_patch_patchBuffer = require('./lib/models/patch/patch-buffer.js');
 var index$1 = require('./index3.js');
 var childProcess = require('child_process');
 var dugite = require('dugite');
+var whatTheDiff = require('what-the-diff');
 var whatTheStatus = require('what-the-status');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var net = require('net');
 var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
 var lib_models_branch = require('./lib/models/branch.js');
-var lib_utils_console = require('./lib/utils/console.js');
+var lib_utils_console = require('./console.js');
 var lib_models_patch_patch = require('./lib/models/patch/patch.js');
 var lib_models_patch_hunk = require('./lib/models/patch/hunk.js');
 var lib_models_patch_multiFilePatch = require('./lib/models/patch/multi-file-patch.js');
-var lib_models_patch_patchBuffer = require('./lib/models/patch/patch-buffer.js');
 var lib_models_patch_region = require('./lib/models/patch/region.js');
 var lib_models_operationStates = require('./lib/models/operation-states.js');
 var lib_models_remote = require('./lib/models/remote.js');
 var lib_models_repositoryStates_cache_keys = require('./lib/models/repository-states/cache/keys.js');
-var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
 var web = require('./web.js');
+var lib_atom_octicon = require('./lib/atom/octicon.js');
 var index$2 = require('./index4.js');
 var lib_atom_commands = require('./lib/atom/commands.js');
 var lib_atom_button = require('./lib/atom/button.js');
-var lib_atom_octicon = require('./lib/atom/octicon.js');
 var lib_views_filePatchMetaView = require('./lib/views/file-patch-meta-view.js');
 var lib_atom_keystroke = require('./lib/atom/keystroke.js');
-var lib_models_modelObserver = require('./lib/models/model-observer.js');
+var lib_views_loadingView = require('./lib/views/loading-view.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);
@@ -68,1557 +68,1340 @@ var util__namespace = /*#__PURE__*/_interopNamespaceDefault(util);
 var childProcess__namespace = /*#__PURE__*/_interopNamespaceDefault(childProcess);
 var net__namespace = /*#__PURE__*/_interopNamespaceDefault(net);
 
-var purify$1 = {exports: {}};
-
-/*! @license DOMPurify 2.5.8 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/2.5.8/LICENSE */
-var purify = purify$1.exports;
-
-var hasRequiredPurify;
-
-function requirePurify () {
-	if (hasRequiredPurify) return purify$1.exports;
-	hasRequiredPurify = 1;
-	(function (module, exports) {
-		(function (global, factory) {
-		  module.exports = factory() ;
-		})(purify, (function () {
-		  function _typeof(obj) {
-		    "@babel/helpers - typeof";
-
-		    return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) {
-		      return typeof obj;
-		    } : function (obj) {
-		      return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj;
-		    }, _typeof(obj);
-		  }
-		  function _setPrototypeOf(o, p) {
-		    _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) {
-		      o.__proto__ = p;
-		      return o;
-		    };
-		    return _setPrototypeOf(o, p);
-		  }
-		  function _isNativeReflectConstruct() {
-		    if (typeof Reflect === "undefined" || !Reflect.construct) return false;
-		    if (Reflect.construct.sham) return false;
-		    if (typeof Proxy === "function") return true;
-		    try {
-		      Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {}));
-		      return true;
-		    } catch (e) {
-		      return false;
-		    }
-		  }
-		  function _construct(Parent, args, Class) {
-		    if (_isNativeReflectConstruct()) {
-		      _construct = Reflect.construct;
-		    } else {
-		      _construct = function _construct(Parent, args, Class) {
-		        var a = [null];
-		        a.push.apply(a, args);
-		        var Constructor = Function.bind.apply(Parent, a);
-		        var instance = new Constructor();
-		        if (Class) _setPrototypeOf(instance, Class.prototype);
-		        return instance;
-		      };
-		    }
-		    return _construct.apply(null, arguments);
-		  }
-		  function _toConsumableArray(arr) {
-		    return _arrayWithoutHoles(arr) || _iterableToArray(arr) || _unsupportedIterableToArray(arr) || _nonIterableSpread();
-		  }
-		  function _arrayWithoutHoles(arr) {
-		    if (Array.isArray(arr)) return _arrayLikeToArray(arr);
-		  }
-		  function _iterableToArray(iter) {
-		    if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) return Array.from(iter);
-		  }
-		  function _unsupportedIterableToArray(o, minLen) {
-		    if (!o) return;
-		    if (typeof o === "string") return _arrayLikeToArray(o, minLen);
-		    var n = Object.prototype.toString.call(o).slice(8, -1);
-		    if (n === "Object" && o.constructor) n = o.constructor.name;
-		    if (n === "Map" || n === "Set") return Array.from(o);
-		    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen);
-		  }
-		  function _arrayLikeToArray(arr, len) {
-		    if (len == null || len > arr.length) len = arr.length;
-		    for (var i = 0, arr2 = new Array(len); i < len; i++) arr2[i] = arr[i];
-		    return arr2;
-		  }
-		  function _nonIterableSpread() {
-		    throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-		  }
-
-		  var hasOwnProperty = Object.hasOwnProperty,
-		    setPrototypeOf = Object.setPrototypeOf,
-		    isFrozen = Object.isFrozen,
-		    getPrototypeOf = Object.getPrototypeOf,
-		    getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-		  var freeze = Object.freeze,
-		    seal = Object.seal,
-		    create = Object.create; // eslint-disable-line import/no-mutable-exports
-		  var _ref = typeof Reflect !== 'undefined' && Reflect,
-		    apply = _ref.apply,
-		    construct = _ref.construct;
-		  if (!apply) {
-		    apply = function apply(fun, thisValue, args) {
-		      return fun.apply(thisValue, args);
-		    };
-		  }
-		  if (!freeze) {
-		    freeze = function freeze(x) {
-		      return x;
-		    };
-		  }
-		  if (!seal) {
-		    seal = function seal(x) {
-		      return x;
-		    };
-		  }
-		  if (!construct) {
-		    construct = function construct(Func, args) {
-		      return _construct(Func, _toConsumableArray(args));
-		    };
-		  }
-		  var arrayForEach = unapply(Array.prototype.forEach);
-		  var arrayPop = unapply(Array.prototype.pop);
-		  var arrayPush = unapply(Array.prototype.push);
-		  var stringToLowerCase = unapply(String.prototype.toLowerCase);
-		  var stringToString = unapply(String.prototype.toString);
-		  var stringMatch = unapply(String.prototype.match);
-		  var stringReplace = unapply(String.prototype.replace);
-		  var stringIndexOf = unapply(String.prototype.indexOf);
-		  var stringTrim = unapply(String.prototype.trim);
-		  var regExpTest = unapply(RegExp.prototype.test);
-		  var typeErrorCreate = unconstruct(TypeError);
-		  function unapply(func) {
-		    return function (thisArg) {
-		      for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
-		        args[_key - 1] = arguments[_key];
-		      }
-		      return apply(func, thisArg, args);
-		    };
-		  }
-		  function unconstruct(func) {
-		    return function () {
-		      for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
-		        args[_key2] = arguments[_key2];
-		      }
-		      return construct(func, args);
-		    };
-		  }
-
-		  /* Add properties to a lookup table */
-		  function addToSet(set, array, transformCaseFunc) {
-		    var _transformCaseFunc;
-		    transformCaseFunc = (_transformCaseFunc = transformCaseFunc) !== null && _transformCaseFunc !== void 0 ? _transformCaseFunc : stringToLowerCase;
-		    if (setPrototypeOf) {
-		      // Make 'in' and truthy checks like Boolean(set.constructor)
-		      // independent of any properties defined on Object.prototype.
-		      // Prevent prototype setters from intercepting set as a this value.
-		      setPrototypeOf(set, null);
-		    }
-		    var l = array.length;
-		    while (l--) {
-		      var element = array[l];
-		      if (typeof element === 'string') {
-		        var lcElement = transformCaseFunc(element);
-		        if (lcElement !== element) {
-		          // Config presets (e.g. tags.js, attrs.js) are immutable.
-		          if (!isFrozen(array)) {
-		            array[l] = lcElement;
-		          }
-		          element = lcElement;
-		        }
-		      }
-		      set[element] = true;
-		    }
-		    return set;
-		  }
-
-		  /* Shallow clone an object */
-		  function clone(object) {
-		    var newObject = create(null);
-		    var property;
-		    for (property in object) {
-		      if (apply(hasOwnProperty, object, [property]) === true) {
-		        newObject[property] = object[property];
-		      }
-		    }
-		    return newObject;
-		  }
-
-		  /* IE10 doesn't support __lookupGetter__ so lets'
-		   * simulate it. It also automatically checks
-		   * if the prop is function or getter and behaves
-		   * accordingly. */
-		  function lookupGetter(object, prop) {
-		    while (object !== null) {
-		      var desc = getOwnPropertyDescriptor(object, prop);
-		      if (desc) {
-		        if (desc.get) {
-		          return unapply(desc.get);
-		        }
-		        if (typeof desc.value === 'function') {
-		          return unapply(desc.value);
-		        }
-		      }
-		      object = getPrototypeOf(object);
-		    }
-		    function fallbackValue(element) {
-		      console.warn('fallback value for', element);
-		      return null;
-		    }
-		    return fallbackValue;
-		  }
-
-		  var html$1 = freeze(['a', 'abbr', 'acronym', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'big', 'blink', 'blockquote', 'body', 'br', 'button', 'canvas', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'content', 'data', 'datalist', 'dd', 'decorator', 'del', 'details', 'dfn', 'dialog', 'dir', 'div', 'dl', 'dt', 'element', 'em', 'fieldset', 'figcaption', 'figure', 'font', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'i', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li', 'main', 'map', 'mark', 'marquee', 'menu', 'menuitem', 'meter', 'nav', 'nobr', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'select', 'shadow', 'small', 'source', 'spacer', 'span', 'strike', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'tt', 'u', 'ul', 'var', 'video', 'wbr']);
-
-		  // SVG
-		  var svg$1 = freeze(['svg', 'a', 'altglyph', 'altglyphdef', 'altglyphitem', 'animatecolor', 'animatemotion', 'animatetransform', 'circle', 'clippath', 'defs', 'desc', 'ellipse', 'filter', 'font', 'g', 'glyph', 'glyphref', 'hkern', 'image', 'line', 'lineargradient', 'marker', 'mask', 'metadata', 'mpath', 'path', 'pattern', 'polygon', 'polyline', 'radialgradient', 'rect', 'stop', 'style', 'switch', 'symbol', 'text', 'textpath', 'title', 'tref', 'tspan', 'view', 'vkern']);
-		  var svgFilters = freeze(['feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset', 'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile', 'feTurbulence']);
-
-		  // List of SVG elements that are disallowed by default.
-		  // We still need to know them so that we can do namespace
-		  // checks properly in case one wants to add them to
-		  // allow-list.
-		  var svgDisallowed = freeze(['animate', 'color-profile', 'cursor', 'discard', 'fedropshadow', 'font-face', 'font-face-format', 'font-face-name', 'font-face-src', 'font-face-uri', 'foreignobject', 'hatch', 'hatchpath', 'mesh', 'meshgradient', 'meshpatch', 'meshrow', 'missing-glyph', 'script', 'set', 'solidcolor', 'unknown', 'use']);
-		  var mathMl$1 = freeze(['math', 'menclose', 'merror', 'mfenced', 'mfrac', 'mglyph', 'mi', 'mlabeledtr', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msup', 'msubsup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover']);
-
-		  // Similarly to SVG, we want to know all MathML elements,
-		  // even those that we disallow by default.
-		  var mathMlDisallowed = freeze(['maction', 'maligngroup', 'malignmark', 'mlongdiv', 'mscarries', 'mscarry', 'msgroup', 'mstack', 'msline', 'msrow', 'semantics', 'annotation', 'annotation-xml', 'mprescripts', 'none']);
-		  var text = freeze(['#text']);
-
-		  var html = freeze(['accept', 'action', 'align', 'alt', 'autocapitalize', 'autocomplete', 'autopictureinpicture', 'autoplay', 'background', 'bgcolor', 'border', 'capture', 'cellpadding', 'cellspacing', 'checked', 'cite', 'class', 'clear', 'color', 'cols', 'colspan', 'controls', 'controlslist', 'coords', 'crossorigin', 'datetime', 'decoding', 'default', 'dir', 'disabled', 'disablepictureinpicture', 'disableremoteplayback', 'download', 'draggable', 'enctype', 'enterkeyhint', 'face', 'for', 'headers', 'height', 'hidden', 'high', 'href', 'hreflang', 'id', 'inputmode', 'integrity', 'ismap', 'kind', 'label', 'lang', 'list', 'loading', 'loop', 'low', 'max', 'maxlength', 'media', 'method', 'min', 'minlength', 'multiple', 'muted', 'name', 'nonce', 'noshade', 'novalidate', 'nowrap', 'open', 'optimum', 'pattern', 'placeholder', 'playsinline', 'poster', 'preload', 'pubdate', 'radiogroup', 'readonly', 'rel', 'required', 'rev', 'reversed', 'role', 'rows', 'rowspan', 'spellcheck', 'scope', 'selected', 'shape', 'size', 'sizes', 'span', 'srclang', 'start', 'src', 'srcset', 'step', 'style', 'summary', 'tabindex', 'title', 'translate', 'type', 'usemap', 'valign', 'value', 'width', 'xmlns', 'slot']);
-		  var svg = freeze(['accent-height', 'accumulate', 'additive', 'alignment-baseline', 'ascent', 'attributename', 'attributetype', 'azimuth', 'basefrequency', 'baseline-shift', 'begin', 'bias', 'by', 'class', 'clip', 'clippathunits', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'color-interpolation-filters', 'color-profile', 'color-rendering', 'cx', 'cy', 'd', 'dx', 'dy', 'diffuseconstant', 'direction', 'display', 'divisor', 'dur', 'edgemode', 'elevation', 'end', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'filterunits', 'flood-color', 'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight', 'fx', 'fy', 'g1', 'g2', 'glyph-name', 'glyphref', 'gradientunits', 'gradienttransform', 'height', 'href', 'id', 'image-rendering', 'in', 'in2', 'k', 'k1', 'k2', 'k3', 'k4', 'kerning', 'keypoints', 'keysplines', 'keytimes', 'lang', 'lengthadjust', 'letter-spacing', 'kernelmatrix', 'kernelunitlength', 'lighting-color', 'local', 'marker-end', 'marker-mid', 'marker-start', 'markerheight', 'markerunits', 'markerwidth', 'maskcontentunits', 'maskunits', 'max', 'mask', 'media', 'method', 'mode', 'min', 'name', 'numoctaves', 'offset', 'operator', 'opacity', 'order', 'orient', 'orientation', 'origin', 'overflow', 'paint-order', 'path', 'pathlength', 'patterncontentunits', 'patterntransform', 'patternunits', 'points', 'preservealpha', 'preserveaspectratio', 'primitiveunits', 'r', 'rx', 'ry', 'radius', 'refx', 'refy', 'repeatcount', 'repeatdur', 'restart', 'result', 'rotate', 'scale', 'seed', 'shape-rendering', 'specularconstant', 'specularexponent', 'spreadmethod', 'startoffset', 'stddeviation', 'stitchtiles', 'stop-color', 'stop-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke', 'stroke-width', 'style', 'surfacescale', 'systemlanguage', 'tabindex', 'targetx', 'targety', 'transform', 'transform-origin', 'text-anchor', 'text-decoration', 'text-rendering', 'textlength', 'type', 'u1', 'u2', 'unicode', 'values', 'viewbox', 'visibility', 'version', 'vert-adv-y', 'vert-origin-x', 'vert-origin-y', 'width', 'word-spacing', 'wrap', 'writing-mode', 'xchannelselector', 'ychannelselector', 'x', 'x1', 'x2', 'xmlns', 'y', 'y1', 'y2', 'z', 'zoomandpan']);
-		  var mathMl = freeze(['accent', 'accentunder', 'align', 'bevelled', 'close', 'columnsalign', 'columnlines', 'columnspan', 'denomalign', 'depth', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'frame', 'height', 'href', 'id', 'largeop', 'length', 'linethickness', 'lspace', 'lquote', 'mathbackground', 'mathcolor', 'mathsize', 'mathvariant', 'maxsize', 'minsize', 'movablelimits', 'notation', 'numalign', 'open', 'rowalign', 'rowlines', 'rowspacing', 'rowspan', 'rspace', 'rquote', 'scriptlevel', 'scriptminsize', 'scriptsizemultiplier', 'selection', 'separator', 'separators', 'stretchy', 'subscriptshift', 'supscriptshift', 'symmetric', 'voffset', 'width', 'xmlns']);
-		  var xml = freeze(['xlink:href', 'xml:id', 'xlink:title', 'xml:space', 'xmlns:xlink']);
-
-		  // eslint-disable-next-line unicorn/better-regex
-		  var MUSTACHE_EXPR = seal(/\{\{[\w\W]*|[\w\W]*\}\}/gm); // Specify template detection regex for SAFE_FOR_TEMPLATES mode
-		  var ERB_EXPR = seal(/<%[\w\W]*|[\w\W]*%>/gm);
-		  var TMPLIT_EXPR = seal(/\${[\w\W]*}/gm);
-		  var DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/); // eslint-disable-line no-useless-escape
-		  var ARIA_ATTR = seal(/^aria-[\-\w]+$/); // eslint-disable-line no-useless-escape
-		  var IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i // eslint-disable-line no-useless-escape
-		  );
-		  var IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
-		  var ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g // eslint-disable-line no-control-regex
-		  );
-		  var DOCTYPE_NAME = seal(/^html$/i);
-		  var CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
-
-		  var getGlobal = function getGlobal() {
-		    return typeof window === 'undefined' ? null : window;
-		  };
-
-		  /**
-		   * Creates a no-op policy for internal use only.
-		   * Don't export this function outside this module!
-		   * @param {?TrustedTypePolicyFactory} trustedTypes The policy factory.
-		   * @param {Document} document The document object (to determine policy name suffix)
-		   * @return {?TrustedTypePolicy} The policy created (or null, if Trusted Types
-		   * are not supported).
-		   */
-		  var _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, document) {
-		    if (_typeof(trustedTypes) !== 'object' || typeof trustedTypes.createPolicy !== 'function') {
-		      return null;
-		    }
-
-		    // Allow the callers to control the unique policy name
-		    // by adding a data-tt-policy-suffix to the script element with the DOMPurify.
-		    // Policy creation with duplicate names throws in Trusted Types.
-		    var suffix = null;
-		    var ATTR_NAME = 'data-tt-policy-suffix';
-		    if (document.currentScript && document.currentScript.hasAttribute(ATTR_NAME)) {
-		      suffix = document.currentScript.getAttribute(ATTR_NAME);
-		    }
-		    var policyName = 'dompurify' + (suffix ? '#' + suffix : '');
-		    try {
-		      return trustedTypes.createPolicy(policyName, {
-		        createHTML: function createHTML(html) {
-		          return html;
-		        },
-		        createScriptURL: function createScriptURL(scriptUrl) {
-		          return scriptUrl;
-		        }
-		      });
-		    } catch (_) {
-		      // Policy creation failed (most likely another DOMPurify script has
-		      // already run). Skip creating the policy, as this will only cause errors
-		      // if TT are enforced.
-		      console.warn('TrustedTypes policy ' + policyName + ' could not be created.');
-		      return null;
-		    }
-		  };
-		  function createDOMPurify() {
-		    var window = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : getGlobal();
-		    var DOMPurify = function DOMPurify(root) {
-		      return createDOMPurify(root);
-		    };
-
-		    /**
-		     * Version label, exposed for easier checks
-		     * if DOMPurify is up to date or not
-		     */
-		    DOMPurify.version = '2.5.8';
-
-		    /**
-		     * Array of elements that DOMPurify removed during sanitation.
-		     * Empty if nothing was removed.
-		     */
-		    DOMPurify.removed = [];
-		    if (!window || !window.document || window.document.nodeType !== 9) {
-		      // Not running in a browser, provide a factory function
-		      // so that you can pass your own Window
-		      DOMPurify.isSupported = false;
-		      return DOMPurify;
-		    }
-		    var originalDocument = window.document;
-		    var document = window.document;
-		    var DocumentFragment = window.DocumentFragment,
-		      HTMLTemplateElement = window.HTMLTemplateElement,
-		      Node = window.Node,
-		      Element = window.Element,
-		      NodeFilter = window.NodeFilter,
-		      _window$NamedNodeMap = window.NamedNodeMap,
-		      NamedNodeMap = _window$NamedNodeMap === void 0 ? window.NamedNodeMap || window.MozNamedAttrMap : _window$NamedNodeMap,
-		      HTMLFormElement = window.HTMLFormElement,
-		      DOMParser = window.DOMParser,
-		      trustedTypes = window.trustedTypes;
-		    var ElementPrototype = Element.prototype;
-		    var cloneNode = lookupGetter(ElementPrototype, 'cloneNode');
-		    var getNextSibling = lookupGetter(ElementPrototype, 'nextSibling');
-		    var getChildNodes = lookupGetter(ElementPrototype, 'childNodes');
-		    var getParentNode = lookupGetter(ElementPrototype, 'parentNode');
-
-		    // As per issue #47, the web-components registry is inherited by a
-		    // new document created via createHTMLDocument. As per the spec
-		    // (http://w3c.github.io/webcomponents/spec/custom/#creating-and-passing-registries)
-		    // a new empty registry is used when creating a template contents owner
-		    // document, so we use that as our parent document to ensure nothing
-		    // is inherited.
-		    if (typeof HTMLTemplateElement === 'function') {
-		      var template = document.createElement('template');
-		      if (template.content && template.content.ownerDocument) {
-		        document = template.content.ownerDocument;
-		      }
-		    }
-		    var trustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, originalDocument);
-		    var emptyHTML = trustedTypesPolicy ? trustedTypesPolicy.createHTML('') : '';
-		    var _document = document,
-		      implementation = _document.implementation,
-		      createNodeIterator = _document.createNodeIterator,
-		      createDocumentFragment = _document.createDocumentFragment,
-		      getElementsByTagName = _document.getElementsByTagName;
-		    var importNode = originalDocument.importNode;
-		    var documentMode = {};
-		    try {
-		      documentMode = clone(document).documentMode ? document.documentMode : {};
-		    } catch (_) {}
-		    var hooks = {};
-
-		    /**
-		     * Expose whether this browser supports running the full DOMPurify.
-		     */
-		    DOMPurify.isSupported = typeof getParentNode === 'function' && implementation && implementation.createHTMLDocument !== undefined && documentMode !== 9;
-		    var MUSTACHE_EXPR$1 = MUSTACHE_EXPR,
-		      ERB_EXPR$1 = ERB_EXPR,
-		      TMPLIT_EXPR$1 = TMPLIT_EXPR,
-		      DATA_ATTR$1 = DATA_ATTR,
-		      ARIA_ATTR$1 = ARIA_ATTR,
-		      IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA,
-		      ATTR_WHITESPACE$1 = ATTR_WHITESPACE,
-		      CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
-		    var IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
-
-		    /**
-		     * We consider the elements and attributes below to be safe. Ideally
-		     * don't add any new ones but feel free to remove unwanted ones.
-		     */
-
-		    /* allowed element names */
-		    var ALLOWED_TAGS = null;
-		    var DEFAULT_ALLOWED_TAGS = addToSet({}, [].concat(_toConsumableArray(html$1), _toConsumableArray(svg$1), _toConsumableArray(svgFilters), _toConsumableArray(mathMl$1), _toConsumableArray(text)));
-
-		    /* Allowed attribute names */
-		    var ALLOWED_ATTR = null;
-		    var DEFAULT_ALLOWED_ATTR = addToSet({}, [].concat(_toConsumableArray(html), _toConsumableArray(svg), _toConsumableArray(mathMl), _toConsumableArray(xml)));
-
-		    /*
-		     * Configure how DOMPUrify should handle custom elements and their attributes as well as customized built-in elements.
-		     * @property {RegExp|Function|null} tagNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any custom elements)
-		     * @property {RegExp|Function|null} attributeNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any attributes not on the allow list)
-		     * @property {boolean} allowCustomizedBuiltInElements allow custom elements derived from built-ins if they pass CUSTOM_ELEMENT_HANDLING.tagNameCheck. Default: `false`.
-		     */
-		    var CUSTOM_ELEMENT_HANDLING = Object.seal(Object.create(null, {
-		      tagNameCheck: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: null
-		      },
-		      attributeNameCheck: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: null
-		      },
-		      allowCustomizedBuiltInElements: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: false
-		      }
-		    }));
-
-		    /* Explicitly forbidden tags (overrides ALLOWED_TAGS/ADD_TAGS) */
-		    var FORBID_TAGS = null;
-
-		    /* Explicitly forbidden attributes (overrides ALLOWED_ATTR/ADD_ATTR) */
-		    var FORBID_ATTR = null;
-
-		    /* Decide if ARIA attributes are okay */
-		    var ALLOW_ARIA_ATTR = true;
-
-		    /* Decide if custom data attributes are okay */
-		    var ALLOW_DATA_ATTR = true;
-
-		    /* Decide if unknown protocols are okay */
-		    var ALLOW_UNKNOWN_PROTOCOLS = false;
-
-		    /* Decide if self-closing tags in attributes are allowed.
-		     * Usually removed due to a mXSS issue in jQuery 3.0 */
-		    var ALLOW_SELF_CLOSE_IN_ATTR = true;
-
-		    /* Output should be safe for common template engines.
-		     * This means, DOMPurify removes data attributes, mustaches and ERB
-		     */
-		    var SAFE_FOR_TEMPLATES = false;
-
-		    /* Output should be safe even for XML used within HTML and alike.
-		     * This means, DOMPurify removes comments when containing risky content.
-		     */
-		    var SAFE_FOR_XML = true;
-
-		    /* Decide if document with <html>... should be returned */
-		    var WHOLE_DOCUMENT = false;
-
-		    /* Track whether config is already set on this instance of DOMPurify. */
-		    var SET_CONFIG = false;
-
-		    /* Decide if all elements (e.g. style, script) must be children of
-		     * document.body. By default, browsers might move them to document.head */
-		    var FORCE_BODY = false;
-
-		    /* Decide if a DOM `HTMLBodyElement` should be returned, instead of a html
-		     * string (or a TrustedHTML object if Trusted Types are supported).
-		     * If `WHOLE_DOCUMENT` is enabled a `HTMLHtmlElement` will be returned instead
-		     */
-		    var RETURN_DOM = false;
-
-		    /* Decide if a DOM `DocumentFragment` should be returned, instead of a html
-		     * string  (or a TrustedHTML object if Trusted Types are supported) */
-		    var RETURN_DOM_FRAGMENT = false;
-
-		    /* Try to return a Trusted Type object instead of a string, return a string in
-		     * case Trusted Types are not supported  */
-		    var RETURN_TRUSTED_TYPE = false;
-
-		    /* Output should be free from DOM clobbering attacks?
-		     * This sanitizes markups named with colliding, clobberable built-in DOM APIs.
-		     */
-		    var SANITIZE_DOM = true;
-
-		    /* Achieve full DOM Clobbering protection by isolating the namespace of named
-		     * properties and JS variables, mitigating attacks that abuse the HTML/DOM spec rules.
-		     *
-		     * HTML/DOM spec rules that enable DOM Clobbering:
-		     *   - Named Access on Window (§7.3.3)
-		     *   - DOM Tree Accessors (§3.1.5)
-		     *   - Form Element Parent-Child Relations (§4.10.3)
-		     *   - Iframe srcdoc / Nested WindowProxies (§4.8.5)
-		     *   - HTMLCollection (§4.2.10.2)
-		     *
-		     * Namespace isolation is implemented by prefixing `id` and `name` attributes
-		     * with a constant string, i.e., `user-content-`
-		     */
-		    var SANITIZE_NAMED_PROPS = false;
-		    var SANITIZE_NAMED_PROPS_PREFIX = 'user-content-';
-
-		    /* Keep element content when removing element? */
-		    var KEEP_CONTENT = true;
-
-		    /* If a `Node` is passed to sanitize(), then performs sanitization in-place instead
-		     * of importing it into a new Document and returning a sanitized copy */
-		    var IN_PLACE = false;
-
-		    /* Allow usage of profiles like html, svg and mathMl */
-		    var USE_PROFILES = {};
-
-		    /* Tags to ignore content of when KEEP_CONTENT is true */
-		    var FORBID_CONTENTS = null;
-		    var DEFAULT_FORBID_CONTENTS = addToSet({}, ['annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head', 'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'svg', 'template', 'thead', 'title', 'video', 'xmp']);
-
-		    /* Tags that are safe for data: URIs */
-		    var DATA_URI_TAGS = null;
-		    var DEFAULT_DATA_URI_TAGS = addToSet({}, ['audio', 'video', 'img', 'source', 'image', 'track']);
-
-		    /* Attributes safe for values like "javascript:" */
-		    var URI_SAFE_ATTRIBUTES = null;
-		    var DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, ['alt', 'class', 'for', 'id', 'label', 'name', 'pattern', 'placeholder', 'role', 'summary', 'title', 'value', 'style', 'xmlns']);
-		    var MATHML_NAMESPACE = 'http://www.w3.org/1998/Math/MathML';
-		    var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-		    var HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
-		    /* Document namespace */
-		    var NAMESPACE = HTML_NAMESPACE;
-		    var IS_EMPTY_INPUT = false;
-
-		    /* Allowed XHTML+XML namespaces */
-		    var ALLOWED_NAMESPACES = null;
-		    var DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE], stringToString);
-
-		    /* Parsing of strict XHTML documents */
-		    var PARSER_MEDIA_TYPE;
-		    var SUPPORTED_PARSER_MEDIA_TYPES = ['application/xhtml+xml', 'text/html'];
-		    var DEFAULT_PARSER_MEDIA_TYPE = 'text/html';
-		    var transformCaseFunc;
-
-		    /* Keep a reference to config to pass to hooks */
-		    var CONFIG = null;
-
-		    /* Ideally, do not touch anything below this line */
-		    /* ______________________________________________ */
-
-		    var formElement = document.createElement('form');
-		    var isRegexOrFunction = function isRegexOrFunction(testValue) {
-		      return testValue instanceof RegExp || testValue instanceof Function;
-		    };
-
-		    /**
-		     * _parseConfig
-		     *
-		     * @param  {Object} cfg optional config literal
-		     */
-		    // eslint-disable-next-line complexity
-		    var _parseConfig = function _parseConfig(cfg) {
-		      if (CONFIG && CONFIG === cfg) {
-		        return;
-		      }
-
-		      /* Shield configuration object from tampering */
-		      if (!cfg || _typeof(cfg) !== 'object') {
-		        cfg = {};
-		      }
-
-		      /* Shield configuration object from prototype pollution */
-		      cfg = clone(cfg);
-		      PARSER_MEDIA_TYPE =
-		      // eslint-disable-next-line unicorn/prefer-includes
-		      SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? PARSER_MEDIA_TYPE = DEFAULT_PARSER_MEDIA_TYPE : PARSER_MEDIA_TYPE = cfg.PARSER_MEDIA_TYPE;
-
-		      // HTML tags and attributes are not case-sensitive, converting to lowercase. Keeping XHTML as is.
-		      transformCaseFunc = PARSER_MEDIA_TYPE === 'application/xhtml+xml' ? stringToString : stringToLowerCase;
-
-		      /* Set configuration parameters */
-		      ALLOWED_TAGS = 'ALLOWED_TAGS' in cfg ? addToSet({}, cfg.ALLOWED_TAGS, transformCaseFunc) : DEFAULT_ALLOWED_TAGS;
-		      ALLOWED_ATTR = 'ALLOWED_ATTR' in cfg ? addToSet({}, cfg.ALLOWED_ATTR, transformCaseFunc) : DEFAULT_ALLOWED_ATTR;
-		      ALLOWED_NAMESPACES = 'ALLOWED_NAMESPACES' in cfg ? addToSet({}, cfg.ALLOWED_NAMESPACES, stringToString) : DEFAULT_ALLOWED_NAMESPACES;
-		      URI_SAFE_ATTRIBUTES = 'ADD_URI_SAFE_ATTR' in cfg ? addToSet(clone(DEFAULT_URI_SAFE_ATTRIBUTES),
-		      // eslint-disable-line indent
-		      cfg.ADD_URI_SAFE_ATTR,
-		      // eslint-disable-line indent
-		      transformCaseFunc // eslint-disable-line indent
-		      ) // eslint-disable-line indent
-		      : DEFAULT_URI_SAFE_ATTRIBUTES;
-		      DATA_URI_TAGS = 'ADD_DATA_URI_TAGS' in cfg ? addToSet(clone(DEFAULT_DATA_URI_TAGS),
-		      // eslint-disable-line indent
-		      cfg.ADD_DATA_URI_TAGS,
-		      // eslint-disable-line indent
-		      transformCaseFunc // eslint-disable-line indent
-		      ) // eslint-disable-line indent
-		      : DEFAULT_DATA_URI_TAGS;
-		      FORBID_CONTENTS = 'FORBID_CONTENTS' in cfg ? addToSet({}, cfg.FORBID_CONTENTS, transformCaseFunc) : DEFAULT_FORBID_CONTENTS;
-		      FORBID_TAGS = 'FORBID_TAGS' in cfg ? addToSet({}, cfg.FORBID_TAGS, transformCaseFunc) : {};
-		      FORBID_ATTR = 'FORBID_ATTR' in cfg ? addToSet({}, cfg.FORBID_ATTR, transformCaseFunc) : {};
-		      USE_PROFILES = 'USE_PROFILES' in cfg ? cfg.USE_PROFILES : false;
-		      ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false; // Default true
-		      ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false; // Default true
-		      ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false; // Default false
-		      ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false; // Default true
-		      SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false; // Default false
-		      SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false; // Default true
-		      WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false; // Default false
-		      RETURN_DOM = cfg.RETURN_DOM || false; // Default false
-		      RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false; // Default false
-		      RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false; // Default false
-		      FORCE_BODY = cfg.FORCE_BODY || false; // Default false
-		      SANITIZE_DOM = cfg.SANITIZE_DOM !== false; // Default true
-		      SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false; // Default false
-		      KEEP_CONTENT = cfg.KEEP_CONTENT !== false; // Default true
-		      IN_PLACE = cfg.IN_PLACE || false; // Default false
-		      IS_ALLOWED_URI$1 = cfg.ALLOWED_URI_REGEXP || IS_ALLOWED_URI$1;
-		      NAMESPACE = cfg.NAMESPACE || HTML_NAMESPACE;
-		      CUSTOM_ELEMENT_HANDLING = cfg.CUSTOM_ELEMENT_HANDLING || {};
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck)) {
-		        CUSTOM_ELEMENT_HANDLING.tagNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck;
-		      }
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck)) {
-		        CUSTOM_ELEMENT_HANDLING.attributeNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck;
-		      }
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && typeof cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements === 'boolean') {
-		        CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements;
-		      }
-		      if (SAFE_FOR_TEMPLATES) {
-		        ALLOW_DATA_ATTR = false;
-		      }
-		      if (RETURN_DOM_FRAGMENT) {
-		        RETURN_DOM = true;
-		      }
-
-		      /* Parse profile info */
-		      if (USE_PROFILES) {
-		        ALLOWED_TAGS = addToSet({}, _toConsumableArray(text));
-		        ALLOWED_ATTR = [];
-		        if (USE_PROFILES.html === true) {
-		          addToSet(ALLOWED_TAGS, html$1);
-		          addToSet(ALLOWED_ATTR, html);
-		        }
-		        if (USE_PROFILES.svg === true) {
-		          addToSet(ALLOWED_TAGS, svg$1);
-		          addToSet(ALLOWED_ATTR, svg);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		        if (USE_PROFILES.svgFilters === true) {
-		          addToSet(ALLOWED_TAGS, svgFilters);
-		          addToSet(ALLOWED_ATTR, svg);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		        if (USE_PROFILES.mathMl === true) {
-		          addToSet(ALLOWED_TAGS, mathMl$1);
-		          addToSet(ALLOWED_ATTR, mathMl);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		      }
-
-		      /* Merge configuration parameters */
-		      if (cfg.ADD_TAGS) {
-		        if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) {
-		          ALLOWED_TAGS = clone(ALLOWED_TAGS);
-		        }
-		        addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
-		      }
-		      if (cfg.ADD_ATTR) {
-		        if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) {
-		          ALLOWED_ATTR = clone(ALLOWED_ATTR);
-		        }
-		        addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
-		      }
-		      if (cfg.ADD_URI_SAFE_ATTR) {
-		        addToSet(URI_SAFE_ATTRIBUTES, cfg.ADD_URI_SAFE_ATTR, transformCaseFunc);
-		      }
-		      if (cfg.FORBID_CONTENTS) {
-		        if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) {
-		          FORBID_CONTENTS = clone(FORBID_CONTENTS);
-		        }
-		        addToSet(FORBID_CONTENTS, cfg.FORBID_CONTENTS, transformCaseFunc);
-		      }
-
-		      /* Add #text in case KEEP_CONTENT is set to true */
-		      if (KEEP_CONTENT) {
-		        ALLOWED_TAGS['#text'] = true;
-		      }
-
-		      /* Add html, head and body to ALLOWED_TAGS in case WHOLE_DOCUMENT is true */
-		      if (WHOLE_DOCUMENT) {
-		        addToSet(ALLOWED_TAGS, ['html', 'head', 'body']);
-		      }
-
-		      /* Add tbody to ALLOWED_TAGS in case tables are permitted, see #286, #365 */
-		      if (ALLOWED_TAGS.table) {
-		        addToSet(ALLOWED_TAGS, ['tbody']);
-		        delete FORBID_TAGS.tbody;
-		      }
-
-		      // Prevent further manipulation of configuration.
-		      // Not available in IE8, Safari 5, etc.
-		      if (freeze) {
-		        freeze(cfg);
-		      }
-		      CONFIG = cfg;
-		    };
-		    var MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, ['mi', 'mo', 'mn', 'ms', 'mtext']);
-		    var HTML_INTEGRATION_POINTS = addToSet({}, ['annotation-xml']);
-
-		    // Certain elements are allowed in both SVG and HTML
-		    // namespace. We need to specify them explicitly
-		    // so that they don't get erroneously deleted from
-		    // HTML namespace.
-		    var COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, ['title', 'style', 'font', 'a', 'script']);
-
-		    /* Keep track of all possible SVG and MathML tags
-		     * so that we can perform the namespace checks
-		     * correctly. */
-		    var ALL_SVG_TAGS = addToSet({}, svg$1);
-		    addToSet(ALL_SVG_TAGS, svgFilters);
-		    addToSet(ALL_SVG_TAGS, svgDisallowed);
-		    var ALL_MATHML_TAGS = addToSet({}, mathMl$1);
-		    addToSet(ALL_MATHML_TAGS, mathMlDisallowed);
-
-		    /**
-		     *
-		     *
-		     * @param  {Element} element a DOM element whose namespace is being checked
-		     * @returns {boolean} Return false if the element has a
-		     *  namespace that a spec-compliant parser would never
-		     *  return. Return true otherwise.
-		     */
-		    var _checkValidNamespace = function _checkValidNamespace(element) {
-		      var parent = getParentNode(element);
-
-		      // In JSDOM, if we're inside shadow DOM, then parentNode
-		      // can be null. We just simulate parent in this case.
-		      if (!parent || !parent.tagName) {
-		        parent = {
-		          namespaceURI: NAMESPACE,
-		          tagName: 'template'
-		        };
-		      }
-		      var tagName = stringToLowerCase(element.tagName);
-		      var parentTagName = stringToLowerCase(parent.tagName);
-		      if (!ALLOWED_NAMESPACES[element.namespaceURI]) {
-		        return false;
-		      }
-		      if (element.namespaceURI === SVG_NAMESPACE) {
-		        // The only way to switch from HTML namespace to SVG
-		        // is via <svg>. If it happens via any other tag, then
-		        // it should be killed.
-		        if (parent.namespaceURI === HTML_NAMESPACE) {
-		          return tagName === 'svg';
-		        }
-
-		        // The only way to switch from MathML to SVG is via`
-		        // svg if parent is either <annotation-xml> or MathML
-		        // text integration points.
-		        if (parent.namespaceURI === MATHML_NAMESPACE) {
-		          return tagName === 'svg' && (parentTagName === 'annotation-xml' || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
-		        }
-
-		        // We only allow elements that are defined in SVG
-		        // spec. All others are disallowed in SVG namespace.
-		        return Boolean(ALL_SVG_TAGS[tagName]);
-		      }
-		      if (element.namespaceURI === MATHML_NAMESPACE) {
-		        // The only way to switch from HTML namespace to MathML
-		        // is via <math>. If it happens via any other tag, then
-		        // it should be killed.
-		        if (parent.namespaceURI === HTML_NAMESPACE) {
-		          return tagName === 'math';
-		        }
-
-		        // The only way to switch from SVG to MathML is via
-		        // <math> and HTML integration points
-		        if (parent.namespaceURI === SVG_NAMESPACE) {
-		          return tagName === 'math' && HTML_INTEGRATION_POINTS[parentTagName];
-		        }
-
-		        // We only allow elements that are defined in MathML
-		        // spec. All others are disallowed in MathML namespace.
-		        return Boolean(ALL_MATHML_TAGS[tagName]);
-		      }
-		      if (element.namespaceURI === HTML_NAMESPACE) {
-		        // The only way to switch from SVG to HTML is via
-		        // HTML integration points, and from MathML to HTML
-		        // is via MathML text integration points
-		        if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) {
-		          return false;
-		        }
-		        if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) {
-		          return false;
-		        }
-
-		        // We disallow tags that are specific for MathML
-		        // or SVG and should never appear in HTML namespace
-		        return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
-		      }
-
-		      // For XHTML and XML documents that support custom namespaces
-		      if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && ALLOWED_NAMESPACES[element.namespaceURI]) {
-		        return true;
-		      }
-
-		      // The code should never reach this place (this means
-		      // that the element somehow got namespace that is not
-		      // HTML, SVG, MathML or allowed via ALLOWED_NAMESPACES).
-		      // Return false just in case.
-		      return false;
-		    };
-
-		    /**
-		     * _forceRemove
-		     *
-		     * @param  {Node} node a DOM node
-		     */
-		    var _forceRemove = function _forceRemove(node) {
-		      arrayPush(DOMPurify.removed, {
-		        element: node
-		      });
-		      try {
-		        // eslint-disable-next-line unicorn/prefer-dom-node-remove
-		        node.parentNode.removeChild(node);
-		      } catch (_) {
-		        try {
-		          node.outerHTML = emptyHTML;
-		        } catch (_) {
-		          node.remove();
-		        }
-		      }
-		    };
-
-		    /**
-		     * _removeAttribute
-		     *
-		     * @param  {String} name an Attribute name
-		     * @param  {Node} node a DOM node
-		     */
-		    var _removeAttribute = function _removeAttribute(name, node) {
-		      try {
-		        arrayPush(DOMPurify.removed, {
-		          attribute: node.getAttributeNode(name),
-		          from: node
-		        });
-		      } catch (_) {
-		        arrayPush(DOMPurify.removed, {
-		          attribute: null,
-		          from: node
-		        });
-		      }
-		      node.removeAttribute(name);
-
-		      // We void attribute values for unremovable "is"" attributes
-		      if (name === 'is' && !ALLOWED_ATTR[name]) {
-		        if (RETURN_DOM || RETURN_DOM_FRAGMENT) {
-		          try {
-		            _forceRemove(node);
-		          } catch (_) {}
-		        } else {
-		          try {
-		            node.setAttribute(name, '');
-		          } catch (_) {}
-		        }
-		      }
-		    };
-
-		    /**
-		     * _initDocument
-		     *
-		     * @param  {String} dirty a string of dirty markup
-		     * @return {Document} a DOM, filled with the dirty markup
-		     */
-		    var _initDocument = function _initDocument(dirty) {
-		      /* Create a HTML document */
-		      var doc;
-		      var leadingWhitespace;
-		      if (FORCE_BODY) {
-		        dirty = '<remove></remove>' + dirty;
-		      } else {
-		        /* If FORCE_BODY isn't used, leading whitespace needs to be preserved manually */
-		        var matches = stringMatch(dirty, /^[\r\n\t ]+/);
-		        leadingWhitespace = matches && matches[0];
-		      }
-		      if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && NAMESPACE === HTML_NAMESPACE) {
-		        // Root of XHTML doc must contain xmlns declaration (see https://www.w3.org/TR/xhtml1/normative.html#strict)
-		        dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + '</body></html>';
-		      }
-		      var dirtyPayload = trustedTypesPolicy ? trustedTypesPolicy.createHTML(dirty) : dirty;
-		      /*
-		       * Use the DOMParser API by default, fallback later if needs be
-		       * DOMParser not work for svg when has multiple root element.
-		       */
-		      if (NAMESPACE === HTML_NAMESPACE) {
-		        try {
-		          doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
-		        } catch (_) {}
-		      }
-
-		      /* Use createHTMLDocument in case DOMParser is not available */
-		      if (!doc || !doc.documentElement) {
-		        doc = implementation.createDocument(NAMESPACE, 'template', null);
-		        try {
-		          doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
-		        } catch (_) {
-		          // Syntax error if dirtyPayload is invalid xml
-		        }
-		      }
-		      var body = doc.body || doc.documentElement;
-		      if (dirty && leadingWhitespace) {
-		        body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
-		      }
-
-		      /* Work on whole document or just its body */
-		      if (NAMESPACE === HTML_NAMESPACE) {
-		        return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? 'html' : 'body')[0];
-		      }
-		      return WHOLE_DOCUMENT ? doc.documentElement : body;
-		    };
-
-		    /**
-		     * _createIterator
-		     *
-		     * @param  {Document} root document/fragment to create iterator for
-		     * @return {Iterator} iterator instance
-		     */
-		    var _createIterator = function _createIterator(root) {
-		      return createNodeIterator.call(root.ownerDocument || root, root,
-		      // eslint-disable-next-line no-bitwise
-		      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null, false);
-		    };
-
-		    /**
-		     * _isClobbered
-		     *
-		     * @param  {Node} elm element to check for clobbering attacks
-		     * @return {Boolean} true if clobbered, false if safe
-		     */
-		    var _isClobbered = function _isClobbered(elm) {
-		      return elm instanceof HTMLFormElement && (typeof elm.nodeName !== 'string' || typeof elm.textContent !== 'string' || typeof elm.removeChild !== 'function' || !(elm.attributes instanceof NamedNodeMap) || typeof elm.removeAttribute !== 'function' || typeof elm.setAttribute !== 'function' || typeof elm.namespaceURI !== 'string' || typeof elm.insertBefore !== 'function' || typeof elm.hasChildNodes !== 'function');
-		    };
-
-		    /**
-		     * _isNode
-		     *
-		     * @param  {Node} obj object to check whether it's a DOM node
-		     * @return {Boolean} true is object is a DOM node
-		     */
-		    var _isNode = function _isNode(object) {
-		      return _typeof(Node) === 'object' ? object instanceof Node : object && _typeof(object) === 'object' && typeof object.nodeType === 'number' && typeof object.nodeName === 'string';
-		    };
-
-		    /**
-		     * _executeHook
-		     * Execute user configurable hooks
-		     *
-		     * @param  {String} entryPoint  Name of the hook's entry point
-		     * @param  {Node} currentNode node to work on with the hook
-		     * @param  {Object} data additional hook parameters
-		     */
-		    var _executeHook = function _executeHook(entryPoint, currentNode, data) {
-		      if (!hooks[entryPoint]) {
-		        return;
-		      }
-		      arrayForEach(hooks[entryPoint], function (hook) {
-		        hook.call(DOMPurify, currentNode, data, CONFIG);
-		      });
-		    };
-
-		    /**
-		     * _sanitizeElements
-		     *
-		     * @protect nodeName
-		     * @protect textContent
-		     * @protect removeChild
-		     *
-		     * @param   {Node} currentNode to check for permission to exist
-		     * @return  {Boolean} true if node was killed, false if left alive
-		     */
-		    var _sanitizeElements = function _sanitizeElements(currentNode) {
-		      var content;
-
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeElements', currentNode, null);
-
-		      /* Check if element is clobbered or can clobber */
-		      if (_isClobbered(currentNode)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Check if tagname contains Unicode */
-		      if (regExpTest(/[\u0080-\uFFFF]/, currentNode.nodeName)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Now let's check the element's type and name */
-		      var tagName = transformCaseFunc(currentNode.nodeName);
-
-		      /* Execute a hook if present */
-		      _executeHook('uponSanitizeElement', currentNode, {
-		        tagName: tagName,
-		        allowedTags: ALLOWED_TAGS
-		      });
-
-		      /* Detect mXSS attempts abusing namespace confusion */
-		      if (currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && (!_isNode(currentNode.content) || !_isNode(currentNode.content.firstElementChild)) && regExpTest(/<[/\w]/g, currentNode.innerHTML) && regExpTest(/<[/\w]/g, currentNode.textContent)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Mitigate a problem with templates inside select */
-		      if (tagName === 'select' && regExpTest(/<template/i, currentNode.innerHTML)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove any ocurrence of processing instructions */
-		      if (currentNode.nodeType === 7) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove any kind of possibly harmful comments */
-		      if (SAFE_FOR_XML && currentNode.nodeType === 8 && regExpTest(/<[/\w]/g, currentNode.data)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove element if anything forbids its presence */
-		      if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-		        /* Check if we have a custom element to handle */
-		        if (!FORBID_TAGS[tagName] && _basicCustomElementTest(tagName)) {
-		          if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) return false;
-		          if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(tagName)) return false;
-		        }
-
-		        /* Keep content except for bad-listed elements */
-		        if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
-		          var parentNode = getParentNode(currentNode) || currentNode.parentNode;
-		          var childNodes = getChildNodes(currentNode) || currentNode.childNodes;
-		          if (childNodes && parentNode) {
-		            var childCount = childNodes.length;
-		            for (var i = childCount - 1; i >= 0; --i) {
-		              var childClone = cloneNode(childNodes[i], true);
-		              childClone.__removalCount = (currentNode.__removalCount || 0) + 1;
-		              parentNode.insertBefore(childClone, getNextSibling(currentNode));
-		            }
-		          }
-		        }
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Check whether element has a valid namespace */
-		      if (currentNode instanceof Element && !_checkValidNamespace(currentNode)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Make sure that older browsers don't get fallback-tag mXSS */
-		      if ((tagName === 'noscript' || tagName === 'noembed' || tagName === 'noframes') && regExpTest(/<\/no(script|embed|frames)/i, currentNode.innerHTML)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Sanitize element content to be template-safe */
-		      if (SAFE_FOR_TEMPLATES && currentNode.nodeType === 3) {
-		        /* Get the element's text content */
-		        content = currentNode.textContent;
-		        content = stringReplace(content, MUSTACHE_EXPR$1, ' ');
-		        content = stringReplace(content, ERB_EXPR$1, ' ');
-		        content = stringReplace(content, TMPLIT_EXPR$1, ' ');
-		        if (currentNode.textContent !== content) {
-		          arrayPush(DOMPurify.removed, {
-		            element: currentNode.cloneNode()
-		          });
-		          currentNode.textContent = content;
-		        }
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeElements', currentNode, null);
-		      return false;
-		    };
-
-		    /**
-		     * _isValidAttribute
-		     *
-		     * @param  {string} lcTag Lowercase tag name of containing element.
-		     * @param  {string} lcName Lowercase attribute name.
-		     * @param  {string} value Attribute value.
-		     * @return {Boolean} Returns true if `value` is valid, otherwise false.
-		     */
-		    // eslint-disable-next-line complexity
-		    var _isValidAttribute = function _isValidAttribute(lcTag, lcName, value) {
-		      /* Make sure attribute cannot clobber */
-		      if (SANITIZE_DOM && (lcName === 'id' || lcName === 'name') && (value in document || value in formElement)) {
-		        return false;
-		      }
-
-		      /* Allow valid data-* attributes: At least one character after "-"
-		          (https://html.spec.whatwg.org/multipage/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes)
-		          XML-compatible (https://html.spec.whatwg.org/multipage/infrastructure.html#xml-compatible and http://www.w3.org/TR/xml/#d0e804)
-		          We don't need to check the value; it's always URI safe. */
-		      if (ALLOW_DATA_ATTR && !FORBID_ATTR[lcName] && regExpTest(DATA_ATTR$1, lcName)) ; else if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName)) ; else if (!ALLOWED_ATTR[lcName] || FORBID_ATTR[lcName]) {
-		        if (
-		        // First condition does a very basic check if a) it's basically a valid custom element tagname AND
-		        // b) if the tagName passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
-		        // and c) if the attribute name passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.attributeNameCheck
-		        _basicCustomElementTest(lcTag) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(lcTag)) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName) || CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.attributeNameCheck(lcName)) ||
-		        // Alternative, second condition checks if it's an `is`-attribute, AND
-		        // the value passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
-		        lcName === 'is' && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(value))) ; else {
-		          return false;
-		        }
-		        /* Check value is safe. First, is attr inert? If so, is safe */
-		      } else if (URI_SAFE_ATTRIBUTES[lcName]) ; else if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, ''))) ; else if ((lcName === 'src' || lcName === 'xlink:href' || lcName === 'href') && lcTag !== 'script' && stringIndexOf(value, 'data:') === 0 && DATA_URI_TAGS[lcTag]) ; else if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, ''))) ; else if (value) {
-		        return false;
-		      } else ;
-		      return true;
-		    };
-
-		    /**
-		     * _basicCustomElementCheck
-		     * checks if at least one dash is included in tagName, and it's not the first char
-		     * for more sophisticated checking see https://github.com/sindresorhus/validate-element-name
-		     * @param {string} tagName name of the tag of the node to sanitize
-		     */
-		    var _basicCustomElementTest = function _basicCustomElementTest(tagName) {
-		      return tagName !== 'annotation-xml' && stringMatch(tagName, CUSTOM_ELEMENT$1);
-		    };
-
-		    /**
-		     * _sanitizeAttributes
-		     *
-		     * @protect attributes
-		     * @protect nodeName
-		     * @protect removeAttribute
-		     * @protect setAttribute
-		     *
-		     * @param  {Node} currentNode to sanitize
-		     */
-		    var _sanitizeAttributes = function _sanitizeAttributes(currentNode) {
-		      var attr;
-		      var value;
-		      var lcName;
-		      var l;
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeAttributes', currentNode, null);
-		      var attributes = currentNode.attributes;
-
-		      /* Check if we have attributes; if not we might have a text node */
-		      if (!attributes || _isClobbered(currentNode)) {
-		        return;
-		      }
-		      var hookEvent = {
-		        attrName: '',
-		        attrValue: '',
-		        keepAttr: true,
-		        allowedAttributes: ALLOWED_ATTR
-		      };
-		      l = attributes.length;
-
-		      /* Go backwards over all attributes; safely remove bad ones */
-		      while (l--) {
-		        attr = attributes[l];
-		        var _attr = attr,
-		          name = _attr.name,
-		          namespaceURI = _attr.namespaceURI;
-		        value = name === 'value' ? attr.value : stringTrim(attr.value);
-		        lcName = transformCaseFunc(name);
-
-		        /* Execute a hook if present */
-		        hookEvent.attrName = lcName;
-		        hookEvent.attrValue = value;
-		        hookEvent.keepAttr = true;
-		        hookEvent.forceKeepAttr = undefined; // Allows developers to see this is a property they can set
-		        _executeHook('uponSanitizeAttribute', currentNode, hookEvent);
-		        value = hookEvent.attrValue;
-
-		        /* Did the hooks approve of the attribute? */
-		        if (hookEvent.forceKeepAttr) {
-		          continue;
-		        }
-
-		        /* Remove attribute */
-		        _removeAttribute(name, currentNode);
-
-		        /* Did the hooks approve of the attribute? */
-		        if (!hookEvent.keepAttr) {
-		          continue;
-		        }
-
-		        /* Work around a security issue in jQuery 3.0 */
-		        if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(/\/>/i, value)) {
-		          _removeAttribute(name, currentNode);
-		          continue;
-		        }
-
-		        /* Sanitize attribute content to be template-safe */
-		        if (SAFE_FOR_TEMPLATES) {
-		          value = stringReplace(value, MUSTACHE_EXPR$1, ' ');
-		          value = stringReplace(value, ERB_EXPR$1, ' ');
-		          value = stringReplace(value, TMPLIT_EXPR$1, ' ');
-		        }
-
-		        /* Is `value` valid for this attribute? */
-		        var lcTag = transformCaseFunc(currentNode.nodeName);
-		        if (!_isValidAttribute(lcTag, lcName, value)) {
-		          continue;
-		        }
-
-		        /* Full DOM Clobbering protection via namespace isolation,
-		         * Prefix id and name attributes with `user-content-`
-		         */
-		        if (SANITIZE_NAMED_PROPS && (lcName === 'id' || lcName === 'name')) {
-		          // Remove the attribute with this value
-		          _removeAttribute(name, currentNode);
-
-		          // Prefix the value and later re-create the attribute with the sanitized value
-		          value = SANITIZE_NAMED_PROPS_PREFIX + value;
-		        }
-
-		        /* Work around a security issue with comments inside attributes */
-		        if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|title)/i, value)) {
-		          _removeAttribute(name, currentNode);
-		          continue;
-		        }
-
-		        /* Handle attributes that require Trusted Types */
-		        if (trustedTypesPolicy && _typeof(trustedTypes) === 'object' && typeof trustedTypes.getAttributeType === 'function') {
-		          if (namespaceURI) ; else {
-		            switch (trustedTypes.getAttributeType(lcTag, lcName)) {
-		              case 'TrustedHTML':
-		                {
-		                  value = trustedTypesPolicy.createHTML(value);
-		                  break;
-		                }
-		              case 'TrustedScriptURL':
-		                {
-		                  value = trustedTypesPolicy.createScriptURL(value);
-		                  break;
-		                }
-		            }
-		          }
-		        }
-
-		        /* Handle invalid data-* attribute set by try-catching it */
-		        try {
-		          if (namespaceURI) {
-		            currentNode.setAttributeNS(namespaceURI, name, value);
-		          } else {
-		            /* Fallback to setAttribute() for browser-unrecognized namespaces e.g. "x-schema". */
-		            currentNode.setAttribute(name, value);
-		          }
-		          if (_isClobbered(currentNode)) {
-		            _forceRemove(currentNode);
-		          } else {
-		            arrayPop(DOMPurify.removed);
-		          }
-		        } catch (_) {}
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeAttributes', currentNode, null);
-		    };
-
-		    /**
-		     * _sanitizeShadowDOM
-		     *
-		     * @param  {DocumentFragment} fragment to iterate over recursively
-		     */
-		    var _sanitizeShadowDOM = function _sanitizeShadowDOM(fragment) {
-		      var shadowNode;
-		      var shadowIterator = _createIterator(fragment);
-
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeShadowDOM', fragment, null);
-		      while (shadowNode = shadowIterator.nextNode()) {
-		        /* Execute a hook if present */
-		        _executeHook('uponSanitizeShadowNode', shadowNode, null);
-		        /* Sanitize tags and elements */
-		        _sanitizeElements(shadowNode);
-
-		        /* Check attributes next */
-		        _sanitizeAttributes(shadowNode);
-
-		        /* Deep shadow DOM detected */
-		        if (shadowNode.content instanceof DocumentFragment) {
-		          _sanitizeShadowDOM(shadowNode.content);
-		        }
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeShadowDOM', fragment, null);
-		    };
-
-		    /**
-		     * Sanitize
-		     * Public method providing core sanitation functionality
-		     *
-		     * @param {String|Node} dirty string or DOM node
-		     * @param {Object} configuration object
-		     */
-		    // eslint-disable-next-line complexity
-		    DOMPurify.sanitize = function (dirty) {
-		      var cfg = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
-		      var body;
-		      var importedNode;
-		      var currentNode;
-		      var oldNode;
-		      var returnNode;
-		      /* Make sure we have a string to sanitize.
-		        DO NOT return early, as this will return the wrong type if
-		        the user has requested a DOM object rather than a string */
-		      IS_EMPTY_INPUT = !dirty;
-		      if (IS_EMPTY_INPUT) {
-		        dirty = '<!-->';
-		      }
-
-		      /* Stringify, in case dirty is an object */
-		      if (typeof dirty !== 'string' && !_isNode(dirty)) {
-		        if (typeof dirty.toString === 'function') {
-		          dirty = dirty.toString();
-		          if (typeof dirty !== 'string') {
-		            throw typeErrorCreate('dirty is not a string, aborting');
-		          }
-		        } else {
-		          throw typeErrorCreate('toString is not a function');
-		        }
-		      }
-
-		      /* Check we can run. Otherwise fall back or ignore */
-		      if (!DOMPurify.isSupported) {
-		        if (_typeof(window.toStaticHTML) === 'object' || typeof window.toStaticHTML === 'function') {
-		          if (typeof dirty === 'string') {
-		            return window.toStaticHTML(dirty);
-		          }
-		          if (_isNode(dirty)) {
-		            return window.toStaticHTML(dirty.outerHTML);
-		          }
-		        }
-		        return dirty;
-		      }
-
-		      /* Assign config vars */
-		      if (!SET_CONFIG) {
-		        _parseConfig(cfg);
-		      }
-
-		      /* Clean up removed elements */
-		      DOMPurify.removed = [];
-
-		      /* Check if dirty is correctly typed for IN_PLACE */
-		      if (typeof dirty === 'string') {
-		        IN_PLACE = false;
-		      }
-		      if (IN_PLACE) {
-		        /* Do some early pre-sanitization to avoid unsafe root nodes */
-		        if (dirty.nodeName) {
-		          var tagName = transformCaseFunc(dirty.nodeName);
-		          if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-		            throw typeErrorCreate('root node is forbidden and cannot be sanitized in-place');
-		          }
-		        }
-		      } else if (dirty instanceof Node) {
-		        /* If dirty is a DOM element, append to an empty document to avoid
-		           elements being stripped by the parser */
-		        body = _initDocument('<!---->');
-		        importedNode = body.ownerDocument.importNode(dirty, true);
-		        if (importedNode.nodeType === 1 && importedNode.nodeName === 'BODY') {
-		          /* Node is already a body, use as is */
-		          body = importedNode;
-		        } else if (importedNode.nodeName === 'HTML') {
-		          body = importedNode;
-		        } else {
-		          // eslint-disable-next-line unicorn/prefer-dom-node-append
-		          body.appendChild(importedNode);
-		        }
-		      } else {
-		        /* Exit directly if we have nothing to do */
-		        if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT &&
-		        // eslint-disable-next-line unicorn/prefer-includes
-		        dirty.indexOf('<') === -1) {
-		          return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(dirty) : dirty;
-		        }
-
-		        /* Initialize the document to work on */
-		        body = _initDocument(dirty);
-
-		        /* Check we have a DOM node from the data */
-		        if (!body) {
-		          return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : '';
-		        }
-		      }
-
-		      /* Remove first element node (ours) if FORCE_BODY is set */
-		      if (body && FORCE_BODY) {
-		        _forceRemove(body.firstChild);
-		      }
-
-		      /* Get node iterator */
-		      var nodeIterator = _createIterator(IN_PLACE ? dirty : body);
-
-		      /* Now start iterating over the created document */
-		      while (currentNode = nodeIterator.nextNode()) {
-		        /* Fix IE's strange behavior with manipulated textNodes #89 */
-		        if (currentNode.nodeType === 3 && currentNode === oldNode) {
-		          continue;
-		        }
-
-		        /* Sanitize tags and elements */
-		        _sanitizeElements(currentNode);
-
-		        /* Check attributes next */
-		        _sanitizeAttributes(currentNode);
-
-		        /* Shadow DOM detected, sanitize it */
-		        if (currentNode.content instanceof DocumentFragment) {
-		          _sanitizeShadowDOM(currentNode.content);
-		        }
-		        oldNode = currentNode;
-		      }
-		      oldNode = null;
-
-		      /* If we sanitized `dirty` in-place, return it. */
-		      if (IN_PLACE) {
-		        return dirty;
-		      }
-
-		      /* Return sanitized string or DOM */
-		      if (RETURN_DOM) {
-		        if (RETURN_DOM_FRAGMENT) {
-		          returnNode = createDocumentFragment.call(body.ownerDocument);
-		          while (body.firstChild) {
-		            // eslint-disable-next-line unicorn/prefer-dom-node-append
-		            returnNode.appendChild(body.firstChild);
-		          }
-		        } else {
-		          returnNode = body;
-		        }
-		        if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmod) {
-		          /*
-		            AdoptNode() is not used because internal state is not reset
-		            (e.g. the past names map of a HTMLFormElement), this is safe
-		            in theory but we would rather not risk another attack vector.
-		            The state that is cloned by importNode() is explicitly defined
-		            by the specs.
-		          */
-		          returnNode = importNode.call(originalDocument, returnNode, true);
-		        }
-		        return returnNode;
-		      }
-		      var serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
-
-		      /* Serialize doctype if allowed */
-		      if (WHOLE_DOCUMENT && ALLOWED_TAGS['!doctype'] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) {
-		        serializedHTML = '<!DOCTYPE ' + body.ownerDocument.doctype.name + '>\n' + serializedHTML;
-		      }
-
-		      /* Sanitize final string template-safe */
-		      if (SAFE_FOR_TEMPLATES) {
-		        serializedHTML = stringReplace(serializedHTML, MUSTACHE_EXPR$1, ' ');
-		        serializedHTML = stringReplace(serializedHTML, ERB_EXPR$1, ' ');
-		        serializedHTML = stringReplace(serializedHTML, TMPLIT_EXPR$1, ' ');
-		      }
-		      return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(serializedHTML) : serializedHTML;
-		    };
-
-		    /**
-		     * Public method to set the configuration once
-		     * setConfig
-		     *
-		     * @param {Object} cfg configuration object
-		     */
-		    DOMPurify.setConfig = function (cfg) {
-		      _parseConfig(cfg);
-		      SET_CONFIG = true;
-		    };
-
-		    /**
-		     * Public method to remove the configuration
-		     * clearConfig
-		     *
-		     */
-		    DOMPurify.clearConfig = function () {
-		      CONFIG = null;
-		      SET_CONFIG = false;
-		    };
-
-		    /**
-		     * Public method to check if an attribute value is valid.
-		     * Uses last set config, if any. Otherwise, uses config defaults.
-		     * isValidAttribute
-		     *
-		     * @param  {string} tag Tag name of containing element.
-		     * @param  {string} attr Attribute name.
-		     * @param  {string} value Attribute value.
-		     * @return {Boolean} Returns true if `value` is valid. Otherwise, returns false.
-		     */
-		    DOMPurify.isValidAttribute = function (tag, attr, value) {
-		      /* Initialize shared config vars if necessary. */
-		      if (!CONFIG) {
-		        _parseConfig({});
-		      }
-		      var lcTag = transformCaseFunc(tag);
-		      var lcName = transformCaseFunc(attr);
-		      return _isValidAttribute(lcTag, lcName, value);
-		    };
-
-		    /**
-		     * AddHook
-		     * Public method to add DOMPurify hooks
-		     *
-		     * @param {String} entryPoint entry point for the hook to add
-		     * @param {Function} hookFunction function to execute
-		     */
-		    DOMPurify.addHook = function (entryPoint, hookFunction) {
-		      if (typeof hookFunction !== 'function') {
-		        return;
-		      }
-		      hooks[entryPoint] = hooks[entryPoint] || [];
-		      arrayPush(hooks[entryPoint], hookFunction);
-		    };
-
-		    /**
-		     * RemoveHook
-		     * Public method to remove a DOMPurify hook at a given entryPoint
-		     * (pops it from the stack of hooks if more are present)
-		     *
-		     * @param {String} entryPoint entry point for the hook to remove
-		     * @return {Function} removed(popped) hook
-		     */
-		    DOMPurify.removeHook = function (entryPoint) {
-		      if (hooks[entryPoint]) {
-		        return arrayPop(hooks[entryPoint]);
-		      }
-		    };
-
-		    /**
-		     * RemoveHooks
-		     * Public method to remove all DOMPurify hooks at a given entryPoint
-		     *
-		     * @param  {String} entryPoint entry point for the hooks to remove
-		     */
-		    DOMPurify.removeHooks = function (entryPoint) {
-		      if (hooks[entryPoint]) {
-		        hooks[entryPoint] = [];
-		      }
-		    };
-
-		    /**
-		     * RemoveAllHooks
-		     * Public method to remove all DOMPurify hooks
-		     *
-		     */
-		    DOMPurify.removeAllHooks = function () {
-		      hooks = {};
-		    };
-		    return DOMPurify;
-		  }
-		  var purify = createDOMPurify();
-
-		  return purify;
-
-		}));
-		
-	} (purify$1));
-	return purify$1.exports;
+/*! @license DOMPurify 3.2.6 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.2.6/LICENSE */
+
+const {
+  entries,
+  setPrototypeOf,
+  isFrozen,
+  getPrototypeOf,
+  getOwnPropertyDescriptor
+} = Object;
+let {
+  freeze,
+  seal,
+  create
+} = Object; // eslint-disable-line import/no-mutable-exports
+let {
+  apply,
+  construct
+} = typeof Reflect !== 'undefined' && Reflect;
+if (!freeze) {
+  freeze = function freeze(x) {
+    return x;
+  };
+}
+if (!seal) {
+  seal = function seal(x) {
+    return x;
+  };
+}
+if (!apply) {
+  apply = function apply(fun, thisValue, args) {
+    return fun.apply(thisValue, args);
+  };
+}
+if (!construct) {
+  construct = function construct(Func, args) {
+    return new Func(...args);
+  };
+}
+const arrayForEach = unapply(Array.prototype.forEach);
+const arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
+const arrayPop = unapply(Array.prototype.pop);
+const arrayPush = unapply(Array.prototype.push);
+const arraySplice = unapply(Array.prototype.splice);
+const stringToLowerCase = unapply(String.prototype.toLowerCase);
+const stringToString = unapply(String.prototype.toString);
+const stringMatch = unapply(String.prototype.match);
+const stringReplace = unapply(String.prototype.replace);
+const stringIndexOf = unapply(String.prototype.indexOf);
+const stringTrim = unapply(String.prototype.trim);
+const objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
+const regExpTest = unapply(RegExp.prototype.test);
+const typeErrorCreate = unconstruct(TypeError);
+/**
+ * Creates a new function that calls the given function with a specified thisArg and arguments.
+ *
+ * @param func - The function to be wrapped and called.
+ * @returns A new function that calls the given function with a specified thisArg and arguments.
+ */
+function unapply(func) {
+  return function (thisArg) {
+    if (thisArg instanceof RegExp) {
+      thisArg.lastIndex = 0;
+    }
+    for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
+      args[_key - 1] = arguments[_key];
+    }
+    return apply(func, thisArg, args);
+  };
+}
+/**
+ * Creates a new function that constructs an instance of the given constructor function with the provided arguments.
+ *
+ * @param func - The constructor function to be wrapped and called.
+ * @returns A new function that constructs an instance of the given constructor function with the provided arguments.
+ */
+function unconstruct(func) {
+  return function () {
+    for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
+      args[_key2] = arguments[_key2];
+    }
+    return construct(func, args);
+  };
+}
+/**
+ * Add properties to a lookup table
+ *
+ * @param set - The set to which elements will be added.
+ * @param array - The array containing elements to be added to the set.
+ * @param transformCaseFunc - An optional function to transform the case of each element before adding to the set.
+ * @returns The modified set with added elements.
+ */
+function addToSet(set, array) {
+  let transformCaseFunc = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : stringToLowerCase;
+  if (setPrototypeOf) {
+    // Make 'in' and truthy checks like Boolean(set.constructor)
+    // independent of any properties defined on Object.prototype.
+    // Prevent prototype setters from intercepting set as a this value.
+    setPrototypeOf(set, null);
+  }
+  let l = array.length;
+  while (l--) {
+    let element = array[l];
+    if (typeof element === 'string') {
+      const lcElement = transformCaseFunc(element);
+      if (lcElement !== element) {
+        // Config presets (e.g. tags.js, attrs.js) are immutable.
+        if (!isFrozen(array)) {
+          array[l] = lcElement;
+        }
+        element = lcElement;
+      }
+    }
+    set[element] = true;
+  }
+  return set;
+}
+/**
+ * Clean up an array to harden against CSPP
+ *
+ * @param array - The array to be cleaned.
+ * @returns The cleaned version of the array
+ */
+function cleanArray(array) {
+  for (let index = 0; index < array.length; index++) {
+    const isPropertyExist = objectHasOwnProperty(array, index);
+    if (!isPropertyExist) {
+      array[index] = null;
+    }
+  }
+  return array;
+}
+/**
+ * Shallow clone an object
+ *
+ * @param object - The object to be cloned.
+ * @returns A new object that copies the original.
+ */
+function clone(object) {
+  const newObject = create(null);
+  for (const [property, value] of entries(object)) {
+    const isPropertyExist = objectHasOwnProperty(object, property);
+    if (isPropertyExist) {
+      if (Array.isArray(value)) {
+        newObject[property] = cleanArray(value);
+      } else if (value && typeof value === 'object' && value.constructor === Object) {
+        newObject[property] = clone(value);
+      } else {
+        newObject[property] = value;
+      }
+    }
+  }
+  return newObject;
+}
+/**
+ * This method automatically checks if the prop is function or getter and behaves accordingly.
+ *
+ * @param object - The object to look up the getter function in its prototype chain.
+ * @param prop - The property name for which to find the getter function.
+ * @returns The getter function found in the prototype chain or a fallback function.
+ */
+function lookupGetter(object, prop) {
+  while (object !== null) {
+    const desc = getOwnPropertyDescriptor(object, prop);
+    if (desc) {
+      if (desc.get) {
+        return unapply(desc.get);
+      }
+      if (typeof desc.value === 'function') {
+        return unapply(desc.value);
+      }
+    }
+    object = getPrototypeOf(object);
+  }
+  function fallbackValue() {
+    return null;
+  }
+  return fallbackValue;
 }
 
-var purifyExports = requirePurify();
-var createDOMPurify = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(purifyExports);
+const html$1 = freeze(['a', 'abbr', 'acronym', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'big', 'blink', 'blockquote', 'body', 'br', 'button', 'canvas', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'content', 'data', 'datalist', 'dd', 'decorator', 'del', 'details', 'dfn', 'dialog', 'dir', 'div', 'dl', 'dt', 'element', 'em', 'fieldset', 'figcaption', 'figure', 'font', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'i', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li', 'main', 'map', 'mark', 'marquee', 'menu', 'menuitem', 'meter', 'nav', 'nobr', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'select', 'shadow', 'small', 'source', 'spacer', 'span', 'strike', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'tt', 'u', 'ul', 'var', 'video', 'wbr']);
+const svg$1 = freeze(['svg', 'a', 'altglyph', 'altglyphdef', 'altglyphitem', 'animatecolor', 'animatemotion', 'animatetransform', 'circle', 'clippath', 'defs', 'desc', 'ellipse', 'filter', 'font', 'g', 'glyph', 'glyphref', 'hkern', 'image', 'line', 'lineargradient', 'marker', 'mask', 'metadata', 'mpath', 'path', 'pattern', 'polygon', 'polyline', 'radialgradient', 'rect', 'stop', 'style', 'switch', 'symbol', 'text', 'textpath', 'title', 'tref', 'tspan', 'view', 'vkern']);
+const svgFilters = freeze(['feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feDropShadow', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset', 'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile', 'feTurbulence']);
+// List of SVG elements that are disallowed by default.
+// We still need to know them so that we can do namespace
+// checks properly in case one wants to add them to
+// allow-list.
+const svgDisallowed = freeze(['animate', 'color-profile', 'cursor', 'discard', 'font-face', 'font-face-format', 'font-face-name', 'font-face-src', 'font-face-uri', 'foreignobject', 'hatch', 'hatchpath', 'mesh', 'meshgradient', 'meshpatch', 'meshrow', 'missing-glyph', 'script', 'set', 'solidcolor', 'unknown', 'use']);
+const mathMl$1 = freeze(['math', 'menclose', 'merror', 'mfenced', 'mfrac', 'mglyph', 'mi', 'mlabeledtr', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msup', 'msubsup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'mprescripts']);
+// Similarly to SVG, we want to know all MathML elements,
+// even those that we disallow by default.
+const mathMlDisallowed = freeze(['maction', 'maligngroup', 'malignmark', 'mlongdiv', 'mscarries', 'mscarry', 'msgroup', 'mstack', 'msline', 'msrow', 'semantics', 'annotation', 'annotation-xml', 'mprescripts', 'none']);
+const text = freeze(['#text']);
+
+const html = freeze(['accept', 'action', 'align', 'alt', 'autocapitalize', 'autocomplete', 'autopictureinpicture', 'autoplay', 'background', 'bgcolor', 'border', 'capture', 'cellpadding', 'cellspacing', 'checked', 'cite', 'class', 'clear', 'color', 'cols', 'colspan', 'controls', 'controlslist', 'coords', 'crossorigin', 'datetime', 'decoding', 'default', 'dir', 'disabled', 'disablepictureinpicture', 'disableremoteplayback', 'download', 'draggable', 'enctype', 'enterkeyhint', 'face', 'for', 'headers', 'height', 'hidden', 'high', 'href', 'hreflang', 'id', 'inputmode', 'integrity', 'ismap', 'kind', 'label', 'lang', 'list', 'loading', 'loop', 'low', 'max', 'maxlength', 'media', 'method', 'min', 'minlength', 'multiple', 'muted', 'name', 'nonce', 'noshade', 'novalidate', 'nowrap', 'open', 'optimum', 'pattern', 'placeholder', 'playsinline', 'popover', 'popovertarget', 'popovertargetaction', 'poster', 'preload', 'pubdate', 'radiogroup', 'readonly', 'rel', 'required', 'rev', 'reversed', 'role', 'rows', 'rowspan', 'spellcheck', 'scope', 'selected', 'shape', 'size', 'sizes', 'span', 'srclang', 'start', 'src', 'srcset', 'step', 'style', 'summary', 'tabindex', 'title', 'translate', 'type', 'usemap', 'valign', 'value', 'width', 'wrap', 'xmlns', 'slot']);
+const svg = freeze(['accent-height', 'accumulate', 'additive', 'alignment-baseline', 'amplitude', 'ascent', 'attributename', 'attributetype', 'azimuth', 'basefrequency', 'baseline-shift', 'begin', 'bias', 'by', 'class', 'clip', 'clippathunits', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'color-interpolation-filters', 'color-profile', 'color-rendering', 'cx', 'cy', 'd', 'dx', 'dy', 'diffuseconstant', 'direction', 'display', 'divisor', 'dur', 'edgemode', 'elevation', 'end', 'exponent', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'filterunits', 'flood-color', 'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight', 'fx', 'fy', 'g1', 'g2', 'glyph-name', 'glyphref', 'gradientunits', 'gradienttransform', 'height', 'href', 'id', 'image-rendering', 'in', 'in2', 'intercept', 'k', 'k1', 'k2', 'k3', 'k4', 'kerning', 'keypoints', 'keysplines', 'keytimes', 'lang', 'lengthadjust', 'letter-spacing', 'kernelmatrix', 'kernelunitlength', 'lighting-color', 'local', 'marker-end', 'marker-mid', 'marker-start', 'markerheight', 'markerunits', 'markerwidth', 'maskcontentunits', 'maskunits', 'max', 'mask', 'media', 'method', 'mode', 'min', 'name', 'numoctaves', 'offset', 'operator', 'opacity', 'order', 'orient', 'orientation', 'origin', 'overflow', 'paint-order', 'path', 'pathlength', 'patterncontentunits', 'patterntransform', 'patternunits', 'points', 'preservealpha', 'preserveaspectratio', 'primitiveunits', 'r', 'rx', 'ry', 'radius', 'refx', 'refy', 'repeatcount', 'repeatdur', 'restart', 'result', 'rotate', 'scale', 'seed', 'shape-rendering', 'slope', 'specularconstant', 'specularexponent', 'spreadmethod', 'startoffset', 'stddeviation', 'stitchtiles', 'stop-color', 'stop-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke', 'stroke-width', 'style', 'surfacescale', 'systemlanguage', 'tabindex', 'tablevalues', 'targetx', 'targety', 'transform', 'transform-origin', 'text-anchor', 'text-decoration', 'text-rendering', 'textlength', 'type', 'u1', 'u2', 'unicode', 'values', 'viewbox', 'visibility', 'version', 'vert-adv-y', 'vert-origin-x', 'vert-origin-y', 'width', 'word-spacing', 'wrap', 'writing-mode', 'xchannelselector', 'ychannelselector', 'x', 'x1', 'x2', 'xmlns', 'y', 'y1', 'y2', 'z', 'zoomandpan']);
+const mathMl = freeze(['accent', 'accentunder', 'align', 'bevelled', 'close', 'columnsalign', 'columnlines', 'columnspan', 'denomalign', 'depth', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'frame', 'height', 'href', 'id', 'largeop', 'length', 'linethickness', 'lspace', 'lquote', 'mathbackground', 'mathcolor', 'mathsize', 'mathvariant', 'maxsize', 'minsize', 'movablelimits', 'notation', 'numalign', 'open', 'rowalign', 'rowlines', 'rowspacing', 'rowspan', 'rspace', 'rquote', 'scriptlevel', 'scriptminsize', 'scriptsizemultiplier', 'selection', 'separator', 'separators', 'stretchy', 'subscriptshift', 'supscriptshift', 'symmetric', 'voffset', 'width', 'xmlns']);
+const xml = freeze(['xlink:href', 'xml:id', 'xlink:title', 'xml:space', 'xmlns:xlink']);
+
+// eslint-disable-next-line unicorn/better-regex
+const MUSTACHE_EXPR = seal(/\{\{[\w\W]*|[\w\W]*\}\}/gm); // Specify template detection regex for SAFE_FOR_TEMPLATES mode
+const ERB_EXPR = seal(/<%[\w\W]*|[\w\W]*%>/gm);
+const TMPLIT_EXPR = seal(/\$\{[\w\W]*/gm); // eslint-disable-line unicorn/better-regex
+const DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/); // eslint-disable-line no-useless-escape
+const ARIA_ATTR = seal(/^aria-[\-\w]+$/); // eslint-disable-line no-useless-escape
+const IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i // eslint-disable-line no-useless-escape
+);
+const IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
+const ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g // eslint-disable-line no-control-regex
+);
+const DOCTYPE_NAME = seal(/^html$/i);
+const CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
+
+var EXPRESSIONS = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  ARIA_ATTR: ARIA_ATTR,
+  ATTR_WHITESPACE: ATTR_WHITESPACE,
+  CUSTOM_ELEMENT: CUSTOM_ELEMENT,
+  DATA_ATTR: DATA_ATTR,
+  DOCTYPE_NAME: DOCTYPE_NAME,
+  ERB_EXPR: ERB_EXPR,
+  IS_ALLOWED_URI: IS_ALLOWED_URI,
+  IS_SCRIPT_OR_DATA: IS_SCRIPT_OR_DATA,
+  MUSTACHE_EXPR: MUSTACHE_EXPR,
+  TMPLIT_EXPR: TMPLIT_EXPR
+});
+
+/* eslint-disable @typescript-eslint/indent */
+// https://developer.mozilla.org/en-US/docs/Web/API/Node/nodeType
+const NODE_TYPE = {
+  element: 1,
+  text: 3,
+  // Deprecated
+  progressingInstruction: 7,
+  comment: 8,
+  document: 9};
+const getGlobal = function getGlobal() {
+  return typeof window === 'undefined' ? null : window;
+};
+/**
+ * Creates a no-op policy for internal use only.
+ * Don't export this function outside this module!
+ * @param trustedTypes The policy factory.
+ * @param purifyHostElement The Script element used to load DOMPurify (to determine policy name suffix).
+ * @return The policy created (or null, if Trusted Types
+ * are not supported or creating the policy failed).
+ */
+const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, purifyHostElement) {
+  if (typeof trustedTypes !== 'object' || typeof trustedTypes.createPolicy !== 'function') {
+    return null;
+  }
+  // Allow the callers to control the unique policy name
+  // by adding a data-tt-policy-suffix to the script element with the DOMPurify.
+  // Policy creation with duplicate names throws in Trusted Types.
+  let suffix = null;
+  const ATTR_NAME = 'data-tt-policy-suffix';
+  if (purifyHostElement && purifyHostElement.hasAttribute(ATTR_NAME)) {
+    suffix = purifyHostElement.getAttribute(ATTR_NAME);
+  }
+  const policyName = 'dompurify' + (suffix ? '#' + suffix : '');
+  try {
+    return trustedTypes.createPolicy(policyName, {
+      createHTML(html) {
+        return html;
+      },
+      createScriptURL(scriptUrl) {
+        return scriptUrl;
+      }
+    });
+  } catch (_) {
+    // Policy creation failed (most likely another DOMPurify script has
+    // already run). Skip creating the policy, as this will only cause errors
+    // if TT are enforced.
+    console.warn('TrustedTypes policy ' + policyName + ' could not be created.');
+    return null;
+  }
+};
+const _createHooksMap = function _createHooksMap() {
+  return {
+    afterSanitizeAttributes: [],
+    afterSanitizeElements: [],
+    afterSanitizeShadowDOM: [],
+    beforeSanitizeAttributes: [],
+    beforeSanitizeElements: [],
+    beforeSanitizeShadowDOM: [],
+    uponSanitizeAttribute: [],
+    uponSanitizeElement: [],
+    uponSanitizeShadowNode: []
+  };
+};
+function createDOMPurify() {
+  let window = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : getGlobal();
+  const DOMPurify = root => createDOMPurify(root);
+  DOMPurify.version = '3.2.6';
+  DOMPurify.removed = [];
+  if (!window || !window.document || window.document.nodeType !== NODE_TYPE.document || !window.Element) {
+    // Not running in a browser, provide a factory function
+    // so that you can pass your own Window
+    DOMPurify.isSupported = false;
+    return DOMPurify;
+  }
+  let {
+    document
+  } = window;
+  const originalDocument = document;
+  const currentScript = originalDocument.currentScript;
+  const {
+    DocumentFragment,
+    HTMLTemplateElement,
+    Node,
+    Element,
+    NodeFilter,
+    NamedNodeMap = window.NamedNodeMap || window.MozNamedAttrMap,
+    HTMLFormElement,
+    DOMParser,
+    trustedTypes
+  } = window;
+  const ElementPrototype = Element.prototype;
+  const cloneNode = lookupGetter(ElementPrototype, 'cloneNode');
+  const remove = lookupGetter(ElementPrototype, 'remove');
+  const getNextSibling = lookupGetter(ElementPrototype, 'nextSibling');
+  const getChildNodes = lookupGetter(ElementPrototype, 'childNodes');
+  const getParentNode = lookupGetter(ElementPrototype, 'parentNode');
+  // As per issue #47, the web-components registry is inherited by a
+  // new document created via createHTMLDocument. As per the spec
+  // (http://w3c.github.io/webcomponents/spec/custom/#creating-and-passing-registries)
+  // a new empty registry is used when creating a template contents owner
+  // document, so we use that as our parent document to ensure nothing
+  // is inherited.
+  if (typeof HTMLTemplateElement === 'function') {
+    const template = document.createElement('template');
+    if (template.content && template.content.ownerDocument) {
+      document = template.content.ownerDocument;
+    }
+  }
+  let trustedTypesPolicy;
+  let emptyHTML = '';
+  const {
+    implementation,
+    createNodeIterator,
+    createDocumentFragment,
+    getElementsByTagName
+  } = document;
+  const {
+    importNode
+  } = originalDocument;
+  let hooks = _createHooksMap();
+  /**
+   * Expose whether this browser supports running the full DOMPurify.
+   */
+  DOMPurify.isSupported = typeof entries === 'function' && typeof getParentNode === 'function' && implementation && implementation.createHTMLDocument !== undefined;
+  const {
+    MUSTACHE_EXPR,
+    ERB_EXPR,
+    TMPLIT_EXPR,
+    DATA_ATTR,
+    ARIA_ATTR,
+    IS_SCRIPT_OR_DATA,
+    ATTR_WHITESPACE,
+    CUSTOM_ELEMENT
+  } = EXPRESSIONS;
+  let {
+    IS_ALLOWED_URI: IS_ALLOWED_URI$1
+  } = EXPRESSIONS;
+  /**
+   * We consider the elements and attributes below to be safe. Ideally
+   * don't add any new ones but feel free to remove unwanted ones.
+   */
+  /* allowed element names */
+  let ALLOWED_TAGS = null;
+  const DEFAULT_ALLOWED_TAGS = addToSet({}, [...html$1, ...svg$1, ...svgFilters, ...mathMl$1, ...text]);
+  /* Allowed attribute names */
+  let ALLOWED_ATTR = null;
+  const DEFAULT_ALLOWED_ATTR = addToSet({}, [...html, ...svg, ...mathMl, ...xml]);
+  /*
+   * Configure how DOMPurify should handle custom elements and their attributes as well as customized built-in elements.
+   * @property {RegExp|Function|null} tagNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any custom elements)
+   * @property {RegExp|Function|null} attributeNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any attributes not on the allow list)
+   * @property {boolean} allowCustomizedBuiltInElements allow custom elements derived from built-ins if they pass CUSTOM_ELEMENT_HANDLING.tagNameCheck. Default: `false`.
+   */
+  let CUSTOM_ELEMENT_HANDLING = Object.seal(create(null, {
+    tagNameCheck: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: null
+    },
+    attributeNameCheck: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: null
+    },
+    allowCustomizedBuiltInElements: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: false
+    }
+  }));
+  /* Explicitly forbidden tags (overrides ALLOWED_TAGS/ADD_TAGS) */
+  let FORBID_TAGS = null;
+  /* Explicitly forbidden attributes (overrides ALLOWED_ATTR/ADD_ATTR) */
+  let FORBID_ATTR = null;
+  /* Decide if ARIA attributes are okay */
+  let ALLOW_ARIA_ATTR = true;
+  /* Decide if custom data attributes are okay */
+  let ALLOW_DATA_ATTR = true;
+  /* Decide if unknown protocols are okay */
+  let ALLOW_UNKNOWN_PROTOCOLS = false;
+  /* Decide if self-closing tags in attributes are allowed.
+   * Usually removed due to a mXSS issue in jQuery 3.0 */
+  let ALLOW_SELF_CLOSE_IN_ATTR = true;
+  /* Output should be safe for common template engines.
+   * This means, DOMPurify removes data attributes, mustaches and ERB
+   */
+  let SAFE_FOR_TEMPLATES = false;
+  /* Output should be safe even for XML used within HTML and alike.
+   * This means, DOMPurify removes comments when containing risky content.
+   */
+  let SAFE_FOR_XML = true;
+  /* Decide if document with <html>... should be returned */
+  let WHOLE_DOCUMENT = false;
+  /* Track whether config is already set on this instance of DOMPurify. */
+  let SET_CONFIG = false;
+  /* Decide if all elements (e.g. style, script) must be children of
+   * document.body. By default, browsers might move them to document.head */
+  let FORCE_BODY = false;
+  /* Decide if a DOM `HTMLBodyElement` should be returned, instead of a html
+   * string (or a TrustedHTML object if Trusted Types are supported).
+   * If `WHOLE_DOCUMENT` is enabled a `HTMLHtmlElement` will be returned instead
+   */
+  let RETURN_DOM = false;
+  /* Decide if a DOM `DocumentFragment` should be returned, instead of a html
+   * string  (or a TrustedHTML object if Trusted Types are supported) */
+  let RETURN_DOM_FRAGMENT = false;
+  /* Try to return a Trusted Type object instead of a string, return a string in
+   * case Trusted Types are not supported  */
+  let RETURN_TRUSTED_TYPE = false;
+  /* Output should be free from DOM clobbering attacks?
+   * This sanitizes markups named with colliding, clobberable built-in DOM APIs.
+   */
+  let SANITIZE_DOM = true;
+  /* Achieve full DOM Clobbering protection by isolating the namespace of named
+   * properties and JS variables, mitigating attacks that abuse the HTML/DOM spec rules.
+   *
+   * HTML/DOM spec rules that enable DOM Clobbering:
+   *   - Named Access on Window (§7.3.3)
+   *   - DOM Tree Accessors (§3.1.5)
+   *   - Form Element Parent-Child Relations (§4.10.3)
+   *   - Iframe srcdoc / Nested WindowProxies (§4.8.5)
+   *   - HTMLCollection (§4.2.10.2)
+   *
+   * Namespace isolation is implemented by prefixing `id` and `name` attributes
+   * with a constant string, i.e., `user-content-`
+   */
+  let SANITIZE_NAMED_PROPS = false;
+  const SANITIZE_NAMED_PROPS_PREFIX = 'user-content-';
+  /* Keep element content when removing element? */
+  let KEEP_CONTENT = true;
+  /* If a `Node` is passed to sanitize(), then performs sanitization in-place instead
+   * of importing it into a new Document and returning a sanitized copy */
+  let IN_PLACE = false;
+  /* Allow usage of profiles like html, svg and mathMl */
+  let USE_PROFILES = {};
+  /* Tags to ignore content of when KEEP_CONTENT is true */
+  let FORBID_CONTENTS = null;
+  const DEFAULT_FORBID_CONTENTS = addToSet({}, ['annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head', 'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'svg', 'template', 'thead', 'title', 'video', 'xmp']);
+  /* Tags that are safe for data: URIs */
+  let DATA_URI_TAGS = null;
+  const DEFAULT_DATA_URI_TAGS = addToSet({}, ['audio', 'video', 'img', 'source', 'image', 'track']);
+  /* Attributes safe for values like "javascript:" */
+  let URI_SAFE_ATTRIBUTES = null;
+  const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, ['alt', 'class', 'for', 'id', 'label', 'name', 'pattern', 'placeholder', 'role', 'summary', 'title', 'value', 'style', 'xmlns']);
+  const MATHML_NAMESPACE = 'http://www.w3.org/1998/Math/MathML';
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+  const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+  /* Document namespace */
+  let NAMESPACE = HTML_NAMESPACE;
+  let IS_EMPTY_INPUT = false;
+  /* Allowed XHTML+XML namespaces */
+  let ALLOWED_NAMESPACES = null;
+  const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE], stringToString);
+  let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, ['mi', 'mo', 'mn', 'ms', 'mtext']);
+  let HTML_INTEGRATION_POINTS = addToSet({}, ['annotation-xml']);
+  // Certain elements are allowed in both SVG and HTML
+  // namespace. We need to specify them explicitly
+  // so that they don't get erroneously deleted from
+  // HTML namespace.
+  const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, ['title', 'style', 'font', 'a', 'script']);
+  /* Parsing of strict XHTML documents */
+  let PARSER_MEDIA_TYPE = null;
+  const SUPPORTED_PARSER_MEDIA_TYPES = ['application/xhtml+xml', 'text/html'];
+  const DEFAULT_PARSER_MEDIA_TYPE = 'text/html';
+  let transformCaseFunc = null;
+  /* Keep a reference to config to pass to hooks */
+  let CONFIG = null;
+  /* Ideally, do not touch anything below this line */
+  /* ______________________________________________ */
+  const formElement = document.createElement('form');
+  const isRegexOrFunction = function isRegexOrFunction(testValue) {
+    return testValue instanceof RegExp || testValue instanceof Function;
+  };
+  /**
+   * _parseConfig
+   *
+   * @param cfg optional config literal
+   */
+  // eslint-disable-next-line complexity
+  const _parseConfig = function _parseConfig() {
+    let cfg = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+    if (CONFIG && CONFIG === cfg) {
+      return;
+    }
+    /* Shield configuration object from tampering */
+    if (!cfg || typeof cfg !== 'object') {
+      cfg = {};
+    }
+    /* Shield configuration object from prototype pollution */
+    cfg = clone(cfg);
+    PARSER_MEDIA_TYPE =
+    // eslint-disable-next-line unicorn/prefer-includes
+    SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
+    // HTML tags and attributes are not case-sensitive, converting to lowercase. Keeping XHTML as is.
+    transformCaseFunc = PARSER_MEDIA_TYPE === 'application/xhtml+xml' ? stringToString : stringToLowerCase;
+    /* Set configuration parameters */
+    ALLOWED_TAGS = objectHasOwnProperty(cfg, 'ALLOWED_TAGS') ? addToSet({}, cfg.ALLOWED_TAGS, transformCaseFunc) : DEFAULT_ALLOWED_TAGS;
+    ALLOWED_ATTR = objectHasOwnProperty(cfg, 'ALLOWED_ATTR') ? addToSet({}, cfg.ALLOWED_ATTR, transformCaseFunc) : DEFAULT_ALLOWED_ATTR;
+    ALLOWED_NAMESPACES = objectHasOwnProperty(cfg, 'ALLOWED_NAMESPACES') ? addToSet({}, cfg.ALLOWED_NAMESPACES, stringToString) : DEFAULT_ALLOWED_NAMESPACES;
+    URI_SAFE_ATTRIBUTES = objectHasOwnProperty(cfg, 'ADD_URI_SAFE_ATTR') ? addToSet(clone(DEFAULT_URI_SAFE_ATTRIBUTES), cfg.ADD_URI_SAFE_ATTR, transformCaseFunc) : DEFAULT_URI_SAFE_ATTRIBUTES;
+    DATA_URI_TAGS = objectHasOwnProperty(cfg, 'ADD_DATA_URI_TAGS') ? addToSet(clone(DEFAULT_DATA_URI_TAGS), cfg.ADD_DATA_URI_TAGS, transformCaseFunc) : DEFAULT_DATA_URI_TAGS;
+    FORBID_CONTENTS = objectHasOwnProperty(cfg, 'FORBID_CONTENTS') ? addToSet({}, cfg.FORBID_CONTENTS, transformCaseFunc) : DEFAULT_FORBID_CONTENTS;
+    FORBID_TAGS = objectHasOwnProperty(cfg, 'FORBID_TAGS') ? addToSet({}, cfg.FORBID_TAGS, transformCaseFunc) : clone({});
+    FORBID_ATTR = objectHasOwnProperty(cfg, 'FORBID_ATTR') ? addToSet({}, cfg.FORBID_ATTR, transformCaseFunc) : clone({});
+    USE_PROFILES = objectHasOwnProperty(cfg, 'USE_PROFILES') ? cfg.USE_PROFILES : false;
+    ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false; // Default true
+    ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false; // Default true
+    ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false; // Default false
+    ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false; // Default true
+    SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false; // Default false
+    SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false; // Default true
+    WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false; // Default false
+    RETURN_DOM = cfg.RETURN_DOM || false; // Default false
+    RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false; // Default false
+    RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false; // Default false
+    FORCE_BODY = cfg.FORCE_BODY || false; // Default false
+    SANITIZE_DOM = cfg.SANITIZE_DOM !== false; // Default true
+    SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false; // Default false
+    KEEP_CONTENT = cfg.KEEP_CONTENT !== false; // Default true
+    IN_PLACE = cfg.IN_PLACE || false; // Default false
+    IS_ALLOWED_URI$1 = cfg.ALLOWED_URI_REGEXP || IS_ALLOWED_URI;
+    NAMESPACE = cfg.NAMESPACE || HTML_NAMESPACE;
+    MATHML_TEXT_INTEGRATION_POINTS = cfg.MATHML_TEXT_INTEGRATION_POINTS || MATHML_TEXT_INTEGRATION_POINTS;
+    HTML_INTEGRATION_POINTS = cfg.HTML_INTEGRATION_POINTS || HTML_INTEGRATION_POINTS;
+    CUSTOM_ELEMENT_HANDLING = cfg.CUSTOM_ELEMENT_HANDLING || {};
+    if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck)) {
+      CUSTOM_ELEMENT_HANDLING.tagNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck;
+    }
+    if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck)) {
+      CUSTOM_ELEMENT_HANDLING.attributeNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck;
+    }
+    if (cfg.CUSTOM_ELEMENT_HANDLING && typeof cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements === 'boolean') {
+      CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements;
+    }
+    if (SAFE_FOR_TEMPLATES) {
+      ALLOW_DATA_ATTR = false;
+    }
+    if (RETURN_DOM_FRAGMENT) {
+      RETURN_DOM = true;
+    }
+    /* Parse profile info */
+    if (USE_PROFILES) {
+      ALLOWED_TAGS = addToSet({}, text);
+      ALLOWED_ATTR = [];
+      if (USE_PROFILES.html === true) {
+        addToSet(ALLOWED_TAGS, html$1);
+        addToSet(ALLOWED_ATTR, html);
+      }
+      if (USE_PROFILES.svg === true) {
+        addToSet(ALLOWED_TAGS, svg$1);
+        addToSet(ALLOWED_ATTR, svg);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+      if (USE_PROFILES.svgFilters === true) {
+        addToSet(ALLOWED_TAGS, svgFilters);
+        addToSet(ALLOWED_ATTR, svg);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+      if (USE_PROFILES.mathMl === true) {
+        addToSet(ALLOWED_TAGS, mathMl$1);
+        addToSet(ALLOWED_ATTR, mathMl);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+    }
+    /* Merge configuration parameters */
+    if (cfg.ADD_TAGS) {
+      if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) {
+        ALLOWED_TAGS = clone(ALLOWED_TAGS);
+      }
+      addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
+    }
+    if (cfg.ADD_ATTR) {
+      if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) {
+        ALLOWED_ATTR = clone(ALLOWED_ATTR);
+      }
+      addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
+    }
+    if (cfg.ADD_URI_SAFE_ATTR) {
+      addToSet(URI_SAFE_ATTRIBUTES, cfg.ADD_URI_SAFE_ATTR, transformCaseFunc);
+    }
+    if (cfg.FORBID_CONTENTS) {
+      if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) {
+        FORBID_CONTENTS = clone(FORBID_CONTENTS);
+      }
+      addToSet(FORBID_CONTENTS, cfg.FORBID_CONTENTS, transformCaseFunc);
+    }
+    /* Add #text in case KEEP_CONTENT is set to true */
+    if (KEEP_CONTENT) {
+      ALLOWED_TAGS['#text'] = true;
+    }
+    /* Add html, head and body to ALLOWED_TAGS in case WHOLE_DOCUMENT is true */
+    if (WHOLE_DOCUMENT) {
+      addToSet(ALLOWED_TAGS, ['html', 'head', 'body']);
+    }
+    /* Add tbody to ALLOWED_TAGS in case tables are permitted, see #286, #365 */
+    if (ALLOWED_TAGS.table) {
+      addToSet(ALLOWED_TAGS, ['tbody']);
+      delete FORBID_TAGS.tbody;
+    }
+    if (cfg.TRUSTED_TYPES_POLICY) {
+      if (typeof cfg.TRUSTED_TYPES_POLICY.createHTML !== 'function') {
+        throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
+      }
+      if (typeof cfg.TRUSTED_TYPES_POLICY.createScriptURL !== 'function') {
+        throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
+      }
+      // Overwrite existing TrustedTypes policy.
+      trustedTypesPolicy = cfg.TRUSTED_TYPES_POLICY;
+      // Sign local variables required by `sanitize`.
+      emptyHTML = trustedTypesPolicy.createHTML('');
+    } else {
+      // Uninitialized policy, attempt to initialize the internal dompurify policy.
+      if (trustedTypesPolicy === undefined) {
+        trustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, currentScript);
+      }
+      // If creating the internal policy succeeded sign internal variables.
+      if (trustedTypesPolicy !== null && typeof emptyHTML === 'string') {
+        emptyHTML = trustedTypesPolicy.createHTML('');
+      }
+    }
+    // Prevent further manipulation of configuration.
+    // Not available in IE8, Safari 5, etc.
+    if (freeze) {
+      freeze(cfg);
+    }
+    CONFIG = cfg;
+  };
+  /* Keep track of all possible SVG and MathML tags
+   * so that we can perform the namespace checks
+   * correctly. */
+  const ALL_SVG_TAGS = addToSet({}, [...svg$1, ...svgFilters, ...svgDisallowed]);
+  const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
+  /**
+   * @param element a DOM element whose namespace is being checked
+   * @returns Return false if the element has a
+   *  namespace that a spec-compliant parser would never
+   *  return. Return true otherwise.
+   */
+  const _checkValidNamespace = function _checkValidNamespace(element) {
+    let parent = getParentNode(element);
+    // In JSDOM, if we're inside shadow DOM, then parentNode
+    // can be null. We just simulate parent in this case.
+    if (!parent || !parent.tagName) {
+      parent = {
+        namespaceURI: NAMESPACE,
+        tagName: 'template'
+      };
+    }
+    const tagName = stringToLowerCase(element.tagName);
+    const parentTagName = stringToLowerCase(parent.tagName);
+    if (!ALLOWED_NAMESPACES[element.namespaceURI]) {
+      return false;
+    }
+    if (element.namespaceURI === SVG_NAMESPACE) {
+      // The only way to switch from HTML namespace to SVG
+      // is via <svg>. If it happens via any other tag, then
+      // it should be killed.
+      if (parent.namespaceURI === HTML_NAMESPACE) {
+        return tagName === 'svg';
+      }
+      // The only way to switch from MathML to SVG is via`
+      // svg if parent is either <annotation-xml> or MathML
+      // text integration points.
+      if (parent.namespaceURI === MATHML_NAMESPACE) {
+        return tagName === 'svg' && (parentTagName === 'annotation-xml' || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
+      }
+      // We only allow elements that are defined in SVG
+      // spec. All others are disallowed in SVG namespace.
+      return Boolean(ALL_SVG_TAGS[tagName]);
+    }
+    if (element.namespaceURI === MATHML_NAMESPACE) {
+      // The only way to switch from HTML namespace to MathML
+      // is via <math>. If it happens via any other tag, then
+      // it should be killed.
+      if (parent.namespaceURI === HTML_NAMESPACE) {
+        return tagName === 'math';
+      }
+      // The only way to switch from SVG to MathML is via
+      // <math> and HTML integration points
+      if (parent.namespaceURI === SVG_NAMESPACE) {
+        return tagName === 'math' && HTML_INTEGRATION_POINTS[parentTagName];
+      }
+      // We only allow elements that are defined in MathML
+      // spec. All others are disallowed in MathML namespace.
+      return Boolean(ALL_MATHML_TAGS[tagName]);
+    }
+    if (element.namespaceURI === HTML_NAMESPACE) {
+      // The only way to switch from SVG to HTML is via
+      // HTML integration points, and from MathML to HTML
+      // is via MathML text integration points
+      if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) {
+        return false;
+      }
+      if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) {
+        return false;
+      }
+      // We disallow tags that are specific for MathML
+      // or SVG and should never appear in HTML namespace
+      return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
+    }
+    // For XHTML and XML documents that support custom namespaces
+    if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && ALLOWED_NAMESPACES[element.namespaceURI]) {
+      return true;
+    }
+    // The code should never reach this place (this means
+    // that the element somehow got namespace that is not
+    // HTML, SVG, MathML or allowed via ALLOWED_NAMESPACES).
+    // Return false just in case.
+    return false;
+  };
+  /**
+   * _forceRemove
+   *
+   * @param node a DOM node
+   */
+  const _forceRemove = function _forceRemove(node) {
+    arrayPush(DOMPurify.removed, {
+      element: node
+    });
+    try {
+      // eslint-disable-next-line unicorn/prefer-dom-node-remove
+      getParentNode(node).removeChild(node);
+    } catch (_) {
+      remove(node);
+    }
+  };
+  /**
+   * _removeAttribute
+   *
+   * @param name an Attribute name
+   * @param element a DOM node
+   */
+  const _removeAttribute = function _removeAttribute(name, element) {
+    try {
+      arrayPush(DOMPurify.removed, {
+        attribute: element.getAttributeNode(name),
+        from: element
+      });
+    } catch (_) {
+      arrayPush(DOMPurify.removed, {
+        attribute: null,
+        from: element
+      });
+    }
+    element.removeAttribute(name);
+    // We void attribute values for unremovable "is" attributes
+    if (name === 'is') {
+      if (RETURN_DOM || RETURN_DOM_FRAGMENT) {
+        try {
+          _forceRemove(element);
+        } catch (_) {}
+      } else {
+        try {
+          element.setAttribute(name, '');
+        } catch (_) {}
+      }
+    }
+  };
+  /**
+   * _initDocument
+   *
+   * @param dirty - a string of dirty markup
+   * @return a DOM, filled with the dirty markup
+   */
+  const _initDocument = function _initDocument(dirty) {
+    /* Create a HTML document */
+    let doc = null;
+    let leadingWhitespace = null;
+    if (FORCE_BODY) {
+      dirty = '<remove></remove>' + dirty;
+    } else {
+      /* If FORCE_BODY isn't used, leading whitespace needs to be preserved manually */
+      const matches = stringMatch(dirty, /^[\r\n\t ]+/);
+      leadingWhitespace = matches && matches[0];
+    }
+    if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && NAMESPACE === HTML_NAMESPACE) {
+      // Root of XHTML doc must contain xmlns declaration (see https://www.w3.org/TR/xhtml1/normative.html#strict)
+      dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + '</body></html>';
+    }
+    const dirtyPayload = trustedTypesPolicy ? trustedTypesPolicy.createHTML(dirty) : dirty;
+    /*
+     * Use the DOMParser API by default, fallback later if needs be
+     * DOMParser not work for svg when has multiple root element.
+     */
+    if (NAMESPACE === HTML_NAMESPACE) {
+      try {
+        doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
+      } catch (_) {}
+    }
+    /* Use createHTMLDocument in case DOMParser is not available */
+    if (!doc || !doc.documentElement) {
+      doc = implementation.createDocument(NAMESPACE, 'template', null);
+      try {
+        doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
+      } catch (_) {
+        // Syntax error if dirtyPayload is invalid xml
+      }
+    }
+    const body = doc.body || doc.documentElement;
+    if (dirty && leadingWhitespace) {
+      body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
+    }
+    /* Work on whole document or just its body */
+    if (NAMESPACE === HTML_NAMESPACE) {
+      return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? 'html' : 'body')[0];
+    }
+    return WHOLE_DOCUMENT ? doc.documentElement : body;
+  };
+  /**
+   * Creates a NodeIterator object that you can use to traverse filtered lists of nodes or elements in a document.
+   *
+   * @param root The root element or node to start traversing on.
+   * @return The created NodeIterator
+   */
+  const _createNodeIterator = function _createNodeIterator(root) {
+    return createNodeIterator.call(root.ownerDocument || root, root,
+    // eslint-disable-next-line no-bitwise
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+  };
+  /**
+   * _isClobbered
+   *
+   * @param element element to check for clobbering attacks
+   * @return true if clobbered, false if safe
+   */
+  const _isClobbered = function _isClobbered(element) {
+    return element instanceof HTMLFormElement && (typeof element.nodeName !== 'string' || typeof element.textContent !== 'string' || typeof element.removeChild !== 'function' || !(element.attributes instanceof NamedNodeMap) || typeof element.removeAttribute !== 'function' || typeof element.setAttribute !== 'function' || typeof element.namespaceURI !== 'string' || typeof element.insertBefore !== 'function' || typeof element.hasChildNodes !== 'function');
+  };
+  /**
+   * Checks whether the given object is a DOM node.
+   *
+   * @param value object to check whether it's a DOM node
+   * @return true is object is a DOM node
+   */
+  const _isNode = function _isNode(value) {
+    return typeof Node === 'function' && value instanceof Node;
+  };
+  function _executeHooks(hooks, currentNode, data) {
+    arrayForEach(hooks, hook => {
+      hook.call(DOMPurify, currentNode, data, CONFIG);
+    });
+  }
+  /**
+   * _sanitizeElements
+   *
+   * @protect nodeName
+   * @protect textContent
+   * @protect removeChild
+   * @param currentNode to check for permission to exist
+   * @return true if node was killed, false if left alive
+   */
+  const _sanitizeElements = function _sanitizeElements(currentNode) {
+    let content = null;
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeElements, currentNode, null);
+    /* Check if element is clobbered or can clobber */
+    if (_isClobbered(currentNode)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Now let's check the element's type and name */
+    const tagName = transformCaseFunc(currentNode.nodeName);
+    /* Execute a hook if present */
+    _executeHooks(hooks.uponSanitizeElement, currentNode, {
+      tagName,
+      allowedTags: ALLOWED_TAGS
+    });
+    /* Detect mXSS attempts abusing namespace confusion */
+    if (SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(/<[/\w!]/g, currentNode.innerHTML) && regExpTest(/<[/\w!]/g, currentNode.textContent)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove any occurrence of processing instructions */
+    if (currentNode.nodeType === NODE_TYPE.progressingInstruction) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove any kind of possibly harmful comments */
+    if (SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(/<[/\w]/g, currentNode.data)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove element if anything forbids its presence */
+    if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+      /* Check if we have a custom element to handle */
+      if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName)) {
+        if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) {
+          return false;
+        }
+        if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(tagName)) {
+          return false;
+        }
+      }
+      /* Keep content except for bad-listed elements */
+      if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
+        const parentNode = getParentNode(currentNode) || currentNode.parentNode;
+        const childNodes = getChildNodes(currentNode) || currentNode.childNodes;
+        if (childNodes && parentNode) {
+          const childCount = childNodes.length;
+          for (let i = childCount - 1; i >= 0; --i) {
+            const childClone = cloneNode(childNodes[i], true);
+            childClone.__removalCount = (currentNode.__removalCount || 0) + 1;
+            parentNode.insertBefore(childClone, getNextSibling(currentNode));
+          }
+        }
+      }
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Check whether element has a valid namespace */
+    if (currentNode instanceof Element && !_checkValidNamespace(currentNode)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Make sure that older browsers don't get fallback-tag mXSS */
+    if ((tagName === 'noscript' || tagName === 'noembed' || tagName === 'noframes') && regExpTest(/<\/no(script|embed|frames)/i, currentNode.innerHTML)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Sanitize element content to be template-safe */
+    if (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text) {
+      /* Get the element's text content */
+      content = currentNode.textContent;
+      arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+        content = stringReplace(content, expr, ' ');
+      });
+      if (currentNode.textContent !== content) {
+        arrayPush(DOMPurify.removed, {
+          element: currentNode.cloneNode()
+        });
+        currentNode.textContent = content;
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeElements, currentNode, null);
+    return false;
+  };
+  /**
+   * _isValidAttribute
+   *
+   * @param lcTag Lowercase tag name of containing element.
+   * @param lcName Lowercase attribute name.
+   * @param value Attribute value.
+   * @return Returns true if `value` is valid, otherwise false.
+   */
+  // eslint-disable-next-line complexity
+  const _isValidAttribute = function _isValidAttribute(lcTag, lcName, value) {
+    /* Make sure attribute cannot clobber */
+    if (SANITIZE_DOM && (lcName === 'id' || lcName === 'name') && (value in document || value in formElement)) {
+      return false;
+    }
+    /* Allow valid data-* attributes: At least one character after "-"
+        (https://html.spec.whatwg.org/multipage/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes)
+        XML-compatible (https://html.spec.whatwg.org/multipage/infrastructure.html#xml-compatible and http://www.w3.org/TR/xml/#d0e804)
+        We don't need to check the value; it's always URI safe. */
+    if (ALLOW_DATA_ATTR && !FORBID_ATTR[lcName] && regExpTest(DATA_ATTR, lcName)) ; else if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR, lcName)) ; else if (!ALLOWED_ATTR[lcName] || FORBID_ATTR[lcName]) {
+      if (
+      // First condition does a very basic check if a) it's basically a valid custom element tagname AND
+      // b) if the tagName passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
+      // and c) if the attribute name passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.attributeNameCheck
+      _isBasicCustomElement(lcTag) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(lcTag)) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName) || CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.attributeNameCheck(lcName)) ||
+      // Alternative, second condition checks if it's an `is`-attribute, AND
+      // the value passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
+      lcName === 'is' && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(value))) ; else {
+        return false;
+      }
+      /* Check value is safe. First, is attr inert? If so, is safe */
+    } else if (URI_SAFE_ATTRIBUTES[lcName]) ; else if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE, ''))) ; else if ((lcName === 'src' || lcName === 'xlink:href' || lcName === 'href') && lcTag !== 'script' && stringIndexOf(value, 'data:') === 0 && DATA_URI_TAGS[lcTag]) ; else if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA, stringReplace(value, ATTR_WHITESPACE, ''))) ; else if (value) {
+      return false;
+    } else ;
+    return true;
+  };
+  /**
+   * _isBasicCustomElement
+   * checks if at least one dash is included in tagName, and it's not the first char
+   * for more sophisticated checking see https://github.com/sindresorhus/validate-element-name
+   *
+   * @param tagName name of the tag of the node to sanitize
+   * @returns Returns true if the tag name meets the basic criteria for a custom element, otherwise false.
+   */
+  const _isBasicCustomElement = function _isBasicCustomElement(tagName) {
+    return tagName !== 'annotation-xml' && stringMatch(tagName, CUSTOM_ELEMENT);
+  };
+  /**
+   * _sanitizeAttributes
+   *
+   * @protect attributes
+   * @protect nodeName
+   * @protect removeAttribute
+   * @protect setAttribute
+   *
+   * @param currentNode to sanitize
+   */
+  const _sanitizeAttributes = function _sanitizeAttributes(currentNode) {
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
+    const {
+      attributes
+    } = currentNode;
+    /* Check if we have attributes; if not we might have a text node */
+    if (!attributes || _isClobbered(currentNode)) {
+      return;
+    }
+    const hookEvent = {
+      attrName: '',
+      attrValue: '',
+      keepAttr: true,
+      allowedAttributes: ALLOWED_ATTR,
+      forceKeepAttr: undefined
+    };
+    let l = attributes.length;
+    /* Go backwards over all attributes; safely remove bad ones */
+    while (l--) {
+      const attr = attributes[l];
+      const {
+        name,
+        namespaceURI,
+        value: attrValue
+      } = attr;
+      const lcName = transformCaseFunc(name);
+      const initValue = attrValue;
+      let value = name === 'value' ? initValue : stringTrim(initValue);
+      /* Execute a hook if present */
+      hookEvent.attrName = lcName;
+      hookEvent.attrValue = value;
+      hookEvent.keepAttr = true;
+      hookEvent.forceKeepAttr = undefined; // Allows developers to see this is a property they can set
+      _executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent);
+      value = hookEvent.attrValue;
+      /* Full DOM Clobbering protection via namespace isolation,
+       * Prefix id and name attributes with `user-content-`
+       */
+      if (SANITIZE_NAMED_PROPS && (lcName === 'id' || lcName === 'name')) {
+        // Remove the attribute with this value
+        _removeAttribute(name, currentNode);
+        // Prefix the value and later re-create the attribute with the sanitized value
+        value = SANITIZE_NAMED_PROPS_PREFIX + value;
+      }
+      /* Work around a security issue with comments inside attributes */
+      if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|title)/i, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Did the hooks approve of the attribute? */
+      if (hookEvent.forceKeepAttr) {
+        continue;
+      }
+      /* Did the hooks approve of the attribute? */
+      if (!hookEvent.keepAttr) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Work around a security issue in jQuery 3.0 */
+      if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(/\/>/i, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Sanitize attribute content to be template-safe */
+      if (SAFE_FOR_TEMPLATES) {
+        arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+          value = stringReplace(value, expr, ' ');
+        });
+      }
+      /* Is `value` valid for this attribute? */
+      const lcTag = transformCaseFunc(currentNode.nodeName);
+      if (!_isValidAttribute(lcTag, lcName, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Handle attributes that require Trusted Types */
+      if (trustedTypesPolicy && typeof trustedTypes === 'object' && typeof trustedTypes.getAttributeType === 'function') {
+        if (namespaceURI) ; else {
+          switch (trustedTypes.getAttributeType(lcTag, lcName)) {
+            case 'TrustedHTML':
+              {
+                value = trustedTypesPolicy.createHTML(value);
+                break;
+              }
+            case 'TrustedScriptURL':
+              {
+                value = trustedTypesPolicy.createScriptURL(value);
+                break;
+              }
+          }
+        }
+      }
+      /* Handle invalid data-* attribute set by try-catching it */
+      if (value !== initValue) {
+        try {
+          if (namespaceURI) {
+            currentNode.setAttributeNS(namespaceURI, name, value);
+          } else {
+            /* Fallback to setAttribute() for browser-unrecognized namespaces e.g. "x-schema". */
+            currentNode.setAttribute(name, value);
+          }
+          if (_isClobbered(currentNode)) {
+            _forceRemove(currentNode);
+          } else {
+            arrayPop(DOMPurify.removed);
+          }
+        } catch (_) {
+          _removeAttribute(name, currentNode);
+        }
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
+  };
+  /**
+   * _sanitizeShadowDOM
+   *
+   * @param fragment to iterate over recursively
+   */
+  const _sanitizeShadowDOM = function _sanitizeShadowDOM(fragment) {
+    let shadowNode = null;
+    const shadowIterator = _createNodeIterator(fragment);
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
+    while (shadowNode = shadowIterator.nextNode()) {
+      /* Execute a hook if present */
+      _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
+      /* Sanitize tags and elements */
+      _sanitizeElements(shadowNode);
+      /* Check attributes next */
+      _sanitizeAttributes(shadowNode);
+      /* Deep shadow DOM detected */
+      if (shadowNode.content instanceof DocumentFragment) {
+        _sanitizeShadowDOM(shadowNode.content);
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
+  };
+  // eslint-disable-next-line complexity
+  DOMPurify.sanitize = function (dirty) {
+    let cfg = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    let body = null;
+    let importedNode = null;
+    let currentNode = null;
+    let returnNode = null;
+    /* Make sure we have a string to sanitize.
+      DO NOT return early, as this will return the wrong type if
+      the user has requested a DOM object rather than a string */
+    IS_EMPTY_INPUT = !dirty;
+    if (IS_EMPTY_INPUT) {
+      dirty = '<!-->';
+    }
+    /* Stringify, in case dirty is an object */
+    if (typeof dirty !== 'string' && !_isNode(dirty)) {
+      if (typeof dirty.toString === 'function') {
+        dirty = dirty.toString();
+        if (typeof dirty !== 'string') {
+          throw typeErrorCreate('dirty is not a string, aborting');
+        }
+      } else {
+        throw typeErrorCreate('toString is not a function');
+      }
+    }
+    /* Return dirty HTML if DOMPurify cannot run */
+    if (!DOMPurify.isSupported) {
+      return dirty;
+    }
+    /* Assign config vars */
+    if (!SET_CONFIG) {
+      _parseConfig(cfg);
+    }
+    /* Clean up removed elements */
+    DOMPurify.removed = [];
+    /* Check if dirty is correctly typed for IN_PLACE */
+    if (typeof dirty === 'string') {
+      IN_PLACE = false;
+    }
+    if (IN_PLACE) {
+      /* Do some early pre-sanitization to avoid unsafe root nodes */
+      if (dirty.nodeName) {
+        const tagName = transformCaseFunc(dirty.nodeName);
+        if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+          throw typeErrorCreate('root node is forbidden and cannot be sanitized in-place');
+        }
+      }
+    } else if (dirty instanceof Node) {
+      /* If dirty is a DOM element, append to an empty document to avoid
+         elements being stripped by the parser */
+      body = _initDocument('<!---->');
+      importedNode = body.ownerDocument.importNode(dirty, true);
+      if (importedNode.nodeType === NODE_TYPE.element && importedNode.nodeName === 'BODY') {
+        /* Node is already a body, use as is */
+        body = importedNode;
+      } else if (importedNode.nodeName === 'HTML') {
+        body = importedNode;
+      } else {
+        // eslint-disable-next-line unicorn/prefer-dom-node-append
+        body.appendChild(importedNode);
+      }
+    } else {
+      /* Exit directly if we have nothing to do */
+      if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT &&
+      // eslint-disable-next-line unicorn/prefer-includes
+      dirty.indexOf('<') === -1) {
+        return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(dirty) : dirty;
+      }
+      /* Initialize the document to work on */
+      body = _initDocument(dirty);
+      /* Check we have a DOM node from the data */
+      if (!body) {
+        return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : '';
+      }
+    }
+    /* Remove first element node (ours) if FORCE_BODY is set */
+    if (body && FORCE_BODY) {
+      _forceRemove(body.firstChild);
+    }
+    /* Get node iterator */
+    const nodeIterator = _createNodeIterator(IN_PLACE ? dirty : body);
+    /* Now start iterating over the created document */
+    while (currentNode = nodeIterator.nextNode()) {
+      /* Sanitize tags and elements */
+      _sanitizeElements(currentNode);
+      /* Check attributes next */
+      _sanitizeAttributes(currentNode);
+      /* Shadow DOM detected, sanitize it */
+      if (currentNode.content instanceof DocumentFragment) {
+        _sanitizeShadowDOM(currentNode.content);
+      }
+    }
+    /* If we sanitized `dirty` in-place, return it. */
+    if (IN_PLACE) {
+      return dirty;
+    }
+    /* Return sanitized string or DOM */
+    if (RETURN_DOM) {
+      if (RETURN_DOM_FRAGMENT) {
+        returnNode = createDocumentFragment.call(body.ownerDocument);
+        while (body.firstChild) {
+          // eslint-disable-next-line unicorn/prefer-dom-node-append
+          returnNode.appendChild(body.firstChild);
+        }
+      } else {
+        returnNode = body;
+      }
+      if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode) {
+        /*
+          AdoptNode() is not used because internal state is not reset
+          (e.g. the past names map of a HTMLFormElement), this is safe
+          in theory but we would rather not risk another attack vector.
+          The state that is cloned by importNode() is explicitly defined
+          by the specs.
+        */
+        returnNode = importNode.call(originalDocument, returnNode, true);
+      }
+      return returnNode;
+    }
+    let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
+    /* Serialize doctype if allowed */
+    if (WHOLE_DOCUMENT && ALLOWED_TAGS['!doctype'] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) {
+      serializedHTML = '<!DOCTYPE ' + body.ownerDocument.doctype.name + '>\n' + serializedHTML;
+    }
+    /* Sanitize final string template-safe */
+    if (SAFE_FOR_TEMPLATES) {
+      arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+        serializedHTML = stringReplace(serializedHTML, expr, ' ');
+      });
+    }
+    return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(serializedHTML) : serializedHTML;
+  };
+  DOMPurify.setConfig = function () {
+    let cfg = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+    _parseConfig(cfg);
+    SET_CONFIG = true;
+  };
+  DOMPurify.clearConfig = function () {
+    CONFIG = null;
+    SET_CONFIG = false;
+  };
+  DOMPurify.isValidAttribute = function (tag, attr, value) {
+    /* Initialize shared config vars if necessary. */
+    if (!CONFIG) {
+      _parseConfig({});
+    }
+    const lcTag = transformCaseFunc(tag);
+    const lcName = transformCaseFunc(attr);
+    return _isValidAttribute(lcTag, lcName, value);
+  };
+  DOMPurify.addHook = function (entryPoint, hookFunction) {
+    if (typeof hookFunction !== 'function') {
+      return;
+    }
+    arrayPush(hooks[entryPoint], hookFunction);
+  };
+  DOMPurify.removeHook = function (entryPoint, hookFunction) {
+    if (hookFunction !== undefined) {
+      const index = arrayLastIndexOf(hooks[entryPoint], hookFunction);
+      return index === -1 ? undefined : arraySplice(hooks[entryPoint], index, 1)[0];
+    }
+    return arrayPop(hooks[entryPoint]);
+  };
+  DOMPurify.removeHooks = function (entryPoint) {
+    hooks[entryPoint] = [];
+  };
+  DOMPurify.removeAllHooks = function () {
+    hooks = _createHooksMap();
+  };
+  return DOMPurify;
+}
+var purify = createDOMPurify();
 
 var defaults = {exports: {}};
 
@@ -3137,11 +2920,11 @@ function requireTextRenderer () {
 }
 
 var Parser_1;
-var hasRequiredParser$1;
+var hasRequiredParser;
 
-function requireParser$1 () {
-	if (hasRequiredParser$1) return Parser_1;
-	hasRequiredParser$1 = 1;
+function requireParser () {
+	if (hasRequiredParser) return Parser_1;
+	hasRequiredParser = 1;
 	const Renderer = requireRenderer();
 	const Slugger = requireSlugger();
 	const InlineLexer = requireInlineLexer();
@@ -3358,7 +3141,7 @@ function requireMarked () {
 	if (hasRequiredMarked) return marked_1;
 	hasRequiredMarked = 1;
 	const Lexer = requireLexer();
-	const Parser = requireParser$1();
+	const Parser = requireParser();
 	const Renderer = requireRenderer();
 	const TextRenderer = requireTextRenderer();
 	const InlineLexer = requireInlineLexer();
@@ -7735,2243 +7518,9 @@ function requireTemp () {
 var tempExports = requireTemp();
 var temp = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(tempExports);
 
-/*
- * Generated by PEG.js 0.10.0.
- *
- * http://pegjs.org/
- */
-
-var parser;
-var hasRequiredParser;
-
-function requireParser () {
-	if (hasRequiredParser) return parser;
-	hasRequiredParser = 1;
-
-	function peg$subclass(child, parent) {
-	  function ctor() { this.constructor = child; }
-	  ctor.prototype = parent.prototype;
-	  child.prototype = new ctor();
-	}
-
-	function peg$SyntaxError(message, expected, found, location) {
-	  this.message  = message;
-	  this.expected = expected;
-	  this.found    = found;
-	  this.location = location;
-	  this.name     = "SyntaxError";
-
-	  if (typeof Error.captureStackTrace === "function") {
-	    Error.captureStackTrace(this, peg$SyntaxError);
-	  }
-	}
-
-	peg$subclass(peg$SyntaxError, Error);
-
-	peg$SyntaxError.buildMessage = function(expected, found) {
-	  var DESCRIBE_EXPECTATION_FNS = {
-	        literal: function(expectation) {
-	          return "\"" + literalEscape(expectation.text) + "\"";
-	        },
-
-	        "class": function(expectation) {
-	          var escapedParts = "",
-	              i;
-
-	          for (i = 0; i < expectation.parts.length; i++) {
-	            escapedParts += expectation.parts[i] instanceof Array
-	              ? classEscape(expectation.parts[i][0]) + "-" + classEscape(expectation.parts[i][1])
-	              : classEscape(expectation.parts[i]);
-	          }
-
-	          return "[" + (expectation.inverted ? "^" : "") + escapedParts + "]";
-	        },
-
-	        any: function(expectation) {
-	          return "any character";
-	        },
-
-	        end: function(expectation) {
-	          return "end of input";
-	        },
-
-	        other: function(expectation) {
-	          return expectation.description;
-	        }
-	      };
-
-	  function hex(ch) {
-	    return ch.charCodeAt(0).toString(16).toUpperCase();
-	  }
-
-	  function literalEscape(s) {
-	    return s
-	      .replace(/\\/g, '\\\\')
-	      .replace(/"/g,  '\\"')
-	      .replace(/\0/g, '\\0')
-	      .replace(/\t/g, '\\t')
-	      .replace(/\n/g, '\\n')
-	      .replace(/\r/g, '\\r')
-	      .replace(/[\x00-\x0F]/g,          function(ch) { return '\\x0' + hex(ch); })
-	      .replace(/[\x10-\x1F\x7F-\x9F]/g, function(ch) { return '\\x'  + hex(ch); });
-	  }
-
-	  function classEscape(s) {
-	    return s
-	      .replace(/\\/g, '\\\\')
-	      .replace(/\]/g, '\\]')
-	      .replace(/\^/g, '\\^')
-	      .replace(/-/g,  '\\-')
-	      .replace(/\0/g, '\\0')
-	      .replace(/\t/g, '\\t')
-	      .replace(/\n/g, '\\n')
-	      .replace(/\r/g, '\\r')
-	      .replace(/[\x00-\x0F]/g,          function(ch) { return '\\x0' + hex(ch); })
-	      .replace(/[\x10-\x1F\x7F-\x9F]/g, function(ch) { return '\\x'  + hex(ch); });
-	  }
-
-	  function describeExpectation(expectation) {
-	    return DESCRIBE_EXPECTATION_FNS[expectation.type](expectation);
-	  }
-
-	  function describeExpected(expected) {
-	    var descriptions = new Array(expected.length),
-	        i, j;
-
-	    for (i = 0; i < expected.length; i++) {
-	      descriptions[i] = describeExpectation(expected[i]);
-	    }
-
-	    descriptions.sort();
-
-	    if (descriptions.length > 0) {
-	      for (i = 1, j = 1; i < descriptions.length; i++) {
-	        if (descriptions[i - 1] !== descriptions[i]) {
-	          descriptions[j] = descriptions[i];
-	          j++;
-	        }
-	      }
-	      descriptions.length = j;
-	    }
-
-	    switch (descriptions.length) {
-	      case 1:
-	        return descriptions[0];
-
-	      case 2:
-	        return descriptions[0] + " or " + descriptions[1];
-
-	      default:
-	        return descriptions.slice(0, -1).join(", ")
-	          + ", or "
-	          + descriptions[descriptions.length - 1];
-	    }
-	  }
-
-	  function describeFound(found) {
-	    return found ? "\"" + literalEscape(found) + "\"" : "end of input";
-	  }
-
-	  return "Expected " + describeExpected(expected) + " but " + describeFound(found) + " found.";
-	};
-
-	function peg$parse(input, options) {
-	  options = options !== void 0 ? options : {};
-
-	  var peg$FAILED = {},
-
-	      peg$startRuleFunctions = { diffs: peg$parsediffs },
-	      peg$startRuleFunction  = peg$parsediffs,
-
-	      peg$c0 = function(diffs) { return diffs },
-	      peg$c1 = function(header, file_modes) { return postProcessDiff(header, file_modes, undefined, true) },
-	      peg$c2 = "Binary files ",
-	      peg$c3 = peg$literalExpectation("Binary files ", false),
-	      peg$c4 = function(header, file_modes, patch) { return postProcessDiff(header, file_modes, patch) },
-	      peg$c5 = function(path) { return postProcessMergeConflictDiff(path, undefined, true) },
-	      peg$c6 = function(modes, similarity, copy_from, copy_to, index_modes, patch) {
-	          return postProcessSimilarityDiff(copy_from.operation, similarity, copy_from.file, copy_to.file, modes || index_modes, patch)
-	        },
-	      peg$c7 = function(path, patch) { return postProcessMergeConflictDiff(path, patch) },
-	      peg$c8 = "diff --cc ",
-	      peg$c9 = peg$literalExpectation("diff --cc ", false),
-	      peg$c10 = function(path) { return path },
-	      peg$c11 = "* Unmerged path ",
-	      peg$c12 = peg$literalExpectation("* Unmerged path ", false),
-	      peg$c13 = function(path) { return postProcessMergeConflictDiff(path) },
-	      peg$c14 = function(header, hunks) { return {hunks} },
-	      peg$c15 = "--- ",
-	      peg$c16 = peg$literalExpectation("--- ", false),
-	      peg$c17 = "+++ ",
-	      peg$c18 = peg$literalExpectation("+++ ", false),
-	      peg$c19 = function(old_file_name, new_file_name) { return {old_file_name, new_file_name} },
-	      peg$c20 = function(header, lines) {
-	          return Object.assign({}, header, {
-	            lines: lines
-	          })
-	        },
-	      peg$c21 = "@@@ -",
-	      peg$c22 = peg$literalExpectation("@@@ -", false),
-	      peg$c23 = " -",
-	      peg$c24 = peg$literalExpectation(" -", false),
-	      peg$c25 = " +",
-	      peg$c26 = peg$literalExpectation(" +", false),
-	      peg$c27 = " @@@",
-	      peg$c28 = peg$literalExpectation(" @@@", false),
-	      peg$c29 = function(our_range, base_range, their_range, context) {
-	          return {
-	            ourStartLine: our_range.start,
-	            ourLineCount: our_range.count,
-	            theirStartLine: their_range.start,
-	            theirLineCount: their_range.count,
-	            baseStartLine: base_range.start,
-	            baseLineCount: base_range.count,
-	            heading: context ? context.trim() : '',
-	          }
-	        },
-	      peg$c30 = "@@ -",
-	      peg$c31 = peg$literalExpectation("@@ -", false),
-	      peg$c32 = " @@",
-	      peg$c33 = peg$literalExpectation(" @@", false),
-	      peg$c34 = function(old_range, new_range, context) {
-	          return {
-	            oldStartLine: old_range.start,
-	            oldLineCount: old_range.count,
-	            newStartLine: new_range.start,
-	            newLineCount: new_range.count,
-	            heading: context ? context.trim() : '',
-	          }
-	        },
-	      peg$c35 = ",",
-	      peg$c36 = peg$literalExpectation(",", false),
-	      peg$c37 = function(start, count) { return {start, count} },
-	      peg$c38 = function(start) { return {start, count: 1} },
-	      peg$c39 = "+",
-	      peg$c40 = peg$literalExpectation("+", false),
-	      peg$c41 = "-",
-	      peg$c42 = peg$literalExpectation("-", false),
-	      peg$c43 = " ",
-	      peg$c44 = peg$literalExpectation(" ", false),
-	      peg$c45 = "\\",
-	      peg$c46 = peg$literalExpectation("\\", false),
-	      peg$c47 = function(chars) { return chars.join('') },
-	      peg$c48 = "diff ",
-	      peg$c49 = peg$literalExpectation("diff ", false),
-	      peg$c50 = function(options, file_name) { return {file_name} },
-	      peg$c51 = function(str) { return str.substr(str.length/2 + 1) },
-	      peg$c52 = "similarity index ",
-	      peg$c53 = peg$literalExpectation("similarity index ", false),
-	      peg$c54 = "%",
-	      peg$c55 = peg$literalExpectation("%", false),
-	      peg$c56 = function(idx) { return idx },
-	      peg$c57 = function(explicit_file_modes, index_file_modes) { return explicit_file_modes || index_file_modes },
-	      peg$c58 = "new",
-	      peg$c59 = peg$literalExpectation("new", false),
-	      peg$c60 = "deleted",
-	      peg$c61 = peg$literalExpectation("deleted", false),
-	      peg$c62 = " file mode ",
-	      peg$c63 = peg$literalExpectation(" file mode ", false),
-	      peg$c64 = function(type, file_mode) {
-	          if (type === 'new') return {old_mode: null, new_mode: file_mode}
-	          else return {old_mode: file_mode, new_mode: null}
-	        },
-	      peg$c65 = "old mode ",
-	      peg$c66 = peg$literalExpectation("old mode ", false),
-	      peg$c67 = "new mode ",
-	      peg$c68 = peg$literalExpectation("new mode ", false),
-	      peg$c69 = function(old_mode, new_mode) { return {old_mode, new_mode} },
-	      peg$c70 = "rename",
-	      peg$c71 = peg$literalExpectation("rename", false),
-	      peg$c72 = "copy",
-	      peg$c73 = peg$literalExpectation("copy", false),
-	      peg$c74 = " from ",
-	      peg$c75 = peg$literalExpectation(" from ", false),
-	      peg$c76 = function(operation, file) { return {operation, file} },
-	      peg$c77 = " to ",
-	      peg$c78 = peg$literalExpectation(" to ", false),
-	      peg$c79 = "index ",
-	      peg$c80 = peg$literalExpectation("index ", false),
-	      peg$c81 = function(file_mode) { return {old_mode: file_mode, new_mode: file_mode} },
-	      peg$c84 = "\n",
-	      peg$c85 = peg$literalExpectation("\n", false),
-	      peg$c86 = "\r\n",
-	      peg$c87 = peg$literalExpectation("\r\n", false),
-	      peg$c88 = peg$anyExpectation(),
-	      peg$c89 = /^[^\r\n]/,
-	      peg$c90 = peg$classExpectation(["\r", "\n"], true, false),
-	      peg$c91 = /^[^ \t\r\n]/,
-	      peg$c92 = peg$classExpectation([" ", "\t", "\r", "\n"], true, false),
-	      peg$c93 = /^[0-9]/,
-	      peg$c94 = peg$classExpectation([["0", "9"]], false, false),
-	      peg$c95 = function(chars) { return parseInt(chars.join(''), 10) },
-
-	      peg$currPos          = 0,
-	      peg$posDetailsCache  = [{ line: 1, column: 1 }],
-	      peg$maxFailPos       = 0,
-	      peg$maxFailExpected  = [],
-	      peg$silentFails      = 0,
-
-	      peg$resultsCache = {},
-
-	      peg$result;
-
-	  if ("startRule" in options) {
-	    if (!(options.startRule in peg$startRuleFunctions)) {
-	      throw new Error("Can't start parsing from rule \"" + options.startRule + "\".");
-	    }
-
-	    peg$startRuleFunction = peg$startRuleFunctions[options.startRule];
-	  }
-
-	  function peg$literalExpectation(text, ignoreCase) {
-	    return { type: "literal", text: text, ignoreCase: ignoreCase };
-	  }
-
-	  function peg$classExpectation(parts, inverted, ignoreCase) {
-	    return { type: "class", parts: parts, inverted: inverted, ignoreCase: ignoreCase };
-	  }
-
-	  function peg$anyExpectation() {
-	    return { type: "any" };
-	  }
-
-	  function peg$endExpectation() {
-	    return { type: "end" };
-	  }
-
-	  function peg$computePosDetails(pos) {
-	    var details = peg$posDetailsCache[pos], p;
-
-	    if (details) {
-	      return details;
-	    } else {
-	      p = pos - 1;
-	      while (!peg$posDetailsCache[p]) {
-	        p--;
-	      }
-
-	      details = peg$posDetailsCache[p];
-	      details = {
-	        line:   details.line,
-	        column: details.column
-	      };
-
-	      while (p < pos) {
-	        if (input.charCodeAt(p) === 10) {
-	          details.line++;
-	          details.column = 1;
-	        } else {
-	          details.column++;
-	        }
-
-	        p++;
-	      }
-
-	      peg$posDetailsCache[pos] = details;
-	      return details;
-	    }
-	  }
-
-	  function peg$computeLocation(startPos, endPos) {
-	    var startPosDetails = peg$computePosDetails(startPos),
-	        endPosDetails   = peg$computePosDetails(endPos);
-
-	    return {
-	      start: {
-	        offset: startPos,
-	        line:   startPosDetails.line,
-	        column: startPosDetails.column
-	      },
-	      end: {
-	        offset: endPos,
-	        line:   endPosDetails.line,
-	        column: endPosDetails.column
-	      }
-	    };
-	  }
-
-	  function peg$fail(expected) {
-	    if (peg$currPos < peg$maxFailPos) { return; }
-
-	    if (peg$currPos > peg$maxFailPos) {
-	      peg$maxFailPos = peg$currPos;
-	      peg$maxFailExpected = [];
-	    }
-
-	    peg$maxFailExpected.push(expected);
-	  }
-
-	  function peg$buildStructuredError(expected, found, location) {
-	    return new peg$SyntaxError(
-	      peg$SyntaxError.buildMessage(expected, found),
-	      expected,
-	      found,
-	      location
-	    );
-	  }
-
-	  function peg$parsediffs() {
-	    var s0, s1, s2;
-
-	    var key    = peg$currPos * 35 + 0,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = [];
-	    s2 = peg$parsediff();
-	    while (s2 !== peg$FAILED) {
-	      s1.push(s2);
-	      s2 = peg$parsediff();
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s1 = peg$c0(s1);
-	    }
-	    s0 = s1;
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsediff() {
-	    var s0;
-
-	    var key    = peg$currPos * 35 + 1,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$parsebinary_merge_conflict_diff();
-	    if (s0 === peg$FAILED) {
-	      s0 = peg$parserename_or_copy_diff();
-	      if (s0 === peg$FAILED) {
-	        s0 = peg$parsemerge_conflict_diff();
-	        if (s0 === peg$FAILED) {
-	          s0 = peg$parseunmerged_path();
-	          if (s0 === peg$FAILED) {
-	            s0 = peg$parsebinary_diff();
-	            if (s0 === peg$FAILED) {
-	              s0 = peg$parseregular_diff();
-	            }
-	          }
-	        }
-	      }
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsebinary_diff() {
-	    var s0, s1, s2, s3, s4;
-
-	    var key    = peg$currPos * 35 + 2,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsediff_header_line();
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parsefile_mode_section();
-	      if (s2 === peg$FAILED) {
-	        s2 = null;
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parsepatch_header();
-	        if (s3 === peg$FAILED) {
-	          s3 = null;
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parsebinary_declaration();
-	          if (s4 !== peg$FAILED) {
-	            s1 = peg$c1(s1, s2);
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsebinary_declaration() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 3,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 13) === peg$c2) {
-	      s1 = peg$c2;
-	      peg$currPos += 13;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c3); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNL();
-	        if (s3 !== peg$FAILED) {
-	          s1 = [s1, s2, s3];
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseregular_diff() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 4,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsediff_header_line();
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parsefile_mode_section();
-	      if (s2 === peg$FAILED) {
-	        s2 = null;
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parsepatch();
-	        if (s3 === peg$FAILED) {
-	          s3 = null;
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c4(s1, s2, s3);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsebinary_merge_conflict_diff() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 5,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsemerge_conflict_header_line();
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseindex_line();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parsebinary_declaration();
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c5(s1);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parserename_or_copy_diff() {
-	    var s0, s1, s2, s3, s4, s5, s6, s7;
-
-	    var key    = peg$currPos * 35 + 6,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parserename_or_copy_diff_header_line();
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parsechanged_file_modes();
-	      if (s2 === peg$FAILED) {
-	        s2 = null;
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parsesimilarity_index();
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parserename_copy_from();
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parserename_copy_to();
-	            if (s5 !== peg$FAILED) {
-	              s6 = peg$parseindex_line();
-	              if (s6 === peg$FAILED) {
-	                s6 = null;
-	              }
-	              if (s6 !== peg$FAILED) {
-	                s7 = peg$parsebinary_declaration();
-	                if (s7 === peg$FAILED) {
-	                  s7 = peg$parsepatch();
-	                }
-	                if (s7 === peg$FAILED) {
-	                  s7 = null;
-	                }
-	                if (s7 !== peg$FAILED) {
-	                  s1 = peg$c6(s2, s3, s4, s5, s6, s7);
-	                  s0 = s1;
-	                } else {
-	                  peg$currPos = s0;
-	                  s0 = peg$FAILED;
-	                }
-	              } else {
-	                peg$currPos = s0;
-	                s0 = peg$FAILED;
-	              }
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsemerge_conflict_diff() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 7,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsemerge_conflict_header_line();
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseindex_line();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parsepatch();
-	        if (s3 === peg$FAILED) {
-	          s3 = null;
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c7(s1, s3);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsemerge_conflict_header_line() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 8,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 10) === peg$c8) {
-	      s1 = peg$c8;
-	      peg$currPos += 10;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c9); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNL();
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c10(s2);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseunmerged_path() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 9,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 16) === peg$c11) {
-	      s1 = peg$c11;
-	      peg$currPos += 16;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c12); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNL();
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c13(s2);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsepatch() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 10,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsepatch_header();
-	    if (s1 !== peg$FAILED) {
-	      s2 = [];
-	      s3 = peg$parsehunk();
-	      while (s3 !== peg$FAILED) {
-	        s2.push(s3);
-	        s3 = peg$parsehunk();
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s1 = peg$c14(s1, s2);
-	        s0 = s1;
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsepatch_header() {
-	    var s0, s1, s2, s3, s4, s5, s6;
-
-	    var key    = peg$currPos * 35 + 11,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 4) === peg$c15) {
-	      s1 = peg$c15;
-	      peg$currPos += 4;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c16); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNL();
-	        if (s3 !== peg$FAILED) {
-	          if (input.substr(peg$currPos, 4) === peg$c17) {
-	            s4 = peg$c17;
-	            peg$currPos += 4;
-	          } else {
-	            s4 = peg$FAILED;
-	            if (peg$silentFails === 0) { peg$fail(peg$c18); }
-	          }
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parseTEXT();
-	            if (s5 !== peg$FAILED) {
-	              s6 = peg$parseNL();
-	              if (s6 !== peg$FAILED) {
-	                s1 = peg$c19(s2, s5);
-	                s0 = s1;
-	              } else {
-	                peg$currPos = s0;
-	                s0 = peg$FAILED;
-	              }
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsehunk() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 12,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsehunk_header();
-	    if (s1 !== peg$FAILED) {
-	      s2 = [];
-	      s3 = peg$parsehunk_line();
-	      if (s3 !== peg$FAILED) {
-	        while (s3 !== peg$FAILED) {
-	          s2.push(s3);
-	          s3 = peg$parsehunk_line();
-	        }
-	      } else {
-	        s2 = peg$FAILED;
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s1 = peg$c20(s1, s2);
-	        s0 = s1;
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsehunk_header() {
-	    var s0;
-
-	    var key    = peg$currPos * 35 + 13,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$parsemerge_conflict_hunk_header();
-	    if (s0 === peg$FAILED) {
-	      s0 = peg$parseregular_hunk_header();
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsemerge_conflict_hunk_header() {
-	    var s0, s1, s2, s3, s4, s5, s6, s7, s8, s9;
-
-	    var key    = peg$currPos * 35 + 14,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 5) === peg$c21) {
-	      s1 = peg$c21;
-	      peg$currPos += 5;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c22); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parsehunk_range();
-	      if (s2 !== peg$FAILED) {
-	        if (input.substr(peg$currPos, 2) === peg$c23) {
-	          s3 = peg$c23;
-	          peg$currPos += 2;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c24); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parsehunk_range();
-	          if (s4 !== peg$FAILED) {
-	            if (input.substr(peg$currPos, 2) === peg$c25) {
-	              s5 = peg$c25;
-	              peg$currPos += 2;
-	            } else {
-	              s5 = peg$FAILED;
-	              if (peg$silentFails === 0) { peg$fail(peg$c26); }
-	            }
-	            if (s5 !== peg$FAILED) {
-	              s6 = peg$parsehunk_range();
-	              if (s6 !== peg$FAILED) {
-	                if (input.substr(peg$currPos, 4) === peg$c27) {
-	                  s7 = peg$c27;
-	                  peg$currPos += 4;
-	                } else {
-	                  s7 = peg$FAILED;
-	                  if (peg$silentFails === 0) { peg$fail(peg$c28); }
-	                }
-	                if (s7 !== peg$FAILED) {
-	                  s8 = peg$parseTEXT();
-	                  if (s8 === peg$FAILED) {
-	                    s8 = null;
-	                  }
-	                  if (s8 !== peg$FAILED) {
-	                    s9 = peg$parseNL();
-	                    if (s9 !== peg$FAILED) {
-	                      s1 = peg$c29(s2, s4, s6, s8);
-	                      s0 = s1;
-	                    } else {
-	                      peg$currPos = s0;
-	                      s0 = peg$FAILED;
-	                    }
-	                  } else {
-	                    peg$currPos = s0;
-	                    s0 = peg$FAILED;
-	                  }
-	                } else {
-	                  peg$currPos = s0;
-	                  s0 = peg$FAILED;
-	                }
-	              } else {
-	                peg$currPos = s0;
-	                s0 = peg$FAILED;
-	              }
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseregular_hunk_header() {
-	    var s0, s1, s2, s3, s4, s5, s6, s7;
-
-	    var key    = peg$currPos * 35 + 15,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 4) === peg$c30) {
-	      s1 = peg$c30;
-	      peg$currPos += 4;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c31); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parsehunk_range();
-	      if (s2 !== peg$FAILED) {
-	        if (input.substr(peg$currPos, 2) === peg$c25) {
-	          s3 = peg$c25;
-	          peg$currPos += 2;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c26); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parsehunk_range();
-	          if (s4 !== peg$FAILED) {
-	            if (input.substr(peg$currPos, 3) === peg$c32) {
-	              s5 = peg$c32;
-	              peg$currPos += 3;
-	            } else {
-	              s5 = peg$FAILED;
-	              if (peg$silentFails === 0) { peg$fail(peg$c33); }
-	            }
-	            if (s5 !== peg$FAILED) {
-	              s6 = peg$parseTEXT();
-	              if (s6 === peg$FAILED) {
-	                s6 = null;
-	              }
-	              if (s6 !== peg$FAILED) {
-	                s7 = peg$parseNL();
-	                if (s7 !== peg$FAILED) {
-	                  s1 = peg$c34(s2, s4, s6);
-	                  s0 = s1;
-	                } else {
-	                  peg$currPos = s0;
-	                  s0 = peg$FAILED;
-	                }
-	              } else {
-	                peg$currPos = s0;
-	                s0 = peg$FAILED;
-	              }
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsehunk_range() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 16,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parseNUMBER();
-	    if (s1 !== peg$FAILED) {
-	      if (input.charCodeAt(peg$currPos) === 44) {
-	        s2 = peg$c35;
-	        peg$currPos++;
-	      } else {
-	        s2 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c36); }
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNUMBER();
-	        if (s3 !== peg$FAILED) {
-	          s1 = peg$c37(s1, s3);
-	          s0 = s1;
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-	    if (s0 === peg$FAILED) {
-	      s0 = peg$currPos;
-	      s1 = peg$parseNUMBER();
-	      if (s1 !== peg$FAILED) {
-	        s1 = peg$c38(s1);
-	      }
-	      s0 = s1;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsehunk_line() {
-	    var s0, s1, s2, s3;
-
-	    var key    = peg$currPos * 35 + 17,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$currPos;
-	    if (input.charCodeAt(peg$currPos) === 43) {
-	      s2 = peg$c39;
-	      peg$currPos++;
-	    } else {
-	      s2 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c40); }
-	    }
-	    if (s2 === peg$FAILED) {
-	      if (input.charCodeAt(peg$currPos) === 45) {
-	        s2 = peg$c41;
-	        peg$currPos++;
-	      } else {
-	        s2 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c42); }
-	      }
-	      if (s2 === peg$FAILED) {
-	        if (input.charCodeAt(peg$currPos) === 32) {
-	          s2 = peg$c43;
-	          peg$currPos++;
-	        } else {
-	          s2 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c44); }
-	        }
-	        if (s2 === peg$FAILED) {
-	          if (input.charCodeAt(peg$currPos) === 92) {
-	            s2 = peg$c45;
-	            peg$currPos++;
-	          } else {
-	            s2 = peg$FAILED;
-	            if (peg$silentFails === 0) { peg$fail(peg$c46); }
-	          }
-	        }
-	      }
-	    }
-	    if (s2 !== peg$FAILED) {
-	      s3 = peg$parseTEXT();
-	      if (s3 === peg$FAILED) {
-	        s3 = null;
-	      }
-	      if (s3 !== peg$FAILED) {
-	        s2 = [s2, s3];
-	        s1 = s2;
-	      } else {
-	        peg$currPos = s1;
-	        s1 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s1;
-	      s1 = peg$FAILED;
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseNL();
-	      if (s2 !== peg$FAILED) {
-	        s1 = peg$c47(s1);
-	        s0 = s1;
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsediff_header_line() {
-	    var s0, s1, s2, s3, s4, s5;
-
-	    var key    = peg$currPos * 35 + 18,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 5) === peg$c48) {
-	      s1 = peg$c48;
-	      peg$currPos += 5;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c49); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT_NO_SPACES();
-	      if (s2 !== peg$FAILED) {
-	        if (input.charCodeAt(peg$currPos) === 32) {
-	          s3 = peg$c43;
-	          peg$currPos++;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c44); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parsefile_name_str();
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parseNL();
-	            if (s5 !== peg$FAILED) {
-	              s1 = peg$c50(s2, s4);
-	              s0 = s1;
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parserename_or_copy_diff_header_line() {
-	    var s0, s1, s2, s3, s4, s5;
-
-	    var key    = peg$currPos * 35 + 19,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 5) === peg$c48) {
-	      s1 = peg$c48;
-	      peg$currPos += 5;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c49); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT_NO_SPACES();
-	      if (s2 !== peg$FAILED) {
-	        if (input.charCodeAt(peg$currPos) === 32) {
-	          s3 = peg$c43;
-	          peg$currPos++;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c44); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseTEXT();
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parseNL();
-	            if (s5 !== peg$FAILED) {
-	              s1 = [s1, s2, s3, s4, s5];
-	              s0 = s1;
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsefile_name_str() {
-	    var s0, s1;
-
-	    var key    = peg$currPos * 35 + 20,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parseTEXT();
-	    if (s1 !== peg$FAILED) {
-	      s1 = peg$c51(s1);
-	    }
-	    s0 = s1;
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsesimilarity_index() {
-	    var s0, s1, s2, s3, s4;
-
-	    var key    = peg$currPos * 35 + 21,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 17) === peg$c52) {
-	      s1 = peg$c52;
-	      peg$currPos += 17;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c53); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseNUMBER();
-	      if (s2 !== peg$FAILED) {
-	        if (input.charCodeAt(peg$currPos) === 37) {
-	          s3 = peg$c54;
-	          peg$currPos++;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c55); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseNL();
-	          if (s4 !== peg$FAILED) {
-	            s1 = peg$c56(s2);
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsefile_mode_section() {
-	    var s0, s1, s2;
-
-	    var key    = peg$currPos * 35 + 22,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = peg$parsenew_or_deleted_file_mode();
-	    if (s1 === peg$FAILED) {
-	      s1 = peg$parsechanged_file_modes();
-	    }
-	    if (s1 === peg$FAILED) {
-	      s1 = null;
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseindex_line();
-	      if (s2 === peg$FAILED) {
-	        s2 = null;
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s1 = peg$c57(s1, s2);
-	        s0 = s1;
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsenew_or_deleted_file_mode() {
-	    var s0, s1, s2, s3, s4;
-
-	    var key    = peg$currPos * 35 + 23,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 3) === peg$c58) {
-	      s1 = peg$c58;
-	      peg$currPos += 3;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c59); }
-	    }
-	    if (s1 === peg$FAILED) {
-	      if (input.substr(peg$currPos, 7) === peg$c60) {
-	        s1 = peg$c60;
-	        peg$currPos += 7;
-	      } else {
-	        s1 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c61); }
-	      }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      if (input.substr(peg$currPos, 11) === peg$c62) {
-	        s2 = peg$c62;
-	        peg$currPos += 11;
-	      } else {
-	        s2 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c63); }
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseTEXT();
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseNL();
-	          if (s4 !== peg$FAILED) {
-	            s1 = peg$c64(s1, s3);
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parsechanged_file_modes() {
-	    var s0, s1, s2, s3, s4, s5, s6;
-
-	    var key    = peg$currPos * 35 + 24,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 9) === peg$c65) {
-	      s1 = peg$c65;
-	      peg$currPos += 9;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c66); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT();
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseNL();
-	        if (s3 !== peg$FAILED) {
-	          if (input.substr(peg$currPos, 9) === peg$c67) {
-	            s4 = peg$c67;
-	            peg$currPos += 9;
-	          } else {
-	            s4 = peg$FAILED;
-	            if (peg$silentFails === 0) { peg$fail(peg$c68); }
-	          }
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parseTEXT();
-	            if (s5 !== peg$FAILED) {
-	              s6 = peg$parseNL();
-	              if (s6 !== peg$FAILED) {
-	                s1 = peg$c69(s2, s5);
-	                s0 = s1;
-	              } else {
-	                peg$currPos = s0;
-	                s0 = peg$FAILED;
-	              }
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parserename_copy_from() {
-	    var s0, s1, s2, s3, s4;
-
-	    var key    = peg$currPos * 35 + 25,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 6) === peg$c70) {
-	      s1 = peg$c70;
-	      peg$currPos += 6;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c71); }
-	    }
-	    if (s1 === peg$FAILED) {
-	      if (input.substr(peg$currPos, 4) === peg$c72) {
-	        s1 = peg$c72;
-	        peg$currPos += 4;
-	      } else {
-	        s1 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c73); }
-	      }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      if (input.substr(peg$currPos, 6) === peg$c74) {
-	        s2 = peg$c74;
-	        peg$currPos += 6;
-	      } else {
-	        s2 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c75); }
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseTEXT();
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseNL();
-	          if (s4 !== peg$FAILED) {
-	            s1 = peg$c76(s1, s3);
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parserename_copy_to() {
-	    var s0, s1, s2, s3, s4;
-
-	    var key    = peg$currPos * 35 + 26,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 6) === peg$c70) {
-	      s1 = peg$c70;
-	      peg$currPos += 6;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c71); }
-	    }
-	    if (s1 === peg$FAILED) {
-	      if (input.substr(peg$currPos, 4) === peg$c72) {
-	        s1 = peg$c72;
-	        peg$currPos += 4;
-	      } else {
-	        s1 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c73); }
-	      }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      if (input.substr(peg$currPos, 4) === peg$c77) {
-	        s2 = peg$c77;
-	        peg$currPos += 4;
-	      } else {
-	        s2 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c78); }
-	      }
-	      if (s2 !== peg$FAILED) {
-	        s3 = peg$parseTEXT();
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseNL();
-	          if (s4 !== peg$FAILED) {
-	            s1 = peg$c76(s1, s3);
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseindex_line() {
-	    var s0, s1, s2, s3, s4, s5;
-
-	    var key    = peg$currPos * 35 + 27,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    if (input.substr(peg$currPos, 6) === peg$c79) {
-	      s1 = peg$c79;
-	      peg$currPos += 6;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c80); }
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s2 = peg$parseTEXT_NO_SPACES();
-	      if (s2 !== peg$FAILED) {
-	        if (input.charCodeAt(peg$currPos) === 32) {
-	          s3 = peg$c43;
-	          peg$currPos++;
-	        } else {
-	          s3 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c44); }
-	        }
-	        if (s3 !== peg$FAILED) {
-	          s4 = peg$parseTEXT();
-	          if (s4 !== peg$FAILED) {
-	            s5 = peg$parseNL();
-	            if (s5 !== peg$FAILED) {
-	              s1 = peg$c81(s4);
-	              s0 = s1;
-	            } else {
-	              peg$currPos = s0;
-	              s0 = peg$FAILED;
-	            }
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-	    if (s0 === peg$FAILED) {
-	      s0 = peg$currPos;
-	      if (input.substr(peg$currPos, 6) === peg$c79) {
-	        s1 = peg$c79;
-	        peg$currPos += 6;
-	      } else {
-	        s1 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c80); }
-	      }
-	      if (s1 !== peg$FAILED) {
-	        s2 = peg$parseTEXT_NO_SPACES();
-	        if (s2 !== peg$FAILED) {
-	          s3 = peg$parseNL();
-	          if (s3 !== peg$FAILED) {
-	            s1 = [s1, s2, s3];
-	            s0 = s1;
-	          } else {
-	            peg$currPos = s0;
-	            s0 = peg$FAILED;
-	          }
-	        } else {
-	          peg$currPos = s0;
-	          s0 = peg$FAILED;
-	        }
-	      } else {
-	        peg$currPos = s0;
-	        s0 = peg$FAILED;
-	      }
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseNL() {
-	    var s0;
-
-	    var key    = peg$currPos * 35 + 29,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    if (input.charCodeAt(peg$currPos) === 10) {
-	      s0 = peg$c84;
-	      peg$currPos++;
-	    } else {
-	      s0 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c85); }
-	    }
-	    if (s0 === peg$FAILED) {
-	      if (input.substr(peg$currPos, 2) === peg$c86) {
-	        s0 = peg$c86;
-	        peg$currPos += 2;
-	      } else {
-	        s0 = peg$FAILED;
-	        if (peg$silentFails === 0) { peg$fail(peg$c87); }
-	      }
-	    }
-	    if (s0 === peg$FAILED) {
-	      s0 = peg$parseEOF();
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseEOF() {
-	    var s0, s1;
-
-	    var key    = peg$currPos * 35 + 31,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    peg$silentFails++;
-	    if (input.length > peg$currPos) {
-	      s1 = input.charAt(peg$currPos);
-	      peg$currPos++;
-	    } else {
-	      s1 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c88); }
-	    }
-	    peg$silentFails--;
-	    if (s1 === peg$FAILED) {
-	      s0 = void 0;
-	    } else {
-	      peg$currPos = s0;
-	      s0 = peg$FAILED;
-	    }
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseTEXT() {
-	    var s0, s1, s2;
-
-	    var key    = peg$currPos * 35 + 32,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = [];
-	    if (peg$c89.test(input.charAt(peg$currPos))) {
-	      s2 = input.charAt(peg$currPos);
-	      peg$currPos++;
-	    } else {
-	      s2 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c90); }
-	    }
-	    if (s2 !== peg$FAILED) {
-	      while (s2 !== peg$FAILED) {
-	        s1.push(s2);
-	        if (peg$c89.test(input.charAt(peg$currPos))) {
-	          s2 = input.charAt(peg$currPos);
-	          peg$currPos++;
-	        } else {
-	          s2 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c90); }
-	        }
-	      }
-	    } else {
-	      s1 = peg$FAILED;
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s1 = peg$c47(s1);
-	    }
-	    s0 = s1;
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseTEXT_NO_SPACES() {
-	    var s0, s1, s2;
-
-	    var key    = peg$currPos * 35 + 33,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = [];
-	    if (peg$c91.test(input.charAt(peg$currPos))) {
-	      s2 = input.charAt(peg$currPos);
-	      peg$currPos++;
-	    } else {
-	      s2 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c92); }
-	    }
-	    if (s2 !== peg$FAILED) {
-	      while (s2 !== peg$FAILED) {
-	        s1.push(s2);
-	        if (peg$c91.test(input.charAt(peg$currPos))) {
-	          s2 = input.charAt(peg$currPos);
-	          peg$currPos++;
-	        } else {
-	          s2 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c92); }
-	        }
-	      }
-	    } else {
-	      s1 = peg$FAILED;
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s1 = peg$c47(s1);
-	    }
-	    s0 = s1;
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-	  function peg$parseNUMBER() {
-	    var s0, s1, s2;
-
-	    var key    = peg$currPos * 35 + 34,
-	        cached = peg$resultsCache[key];
-
-	    if (cached) {
-	      peg$currPos = cached.nextPos;
-
-	      return cached.result;
-	    }
-
-	    s0 = peg$currPos;
-	    s1 = [];
-	    if (peg$c93.test(input.charAt(peg$currPos))) {
-	      s2 = input.charAt(peg$currPos);
-	      peg$currPos++;
-	    } else {
-	      s2 = peg$FAILED;
-	      if (peg$silentFails === 0) { peg$fail(peg$c94); }
-	    }
-	    if (s2 !== peg$FAILED) {
-	      while (s2 !== peg$FAILED) {
-	        s1.push(s2);
-	        if (peg$c93.test(input.charAt(peg$currPos))) {
-	          s2 = input.charAt(peg$currPos);
-	          peg$currPos++;
-	        } else {
-	          s2 = peg$FAILED;
-	          if (peg$silentFails === 0) { peg$fail(peg$c94); }
-	        }
-	      }
-	    } else {
-	      s1 = peg$FAILED;
-	    }
-	    if (s1 !== peg$FAILED) {
-	      s1 = peg$c95(s1);
-	    }
-	    s0 = s1;
-
-	    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-	    return s0;
-	  }
-
-
-	    function postProcessDiff (header, file_modes, patch, binary) {
-	      if (file_modes.old_mode && !file_modes.new_mode) {
-	        return {
-	          newPath: null,
-	          oldPath: header.file_name,
-	          newMode: null,
-	          oldMode: file_modes.old_mode,
-	          hunks: patch ? patch.hunks : [],
-	          status: 'deleted',
-	          binary: !!binary
-	        }
-	      } else if (!file_modes.old_mode && file_modes.new_mode) {
-	        return {
-	          oldPath: null,
-	          newPath: header.file_name,
-	          oldMode: null,
-	          newMode: file_modes.new_mode,
-	          hunks: patch ? patch.hunks : [],
-	          status: 'added',
-	          binary: !!binary
-	        }
-	      } else if (file_modes.old_mode && file_modes.new_mode) {
-	        return {
-	          newPath: header.file_name,
-	          oldPath: header.file_name,
-	          oldMode: file_modes.old_mode,
-	          newMode: file_modes.new_mode,
-	          hunks: patch ? patch.hunks : [],
-	          status: 'modified',
-	          binary: !!binary
-	        }
-	      } else {
-	        throw new Error('file modes missing')
-	      }
-	    }
-
-	    function postProcessMergeConflictDiff (filePath, patch, binary) {
-	      patch = patch || {};
-	      patch.filePath = filePath;
-	      patch.status = 'unmerged';
-	      patch.binary = !!binary;
-	      return patch
-	    }
-
-	    function postProcessSimilarityDiff (rename_or_copy, similarity_index, old_file, new_file, file_modes, patch) {
-	      const diff = {
-	        oldPath: old_file,
-	        newPath: new_file,
-	        hunks: patch ? patch.hunks : [],
-	        status: rename_or_copy === 'copy' ? 'copied' : 'renamed',
-	        similarity: similarity_index,
-	      };
-	      if (file_modes) {
-	        diff.oldMode = file_modes.old_mode;
-	        diff.newMode = file_modes.new_mode;
-	      }
-	      return diff
-	    }
-
-
-	  peg$result = peg$startRuleFunction();
-
-	  if (peg$result !== peg$FAILED && peg$currPos === input.length) {
-	    return peg$result;
-	  } else {
-	    if (peg$result !== peg$FAILED && peg$currPos < input.length) {
-	      peg$fail(peg$endExpectation());
-	    }
-
-	    throw peg$buildStructuredError(
-	      peg$maxFailExpected,
-	      peg$maxFailPos < input.length ? input.charAt(peg$maxFailPos) : null,
-	      peg$maxFailPos < input.length
-	        ? peg$computeLocation(peg$maxFailPos, peg$maxFailPos + 1)
-	        : peg$computeLocation(peg$maxFailPos, peg$maxFailPos)
-	    );
-	  }
-	}
-
-	parser = {
-	  SyntaxError: peg$SyntaxError,
-	  parse:       peg$parse
-	};
-	return parser;
+function isNetAddressInfo(item) {
+  return 'port' in item;
 }
-
-var whatTheDiff;
-var hasRequiredWhatTheDiff;
-
-function requireWhatTheDiff () {
-	if (hasRequiredWhatTheDiff) return whatTheDiff;
-	hasRequiredWhatTheDiff = 1;
-	var parser = requireParser();
-
-	whatTheDiff = {
-	  parse: function(input) {
-	    return parser.parse(input.toString())
-	  }
-	};
-	return whatTheDiff;
-}
-
-var whatTheDiffExports = requireWhatTheDiff();
-
 class GitPromptServer {
   constructor(gitTempDir) {
     this.emitter = new eventKit.eventKitExports.Emitter();
@@ -9986,7 +7535,7 @@ class GitPromptServer {
   getAddress() {
     if (!this.address) {
       throw new Error('Server is not listening');
-    } else if (this.address.port) {
+    } else if (isNetAddressInfo(this.address)) {
       // TCP socket
       return `tcp:${this.address.port}`;
     } else {
@@ -10016,7 +7565,7 @@ class GitPromptServer {
     let query;
     try {
       query = JSON.parse(data);
-      const answer = await this.promptForInput(query);
+      const answer = await this.promptForInput?.(query);
       await new Promise(resolve => {
         connection.end(JSON.stringify(answer), 'utf8', resolve);
       });
@@ -10030,7 +7579,7 @@ class GitPromptServer {
     return this.emitter.on('did-cancel', cb);
   }
   async terminate() {
-    await new Promise(resolve => this.server.close(resolve));
+    await new Promise(resolve => this.server?.close(resolve));
     this.emitter.dispose();
   }
 }
@@ -10086,7 +7635,7 @@ class GitTempDir {
     }
   }
   dispose() {
-    return index.libExports.remove(this.root);
+    if (this.root) index.libExports.remove(this.root);
   }
   getCredentialHelperJs() {
     return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperJs']);
@@ -10209,7 +7758,7 @@ class FilePatch {
   }
   constructor(oldFile, newFile, patch, rawPatches) {
     this.rawPatches = null;
-    this.emitter = new eventKit.eventKitExports.Emitter();
+    this.emitter = new atom$1.Emitter();
     this.oldFile = oldFile;
     this.newFile = newFile;
     this.patch = patch;
@@ -10351,19 +7900,22 @@ class FilePatch {
     const atStart = this.patch.getInsertionPoint().isEqual([0, 0]);
     const atEnd = this.patch.getInsertionPoint().isEqual(patchBuffer.getBuffer().getEndPosition());
     const willHaveContent = !subPatchBuffer.getBuffer().isEmpty();
-    // The expanding patch's insertion point is just after the unmarked newline that separates adjacent visible
-    // patches:
+    // The expanding patch's insertion point is just after the unmarked newline
+    // that separates adjacent visible patches:
     // <p0> '\n' * <p1> '\n' <p2>
     //
-    // If it's to become the first (visible) patch, its insertion point is at [0, 0]:
+    // If it's to become the first (visible) patch, its insertion point is at
+    // [0, 0]:
     // * <p0> '\n' <p1> '\n' <p2>
     //
-    // If it's to become the final (visible) patch, its insertion point is at the buffer end:
+    // If it's to become the final (visible) patch, its insertion point is at
+    // the buffer end:
     // <p0> '\n' <p1> '\n' <p2> *
     //
-    // Insert a newline *before* the expanding patch if we're inserting at the buffer's end, but the buffer is non-empty
-    // (so it isn't also the end of the buffer). Insert a newline *after* the expanding patch when inserting anywhere
-    // but the buffer's end.
+    // Insert a newline *before* the expanding patch if we're inserting at the
+    // buffer's end, but the buffer is non-empty (so it isn't also the end of
+    // the buffer). Insert a newline *after* the expanding patch when inserting
+    // anywhere but the buffer's end.
     if (willHaveContent && atEnd && !atStart) {
       const beforeNewline = [];
       const afterNewline = after.slice();
@@ -10470,8 +8022,9 @@ class FilePatch {
       return this.getHeaderString() + this.getPatch().toStringIn(buffer);
     }
   }
-  /*
-   * Construct a String containing diagnostic information about the internal state of this FilePatch.
+  /**
+   * Construct a String containing diagnostic information about the internal
+   * state of this FilePatch.
    */
   /* istanbul ignore next */
   inspect(opts = {}) {
@@ -10523,7 +8076,7 @@ function isPatch(patch) {
 }
 
 const DEBUG$1 = true;
-const CONSOLE$1 = new lib_utils_console('[patch/builder]', {
+const CONSOLE$1 = new lib_utils_console.Console('[patch/builder]', {
   enabled: DEBUG$1
 });
 const DEFAULT_OPTIONS = {
@@ -10632,12 +8185,12 @@ function singleDiffFilePatch(diff, patchBuffer, opts) {
   let oldSymlink = null;
   let newSymlink = null;
   if (wasSymlink && !isSymlink) {
-    oldSymlink = diff.hunks[0].lines[0].slice(1);
+    oldSymlink = diff.hunks?.[0].lines[0].slice(1);
   } else if (!wasSymlink && isSymlink) {
-    newSymlink = diff.hunks[0].lines[0].slice(1);
+    newSymlink = diff.hunks?.[0].lines[0].slice(1);
   } else if (wasSymlink && isSymlink) {
-    oldSymlink = diff.hunks[0].lines[0].slice(1);
-    newSymlink = diff.hunks[0].lines[2].slice(1);
+    oldSymlink = diff.hunks?.[0].lines[0].slice(1);
+    newSymlink = diff.hunks?.[0].lines[2].slice(1);
   }
   const oldFile = diff.oldPath !== null || diff.oldMode !== null ? new lib_models_patch_file.default({
     path: diff.oldPath,
@@ -10695,7 +8248,10 @@ function dualDiffFilePatch(diff1, diff2, patchBuffer, opts) {
     contentChangeDiff = diff1;
   }
   const filePath = contentChangeDiff.oldPath || contentChangeDiff.newPath;
-  const symlink = modeChangeDiff.hunks[0].lines[0].slice(1);
+  if (!filePath) {
+    throw new Error('Malformed diff (must have oldPath or newPath)');
+  }
+  const symlink = modeChangeDiff.hunks?.[0].lines[0].slice(1);
   let status;
   let oldMode, newMode;
   let oldSymlink = null;
@@ -10772,8 +8328,11 @@ function buildHunks(diff, patchBuffer) {
   let patchMarker = null;
   let firstHunk = true;
   const hunks = [];
+  if (diff.status === 'unmerged') {
+    throw new Error('Cannot build hunks from merge conflict diff');
+  }
   inserter.markWhile(lib_models_patch_patch.default.layerName, () => {
-    for (const rawHunk of diff.hunks) {
+    for (const rawHunk of diff.hunks ?? []) {
       let firstRegion = true;
       const regions = [];
       // Separate hunks with an unmarked newline
@@ -10839,7 +8398,7 @@ function buildHunks(diff, patchBuffer) {
               newStartRow: _rawHunk.newStartLine,
               oldRowCount: _rawHunk.oldLineCount,
               newRowCount: _rawHunk.newLineCount,
-              sectionHeading: _rawHunk.heading,
+              sectionHeading: _rawHunk.heading ?? '',
               marker: hunkMarker,
               regions: _regions
             }));
@@ -10864,7 +8423,7 @@ function buildHunks(diff, patchBuffer) {
 }
 function isDiffLarge(diffs, opts) {
   const size = diffs.reduce((diffSizeCounter, diff) => {
-    return diffSizeCounter + diff.hunks.reduce((hunkSizeCounter, hunk) => {
+    return diffSizeCounter + (diff.hunks ?? []).reduce((hunkSizeCounter, hunk) => {
       return hunkSizeCounter + hunk.lines.length;
     }, 0);
   }, 0);
@@ -10893,9 +8452,6 @@ class Commit {
     if (unbornRef) {
       constructorOptions.unbornRef = UNBORN;
     }
-    // if (unbornRef) {
-    //   return this.createUnborn();
-    // }
     return new Commit(constructorOptions);
   }
   constructor({
@@ -11591,15 +9147,1154 @@ function unsupportedOperationPromise(self, opName) {
   return Promise.reject(new Error(`${opName} is not available in ${self} state`));
 }
 
+/**
+ * lodash (Custom Build) <https://lodash.com/>
+ * Build: `lodash modularize exports="npm" -o ./`
+ * Copyright jQuery Foundation and other contributors <https://jquery.org/>
+ * Released under MIT license <https://lodash.com/license>
+ * Based on Underscore.js 1.8.3 <http://underscorejs.org/LICENSE>
+ * Copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
+ */
+
+var lodash_memoize;
+var hasRequiredLodash_memoize;
+
+function requireLodash_memoize () {
+	if (hasRequiredLodash_memoize) return lodash_memoize;
+	hasRequiredLodash_memoize = 1;
+	/** Used as the `TypeError` message for "Functions" methods. */
+	var FUNC_ERROR_TEXT = 'Expected a function';
+
+	/** Used to stand-in for `undefined` hash values. */
+	var HASH_UNDEFINED = '__lodash_hash_undefined__';
+
+	/** `Object#toString` result references. */
+	var funcTag = '[object Function]',
+	    genTag = '[object GeneratorFunction]';
+
+	/**
+	 * Used to match `RegExp`
+	 * [syntax characters](http://ecma-international.org/ecma-262/7.0/#sec-patterns).
+	 */
+	var reRegExpChar = /[\\^$.*+?()[\]{}|]/g;
+
+	/** Used to detect host constructors (Safari). */
+	var reIsHostCtor = /^\[object .+?Constructor\]$/;
+
+	/** Detect free variable `global` from Node.js. */
+	var freeGlobal = typeof _commonjsHelpers.commonjsGlobal == 'object' && _commonjsHelpers.commonjsGlobal && _commonjsHelpers.commonjsGlobal.Object === Object && _commonjsHelpers.commonjsGlobal;
+
+	/** Detect free variable `self`. */
+	var freeSelf = typeof self == 'object' && self && self.Object === Object && self;
+
+	/** Used as a reference to the global object. */
+	var root = freeGlobal || freeSelf || Function('return this')();
+
+	/**
+	 * Gets the value at `key` of `object`.
+	 *
+	 * @private
+	 * @param {Object} [object] The object to query.
+	 * @param {string} key The key of the property to get.
+	 * @returns {*} Returns the property value.
+	 */
+	function getValue(object, key) {
+	  return object == null ? undefined : object[key];
+	}
+
+	/**
+	 * Checks if `value` is a host object in IE < 9.
+	 *
+	 * @private
+	 * @param {*} value The value to check.
+	 * @returns {boolean} Returns `true` if `value` is a host object, else `false`.
+	 */
+	function isHostObject(value) {
+	  // Many host objects are `Object` objects that can coerce to strings
+	  // despite having improperly defined `toString` methods.
+	  var result = false;
+	  if (value != null && typeof value.toString != 'function') {
+	    try {
+	      result = !!(value + '');
+	    } catch (e) {}
+	  }
+	  return result;
+	}
+
+	/** Used for built-in method references. */
+	var arrayProto = Array.prototype,
+	    funcProto = Function.prototype,
+	    objectProto = Object.prototype;
+
+	/** Used to detect overreaching core-js shims. */
+	var coreJsData = root['__core-js_shared__'];
+
+	/** Used to detect methods masquerading as native. */
+	var maskSrcKey = (function() {
+	  var uid = /[^.]+$/.exec(coreJsData && coreJsData.keys && coreJsData.keys.IE_PROTO || '');
+	  return uid ? ('Symbol(src)_1.' + uid) : '';
+	}());
+
+	/** Used to resolve the decompiled source of functions. */
+	var funcToString = funcProto.toString;
+
+	/** Used to check objects for own properties. */
+	var hasOwnProperty = objectProto.hasOwnProperty;
+
+	/**
+	 * Used to resolve the
+	 * [`toStringTag`](http://ecma-international.org/ecma-262/7.0/#sec-object.prototype.tostring)
+	 * of values.
+	 */
+	var objectToString = objectProto.toString;
+
+	/** Used to detect if a method is native. */
+	var reIsNative = RegExp('^' +
+	  funcToString.call(hasOwnProperty).replace(reRegExpChar, '\\$&')
+	  .replace(/hasOwnProperty|(function).*?(?=\\\()| for .+?(?=\\\])/g, '$1.*?') + '$'
+	);
+
+	/** Built-in value references. */
+	var splice = arrayProto.splice;
+
+	/* Built-in method references that are verified to be native. */
+	var Map = getNative(root, 'Map'),
+	    nativeCreate = getNative(Object, 'create');
+
+	/**
+	 * Creates a hash object.
+	 *
+	 * @private
+	 * @constructor
+	 * @param {Array} [entries] The key-value pairs to cache.
+	 */
+	function Hash(entries) {
+	  var index = -1,
+	      length = entries ? entries.length : 0;
+
+	  this.clear();
+	  while (++index < length) {
+	    var entry = entries[index];
+	    this.set(entry[0], entry[1]);
+	  }
+	}
+
+	/**
+	 * Removes all key-value entries from the hash.
+	 *
+	 * @private
+	 * @name clear
+	 * @memberOf Hash
+	 */
+	function hashClear() {
+	  this.__data__ = nativeCreate ? nativeCreate(null) : {};
+	}
+
+	/**
+	 * Removes `key` and its value from the hash.
+	 *
+	 * @private
+	 * @name delete
+	 * @memberOf Hash
+	 * @param {Object} hash The hash to modify.
+	 * @param {string} key The key of the value to remove.
+	 * @returns {boolean} Returns `true` if the entry was removed, else `false`.
+	 */
+	function hashDelete(key) {
+	  return this.has(key) && delete this.__data__[key];
+	}
+
+	/**
+	 * Gets the hash value for `key`.
+	 *
+	 * @private
+	 * @name get
+	 * @memberOf Hash
+	 * @param {string} key The key of the value to get.
+	 * @returns {*} Returns the entry value.
+	 */
+	function hashGet(key) {
+	  var data = this.__data__;
+	  if (nativeCreate) {
+	    var result = data[key];
+	    return result === HASH_UNDEFINED ? undefined : result;
+	  }
+	  return hasOwnProperty.call(data, key) ? data[key] : undefined;
+	}
+
+	/**
+	 * Checks if a hash value for `key` exists.
+	 *
+	 * @private
+	 * @name has
+	 * @memberOf Hash
+	 * @param {string} key The key of the entry to check.
+	 * @returns {boolean} Returns `true` if an entry for `key` exists, else `false`.
+	 */
+	function hashHas(key) {
+	  var data = this.__data__;
+	  return nativeCreate ? data[key] !== undefined : hasOwnProperty.call(data, key);
+	}
+
+	/**
+	 * Sets the hash `key` to `value`.
+	 *
+	 * @private
+	 * @name set
+	 * @memberOf Hash
+	 * @param {string} key The key of the value to set.
+	 * @param {*} value The value to set.
+	 * @returns {Object} Returns the hash instance.
+	 */
+	function hashSet(key, value) {
+	  var data = this.__data__;
+	  data[key] = (nativeCreate && value === undefined) ? HASH_UNDEFINED : value;
+	  return this;
+	}
+
+	// Add methods to `Hash`.
+	Hash.prototype.clear = hashClear;
+	Hash.prototype['delete'] = hashDelete;
+	Hash.prototype.get = hashGet;
+	Hash.prototype.has = hashHas;
+	Hash.prototype.set = hashSet;
+
+	/**
+	 * Creates an list cache object.
+	 *
+	 * @private
+	 * @constructor
+	 * @param {Array} [entries] The key-value pairs to cache.
+	 */
+	function ListCache(entries) {
+	  var index = -1,
+	      length = entries ? entries.length : 0;
+
+	  this.clear();
+	  while (++index < length) {
+	    var entry = entries[index];
+	    this.set(entry[0], entry[1]);
+	  }
+	}
+
+	/**
+	 * Removes all key-value entries from the list cache.
+	 *
+	 * @private
+	 * @name clear
+	 * @memberOf ListCache
+	 */
+	function listCacheClear() {
+	  this.__data__ = [];
+	}
+
+	/**
+	 * Removes `key` and its value from the list cache.
+	 *
+	 * @private
+	 * @name delete
+	 * @memberOf ListCache
+	 * @param {string} key The key of the value to remove.
+	 * @returns {boolean} Returns `true` if the entry was removed, else `false`.
+	 */
+	function listCacheDelete(key) {
+	  var data = this.__data__,
+	      index = assocIndexOf(data, key);
+
+	  if (index < 0) {
+	    return false;
+	  }
+	  var lastIndex = data.length - 1;
+	  if (index == lastIndex) {
+	    data.pop();
+	  } else {
+	    splice.call(data, index, 1);
+	  }
+	  return true;
+	}
+
+	/**
+	 * Gets the list cache value for `key`.
+	 *
+	 * @private
+	 * @name get
+	 * @memberOf ListCache
+	 * @param {string} key The key of the value to get.
+	 * @returns {*} Returns the entry value.
+	 */
+	function listCacheGet(key) {
+	  var data = this.__data__,
+	      index = assocIndexOf(data, key);
+
+	  return index < 0 ? undefined : data[index][1];
+	}
+
+	/**
+	 * Checks if a list cache value for `key` exists.
+	 *
+	 * @private
+	 * @name has
+	 * @memberOf ListCache
+	 * @param {string} key The key of the entry to check.
+	 * @returns {boolean} Returns `true` if an entry for `key` exists, else `false`.
+	 */
+	function listCacheHas(key) {
+	  return assocIndexOf(this.__data__, key) > -1;
+	}
+
+	/**
+	 * Sets the list cache `key` to `value`.
+	 *
+	 * @private
+	 * @name set
+	 * @memberOf ListCache
+	 * @param {string} key The key of the value to set.
+	 * @param {*} value The value to set.
+	 * @returns {Object} Returns the list cache instance.
+	 */
+	function listCacheSet(key, value) {
+	  var data = this.__data__,
+	      index = assocIndexOf(data, key);
+
+	  if (index < 0) {
+	    data.push([key, value]);
+	  } else {
+	    data[index][1] = value;
+	  }
+	  return this;
+	}
+
+	// Add methods to `ListCache`.
+	ListCache.prototype.clear = listCacheClear;
+	ListCache.prototype['delete'] = listCacheDelete;
+	ListCache.prototype.get = listCacheGet;
+	ListCache.prototype.has = listCacheHas;
+	ListCache.prototype.set = listCacheSet;
+
+	/**
+	 * Creates a map cache object to store key-value pairs.
+	 *
+	 * @private
+	 * @constructor
+	 * @param {Array} [entries] The key-value pairs to cache.
+	 */
+	function MapCache(entries) {
+	  var index = -1,
+	      length = entries ? entries.length : 0;
+
+	  this.clear();
+	  while (++index < length) {
+	    var entry = entries[index];
+	    this.set(entry[0], entry[1]);
+	  }
+	}
+
+	/**
+	 * Removes all key-value entries from the map.
+	 *
+	 * @private
+	 * @name clear
+	 * @memberOf MapCache
+	 */
+	function mapCacheClear() {
+	  this.__data__ = {
+	    'hash': new Hash,
+	    'map': new (Map || ListCache),
+	    'string': new Hash
+	  };
+	}
+
+	/**
+	 * Removes `key` and its value from the map.
+	 *
+	 * @private
+	 * @name delete
+	 * @memberOf MapCache
+	 * @param {string} key The key of the value to remove.
+	 * @returns {boolean} Returns `true` if the entry was removed, else `false`.
+	 */
+	function mapCacheDelete(key) {
+	  return getMapData(this, key)['delete'](key);
+	}
+
+	/**
+	 * Gets the map value for `key`.
+	 *
+	 * @private
+	 * @name get
+	 * @memberOf MapCache
+	 * @param {string} key The key of the value to get.
+	 * @returns {*} Returns the entry value.
+	 */
+	function mapCacheGet(key) {
+	  return getMapData(this, key).get(key);
+	}
+
+	/**
+	 * Checks if a map value for `key` exists.
+	 *
+	 * @private
+	 * @name has
+	 * @memberOf MapCache
+	 * @param {string} key The key of the entry to check.
+	 * @returns {boolean} Returns `true` if an entry for `key` exists, else `false`.
+	 */
+	function mapCacheHas(key) {
+	  return getMapData(this, key).has(key);
+	}
+
+	/**
+	 * Sets the map `key` to `value`.
+	 *
+	 * @private
+	 * @name set
+	 * @memberOf MapCache
+	 * @param {string} key The key of the value to set.
+	 * @param {*} value The value to set.
+	 * @returns {Object} Returns the map cache instance.
+	 */
+	function mapCacheSet(key, value) {
+	  getMapData(this, key).set(key, value);
+	  return this;
+	}
+
+	// Add methods to `MapCache`.
+	MapCache.prototype.clear = mapCacheClear;
+	MapCache.prototype['delete'] = mapCacheDelete;
+	MapCache.prototype.get = mapCacheGet;
+	MapCache.prototype.has = mapCacheHas;
+	MapCache.prototype.set = mapCacheSet;
+
+	/**
+	 * Gets the index at which the `key` is found in `array` of key-value pairs.
+	 *
+	 * @private
+	 * @param {Array} array The array to inspect.
+	 * @param {*} key The key to search for.
+	 * @returns {number} Returns the index of the matched value, else `-1`.
+	 */
+	function assocIndexOf(array, key) {
+	  var length = array.length;
+	  while (length--) {
+	    if (eq(array[length][0], key)) {
+	      return length;
+	    }
+	  }
+	  return -1;
+	}
+
+	/**
+	 * The base implementation of `_.isNative` without bad shim checks.
+	 *
+	 * @private
+	 * @param {*} value The value to check.
+	 * @returns {boolean} Returns `true` if `value` is a native function,
+	 *  else `false`.
+	 */
+	function baseIsNative(value) {
+	  if (!isObject(value) || isMasked(value)) {
+	    return false;
+	  }
+	  var pattern = (isFunction(value) || isHostObject(value)) ? reIsNative : reIsHostCtor;
+	  return pattern.test(toSource(value));
+	}
+
+	/**
+	 * Gets the data for `map`.
+	 *
+	 * @private
+	 * @param {Object} map The map to query.
+	 * @param {string} key The reference key.
+	 * @returns {*} Returns the map data.
+	 */
+	function getMapData(map, key) {
+	  var data = map.__data__;
+	  return isKeyable(key)
+	    ? data[typeof key == 'string' ? 'string' : 'hash']
+	    : data.map;
+	}
+
+	/**
+	 * Gets the native function at `key` of `object`.
+	 *
+	 * @private
+	 * @param {Object} object The object to query.
+	 * @param {string} key The key of the method to get.
+	 * @returns {*} Returns the function if it's native, else `undefined`.
+	 */
+	function getNative(object, key) {
+	  var value = getValue(object, key);
+	  return baseIsNative(value) ? value : undefined;
+	}
+
+	/**
+	 * Checks if `value` is suitable for use as unique object key.
+	 *
+	 * @private
+	 * @param {*} value The value to check.
+	 * @returns {boolean} Returns `true` if `value` is suitable, else `false`.
+	 */
+	function isKeyable(value) {
+	  var type = typeof value;
+	  return (type == 'string' || type == 'number' || type == 'symbol' || type == 'boolean')
+	    ? (value !== '__proto__')
+	    : (value === null);
+	}
+
+	/**
+	 * Checks if `func` has its source masked.
+	 *
+	 * @private
+	 * @param {Function} func The function to check.
+	 * @returns {boolean} Returns `true` if `func` is masked, else `false`.
+	 */
+	function isMasked(func) {
+	  return !!maskSrcKey && (maskSrcKey in func);
+	}
+
+	/**
+	 * Converts `func` to its source code.
+	 *
+	 * @private
+	 * @param {Function} func The function to process.
+	 * @returns {string} Returns the source code.
+	 */
+	function toSource(func) {
+	  if (func != null) {
+	    try {
+	      return funcToString.call(func);
+	    } catch (e) {}
+	    try {
+	      return (func + '');
+	    } catch (e) {}
+	  }
+	  return '';
+	}
+
+	/**
+	 * Creates a function that memoizes the result of `func`. If `resolver` is
+	 * provided, it determines the cache key for storing the result based on the
+	 * arguments provided to the memoized function. By default, the first argument
+	 * provided to the memoized function is used as the map cache key. The `func`
+	 * is invoked with the `this` binding of the memoized function.
+	 *
+	 * **Note:** The cache is exposed as the `cache` property on the memoized
+	 * function. Its creation may be customized by replacing the `_.memoize.Cache`
+	 * constructor with one whose instances implement the
+	 * [`Map`](http://ecma-international.org/ecma-262/7.0/#sec-properties-of-the-map-prototype-object)
+	 * method interface of `delete`, `get`, `has`, and `set`.
+	 *
+	 * @static
+	 * @memberOf _
+	 * @since 0.1.0
+	 * @category Function
+	 * @param {Function} func The function to have its output memoized.
+	 * @param {Function} [resolver] The function to resolve the cache key.
+	 * @returns {Function} Returns the new memoized function.
+	 * @example
+	 *
+	 * var object = { 'a': 1, 'b': 2 };
+	 * var other = { 'c': 3, 'd': 4 };
+	 *
+	 * var values = _.memoize(_.values);
+	 * values(object);
+	 * // => [1, 2]
+	 *
+	 * values(other);
+	 * // => [3, 4]
+	 *
+	 * object.a = 2;
+	 * values(object);
+	 * // => [1, 2]
+	 *
+	 * // Modify the result cache.
+	 * values.cache.set(object, ['a', 'b']);
+	 * values(object);
+	 * // => ['a', 'b']
+	 *
+	 * // Replace `_.memoize.Cache`.
+	 * _.memoize.Cache = WeakMap;
+	 */
+	function memoize(func, resolver) {
+	  if (typeof func != 'function' || (resolver && typeof resolver != 'function')) {
+	    throw new TypeError(FUNC_ERROR_TEXT);
+	  }
+	  var memoized = function() {
+	    var args = arguments,
+	        key = resolver ? resolver.apply(this, args) : args[0],
+	        cache = memoized.cache;
+
+	    if (cache.has(key)) {
+	      return cache.get(key);
+	    }
+	    var result = func.apply(this, args);
+	    memoized.cache = cache.set(key, result);
+	    return result;
+	  };
+	  memoized.cache = new (memoize.Cache || MapCache);
+	  return memoized;
+	}
+
+	// Assign cache to `_.memoize`.
+	memoize.Cache = MapCache;
+
+	/**
+	 * Performs a
+	 * [`SameValueZero`](http://ecma-international.org/ecma-262/7.0/#sec-samevaluezero)
+	 * comparison between two values to determine if they are equivalent.
+	 *
+	 * @static
+	 * @memberOf _
+	 * @since 4.0.0
+	 * @category Lang
+	 * @param {*} value The value to compare.
+	 * @param {*} other The other value to compare.
+	 * @returns {boolean} Returns `true` if the values are equivalent, else `false`.
+	 * @example
+	 *
+	 * var object = { 'a': 1 };
+	 * var other = { 'a': 1 };
+	 *
+	 * _.eq(object, object);
+	 * // => true
+	 *
+	 * _.eq(object, other);
+	 * // => false
+	 *
+	 * _.eq('a', 'a');
+	 * // => true
+	 *
+	 * _.eq('a', Object('a'));
+	 * // => false
+	 *
+	 * _.eq(NaN, NaN);
+	 * // => true
+	 */
+	function eq(value, other) {
+	  return value === other || (value !== value && other !== other);
+	}
+
+	/**
+	 * Checks if `value` is classified as a `Function` object.
+	 *
+	 * @static
+	 * @memberOf _
+	 * @since 0.1.0
+	 * @category Lang
+	 * @param {*} value The value to check.
+	 * @returns {boolean} Returns `true` if `value` is a function, else `false`.
+	 * @example
+	 *
+	 * _.isFunction(_);
+	 * // => true
+	 *
+	 * _.isFunction(/abc/);
+	 * // => false
+	 */
+	function isFunction(value) {
+	  // The use of `Object#toString` avoids issues with the `typeof` operator
+	  // in Safari 8-9 which returns 'object' for typed array and other constructors.
+	  var tag = isObject(value) ? objectToString.call(value) : '';
+	  return tag == funcTag || tag == genTag;
+	}
+
+	/**
+	 * Checks if `value` is the
+	 * [language type](http://www.ecma-international.org/ecma-262/7.0/#sec-ecmascript-language-types)
+	 * of `Object`. (e.g. arrays, functions, objects, regexes, `new Number(0)`, and `new String('')`)
+	 *
+	 * @static
+	 * @memberOf _
+	 * @since 0.1.0
+	 * @category Lang
+	 * @param {*} value The value to check.
+	 * @returns {boolean} Returns `true` if `value` is an object, else `false`.
+	 * @example
+	 *
+	 * _.isObject({});
+	 * // => true
+	 *
+	 * _.isObject([1, 2, 3]);
+	 * // => true
+	 *
+	 * _.isObject(_.noop);
+	 * // => true
+	 *
+	 * _.isObject(null);
+	 * // => false
+	 */
+	function isObject(value) {
+	  var type = typeof value;
+	  return !!value && (type == 'object' || type == 'function');
+	}
+
+	lodash_memoize = memoize;
+	return lodash_memoize;
+}
+
+var lodash_memoizeExports = requireLodash_memoize();
+var memoize = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(lodash_memoizeExports);
+
+var _tmpl$$6 = /*#__PURE__*/web.template(`<div><strong><code></code></strong><ul>`),
+  _tmpl$2$3 = /*#__PURE__*/web.template(`<li>: <!>ms`),
+  _tmpl$3$3 = /*#__PURE__*/web.template(`<span>`),
+  _tmpl$4$2 = /*#__PURE__*/web.template(`<span class=waterfall-marker-section>`),
+  _tmpl$5$2 = /*#__PURE__*/web.template(`<div class=waterfall-scroller><div class=waterfall-container><div class=waterfall-time-markers></div><div class=waterfall-timeline>`),
+  _tmpl$6$2 = /*#__PURE__*/web.template(`<span class=waterfall-time-marker>`),
+  _tmpl$7$1 = /*#__PURE__*/web.template(`<span class=waterfall-timeline-label>ms`),
+  _tmpl$8$1 = /*#__PURE__*/web.template(`<div>`),
+  _tmpl$9$1 = /*#__PURE__*/web.template(`<div class=waterfall-row><span class=waterfall-row-label>`),
+  _tmpl$0$1 = /*#__PURE__*/web.template(`<div class="waterfall-widget inset-panel"><div class=waterfall-header><div class=waterfall-header-text><span class=collapse-toggle></span> event(s) over <!>ms</div><div class=waterfall-header-controls><button class="waterfall-export-button btn btn-sm">Export</button><input type=range class=input-range min=0.1 max=1 step=0.01>`),
+  _tmpl$1 = /*#__PURE__*/web.template(`<div class=github-GitTimingsView><div class=github-GitTimingsView-header><button class="import-button btn">Import`);
+const {
+  dialog
+} = index$1.remote;
+const genArray = memoize(function genArray(interval, count) {
+  const arr = [];
+  for (let i = 1; i <= count; i++) {
+    arr.push(interval * i);
+  }
+  return arr;
+}, (interval, count) => `${interval}:${count}`);
+let Marker$1 = class Marker {
+  static deserialize(data) {
+    const marker = new Marker(data.label, () => {});
+    marker.end = data.end;
+    marker.markers = data.markers;
+    return marker;
+  }
+  constructor(label, didUpdate = () => {}) {
+    this.end = null;
+    this.markers = [];
+    this.label = label;
+    this.didUpdate = didUpdate;
+  }
+  getStart() {
+    return this.markers.length ? this.markers[0].start : NaN;
+  }
+  getEnd() {
+    return this.end ?? NaN;
+  }
+  mark(sectionName, start) {
+    this.markers.push({
+      name: sectionName,
+      start: start || performance.now(),
+      // TODO
+      execTime: 0,
+      spawnTime: 0
+    });
+  }
+  finalize() {
+    this.end = performance.now();
+    this.didUpdate?.();
+  }
+  getTimings() {
+    let result = this.markers.map((timing, idx, ary) => {
+      const next = ary[idx + 1];
+      const end = next ? next.start : this.getEnd();
+      return {
+        ...timing,
+        end: end ?? undefined
+      };
+    });
+    return result;
+  }
+  serialize() {
+    return {
+      label: this.label,
+      end: this.end,
+      markers: this.markers.slice()
+    };
+  }
+};
+function MarkerTooltip(props) {
+  let divStyles = {
+    textAlign: 'left',
+    maxWidth: '300px',
+    whiteSpace: 'initial'
+  };
+  let ulStyles = {
+    paddingLeft: '20px',
+    marginTop: '10px'
+  };
+  return (() => {
+    var _el$ = _tmpl$$6(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.firstChild,
+      _el$4 = _el$2.nextSibling;
+    web.style(_el$, divStyles);
+    web.insert(_el$3, () => props.marker.label);
+    web.style(_el$4, ulStyles);
+    web.insert(_el$4, () => props.marker.getTimings().map(({
+      name,
+      start,
+      end
+    }) => {
+      if (!end) return null;
+      let duration = end - start;
+      return (() => {
+        var _el$5 = _tmpl$2$3(),
+          _el$6 = _el$5.firstChild,
+          _el$8 = _el$6.nextSibling;
+          _el$8.nextSibling;
+        web.insert(_el$5, name, _el$6);
+        web.insert(_el$5, () => Math.floor(duration * 100 / 100), _el$8);
+        return _el$5;
+      })();
+    }));
+    return _el$;
+  })();
+}
+const COLORS = {
+  queued: 'red',
+  prepare: 'cyan',
+  nexttick: 'yellow',
+  execute: 'green',
+  ipc: 'pink'
+};
+function MarkerSpan(props) {
+  const [_, others] = solid.splitProps(props, ['marker']);
+  let timings = () => props.marker.getTimings();
+  let totalTime = () => {
+    let end = props.marker.getEnd();
+    let start = props.marker.getStart();
+    if (end == null || start == null) return -1;
+    return end - start;
+  };
+  let percentages = timings().map(({
+    name,
+    start,
+    end
+  }) => {
+    let duration = end == null || start == null ? -1 : end - start;
+    return {
+      // @ts-ignore
+      color: COLORS[name],
+      percent: duration / totalTime() * 100
+    };
+  });
+  let ref;
+  let tooltipDisposable = null;
+  let handleMouseOver = () => {
+    if (!ref) return;
+    let elem = document.createElement('div');
+    web.render(() => solid.createComponent(MarkerTooltip, {
+      get marker() {
+        return props.marker;
+      }
+    }), elem);
+    tooltipDisposable?.dispose();
+    tooltipDisposable = atom.tooltips.add(ref, {
+      item: elem,
+      placement: 'auto bottom',
+      trigger: 'manual'
+    });
+  };
+  let closeTooltip = () => {
+    tooltipDisposable?.dispose();
+    tooltipDisposable && (tooltipDisposable = null);
+  };
+  let handleMouseOut = () => closeTooltip();
+  solid.onCleanup(() => closeTooltip());
+  return (() => {
+    var _el$9 = _tmpl$3$3();
+    var _ref$ = ref;
+    typeof _ref$ === "function" ? web.use(_ref$, _el$9) : ref = _el$9;
+    web.spread(_el$9, solid.mergeProps(others, {
+      "onMouseOver": handleMouseOver,
+      "onMouseOut": handleMouseOut
+    }), false, true);
+    web.insert(_el$9, () => percentages.map(({
+      color,
+      percent
+    }) => {
+      let style = {
+        width: `${percent}%`,
+        background: color
+      };
+      return (() => {
+        var _el$0 = _tmpl$4$2();
+        solid.createRenderEffect(_$p => web.style(_el$0, style, _$p));
+        return _el$0;
+      })();
+    }));
+    return _el$9;
+  })();
+}
+function Waterfall(props) {
+  let state = solid.createMemo(() => {
+    let firstMarker = props.markers[0];
+    let lastMarker = props.markers[props.markers.length - 1];
+    let startTime = firstMarker.getStart() ?? -1;
+    let endTime = lastMarker.getEnd() ?? -1;
+    let totalDuration = endTime - startTime;
+    let timelineMarkInterval = null;
+    if (props.zoomFactor <= 0.15) {
+      timelineMarkInterval = 1000;
+    } else if (props.zoomFactor <= 0.3) {
+      timelineMarkInterval = 500;
+    } else if (props.zoomFactor <= 0.6) {
+      timelineMarkInterval = 250;
+    } else {
+      timelineMarkInterval = 100;
+    }
+    const timelineMarks = genArray(timelineMarkInterval, Math.ceil(totalDuration / timelineMarkInterval));
+    return {
+      firstMarker,
+      lastMarker,
+      startTime,
+      endTime,
+      totalDuration,
+      timelineMarks
+    };
+  });
+  return (() => {
+    var _el$1 = _tmpl$5$2(),
+      _el$10 = _el$1.firstChild,
+      _el$11 = _el$10.firstChild,
+      _el$12 = _el$11.nextSibling;
+    web.insert(_el$11, solid.createComponent(solid.For, {
+      get each() {
+        return state().timelineMarks;
+      },
+      children: time => {
+        const leftPos = time * props.zoomFactor;
+        const style = {
+          left: `${leftPos}px`
+        };
+        return (() => {
+          var _el$13 = _tmpl$6$2();
+          web.setAttribute(_el$13, "data-key", `tm:${time}`);
+          solid.createRenderEffect(_$p => web.style(_el$13, style, _$p));
+          return _el$13;
+        })();
+      }
+    }));
+    web.insert(_el$12, solid.createComponent(solid.For, {
+      get each() {
+        return state().timelineMarks;
+      },
+      children: time => {
+        const leftPos = time * props.zoomFactor;
+        const style = {
+          left: `${leftPos}px`
+        };
+        return (() => {
+          var _el$14 = _tmpl$7$1(),
+            _el$15 = _el$14.firstChild;
+          web.setAttribute(_el$14, "data-key", `tl:${time}`);
+          web.insert(_el$14, time, _el$15);
+          solid.createRenderEffect(_$p => web.style(_el$14, style, _$p));
+          return _el$14;
+        })();
+      }
+    }));
+    web.insert(_el$10, solid.createComponent(solid.For, {
+      get each() {
+        return props.markers;
+      },
+      children: (marker, i) => {
+        if (marker.getStart() === null || marker.getEnd() === null) {
+          return (() => {
+            var _el$16 = _tmpl$8$1();
+            web.setAttribute(_el$16, "data-key", i);
+            return _el$16;
+          })();
+        }
+        let startOffset = marker.getStart() - state().startTime;
+        let duration = marker.getEnd() - marker.getStart();
+        const markerStyle = {
+          left: `calc(${startOffset}px * props.zoomFactor)`,
+          width: `calc(${duration} * props.zoomFactor)`
+        };
+        const spanStyle = {
+          paddingLeft: markerStyle.left + markerStyle.width
+        };
+        return (() => {
+          var _el$17 = _tmpl$9$1(),
+            _el$18 = _el$17.firstChild;
+          web.insert(_el$18, () => marker.label);
+          web.insert(_el$17, solid.createComponent(MarkerSpan, {
+            "class": "waterfall-marker",
+            style: markerStyle,
+            marker: marker
+          }), null);
+          solid.createRenderEffect(_$p => web.style(_el$18, spanStyle, _$p));
+          return _el$17;
+        })();
+      }
+    }), null);
+    return _el$1;
+  })();
+}
+function WaterfallWidget(props) {
+  let [zoomFactor, setZoomFactor] = solid.createSignal(0.3);
+  let [collapsed, setCollapsed] = solid.createSignal(false);
+  let firstMarker = () => props.markers[0];
+  let lastMarker = () => props.markers[props.markers.length - 1];
+  let startTime = () => firstMarker().getStart();
+  let endTime = () => lastMarker().getEnd();
+  let duration = () => endTime() - startTime();
+  const handleZoomFactorChange = event => {
+    if (!eventHasTargetValue(event)) return;
+    setZoomFactor(parseFloat(event.target.value));
+  };
+  const handleCollapseClick = () => setCollapsed(!collapsed());
+  const handleExportClick = async event => {
+    event.preventDefault();
+    const json = JSON.stringify(props.markers.map(m => m.serialize()), null, '  ');
+    const buffer = new atom$1.TextBuffer({
+      text: json
+    });
+    const {
+      filePath
+    } = await dialog.showSaveDialog({
+      defaultPath: 'git-timings.json'
+    });
+    if (!filePath) return;
+    buffer.saveAs(filePath);
+    buffer.destroy();
+  };
+  return (() => {
+    var _el$19 = _tmpl$0$1(),
+      _el$20 = _el$19.firstChild,
+      _el$21 = _el$20.firstChild,
+      _el$22 = _el$21.firstChild,
+      _el$23 = _el$22.nextSibling,
+      _el$25 = _el$23.nextSibling;
+      _el$25.nextSibling;
+      var _el$26 = _el$21.nextSibling,
+      _el$27 = _el$26.firstChild,
+      _el$28 = _el$27.nextSibling;
+    _el$22.$$click = handleCollapseClick;
+    web.insert(_el$22, () => collapsed() ? '\u25b6' : '\u25bc');
+    web.insert(_el$21, () => props.markers.length, _el$23);
+    web.insert(_el$21, () => Math.floor(duration()), _el$25);
+    _el$27.$$click = handleExportClick;
+    web.insert(_el$26, solid.createComponent(lib_atom_octicon, {
+      icon: "search"
+    }), _el$28);
+    _el$28.addEventListener("change", handleZoomFactorChange);
+    web.insert(_el$19, solid.createComponent(solid.Show, {
+      get when() {
+        return !collapsed();
+      },
+      get children() {
+        return solid.createComponent(Waterfall, {
+          get markers() {
+            return props.markers;
+          },
+          get zoomFactor() {
+            return zoomFactor();
+          }
+        });
+      }
+    }), null);
+    solid.createRenderEffect(() => _el$28.value = zoomFactor());
+    return _el$19;
+  })();
+}
+function GitTimingsViewComponent() {
+  let [key, setKey] = solid.createSignal(0);
+  let disposable = GitTimingsView.onDidUpdate(() => setKey(prev => ++prev));
+  solid.onCleanup(() => disposable.dispose());
+  let groups = () => GitTimingsView.groups;
+  const handleImportClick = async event => {
+    event.preventDefault();
+    const {
+      filePaths
+    } = await dialog.showOpenDialog({
+      properties: ['openFile']
+    });
+    if (!filePaths.length) {
+      return;
+    }
+    const filename = filePaths[0];
+    try {
+      const contents = await index.fs.readFile(filename, {
+        encoding: 'utf8'
+      });
+      const data = JSON.parse(contents);
+      const restoredMarkers = data.map(item => Marker$1.deserialize(item));
+      GitTimingsView.restoreGroup(restoredMarkers);
+    } catch (_err) {
+      atom.notifications.addError(`Could not import timings from ${filename}`);
+    }
+  };
+  return (() => {
+    var _el$29 = _tmpl$1(),
+      _el$30 = _el$29.firstChild,
+      _el$31 = _el$30.firstChild;
+    _el$31.$$click = handleImportClick;
+    web.insert(_el$29, solid.createComponent(solid.For, {
+      get each() {
+        return groups();
+      },
+      children: group => solid.createComponent(WaterfallWidget, {
+        get markers() {
+          return group.markers;
+        }
+      })
+    }), null);
+    solid.createRenderEffect(() => web.setAttribute(_el$29, "data-key", key()));
+    return _el$29;
+  })();
+}
+class GitTimingsView {
+  static buildURI() {
+    return this.URI_PATTERN;
+  }
+  static generateMarker(label) {
+    let marker = new Marker$1(label);
+    let now = performance.now();
+    if (!this.markers || this.lastMarkerTime && Math.abs(now - this.lastMarkerTime) >= 5000) {
+      this.groupId++;
+      this.markers = [];
+      this.groups.unshift({
+        id: this.groupId,
+        markers: this.markers
+      });
+      if (this.groups.length > 100) {
+        this.groups.pop();
+      }
+    }
+    this.lastMarkerTime = now;
+    this.markers.push(marker);
+    GitTimingsView.scheduleUpdate();
+    return marker;
+  }
+  static restoreGroup(group) {
+    this.groupId++;
+    this.groups.unshift({
+      id: this.groupId,
+      markers: group
+    });
+    GitTimingsView.scheduleUpdate();
+  }
+  static scheduleUpdate(immediate = false) {
+    if (this.updateTimer) {
+      clearTimeout(this.updateTimer);
+    }
+    this.updateTimer = setTimeout(() => {
+      this.updateTimer = null;
+      this.emitter.emit('did-update');
+    }, immediate ? 0 : 1000);
+  }
+  static onDidUpdate(callback) {
+    return this.emitter.on('did-update', callback);
+  }
+}
+GitTimingsView.markers = null;
+GitTimingsView.groups = [];
+GitTimingsView.groupId = 0;
+GitTimingsView.emitter = new atom$1.Emitter();
+GitTimingsView.lastMarkerTime = null;
+GitTimingsView.updateTimer = null;
+GitTimingsView.URI_PATTERN = 'atomx-github-solidjs://debug/timings';
+GitTimingsView.View = GitTimingsViewComponent;
+web.delegateEvents(["click"]);
+
 // @ts-ignore
-function parseDiff(diff) {
-  let result = whatTheDiffExports.parse(diff);
-  return result;
-}
-async function parseStatus(status) {
-  let result = await whatTheStatus.parse(status);
-  return result;
-}
 function isStagingStatusCallback(value) {
   return typeof value === 'function' && value.length === 0;
 }
@@ -11660,7 +10355,8 @@ function buildAddedFilePatch(filePath, contents, mode, realpath) {
     oldMode: null,
     newMode: mode,
     status: 'added',
-    hunks
+    hunks,
+    binary: false
   };
 }
 class LargeRepoError extends Error {
@@ -11691,6 +10387,11 @@ const DISABLE_COLOR_FLAGS = ['branch', 'diff', 'showBranch', 'status', 'ui'].red
  */
 const EXPAND_TILDE_REGEX = new RegExp('^~([^\\\\/]*)[\\\\/]');
 class GitShellOutStrategy {
+  // prompt?: (query: {
+  //   prompt: string;
+  //   includeUsername: boolean;
+  // }) => Promise<unknown>;
+  // { username?: string; password: String }
   constructor(workingDir, options = {}) {
     this.workingDir = workingDir;
     if (options.queue) {
@@ -11734,7 +10435,7 @@ class GitShellOutStrategy {
     const subscriptions = new eventKit.eventKitExports.CompositeDisposable();
     const diagnosticsEnabled = process.env.ATOM_GITHUB_GIT_DIAGNOSTICS || atom.config.get('github.gitDiagnostics');
     const formattedArgs = `git ${args.join(' ')} in ${this.workingDir}`;
-    const timingMarker = lib_views_gitTimingsView.default.generateMarker(`git ${args.join(' ')}`);
+    const timingMarker = GitTimingsView.generateMarker(`git ${args.join(' ')}`);
     timingMarker.mark('queued');
     args.unshift(...DISABLE_COLOR_FLAGS);
     if (execPathPromise === null) {
@@ -12211,7 +10912,7 @@ class GitShellOutStrategy {
     if (output.length > MAX_STATUS_OUTPUT_LENGTH) {
       throw new LargeRepoError();
     }
-    const results = await parseStatus(output);
+    const results = await whatTheStatus.parse(output);
     for (const entryType in results) {
       if (Array.isArray(results[entryType])) {
         // TODO: ????????
@@ -12279,7 +10980,7 @@ class GitShellOutStrategy {
     const output = await this.exec(args);
     let rawDiffs = [];
     if (output) {
-      rawDiffs = parseDiff(output).filter(rawDiff => rawDiff.status !== 'unmerged');
+      rawDiffs = whatTheDiff.parse(output).filter(rawDiff => rawDiff.status !== 'unmerged');
       for (let i = 0; i < rawDiffs.length; i++) {
         const rawDiff = rawDiffs[i];
         if (rawDiff.oldPath) {
@@ -12319,7 +11020,7 @@ class GitShellOutStrategy {
   async getStagedChangesPatch() {
     const output = await this.exec(['diff', '--staged', '--no-prefix', '--no-ext-diff', '--no-renames', '--diff-filter=u']);
     if (!output) return [];
-    const diffs = parseDiff(output);
+    const diffs = whatTheDiff.parse(output);
     for (const diff of diffs) {
       if (diff.oldPath) {
         diff.oldPath = toNativePathSep(diff.oldPath);
@@ -12396,7 +11097,7 @@ class GitShellOutStrategy {
       let patch = [];
       if (includePatch) {
         const diffs = fields[i + 6];
-        patch = parseDiff(diffs.trim());
+        patch = whatTheDiff.parse(diffs.trim());
       }
       const {
         message: messageBody,
@@ -13142,21 +11843,28 @@ function Marker(props) {
 var _tmpl$$4 = /*#__PURE__*/web.template(`<div class=atom-solidjs-portal-dummy>`);
 const DECORATION_PROPS = ['type', 'class', 'style', 'onlyHead', 'onlyEmpty', 'onlyNonEmpty', 'omitEmptyLastRow', 'position', 'order', 'avoidOverflow', 'gutterName'];
 function buildDecorationOptions(props) {
-  let result = {};
-  for (let prop of DECORATION_PROPS) {
-    result[prop] = props[prop];
-  }
+  let result = {
+    ...props
+  };
   return result;
+}
+function isMarkerLayer(item) {
+  return item.constructor.name === 'MarkerLayer';
 }
 function markerLayersAreEqual(markerLayer, comparisonLayer) {
   return markerLayer === comparisonLayer;
 }
 function displayMarkerLayersAreEqual(displayMarkerLayer, comparisonLayer) {
-  if (comparisonLayer.constructor.name !== 'DisplayMarkerLayer') {
-    return markerLayersAreEqual(displayMarkerLayer.bufferMarkerLayer, comparisonLayer);
+  if (isMarkerLayer(comparisonLayer)) {
+    return markerLayersAreEqual(
+    // @ts-ignore TODO: Fix types.
+    displayMarkerLayer.bufferMarkerLayer, comparisonLayer);
   }
   if (displayMarkerLayer.id !== comparisonLayer.id) return false;
-  if (displayMarkerLayer.displayLayer !== comparisonLayer.displayLayer) return false;
+  // @ts-ignore TODO: Fix types.
+  if (displayMarkerLayer.displayLayer !== comparisonLayer.displayLayer) {
+    return false;
+  }
   return true;
 }
 /**
@@ -13194,10 +11902,11 @@ function BareDecoration(rawProps) {
   let props = solid.mergeProps({
     decorateMethod: 'decorateMarker'
   }, rawProps);
+  let [decorationProps] = solid.splitProps(props, DECORATION_PROPS);
   let decoration;
-  let subEditor = new eventKit.eventKitExports.Disposable();
-  let subDecorable = new eventKit.eventKitExports.Disposable();
-  let subGutter = new eventKit.eventKitExports.Disposable();
+  let subEditor = new atom$1.Disposable();
+  let subDecorable = new atom$1.Disposable();
+  let subGutter = new atom$1.Disposable();
   let node;
   if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
     node = document.createElement('div');
@@ -13230,12 +11939,10 @@ function BareDecoration(rawProps) {
       // that this is the correct editor.
       if (layer) {
         if (layerBelongsToEditor(layer, editor)) {
-          // console.debug('[BareDecoration] Layer belongs to this editor!');
           decorableMatches = true;
         }
       } else if (marker) {
         if (markerBelongsToEditor(marker, editor, layer)) {
-          // console.debug('[BareDecoration] Marker belongs to this editor!');
           decorableMatches = true;
         }
       }
@@ -13255,18 +11962,24 @@ function BareDecoration(rawProps) {
       }
       subGutter = editor.observeGutters(gutter => {
         // @ts-ignore
-        if (gutter.name && gutter.name === props.gutterName) {
+        if (gutter.name && gutter.name === props.gutterName && decorationTarget) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }
       });
       return;
     }
-    createDecoration(editor, decorateMethod, decorationTarget);
+    if (decorationTarget) {
+      createDecoration(editor, decorateMethod, decorationTarget);
+    }
   };
   const createDecoration = (editor, decorateMethod, target) => {
-    let opts = buildDecorationOptions(props);
+    let opts = buildDecorationOptions(decorationProps);
     if (usesItem() && node) opts.item = node;
-    decoration = editor[decorateMethod](target, opts);
+    if (decorateMethod === 'decorateMarker') {
+      decoration = editor.decorateMarker(target, opts);
+    } else {
+      decoration = editor.decorateMarkerLayer(target, opts);
+    }
   };
   solid.onCleanup(() => {
     decoration?.destroy();
@@ -13330,7 +12043,7 @@ function Decoration(props) {
       return markerRef;
     }
   };
-  if (!editor) {
+  if (!editor()) {
     throw new Error('Decoration must designate a TextEditor via either props or context');
   }
   const decorateMethod = () => {
@@ -13365,11 +12078,9 @@ function isDisplayMarker(decorable) {
 const GUTTER_PROPS = ['name', 'priority', 'visible', 'type', 'labelFn', 'onMouseDown', 'onMouseMove', 'class'];
 function buildGutterOptions(props) {
   let result = {
-    name: ''
+    name: '',
+    ...props
   };
-  for (let prop of GUTTER_PROPS) {
-    result[prop] = props[prop];
-  }
   if (typeof result.name !== 'string') {
     throw new Error('Invalid gutter options!');
   }
@@ -13383,7 +12094,7 @@ function BareGutter(rawProps) {
   let props = solid.mergeProps({
     visible: true,
     type: 'decorated',
-    labelFn: EMPTY_FUNCTION
+    labelFn: _ld => ''
   }, rawProps);
   console.log('[BareGutter] props:', props);
   let [gutterProps] = solid.splitProps(props, GUTTER_PROPS);
@@ -13476,7 +12187,7 @@ var _tmpl$$2 = /*#__PURE__*/web.template(`<span class=github-FilePatchHeaderView
   _tmpl$2$2 = /*#__PURE__*/web.template(`<span><span class=github-FilePatchHeaderView-basename>`),
   _tmpl$3$2 = /*#__PURE__*/web.template(`<span><span>→`),
   _tmpl$4$1 = /*#__PURE__*/web.template(`<button class=github-FilePatchView-collapseButton>`),
-  _tmpl$5$1 = /*#__PURE__*/web.template(`<span>Changes for `),
+  _tmpl$5$1 = /*#__PURE__*/web.template(`<span> Changes for `),
   _tmpl$6$1 = /*#__PURE__*/web.template(`<header class=github-FilePatchView-header><span class=github-FilePatchView-title>`);
 function Path(props) {
   let dirname = () => path.dirname(props.filePath);
@@ -13711,6 +12422,9 @@ function Tooltip(rawProps) {
     tipSub.dispose();
     if (props.target === null) return;
     tipSub = setupTooltip();
+    if (props.ref) {
+      assignRef(props.ref, tipSub);
+    }
   });
   solid.onCleanup(() => tipSub.dispose());
   return solid.createComponent(solid.Show, {
@@ -13815,7 +12529,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message i
   _tmpl$0 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-warning">This diff is too large to load at all. Use the command line to view it.`);
 const IS_WINDOWS = process.platform === 'win32';
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[MultiFilePatchView]', {
+const CONSOLE = new lib_utils_console.Console('[MultiFilePatchView]', {
   enabled: DEBUG
 });
 const executableText = {
@@ -15228,7 +13942,11 @@ function ChangedFileController(props) {
       get children() {
         return solid.createComponent(MultiFilePatchController, solid.mergeProps({
           surface: surface
-        }, props));
+        }, props, {
+          get multiFilePatch() {
+            return props.multiFilePatch;
+          }
+        }));
       }
     })
   );
@@ -15470,7 +14188,7 @@ function toStagingStatus(str) {
   return str;
 }
 
-const domPurify = createDOMPurify();
+const domPurify = purify();
 marked.setOptions({
   silent: true,
   sanitize: true,
@@ -15926,6 +14644,30 @@ function debounce(fn, waitMs) {
     });
   };
 }
+function eventHasElementTarget(item) {
+  if (!item.target) return false;
+  return item.target instanceof HTMLElement;
+}
+function eventHasTargetValue(item) {
+  if (!eventHasElementTarget(item)) return false;
+  if (!(item.target instanceof HTMLInputElement)) return false;
+  return true;
+}
+function last(items) {
+  if (items.length === 0) return undefined;
+  return items[items.length - 1];
+}
+function isDisposable(item) {
+  if (typeof item !== 'object' || item == null) return false;
+  return typeof item.dispose === 'function';
+}
+function narrow(accessor, guard) {
+  const val = accessor();
+  if (guard(val)) {
+    return val;
+  }
+  return null;
+}
 
 /* global emit */
 const {
@@ -15958,10 +14700,12 @@ class WorkerManager {
     let operation;
     const requestPromise = new Promise((resolve, reject) => {
       operation = new Operation(data, resolve, reject);
+      // @ts-ignore TODO
       this.activeWorker?.executeOperation(operation);
     });
     operation.setPromise(requestPromise);
     return {
+      // @ts-ignore TODO
       cancel: () => this.activeWorker.cancelOperation(operation),
       promise: requestPromise
     };
@@ -15970,6 +14714,7 @@ class WorkerManager {
     operationCountLimit = 10
   } = {}) {
     if (this.destroyed) return;
+    // @ts-ignore TODO
     this.activeWorker = new Worker({
       operationCountLimit,
       onDestroyed: this.onDestroyed,
@@ -16089,6 +14834,7 @@ class Worker {
   }
   executeOperation(operation) {
     this.operationsById.set(operation.id, operation);
+    // @ts-ignore TODO
     operation.onComplete(this.onOperationComplete);
     return this.workerProcess.executeOperation(operation);
   }
@@ -16097,8 +14843,7 @@ class Worker {
   }
   // TODO: Fix type
   handleDataReceived({
-    id,
-    result
+    id
   }) {
     const operation = this.operationsById.get(id);
     if (!operation) throw new Error('Unrecognized operation');
@@ -16439,11 +15184,13 @@ exports.GitError = GitError;
 exports.GitPromptServer = GitPromptServer;
 exports.GitShellOutStrategy = GitShellOutStrategy;
 exports.GitTempDir = GitTempDir;
+exports.GitTimingsView = GitTimingsView;
 exports.Gutter = Gutter;
 exports.HunkHeaderView = HunkHeaderView;
 exports.LINE_ENDING_REGEX = LINE_ENDING_REGEX;
 exports.LargeRepoError = LargeRepoError;
-exports.Marker = Marker;
+exports.Marker = Marker$1;
+exports.Marker$1 = Marker;
 exports.MarkerContext = MarkerContext;
 exports.MarkerLayer = MarkerLayer;
 exports.MarkerLayerContext = MarkerLayerContext;
@@ -16473,6 +15220,8 @@ exports.debounce = debounce;
 exports.destroyEmptyFilePatchPaneItems = destroyEmptyFilePatchPaneItems;
 exports.destroyFilePatchPaneItems = destroyFilePatchPaneItems;
 exports.equalSets = equalSets;
+exports.eventHasElementTarget = eventHasElementTarget;
+exports.eventHasTargetValue = eventHasTargetValue;
 exports.extractCoAuthorsAndRawCommitMessage = extractCoAuthorsAndRawCommitMessage;
 exports.fileExists = fileExists;
 exports.filePathEndsWith = filePathEndsWith;
@@ -16488,6 +15237,7 @@ exports.getPackageRoot = getPackageRoot;
 exports.getSharedModulePath = getSharedModulePath;
 exports.getTempDir = getTempDir;
 exports.isBinary = isBinary;
+exports.isDisposable = isDisposable;
 exports.isErrorWithCode = isErrorWithCode;
 exports.isFileExecutable = isFileExecutable;
 exports.isFileSymlink = isFileSymlink;
@@ -16495,13 +15245,14 @@ exports.isStagingStatusCallback = isStagingStatusCallback;
 exports.isStatusCode = isStatusCode;
 exports.isTextEditor = isTextEditor;
 exports.isValidWorkdir = isValidWorkdir;
+exports.last = last;
+exports.narrow = narrow;
 exports.normalizeGitHelperPath = normalizeGitHelperPath;
 exports.pluralize = pluralize;
 exports.pluralizeWord = pluralizeWord;
 exports.pushAtKey = pushAtKey;
 exports.reactionTypeToEmoji = reactionTypeToEmoji;
 exports.renderMarkdown = renderMarkdown;
-exports.requireMkdirp = requireMkdirp;
 exports.shortenSha = shortenSha;
 exports.statusNameForStatusCode = statusNameForStatusCode;
 exports.temp = temp;

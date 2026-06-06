@@ -4,18 +4,18 @@ export declare const INSUFFICIENT: unique symbol;
 export declare const UNAUTHORIZED: unique symbol;
 export type PasswordOutcome = typeof UNAUTHENTICATED | typeof INSUFFICIENT | typeof UNAUTHORIZED;
 export declare class KeytarStrategy implements LoginStrategy {
-    static get keytar(): any;
+    static get keytar(): typeof import('keytar');
     static isValid(): Promise<boolean>;
-    getPassword(service: any, account: any): Promise<any>;
-    replacePassword(service: any, account: any, password: any): Promise<string>;
-    deletePassword(service: any, account: any): any;
+    getPassword(service: string, account: string): Promise<string | typeof UNAUTHENTICATED>;
+    replacePassword(service: string, account: string, password: string): Promise<void>;
+    deletePassword(service: string, account: string): Promise<boolean>;
 }
 export declare class SecurityBinaryStrategy implements LoginStrategy {
     static isValid(): boolean;
-    getPassword(service: any, account: any): Promise<string | typeof UNAUTHENTICATED>;
+    getPassword(service: string, account: string): Promise<string | typeof UNAUTHENTICATED>;
     replacePassword(service: string, account: string, newPassword: string): Promise<string>;
-    deletePassword(service: any, account: any): Promise<string>;
-    exec(securityArgs: any, { binary }?: {
+    deletePassword(service: string, account: string): Promise<string>;
+    exec(securityArgs: string[], { binary }?: {
         binary: string;
     }): Promise<string>;
 }
@@ -23,19 +23,19 @@ export declare class InMemoryStrategy {
     static isValid(): boolean;
     passwordsByService: Map<string, Map<string, string>>;
     constructor();
-    getPassword(service: any, account: any): any;
-    replacePassword(service: any, account: any, newPassword: any): void;
-    deletePassword(service: any, account: any): void;
+    getPassword(service: string, account: string): any;
+    replacePassword(service: string, account: string, newPassword: string): void;
+    deletePassword(service: string, account: string): void;
 }
 export declare class FileStrategy {
     filePath: string | undefined;
     static isValid(): boolean;
     constructor();
     getPassword(service: string, account: string): Promise<any>;
-    replacePassword(service: any, account: any, password: any): Promise<void>;
-    deletePassword(service: any, account: any): Promise<void>;
+    replacePassword(service: string, account: string, password: string): Promise<void>;
+    deletePassword(service: string, account: string): Promise<void>;
     load(): any;
     save(payload: any): Promise<void>;
-    modify(callback: any): Promise<void>;
+    modify(callback: (payload: any) => unknown): Promise<void>;
 }
 export declare function createStrategy(): Promise<LoginStrategy>;

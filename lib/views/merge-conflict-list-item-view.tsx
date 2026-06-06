@@ -91,7 +91,7 @@ export default function MergeConflictListItemView(
           </Match>
           <Match when={props.remainingConflicts !== undefined}>
             <span class="github-RemainingConflicts text-warning">
-              {pluralize(props.remainingConflicts, 'conflict', 'conflicts')}{' '}
+              {pluralize(props.remainingConflicts!, 'conflict', 'conflicts')}{' '}
               remaining
             </span>
           </Match>

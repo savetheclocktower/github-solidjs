@@ -1,6 +1,6 @@
 import { CommandRegistry, Workspace } from 'atom';
-import { GitError } from '../git-shell-out-strategy';
 import Repository from '../models/repository';
+import { GitError } from '../git-shell-out-strategy';
 export declare function openCommitDetailItem(ref: string, { workspace, repository }: {
     workspace: Workspace;
     repository: Repository;

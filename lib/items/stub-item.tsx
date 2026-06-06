@@ -119,7 +119,6 @@ export default class StubItem {
     props: Record<string, unknown> = {},
     uri: string = ''
   ) {
-    console.log('new StubItem!', name, props, uri);
     this.name = name;
     this.props = props;
     this.uri = uri;

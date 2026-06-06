@@ -1,26 +1,26 @@
-import { EMPTY_FUNCTION } from '../helpers';
-import GithubLoginModel from '../models/github-login-model';
 import { CommandRegistry, Config, Workspace } from 'atom';
+import GithubLoginModel from '../models/github-login-model';
+import { EMPTY_FUNCTION } from '../helpers';
 type DialogRequestIdentifier = 'null' | 'init' | 'clone' | 'credential' | 'issueish' | 'commit' | 'create' | 'publish';
 export interface AbstractDialogRequest {
     identifier: DialogRequestIdentifier;
     isProgressing: boolean;
-    params: Record<string, string>;
+    params: Record<string, unknown>;
     accept(...args: unknown[]): void | Promise<void>;
     cancel(): void;
 }
 export declare class DialogRequest<TParams extends unknown[] = [string]> implements AbstractDialogRequest {
     identifier: DialogRequestIdentifier;
-    params: Record<string, string>;
+    params: Record<string, unknown>;
     static copy(other: AbstractDialogRequest): DialogRequest<[string]>;
     isProgressing: boolean;
-    accept: (...args: TParams) => (void | Promise<void>);
-    cancel: () => (void | Promise<void>);
-    constructor(identifier: any, params?: {});
-    onAccept(callback: (...args: TParams) => (void | Promise<void>)): void;
+    accept: (...args: TParams) => void | Promise<void>;
+    cancel: () => void | Promise<void>;
+    constructor(identifier: DialogRequestIdentifier, params?: Record<string, unknown>);
+    onAccept(callback: (...args: TParams) => void | Promise<void>): void;
     onCancel(callback: () => void): void;
-    onProgressingAccept(callback: (...args: TParams) => (void | Promise<void>)): void;
-    getParams(): Record<string, string>;
+    onProgressingAccept(callback: (...args: TParams) => void | Promise<void>): void;
+    getParams(): Record<string, unknown>;
 }
 interface DialogsControllerProps {
     loginModel: GithubLoginModel;
@@ -57,8 +57,8 @@ export declare const DialogRequests: {
     init({ dirPath }: {
         dirPath: string;
     }): DialogRequest<[string]>;
-    clone(opts: any): DialogRequest<[string, string]>;
-    credential(opts: any): DialogRequest<[string]>;
+    clone(opts: Record<string, unknown>): DialogRequest<[string, string]>;
+    credential(opts: Record<string, unknown>): DialogRequest<[string]>;
     issueish(): DialogRequest<[string]>;
     commit(): DialogRequest<[string]>;
     create(): DialogRequest<[CreateDialogParams]>;

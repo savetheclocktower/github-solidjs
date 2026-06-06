@@ -1,6 +1,6 @@
+import * as fs from 'fs-extra';
 import * as os from 'os';
 import * as path from 'path';
-import * as fs from 'fs-extra';
 
 import { getPackageRoot, getTempDir } from './helpers';
 
@@ -33,16 +33,16 @@ export default class GitTempDir {
     });
 
     await Promise.all(
-      Object.values(BIN_SCRIPTS).map(async filename => {
+      Object.values(BIN_SCRIPTS).map(async (filename) => {
         await fs.copy(
           path.resolve(getPackageRoot(), 'bin', filename),
-          path.join(this.root!, filename),
+          path.join(this.root!, filename)
         );
 
         if (path.extname(filename) === '.sh') {
           await fs.chmod(path.join(this.root!, filename), 0o700);
         }
-      }),
+      })
     );
 
     this.created = true;
@@ -52,7 +52,7 @@ export default class GitTempDir {
     return this.root;
   }
 
-  getScriptPath(filename) {
+  getScriptPath(filename: string) {
     if (!this.created) {
       throw new Error(
         `Attempt to access filename ${filename} in uninitialized GitTempDir`
@@ -71,30 +71,30 @@ export default class GitTempDir {
   }
 
   dispose() {
-    return fs.remove(this.root);
+    if (this.root) fs.remove(this.root);
   }
 
-  getCredentialHelperJs () {
+  getCredentialHelperJs() {
     return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperJs']);
   }
 
-  getCredentialHelperSh () {
+  getCredentialHelperSh() {
     return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperSh']);
   }
 
-  getAskPassJs () {
+  getAskPassJs() {
     return this.getScriptPath(BIN_SCRIPTS['getAskPassJs']);
   }
 
-  getAskPassSh () {
+  getAskPassSh() {
     return this.getScriptPath(BIN_SCRIPTS['getAskPassSh']);
   }
 
-  getSshWrapperSh () {
+  getSshWrapperSh() {
     return this.getScriptPath(BIN_SCRIPTS['getSshWrapperSh']);
   }
 
-  getGpgWrapperSh () {
+  getGpgWrapperSh() {
     return this.getScriptPath(BIN_SCRIPTS['getGpgWrapperSh']);
   }
 }

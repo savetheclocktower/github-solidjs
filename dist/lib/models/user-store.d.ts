@@ -52,7 +52,7 @@ export default class UserStore {
     dispose(): void;
     loadUsers(): Promise<void>;
     loadUsersFromGraphQL(remotes: AbstractRemote[]): Promise<void[]>;
-    getToken(loginModel: GithubLoginModel, loginAccount: string): Promise<string | typeof import("../shared/keytar-strategy").UNAUTHORIZED | null>;
+    getToken(loginModel: GithubLoginModel | undefined | null, loginAccount: string): Promise<string | typeof import("../shared/keytar-strategy").UNAUTHORIZED | null>;
     loadMentionableUsers(_remote: AbstractRemote): Promise<void>;
     addUsers(users: AbstractAuthor[], nextSource?: DataSource): void;
     finalize(): void;

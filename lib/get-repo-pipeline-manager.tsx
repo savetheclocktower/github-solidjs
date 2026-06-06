@@ -1,7 +1,9 @@
+// @ts-nocheck TODO
 import { NotificationManager, Workspace } from 'atom';
 import * as fs from 'fs-extra';
 
 import ActionPipelineManager from './action-pipeline';
+import { Confirm } from './app';
 import { GitError } from './git-shell-out-strategy';
 import {
   destroyFilePatchPaneItems,
@@ -20,7 +22,7 @@ export default function manager({
   notifications,
   workspace
 }: {
-  confirm: typeof atom.confirm;
+  confirm: Confirm;
   notifications: NotificationManager;
   workspace: Workspace;
 }) {
@@ -79,6 +81,7 @@ export default function manager({
   // @ts-ignore
   pushPipeline.addMiddleware('failed-to-push-error', async (next) => {
     try {
+      // @ts-ignore
       const result = await next();
       return result;
     } catch (error) {

@@ -46,7 +46,12 @@ export default function RecentCommitsController(
     if (paneItemHasURI(activeItem)) {
       let match = pattern.matches(activeItem.getURI());
       let { sha } = match.getParams();
-      if (match.ok() && sha && sha !== selectedCommitSha()) {
+      if (
+        match.ok() &&
+        sha &&
+        !Array.isArray(sha) &&
+        sha !== selectedCommitSha()
+      ) {
         return setSelectedCommitSha(sha);
       }
     }

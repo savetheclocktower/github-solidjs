@@ -1,7 +1,9 @@
-import { RawCommit, SimpleDiff } from '../git-shell-out-strategy';
+import { Diff } from 'what-the-diff';
+
+import { RawCommit } from '../git-shell-out-strategy';
 
 import { AbstractAuthor, NULL_AUTHOR } from './author';
-import { buildMultiFilePatch } from './patch';
+import { buildMultiFilePatch } from './patch/builder';
 import MultiFilePatch from './patch/multi-file-patch';
 
 const UNBORN = Symbol('unborn');
@@ -38,7 +40,7 @@ type CommitConstructorOptions = {
   messageSubject?: string;
   messageBody?: string;
   unbornRef?: typeof UNBORN;
-  patch?: SimpleDiff[];
+  patch?: Diff[];
 };
 
 export default class Commit implements AbstractCommit {
@@ -64,9 +66,6 @@ export default class Commit implements AbstractCommit {
     if (unbornRef) {
       constructorOptions.unbornRef = UNBORN;
     }
-    // if (unbornRef) {
-    //   return this.createUnborn();
-    // }
     return new Commit(constructorOptions);
   }
 

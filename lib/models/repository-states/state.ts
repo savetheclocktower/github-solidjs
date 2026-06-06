@@ -1,7 +1,7 @@
 import path from 'path';
+import { Diff } from 'what-the-diff';
 
 import CompositeGitStrategy from '../../composite-git-strategy';
-import { SimpleDiff } from '../../git-shell-out-strategy';
 import { AbstractAuthor } from '../author';
 import BranchSet from '../branch-set';
 import { AbstractCommit, NULL_COMMIT } from '../commit';
@@ -538,7 +538,7 @@ export default class State implements AbstractState {
   }
 
   getDiffsForFilePath(_filePath: string, _options?: unknown) {
-    return Promise.resolve<SimpleDiff[]>([]);
+    return Promise.resolve<Diff[]>([]);
   }
 
   getStagedChangesPatch(

@@ -210,6 +210,9 @@ function createResource(pSource, pFetcher, pOptions) {
     mutate: setValue
   }];
 }
+function batch(fn) {
+  return runUpdates(fn, false);
+}
 function untrack(fn) {
   if (Listener === null) return fn();
   const listener = Listener;
@@ -246,6 +249,9 @@ function onMount(fn) {
 function onCleanup(fn) {
   if (Owner === null) ;else if (Owner.cleanups === null) Owner.cleanups = [fn];else Owner.cleanups.push(fn);
   return fn;
+}
+function getListener() {
+  return Listener;
 }
 function getOwner() {
   return Owner;
@@ -794,6 +800,10 @@ function splitProps(props, ...keys) {
   }
   return [...objects, otherObject];
 }
+let counter = 0;
+function createUniqueId() {
+  return `cl-${counter++}`;
+}
 
 const narrowedError = name => `Stale read from <${name}>.`;
 function For(props) {
@@ -855,11 +865,15 @@ function Match(props) {
   return props;
 }
 
+exports.$PROXY = $PROXY;
+exports.$TRACK = $TRACK;
 exports.For = For;
 exports.Match = Match;
 exports.Show = Show;
 exports.Switch = Switch;
+exports.batch = batch;
 exports.createComponent = createComponent;
+exports.createComputed = createComputed;
 exports.createContext = createContext;
 exports.createEffect = createEffect;
 exports.createMemo = createMemo;
@@ -867,6 +881,8 @@ exports.createRenderEffect = createRenderEffect;
 exports.createResource = createResource;
 exports.createRoot = createRoot;
 exports.createSignal = createSignal;
+exports.createUniqueId = createUniqueId;
+exports.getListener = getListener;
 exports.getOwner = getOwner;
 exports.mergeProps = mergeProps;
 exports.on = on;

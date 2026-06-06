@@ -86,7 +86,6 @@ class StubItem {
     this.subscriptions = new eventKit.eventKitExports.CompositeDisposable();
     /** The "real" item to which we're proxying. */
     this.realItem = null;
-    console.log('new StubItem!', name, props, uri);
     this.name = name;
     this.props = props;
     this.uri = uri;

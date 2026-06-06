@@ -1,7 +1,7 @@
 'use strict';
 
 var compareSets = require('../../compare-sets.js');
-var index$1 = require('../../index6.js');
+var dedent = require('../../dedent.js');
 var index = require('../../index.js');
 var _commonjsHelpers = require('../../_commonjsHelpers.js');
 var path = require('path');
@@ -28,34 +28,33 @@ require('../../lib/items/stub-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../../lib/views/loading-view.js');
+require('../../lib/models/model-observer.js');
+require('../../lib/models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../../lib/async-queue.js');
 require('net');
 require('../../lib/models/author.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch.js');
-require('../../lib/utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../../lib/models/patch/patch.js');
 require('../../lib/models/patch/hunk.js');
 require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
-require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/views/git-timings-view.js');
 require('../../lib/atom/octicon.js');
 require('../../index4.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/button.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/atom/keystroke.js');
-require('../../lib/models/model-observer.js');
+require('../../lib/views/loading-view.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/repository-states/loading.js');
 require('../../lib/models/repository-states/loading-guess.js');
@@ -2101,7 +2100,7 @@ describe('Repository', () => {
       spec_helpers.assert.lengthOf(unstagedFilePatch.getFilePatches(), 1);
       const [uFilePatch] = unstagedFilePatch.getFilePatches();
       spec_helpers.assert.equal(uFilePatch.getStatus(), 'added');
-      spec_helpers.assert.equal(unstagedFilePatch.toString(), index$1.dedent`
+      spec_helpers.assert.equal(unstagedFilePatch.toString(), dedent.dedent`
         diff --git a/symlink.txt b/symlink.txt
         new file mode 100644
         --- /dev/null
@@ -2122,7 +2121,7 @@ describe('Repository', () => {
       spec_helpers.assert.lengthOf(stagedFilePatch.getFilePatches(), 1);
       const [sFilePatch] = stagedFilePatch.getFilePatches();
       spec_helpers.assert.equal(sFilePatch.getStatus(), 'deleted');
-      spec_helpers.assert.equal(stagedFilePatch.toString(), index$1.dedent`
+      spec_helpers.assert.equal(stagedFilePatch.toString(), dedent.dedent`
         diff --git a/a.txt b/a.txt
         deleted file mode 100644
         --- a/a.txt
@@ -2473,7 +2472,7 @@ describe('Repository', () => {
       const fp = await repo.getFilePatchForPath('file.txt', {
         staged: true
       });
-      spec_helpers.assert.strictEqual(fp.toString(), index$1.dedent`
+      spec_helpers.assert.strictEqual(fp.toString(), dedent.dedent`
           diff --git a/file.txt b/file.txt
           --- a/file.txt
           +++ b/file.txt
@@ -2492,7 +2491,7 @@ describe('Repository', () => {
       const fp = await repo.getFilePatchForPath('b.txt', {
         staged: true
       });
-      spec_helpers.assert.strictEqual(fp.toString(), index$1.dedent`
+      spec_helpers.assert.strictEqual(fp.toString(), dedent.dedent`
           diff --git a/b.txt b/b.txt
           new file mode 100644
           --- /dev/null
@@ -2953,7 +2952,7 @@ describe('Repository', () => {
         await spec_helpers.assert.isRejected(repo.git.merge('origin/branch'));
         spec_helpers.assert.isTrue(await repo.pathHasMergeMarkers('added-to-both.txt'));
         spec_helpers.assert.isFalse(await repo.pathHasMergeMarkers('removed-on-master.txt'));
-        index.fs.writeFileSync(path.join(workingDirPath, 'file-with-chevrons.txt'), index$1.dedent`
+        index.fs.writeFileSync(path.join(workingDirPath, 'file-with-chevrons.txt'), dedent.dedent`
           no branch name:
           >>>>>>>
           <<<<<<<

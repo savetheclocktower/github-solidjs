@@ -22,8 +22,6 @@ import StubItem from '../items/stub-item';
 
 import URIPattern, { MinimalURIMatch, nonURIMatch } from './uri-pattern';
 
-// import { createItem } from '../helpers';
-
 export type AbstractPaneItem = OpenItem & {
   [key: string]: any;
 };
@@ -346,7 +344,6 @@ export class OpenItem {
   setTitle(newTitle: string) {
     this.title = newTitle;
     this.emitter.emit('did-change-title', newTitle);
-    // TODO: Trigger did-change-title?
   }
 
   onDidChangeTitle(callback: (newTitle: string) => unknown) {

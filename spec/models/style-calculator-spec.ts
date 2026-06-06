@@ -1,5 +1,5 @@
 // import { Emitter, StyleManager } from 'atom';
-import dedent from 'dedent-js';
+import dedent from 'dedent';
 import { Disposable } from 'event-kit';
 
 // import temp from 'temp';

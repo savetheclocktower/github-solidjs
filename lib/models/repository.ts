@@ -9,7 +9,7 @@ import ActionPipelineManager, {
 import CompositeGitStrategy, { GitStrategy } from '../composite-git-strategy';
 import { isErrorWithCode } from '../helpers';
 
-import Author, { NULL_AUTHOR } from './author';
+import Author, { AbstractAuthor, NULL_AUTHOR } from './author';
 import Branch, { AbstractBranch } from './branch';
 import { AbstractRemote } from './remote';
 import {
@@ -368,7 +368,7 @@ class Repository {
     await this.setConfig('atomGithub.historySha', historySha);
   }
 
-  async getCommitter(options = {}) {
+  async getCommitter(options = {}): Promise<AbstractAuthor> {
     const committer = await pProps({
       email: this.getConfig('user.email', options),
       name: this.getConfig('user.name', options)

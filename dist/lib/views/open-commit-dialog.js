@@ -3,34 +3,19 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
 var atom = require('atom');
-var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
-var lib_views_dialogView = require('./dialog-view.js');
-var tabGroup = require('../../tab-group.js');
-var lib_views_tabbable = require('./tabbable.js');
+var solid = require('../../solid.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
-require('../atom/pane-item.js');
-require('../../event-kit.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../containers/commit-detail-container.js');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
-require('../../moment.js');
-require('../../_commonjsHelpers.js');
-require('../../index5.js');
-require('../atom/commands.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
-require('./loading-view.js');
+var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
+var tabGroup = require('../../tab-group.js');
+var lib_views_dialogView = require('./dialog-view.js');
+var lib_views_tabbable = require('./tabbable.js');
 require('electron');
+require('../../event-kit.js');
 require('path');
 require('querystring');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -38,31 +23,46 @@ require('util');
 require('assert');
 require('os');
 require('events');
+require('../atom/pane-item.js');
+require('../items/stub-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../index2.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
+require('../atom/commands.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
+require('./loading-view.js');
+require('../containers/commit-detail-container.js');
+require('../controllers/commit-detail-controller.js');
+require('./commit-detail-view.js');
+require('../../moment.js');
+require('../../index6.js');
 require('../atom/panel.js');
+require('../../index7.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-CommitRef">Commit sha or ref:`);
 async function openCommitDetailItem(ref, {
@@ -77,7 +77,7 @@ async function openCommitDetailItem(ref, {
     }
     throw error;
   }
-  const item = await workspace.open(lib_items_commitDetailItem.buildURI(repository.getWorkingDirectoryPath(), ref), {
+  const item = await workspace.open(lib_items_commitDetailItem.buildURI(repository.getWorkingDirectoryPath() ?? '', ref), {
     searchAllPanes: true
   });
   return item;

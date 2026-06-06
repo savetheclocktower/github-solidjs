@@ -1,5 +1,30 @@
-@import "ui-variables";
+@import 'ui-variables';
 
 .github-PaneItem > div {
+  display: contents;
+}
+
+.github-FilePatchHeaderView-basename {
+  font-weight: bold;
+}
+
+.github-Github {
+  width: 100%;
+}
+
+button.github-tab {
+  background-color: transparent;
+  border: inherit;
+
+  &[data-selected] {
+    color: @text-color-selected;
+    box-shadow: 0 1px 0 @button-background-color-selected;
+    .github-tab-icon {
+      color: @text-color;
+    }
+  }
+}
+
+.atom-solidjs-portal-dummy {
   display: contents;
 }

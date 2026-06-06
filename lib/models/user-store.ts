@@ -171,7 +171,10 @@ export default class UserStore {
     );
   }
 
-  async getToken(loginModel: GithubLoginModel, loginAccount: string) {
+  async getToken(
+    loginModel: GithubLoginModel | undefined | null,
+    loginAccount: string
+  ) {
     if (!loginModel) {
       return null;
     }

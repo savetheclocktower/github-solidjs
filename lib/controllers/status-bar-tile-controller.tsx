@@ -62,7 +62,7 @@ async function originExists(repository: Repository) {
 
 interface StatusBarTileControllerProps {
   commands: CommandRegistry;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   tooltips: TooltipManager;
   workspace: Workspace;
   confirm: typeof atom.confirm;
@@ -247,7 +247,7 @@ export default function StatusBarTileController(
           fetch={fetchRepoHandler(data()!)}
           tooltips={props.tooltips}
           currentBranch={data()!.currentBranch}
-          currentRemote={data()!.currentRemote}
+          currentRemote={data()!.currentRemote!}
           behindCount={data()!.behindCount}
           aheadCount={data()!.aheadCount}
           originExists={data()!.originExists}

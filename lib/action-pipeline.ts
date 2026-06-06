@@ -9,7 +9,7 @@ function partial<T = unknown, P extends unknown[] = unknown[]>(
   };
 }
 
-type NextFn<T = unknown, P extends unknown[] = unknown[]> = (
+export type NextFn<T = unknown, P extends unknown[] = unknown[]> = (
   next: NextFn<T, P> | null,
   ...args: P
 ) => T;

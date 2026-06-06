@@ -1,4 +1,4 @@
-import dedent from 'dedent-js';
+import dedent from 'dedent';
 
 const rawDiff = dedent`
   diff --git file.txt file.txt

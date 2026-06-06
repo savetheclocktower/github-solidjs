@@ -1,7 +1,7 @@
 import { Marker, TextBuffer } from 'atom';
-import { Emitter } from 'event-kit';
+import { Emitter } from 'atom';
+import { Diff } from 'what-the-diff';
 
-import { SimpleDiff } from '../../git-shell-out-strategy';
 import { toGitPathSep } from '../../helpers';
 
 import { AbstractFile, NULL_FILE } from './file';
@@ -13,8 +13,6 @@ import Patch, {
   RenderStatus
 } from './patch';
 import PatchBuffer from './patch-buffer';
-
-// const rawPatches = opts.preserveOriginal ? { content: contentChangeDiff, mode: modeChangeDiff } : null;
 
 type FilePatchOptions = {
   oldFile: AbstractFile;
@@ -44,7 +42,7 @@ export default class FilePatch {
   oldFile: AbstractFile;
   newFile: AbstractFile;
   patch: AbstractPatch;
-  rawPatches: { content: SimpleDiff; mode?: SimpleDiff } | null = null;
+  rawPatches: { content: Diff; mode?: Diff } | null = null;
 
   emitter = new Emitter();
 
@@ -52,7 +50,7 @@ export default class FilePatch {
     oldFile: AbstractFile,
     newFile: AbstractFile,
     patch: AbstractPatch,
-    rawPatches?: { content: SimpleDiff; mode?: SimpleDiff } | null
+    rawPatches?: { content: Diff; mode?: Diff } | null
   ) {
     this.oldFile = oldFile;
     this.newFile = newFile;
@@ -237,19 +235,22 @@ export default class FilePatch {
       .isEqual(patchBuffer.getBuffer().getEndPosition());
     const willHaveContent = !subPatchBuffer.getBuffer().isEmpty();
 
-    // The expanding patch's insertion point is just after the unmarked newline that separates adjacent visible
-    // patches:
+    // The expanding patch's insertion point is just after the unmarked newline
+    // that separates adjacent visible patches:
     // <p0> '\n' * <p1> '\n' <p2>
     //
-    // If it's to become the first (visible) patch, its insertion point is at [0, 0]:
+    // If it's to become the first (visible) patch, its insertion point is at
+    // [0, 0]:
     // * <p0> '\n' <p1> '\n' <p2>
     //
-    // If it's to become the final (visible) patch, its insertion point is at the buffer end:
+    // If it's to become the final (visible) patch, its insertion point is at
+    // the buffer end:
     // <p0> '\n' <p1> '\n' <p2> *
     //
-    // Insert a newline *before* the expanding patch if we're inserting at the buffer's end, but the buffer is non-empty
-    // (so it isn't also the end of the buffer). Insert a newline *after* the expanding patch when inserting anywhere
-    // but the buffer's end.
+    // Insert a newline *before* the expanding patch if we're inserting at the
+    // buffer's end, but the buffer is non-empty (so it isn't also the end of
+    // the buffer). Insert a newline *after* the expanding patch when inserting
+    // anywhere but the buffer's end.
 
     if (willHaveContent && atEnd && !atStart) {
       const beforeNewline = [];
@@ -426,8 +427,9 @@ export default class FilePatch {
     }
   }
 
-  /*
-   * Construct a String containing diagnostic information about the internal state of this FilePatch.
+  /**
+   * Construct a String containing diagnostic information about the internal
+   * state of this FilePatch.
    */
   /* istanbul ignore next */
   inspect(opts: InspectOptions = {}) {

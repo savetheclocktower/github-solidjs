@@ -1,9 +1,21 @@
-import { createSignal, mergeProps, onMount, splitProps, Show, Component, createEffect, on } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import Commands, { Command } from '../atom/commands';
-import AtomTextEditor from '../atom/atom-text-editor';
-import TabGroup from '../tab-group';
+import { Select } from '@thisbeyond/solid-select';
 import { CommandRegistry } from 'atom';
+import {
+  Component,
+  Show,
+  createEffect,
+  createSignal,
+  mergeProps,
+  on,
+  onMount,
+  splitProps
+} from 'solid-js';
+import { Dynamic } from 'solid-js/web';
+
+import AtomTextEditor from '../atom/atom-text-editor';
+import Commands, { Command } from '../atom/commands';
+
+import TabGroup from '../tab-group';
 
 interface TabbableProps {
   component: Component;
@@ -13,11 +25,14 @@ interface TabbableProps {
   autofocus?: boolean;
   passCommands?: boolean;
 }
-export function TabbableWrapper (rawProps: TabbableProps) {
-  const props: Required<TabbableProps> = mergeProps({
-    autofocus: false,
-    passCommands: false
-  }, rawProps);
+export function TabbableWrapper(rawProps: TabbableProps) {
+  const props: Required<TabbableProps> = mergeProps(
+    {
+      autofocus: false,
+      passCommands: false
+    },
+    rawProps
+  );
 
   // All except `component` get passed along to the child component.
   const [_, rest] = splitProps(props, ['component']);
@@ -34,14 +49,14 @@ export function TabbableWrapper (rawProps: TabbableProps) {
     })
   );
 
-  const focusNext = (event) => {
+  const focusNext = (event: Event) => {
     let el = element();
     if (!el) return;
     props.tabGroup.focusAfter(el);
     event.stopPropagation();
   };
 
-  const focusPrevious = (event) => {
+  const focusPrevious = (event: Event) => {
     let el = element();
     if (!el) return;
     props.tabGroup.focusBefore(el);
@@ -65,47 +80,32 @@ export function TabbableWrapper (rawProps: TabbableProps) {
           <Command command="core:focus-previous" callback={focusPrevious} />
         </Commands>
       </Show>
-      <Dynamic
-        ref={setElement}
-        component={props.component}
-        {...rest}
-      />
+      <Dynamic ref={setElement} component={props.component} {...rest} />
     </>
   );
 }
 
-export function TabbableTextEditor (props) {
-  return (
-    <TabbableWrapper component={AtomTextEditor} {...props} />
-  );
+export function TabbableTextEditor(props: any) {
+  return <TabbableWrapper component={AtomTextEditor} {...props} />;
 }
 
-export function TabbableInput (props) {
-  return (
-    <TabbableWrapper component={'input'} {...props} />
-  );
+export function TabbableInput(props: any) {
+  return <TabbableWrapper component={'input'} {...props} />;
 }
 
-export function TabbableButton (props) {
-  return (
-    <TabbableWrapper component={'button'} {...props} />
-  );
+export function TabbableButton(props: any) {
+  return <TabbableWrapper component={'button'} {...props} />;
 }
 
-export function TabbableSummary (props) {
-  return (
-    <TabbableWrapper component={'summary'} {...props} />
-  );
+export function TabbableSummary(props: any) {
+  return <TabbableWrapper component={'summary'} {...props} />;
 }
 
 // TODO: Select element.
 
-export function TabbableSelect (props) {
-  return (
-    <TabbableWrapper component={'select'} {...props} />
-  );
+export function TabbableSelect(props: any) {
+  return <TabbableWrapper component={Select} {...props} />;
 }
-
 
 // function SelectElementWrapper (props) {
 //   let selectRef;

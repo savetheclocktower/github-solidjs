@@ -1,7 +1,7 @@
 import { CommandRegistry, NotificationManager, Workspace } from 'atom';
-import Repository from '../models/repository';
-import BranchSet from '../models/branch-set';
 import Branch from '../models/branch';
+import BranchSet from '../models/branch-set';
+import Repository from '../models/repository';
 interface BranchMenuViewProps {
     commands: CommandRegistry;
     notificationManager: NotificationManager;

@@ -1,6 +1,13 @@
+import { Disposable } from 'atom';
 import { Show } from 'solid-js';
-import { ChangedFileContainerData, ChangedFileContainerProps } from '../containers/changed-file-container';
+
 import MultiFilePatch from '../models/patch/multi-file-patch';
+
+import {
+  ChangedFileContainerData,
+  ChangedFileContainerProps
+} from '../containers/changed-file-container';
+
 import MultiFilePatchController from './multi-file-patch-controller';
 
 // repository: PropTypes.object.isRequired,
@@ -17,14 +24,18 @@ import MultiFilePatchController from './multi-file-patch-controller';
 // undoLastDiscard: PropTypes.func.isRequired,
 // surfaceFileAtPath: PropTypes.func.isRequired,
 
-export type ChangedFileControllerProps = &
-  Exclude<ChangedFileContainerProps, 'largeDiffThreshold'> &
+export type ChangedFileControllerProps = Exclude<
+  ChangedFileContainerProps,
+  'largeDiffThreshold'
+> &
   Partial<ChangedFileContainerData> & {
     onWillUpdatePatch(callback: () => unknown): Disposable;
     onDidUpdatePatch(callback: (patch: MultiFilePatch) => unknown): Disposable;
   };
 
-export default function ChangedFileController (props: ChangedFileControllerProps) {
+export default function ChangedFileController(
+  props: ChangedFileControllerProps
+) {
   console.log('[ChangedFileController] props:', props);
 
   const surface = () => {
@@ -35,7 +46,11 @@ export default function ChangedFileController (props: ChangedFileControllerProps
     // Wait until the patch exists so that we don't have to pass the optional
     // nature of `multiFilePatch` any further down the line.
     <Show when={props.multiFilePatch}>
-      <MultiFilePatchController surface={surface} {...props} />
+      <MultiFilePatchController
+        surface={surface}
+        {...props}
+        multiFilePatch={props.multiFilePatch!}
+      />
     </Show>
-  )
+  );
 }

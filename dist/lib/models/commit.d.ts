@@ -1,4 +1,5 @@
-import { RawCommit, SimpleDiff } from '../git-shell-out-strategy';
+import { Diff } from 'what-the-diff';
+import { RawCommit } from '../git-shell-out-strategy';
 import { AbstractAuthor } from './author';
 import MultiFilePatch from './patch/multi-file-patch';
 declare const UNBORN: unique symbol;
@@ -28,7 +29,7 @@ type CommitConstructorOptions = {
     messageSubject?: string;
     messageBody?: string;
     unbornRef?: typeof UNBORN;
-    patch?: SimpleDiff[];
+    patch?: Diff[];
 };
 export default class Commit implements AbstractCommit {
     static LONG_MESSAGE_THRESHOLD: number;

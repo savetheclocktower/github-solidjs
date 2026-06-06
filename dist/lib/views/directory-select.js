@@ -2,13 +2,13 @@
 
 var web = require('../../web.js');
 var index = require('../../index3.js');
-var lib_views_tabbable = require('./tabbable.js');
 var solid = require('../../solid.js');
+var lib_views_tabbable = require('./tabbable.js');
 require('../../_commonjsHelpers.js');
 require('electron');
-require('../atom/commands.js');
-require('atom');
+require('../../index7.js');
 require('../../worker-manager.js');
+require('atom');
 require('../../event-kit.js');
 require('path');
 require('querystring');
@@ -25,33 +25,33 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
+require('../atom/commands.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-Dialog-row>`);
 const {
@@ -60,15 +60,16 @@ const {
 function DirectorySelect(rawProps) {
   const props = solid.mergeProps({
     disabled: false,
-    showOpenDialog: (...args) => dialog.showOpenDialog(...args)
+    showOpenDialog: (window, options) => dialog.showOpenDialog(window, options)
   }, rawProps);
   const chooseDirectory = async () => {
-    let {
-      filePaths
-    } = await props.showOpenDialog(props.currentWindow, {
+    let result = await props.showOpenDialog(props.currentWindow, {
       defaultPath: props.buffer.getText(),
       properties: ['openDirectory', 'createDirectory', 'promptToCreate']
     });
+    let {
+      filePaths
+    } = result;
     if (filePaths.length) {
       props.buffer.setText(filePaths[0]);
     }

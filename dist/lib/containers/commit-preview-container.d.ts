@@ -1,8 +1,8 @@
-import { Ref } from 'solid-js';
-import Repository from '../models/repository';
 import { TextEditor } from 'atom';
-import { CommitPreviewItemViewParams, CommitPreviewItemViewProps } from '../items/commit-preview-item';
+import { Ref } from 'solid-js';
 import MultiFilePatch from '../models/patch/multi-file-patch';
+import Repository from '../models/repository';
+import { CommitPreviewItemViewParams, CommitPreviewItemViewProps } from '../items/commit-preview-item';
 import { ItemType } from '../views/multi-file-patch-view';
 export type CommitPreviewContainerProps = CommitPreviewItemViewProps & CommitPreviewItemViewParams & {
     repository: Repository;

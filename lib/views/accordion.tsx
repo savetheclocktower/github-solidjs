@@ -1,6 +1,15 @@
 // import Octicon from '../atom/octicon';
-import { Component, createSignal, For, JSX, mergeProps, Show, splitProps } from 'solid-js';
+import {
+  Component,
+  For,
+  JSX,
+  Show,
+  createSignal,
+  mergeProps,
+  splitProps
+} from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+
 import { EMPTY_FUNCTION } from '../helpers';
 
 const FUNC_NULL = () => null;
@@ -14,19 +23,23 @@ interface AccordionProps<TItemType = unknown> {
 
   loadingComponent: Component;
   moreComponent: Component;
+  emptyComponent(...args: unknown[]): JSX.Element;
   reviewsButton: Component;
-  onClickItem(): unknown;
+  onClickItem(item: unknown): Promise<object>;
   children(item: TItemType): JSX.Element;
 }
 
 export default function Accordion(rawProps: AccordionProps) {
-  const props = mergeProps({
-    loadingComponent: FUNC_NULL,
-    emptyComponent: FUNC_NULL,
-    moreComponent: FUNC_NULL,
-    reviewsButton: FUNC_NULL,
-    onClickItem: EMPTY_FUNCTION
-  }, rawProps)
+  const props = mergeProps(
+    {
+      loadingComponent: FUNC_NULL,
+      emptyComponent: FUNC_NULL,
+      moreComponent: FUNC_NULL,
+      reviewsButton: FUNC_NULL,
+      onClickItem: EMPTY_FUNCTION
+    },
+    rawProps
+  );
   let [expanded, setExpanded] = createSignal(true);
 
   let content = () => {
@@ -59,23 +72,25 @@ export default function Accordion(rawProps: AccordionProps) {
     );
   };
 
-  const toggle = (event) => {
+  const toggle = (event: MouseEvent) => {
     event.preventDefault();
-    setExpanded(expanded => !expanded);
+    setExpanded((expanded) => !expanded);
   };
 
-  let [headerProps] = splitProps(props, ['leftTitle', 'rightTitle', 'reviewsButton']);
+  let [headerProps] = splitProps(props, [
+    'leftTitle',
+    'rightTitle',
+    'reviewsButton'
+  ]);
 
   return (
     <details class="github-Accordion" open={expanded()}>
       <summary class="github-Accordion-header" onClick={toggle}>
         <Header {...headerProps} />
       </summary>
-      <main class="github-Accordion-content">
-        {content()}
-      </main>
+      <main class="github-Accordion-content">{content()}</main>
     </details>
-  )
+  );
 }
 
 interface HeaderProps {
@@ -84,7 +99,7 @@ interface HeaderProps {
   reviewsButton: Component;
 }
 
-function Header (props: HeaderProps) {
+function Header(props: HeaderProps) {
   return (
     <>
       <span class="github-Accordion--leftTitle">{props.leftTitle}</span>

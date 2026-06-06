@@ -1,6 +1,6 @@
 import { Marker } from 'atom';
+import { Diff, Hunk as SimpleHunk } from 'what-the-diff';
 
-import { SimpleDiff, SimpleHunk } from '../../git-shell-out-strategy';
 import Console from '../../utils/console';
 
 import File, { NULL_FILE } from './file';
@@ -47,7 +47,7 @@ export const DEFAULT_OPTIONS: BuildFilePatchOptions = {
 };
 
 export function buildFilePatch(
-  diffs: SimpleDiff[],
+  diffs: Diff[],
   options: Partial<BuildFilePatchOptions>
 ): MultiFilePatch {
   const opts: BuildFilePatchOptions = { ...DEFAULT_OPTIONS, ...options };
@@ -71,7 +71,7 @@ export function buildFilePatch(
 }
 
 export function buildMultiFilePatch(
-  diffs: SimpleDiff[],
+  diffs: Diff[],
   options: Partial<BuildFilePatchOptions> = {}
 ): MultiFilePatch {
   const opts: BuildFilePatchOptions = { ...DEFAULT_OPTIONS, ...options };
@@ -153,7 +153,7 @@ function emptyDiffFilePatch() {
 }
 
 function singleDiffFilePatch(
-  diff: SimpleDiff,
+  diff: Diff,
   patchBuffer: PatchBuffer,
   opts: BuildFilePatchOptions
 ) {
@@ -163,12 +163,12 @@ function singleDiffFilePatch(
   let oldSymlink = null;
   let newSymlink = null;
   if (wasSymlink && !isSymlink) {
-    oldSymlink = diff.hunks[0].lines[0].slice(1);
+    oldSymlink = diff.hunks?.[0].lines[0].slice(1);
   } else if (!wasSymlink && isSymlink) {
-    newSymlink = diff.hunks[0].lines[0].slice(1);
+    newSymlink = diff.hunks?.[0].lines[0].slice(1);
   } else if (wasSymlink && isSymlink) {
-    oldSymlink = diff.hunks[0].lines[0].slice(1);
-    newSymlink = diff.hunks[0].lines[2].slice(1);
+    oldSymlink = diff.hunks?.[0].lines[0].slice(1);
+    newSymlink = diff.hunks?.[0].lines[2].slice(1);
   }
 
   const oldFile =
@@ -237,8 +237,8 @@ function singleDiffFilePatch(
 }
 
 function dualDiffFilePatch(
-  diff1: SimpleDiff,
-  diff2: SimpleDiff,
+  diff1: Diff,
+  diff2: Diff,
   patchBuffer: PatchBuffer,
   opts: BuildFilePatchOptions
 ) {
@@ -255,7 +255,10 @@ function dualDiffFilePatch(
   }
 
   const filePath = contentChangeDiff.oldPath || contentChangeDiff.newPath;
-  const symlink = modeChangeDiff.hunks[0].lines[0].slice(1);
+  if (!filePath) {
+    throw new Error('Malformed diff (must have oldPath or newPath)');
+  }
+  const symlink = modeChangeDiff.hunks?.[0].lines[0].slice(1);
 
   let status;
   let oldMode, newMode;
@@ -342,7 +345,7 @@ const CHANGEKIND: Record<string, RegionConstructor> = {
 };
 
 function buildHunks(
-  diff: SimpleDiff,
+  diff: Diff,
   patchBuffer: PatchBuffer
 ): [Hunk[], Marker | null] {
   const inserter = patchBuffer.createInserterAtEnd().keepBefore(
@@ -355,10 +358,14 @@ function buildHunks(
   let firstHunk: boolean = true;
   const hunks: Hunk[] = [];
 
+  if (diff.status === 'unmerged') {
+    throw new Error('Cannot build hunks from merge conflict diff');
+  }
+
   inserter.markWhile(
     Patch.layerName,
     () => {
-      for (const rawHunk of diff.hunks) {
+      for (const rawHunk of diff.hunks ?? []) {
         let firstRegion = true;
         const regions: Region[] = [];
 
@@ -448,7 +455,7 @@ function buildHunks(
                     newStartRow: _rawHunk.newStartLine,
                     oldRowCount: _rawHunk.oldLineCount,
                     newRowCount: _rawHunk.newLineCount,
-                    sectionHeading: _rawHunk.heading,
+                    sectionHeading: _rawHunk.heading ?? '',
                     marker: hunkMarker,
                     regions: _regions
                   })
@@ -479,11 +486,11 @@ function buildHunks(
   return [hunks, patchMarker!];
 }
 
-function isDiffLarge(diffs: SimpleDiff[], opts: BuildFilePatchOptions) {
+function isDiffLarge(diffs: Diff[], opts: BuildFilePatchOptions) {
   const size = diffs.reduce((diffSizeCounter, diff) => {
     return (
       diffSizeCounter +
-      diff.hunks.reduce((hunkSizeCounter, hunk) => {
+      (diff.hunks ?? []).reduce((hunkSizeCounter, hunk) => {
         return hunkSizeCounter + hunk.lines.length;
       }, 0)
     );

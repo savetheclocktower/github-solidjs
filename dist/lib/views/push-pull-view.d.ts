@@ -3,7 +3,7 @@ import { AbstractBranch } from '../models/branch';
 import { AbstractRemote } from '../models/remote';
 interface PushPullViewProps {
     currentBranch: AbstractBranch;
-    currentRemote: AbstractRemote | null;
+    currentRemote: AbstractRemote;
     isSyncing?: boolean;
     isFetching?: boolean;
     isPulling?: boolean;

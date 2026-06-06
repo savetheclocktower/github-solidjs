@@ -1,29 +1,29 @@
+import remote, { shell } from '@electron/remote';
+import {
+  Comment,
+  PullRequestReview,
+  PullRequestReviewComment
+} from '@octokit/graphql-schema';
 import { CommandRegistry, TextBuffer, TextEditor } from 'atom';
-import AtomTextEditor from '../atom/atom-text-editor';
 import classnames from 'classnames';
+import { JSX, createEffect, createSignal, mergeProps } from 'solid-js';
+
+import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
-// @ts-ignore
-import { shell, remote } from 'electron';
-import { createEffect, createSignal, mergeProps } from 'solid-js';
+
+import { AbstractAuthor } from '../models/author';
+
+import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
+import { RCAReviewComment } from '../accumulators/review-threads-accumulator';
+import { Confirm } from '../app';
+
 const { Menu, MenuItem, getCurrentWindow } = remote;
 
 const FUNC_EMPTY = () => {};
 
-// MODEL
-// originalContent: object
-// isPosting?: boolean
-
-// ATOM ENVIRONMENT
-// commands: object
-// confirm: function
-
-// ACTION METHODS
-// contentUpdater: function
-// createMenu?: function = new Menu()
-// createMenuItem?: function
-
-// RENDER PROP
-// render: function
+export type ShowActionsMenuCallback<
+  T extends { author?: unknown } = { author?: unknown } & unknown
+> = (event: MouseEvent, content: T, author: T['author']) => void;
 
 interface ActionableReviewViewProps {
   // Model
@@ -32,19 +32,35 @@ interface ActionableReviewViewProps {
 
   // Atom environment
   commands: CommandRegistry;
-  confirm: typeof atom.confirm;
+  confirm: Confirm;
 
   // Action methods
-  contentUpdater(): unknown;
-  createMenu?(): typeof Menu;
+  contentUpdater(id: string | number, text: string): unknown;
+  createMenu?(): Electron.Menu;
+  createMenuItem?(
+    options: Electron.MenuItemConstructorOptions
+  ): Electron.MenuItem;
+  // children: (showActionsMenu: ShowActionsMenuCallback) => JSX.Element;
+
+  render(
+    showActionsMenu: ShowActionsMenuCallback<
+      RCAReviewComment | RSAPullRequestReview
+    >
+  ): JSX.Element;
 }
 
-export default function ActionableReviewView (rawProps: ActionableReviewViewProps) {
-  const props = mergeProps({
-    confirm: FUNC_EMPTY,
-    createMenu: () => new Menu(),
-    createMenuItem: () => (...args: unknown[]) => new MenuItem(...args)
-  }, rawProps)
+export default function ActionableReviewView(
+  rawProps: ActionableReviewViewProps
+) {
+  const props = mergeProps(
+    {
+      confirm: FUNC_EMPTY,
+      createMenu: () => new Menu(),
+      createMenuItem: (options: Electron.MenuItemConstructorOptions) =>
+        new MenuItem(options)
+    },
+    rawProps
+  );
   let [editing, setEditing] = createSignal(false);
 
   const onCancel = () => {
@@ -65,13 +81,10 @@ export default function ActionableReviewView (rawProps: ActionableReviewViewProp
     let text = buffer.getText();
     if (text === props.originalContent.body || text === '') {
       setEditing(false);
-      return
+      return;
     }
     try {
-      await props.contentUpdater(
-        props.originalContent.id,
-        text
-      );
+      await props.contentUpdater(props.originalContent.id, text);
       setEditing(false);
     } catch (e) {
       buffer.setText(text);
@@ -79,7 +92,9 @@ export default function ActionableReviewView (rawProps: ActionableReviewViewProp
   };
 
   const reportAbuse = async (commentUrl: string, author: string) => {
-    const url = `https://github.com/contact/report-content?report=${encodeURIComponent(author)}&content_url=${encodeURIComponent(commentUrl)}`;
+    const url = `https://github.com/contact/report-content?report=${encodeURIComponent(
+      author
+    )}&content_url=${encodeURIComponent(commentUrl)}`;
     await shell.openExternal(url);
   };
 
@@ -87,24 +102,35 @@ export default function ActionableReviewView (rawProps: ActionableReviewViewProp
     await shell.openExternal(url);
   };
 
-  const showActionsMenu = (event: MouseEvent, content: any, author: { login: string }) => {
+  const showActionsMenu: ShowActionsMenuCallback<
+    RSAPullRequestReview | RCAReviewComment
+  > = (event, content, author) => {
     event.preventDefault();
     let menu = props.createMenu();
     if (content.viewerCanUpdate) {
-      menu.append(props.createMenuItem({
-        label: 'Edit',
-        click: () => setEditing(true)
-      }));
+      menu.append(
+        props.createMenuItem({
+          label: 'Edit',
+          click: () => setEditing(true)
+        })
+      );
     }
-    menu.append(props.createMenuItem({
-      label: 'Open on GitHub',
-      click: () => openOnGitHub(content.url)
-    }));
-    menu.append(props.createMenuItem({
-      label: 'Report abuse',
-      click: () => reportAbuse(content.url, author.login)
-    }));
-    menu.popup(getCurrentWindow());
+    menu.append(
+      props.createMenuItem({
+        label: 'Open on GitHub',
+        click: () => openOnGitHub(content.url)
+      })
+    );
+    let login = author?.login;
+    if (login) {
+      menu.append(
+        props.createMenuItem({
+          label: 'Report abuse',
+          click: () => reportAbuse(content.url, login)
+        })
+      );
+    }
+    menu.popup({ window: getCurrentWindow() });
   };
 
   const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
@@ -125,21 +151,14 @@ export default function ActionableReviewView (rawProps: ActionableReviewViewProp
   });
 
   const commandsContent = (
-    <Commands
-      registry={props.commands}
-      target={refRoot}
-    >
+    <Commands registry={props.commands} target={refRoot}>
       <Command
         command="github-solidjs:submit-comment"
         callback={onSubmitUpdate}
       />
-      <Command
-        command="core:cancel"
-        callback={onCancel}
-      />
+      <Command command="core:cancel" callback={onCancel} />
     </Commands>
-
-  )
+  );
 
   const editorContent = (
     <div class={editorClassName} ref={refRoot}>

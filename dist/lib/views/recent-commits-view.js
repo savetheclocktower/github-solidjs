@@ -5,7 +5,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var web = require('../../web.js');
 var index = require('../../index4.js');
 var moment = require('../../moment.js');
-var index$1 = require('../../index5.js');
+var index$1 = require('../../index6.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_views_timeAgo = require('./time-ago.js');
@@ -93,7 +93,8 @@ function RecentCommitView(props) {
     var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.nextSibling;
-    web.addEventListener(_el$, "click", props.openCommit, true);
+    _el$.$$click = props.openCommit;
+    _el$.$$clickData = props.commit;
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.className(_el$, classNames);
@@ -150,7 +151,7 @@ function RecentCommitView(props) {
       type: "time",
       displayStyle: "short",
       get time() {
-        return authorMoment().toDate();
+        return authorMoment();
       },
       get title() {
         return authorMoment().format('MMM Do, YYYY');

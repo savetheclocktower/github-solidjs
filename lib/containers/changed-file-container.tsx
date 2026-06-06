@@ -1,17 +1,28 @@
-import pProps from 'p-props';
-import { CompositeDisposable, Emitter } from 'event-kit';
-
-import LoadingView from '../views/loading-view';
-import ChangedFileController from '../controllers/changed-file-controller';
-import { createEffect, createSignal, Match, on, onCleanup, Ref, Switch } from 'solid-js';
-import ModelObserver from '../models/model-observer';
-import PatchBuffer from '../models/patch/patch-buffer';
-import Repository from '../models/repository';
 import { TextEditor } from 'atom';
+import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
+import pProps from 'p-props';
+import {
+  Match,
+  Ref,
+  Switch,
+  createEffect,
+  createSignal,
+  on,
+  onCleanup
+} from 'solid-js';
+
+import ModelObserver from '../models/model-observer';
+import { BuildFilePatchOptions } from '../models/patch/builder';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import { RenderStatus } from '../models/patch/patch';
-import { BuildFilePatchOptions } from '../models/patch/builder';
+import PatchBuffer from '../models/patch/patch-buffer';
+import Repository from '../models/repository';
+
+import ChangedFileController from '../controllers/changed-file-controller';
+
 import { ChangedFileItemViewProps } from '../items/changed-file-item';
+import LoadingView from '../views/loading-view';
+import { ItemType } from '../views/multi-file-patch-view';
 
 // repository: PropTypes.object.isRequired,
 // stagingStatus: PropTypes.oneOf(['staged', 'unstaged']),
@@ -29,9 +40,9 @@ import { ChangedFileItemViewProps } from '../items/changed-file-item';
 // surfaceFileAtPath: PropTypes.func.isRequired,
 
 export type ChangedFileContainerProps = ChangedFileItemViewProps & {
-  repository: Repository,
+  repository: Repository;
   largeDiffThreshold?: number;
-  itemType: string;
+  itemType: ItemType;
   destroy(): void;
   refEditor?: Ref<TextEditor>;
   relPath: string;
@@ -40,16 +51,14 @@ export type ChangedFileContainerProps = ChangedFileItemViewProps & {
 };
 
 export type ChangedFileContainerData = {
-  multiFilePatch?: MultiFilePatch,
-  isPartiallyStaged?: boolean,
-  hasUndoHistory?: boolean
-}
+  multiFilePatch?: MultiFilePatch;
+  isPartiallyStaged?: boolean;
+  hasUndoHistory?: boolean;
+};
 
 export default function ChangedFileContainer(props: ChangedFileContainerProps) {
-  const [
-    renderStatusOverride,
-    setRenderStatusOverride
-  ] = createSignal<RenderStatus | null>(null);
+  const [renderStatusOverride, setRenderStatusOverride] =
+    createSignal<RenderStatus | null>(null);
   const [data, setData] = createSignal<ChangedFileContainerData | null>(null);
 
   let sub = new CompositeDisposable();
@@ -67,11 +76,13 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
         if (current?.multiFilePatch !== prev?.multiFilePatch) {
           sub?.dispose();
           if (current?.multiFilePatch) {
-            let disposables = current.multiFilePatch.getFilePatches().map(fp => {
-              return fp.onDidChangeRenderStatus(
-                () => setRenderStatusOverride(fp.getRenderStatus())
-              );
-            });
+            let disposables = current.multiFilePatch
+              .getFilePatches()
+              .map((fp) => {
+                return fp.onDidChangeRenderStatus(() =>
+                  setRenderStatusOverride(fp.getRenderStatus())
+                );
+              });
             sub = new CompositeDisposable(...disposables);
           }
         }
@@ -89,24 +100,25 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
     let builderOpts: Partial<BuildFilePatchOptions> = {};
     let override = renderStatusOverride();
     if (override !== null) {
-      builderOpts.renderStatusOverrides = { [props.relPath]: override }
+      builderOpts.renderStatusOverrides = { [props.relPath]: override };
     }
     if (props.largeDiffThreshold !== undefined) {
       builderOpts.largeDiffThreshold = props.largeDiffThreshold;
     }
 
     const before = () => emitter.emit('will-update-patch');
-    const after = (patch: MultiFilePatch) => emitter.emit('did-update-patch', patch);
+    const after = (patch: MultiFilePatch) =>
+      emitter.emit('did-update-patch', patch);
     return await pProps({
       multiFilePatch: repo.getFilePatchForPath(props.relPath, {
         staged,
         patchBuffer: patchBuffer,
-        builder: builderOpts,
+        builder: builderOpts as BuildFilePatchOptions,
         before,
-        after,
+        after
       }),
       isPartiallyStaged: repo.isPartiallyStaged(props.relPath),
-      hasUndoHistory: repo.hasDiscardHistory(props.relPath),
+      hasUndoHistory: repo.hasDiscardHistory(props.relPath)
     });
   };
 
@@ -125,11 +137,11 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
     observer.setActiveModel(props.repository);
   });
 
-  const onWillUpdatePatch = (cb) => {
+  const onWillUpdatePatch = (cb: () => unknown) => {
     return emitter.on('will-update-patch', cb);
   };
 
-  const onDidUpdatePatch = (cb) => {
+  const onDidUpdatePatch = (cb: (patch: MultiFilePatch) => unknown) => {
     return emitter.on('did-update-patch', cb);
   };
 
@@ -144,5 +156,5 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
         />
       </Match>
     </Switch>
-  )
+  );
 }

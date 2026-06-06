@@ -1,9 +1,10 @@
-import { JSX } from "solid-js/jsx-runtime";
+import { JSX } from 'solid-js/jsx-runtime';
 type IssueishLinkProps = {
     url: string;
     children?: JSX.Element;
 } & JSX.AnchorHTMLAttributes<HTMLAnchorElement>;
 export default function IssueishLink(props: IssueishLinkProps): JSX.Element;
+export declare function handleClickEvent(event: MouseEvent, url: string): Promise<void> | Promise<object> | null;
 export declare function openIssueishLinkInNewTab(url: string, options?: {
     activate?: boolean;
 }): Promise<object> | null;

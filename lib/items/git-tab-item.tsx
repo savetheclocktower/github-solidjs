@@ -25,7 +25,7 @@ import GitTabContainer from '../containers/git-tab-container';
 export interface GitTabItemViewProps {
   workspace: Workspace;
   commands: CommandRegistry;
-  notificationManager: NotificationManager;
+  notifications: NotificationManager;
   tooltips: TooltipManager;
   grammars: GrammarRegistry;
   project: Project;
@@ -52,7 +52,7 @@ export interface GitTabItemViewProps {
   ) => Promise<void>;
   refreshResolutionProgress: (fullPath: string) => Promise<void>;
   currentWorkDir: RootControllerProps['currentWorkDir'];
-  getCurrentWorkDirs: () => string[];
+  getCurrentWorkDirs: () => Iterable<string> | Promise<Iterable<string>>;
   onDidChangeWorkDirs: (
     callback: (event: DidChangeContextEvent) => unknown
   ) => Disposable;

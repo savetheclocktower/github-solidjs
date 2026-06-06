@@ -27,7 +27,7 @@ class ModelObserver {
       this.activeModelData = null;
       this.inProgress = false;
       this.pending = false;
-      this.didUpdate(model);
+      this.didUpdate(model, null);
       if (model) {
         this.activeModelUpdateSubscription = model.onDidUpdate(() => this.refreshModelData(model));
         return this.refreshModelData(model);
@@ -57,7 +57,7 @@ class ModelObserver {
       if (fetchDataPromise === this.lastFetchDataPromise) {
         this.activeModel = model;
         this.activeModelData = modelData;
-        this.didUpdate(model);
+        this.didUpdate(model, modelData);
       }
     } catch (err) {
       console.error('[ModelObserver] Error:');

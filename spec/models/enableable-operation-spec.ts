@@ -81,7 +81,7 @@ describe('EnableableOperation', () => {
   const REASON = Symbol('reason');
 
   beforeEach(() => {
-    callback = jasmine.createSpy();
+    callback = jasmine.createSpy('callback');
     op = new EnableableOperation(callback);
   });
 

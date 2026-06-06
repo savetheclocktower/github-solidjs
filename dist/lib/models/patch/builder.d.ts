@@ -1,4 +1,4 @@
-import { SimpleDiff } from '../../git-shell-out-strategy';
+import { Diff } from 'what-the-diff';
 import MultiFilePatch from './multi-file-patch';
 import { RenderStatus } from './patch';
 import PatchBuffer from './patch-buffer';
@@ -10,5 +10,5 @@ export type BuildFilePatchOptions = {
     removed: Set<string>;
 };
 export declare const DEFAULT_OPTIONS: BuildFilePatchOptions;
-export declare function buildFilePatch(diffs: SimpleDiff[], options: Partial<BuildFilePatchOptions>): MultiFilePatch;
-export declare function buildMultiFilePatch(diffs: SimpleDiff[], options?: Partial<BuildFilePatchOptions>): MultiFilePatch;
+export declare function buildFilePatch(diffs: Diff[], options: Partial<BuildFilePatchOptions>): MultiFilePatch;
+export declare function buildMultiFilePatch(diffs: Diff[], options?: Partial<BuildFilePatchOptions>): MultiFilePatch;

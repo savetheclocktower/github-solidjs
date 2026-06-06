@@ -187,7 +187,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     } catch (e) {
       if (!GitError.is(e)) throw e;
       if (e.code === 'EDIRTYSTAGED') {
-        props.notificationManager.addError(
+        props.notifications.addError(
           `Cannot abort because ${e.path} is both dirty and staged.`,
           { dismissable: true }
         );
@@ -298,7 +298,7 @@ export default function GitTabController(props: GitTabControllerProps) {
       commands={props.commands}
       grammars={props.grammars}
       tooltips={props.tooltips}
-      notificationManager={props.notificationManager}
+      notifications={props.notifications}
       project={props.project}
       confirm={props.confirm}
       config={props.config}

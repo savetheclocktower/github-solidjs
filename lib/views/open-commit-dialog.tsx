@@ -1,18 +1,19 @@
-import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
 import { CommandRegistry, TextBuffer, Workspace } from 'atom';
+import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
 
-import CommitDetailItem from '../items/commit-detail-item';
-// import { GitError } from '../git-shell-out-strategy';
-import DialogView from './dialog-view';
-import TabGroup from '../tab-group';
-import { TabbableTextEditor } from './tabbable';
-import { GitError } from '../git-shell-out-strategy';
 import Repository from '../models/repository';
 
+import { GitError } from '../git-shell-out-strategy';
+import CommitDetailItem from '../items/commit-detail-item';
+import TabGroup from '../tab-group';
+
+// import { GitError } from '../git-shell-out-strategy';
+import DialogView from './dialog-view';
+import { TabbableTextEditor } from './tabbable';
 
 export async function openCommitDetailItem(
   ref: string,
-  { workspace, repository }: { workspace: Workspace, repository: Repository }
+  { workspace, repository }: { workspace: Workspace; repository: Repository }
 ) {
   try {
     await repository.getCommit(ref);
@@ -24,8 +25,8 @@ export async function openCommitDetailItem(
   }
 
   const item = await workspace.open(
-    CommitDetailItem.buildURI(repository.getWorkingDirectoryPath(), ref),
-    { searchAllPanes: true },
+    CommitDetailItem.buildURI(repository.getWorkingDirectoryPath() ?? '', ref),
+    { searchAllPanes: true }
   );
   return item;
 }
@@ -46,9 +47,12 @@ interface OpenCommitDialogProps {
 }
 
 export default function OpenCommitDialog(rawProps: OpenCommitDialogProps) {
-  const props: OpenCommitDialogProps & { inProgress: boolean } = mergeProps({
-    inProgress: false
-  }, rawProps);
+  const props: OpenCommitDialogProps & { inProgress: boolean } = mergeProps(
+    {
+      inProgress: false
+    },
+    rawProps
+  );
   const [acceptEnabled, setAcceptEnabled] = createSignal(false);
   const didChange = () => {
     let enabled = !buffer.isEmpty();

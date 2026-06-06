@@ -1,9 +1,16 @@
 // Commit or pull request build status, unified from those derived from the
 // Checks API and the Status API.
+import {
+  CheckConclusionState // CheckRun,
+  // CheckSuite
+} from '@octokit/graphql-schema';
 
-import { CheckRun } from "../views/check-run-view";
+import { CheckRun, ResolvedCheckRun } from '../views/check-run-view';
+import { CheckSuite, ResolvedCheckSuite } from '../views/check-suite-view';
 
-interface BuildStatus {
+// import { CheckRun } from '../views/check-run-view';
+
+export interface BuildStatus {
   icon: string;
   classSuffix: string;
 }
@@ -40,7 +47,22 @@ const ACTION_REQUIRED = {
 
 const NEUTRAL = {
   icon: 'dash',
-  classSuffix: 'neutral',
+  classSuffix: 'neutral'
+} satisfies BuildStatus;
+
+const SKIPPED = {
+  icon: 'dash',
+  classSuffix: 'neutral'
+} satisfies BuildStatus;
+
+const STALE = {
+  icon: 'unverified',
+  classSuffix: 'pending'
+} satisfies BuildStatus;
+
+const STARTUP_FAILURE = {
+  icon: 'alert',
+  classSuffix: 'failure'
 } satisfies BuildStatus;
 
 const STATUS_CONTEXT_MAP: Record<StatusContextName, BuildStatus> = {
@@ -51,44 +73,62 @@ const STATUS_CONTEXT_MAP: Record<StatusContextName, BuildStatus> = {
   FAILURE
 };
 
-export type StatusContextName = 'EXPECTED' | 'PENDING' | 'SUCCESS' | 'ERROR' | 'FAILURE';
+export type StatusContextName =
+  | 'EXPECTED'
+  | 'PENDING'
+  | 'SUCCESS'
+  | 'ERROR'
+  | 'FAILURE';
 
-export function buildStatusFromStatusContext(
-  { state }: { state: StatusContextName }
-) {
+export function buildStatusFromStatusContext({
+  state
+}: {
+  state?: StatusContextName;
+}) {
+  if (!state) return DEFAULT;
   return STATUS_CONTEXT_MAP[state] || DEFAULT;
 }
 
 export type PendingCheckStatusName = 'QUEUED' | 'IN_PROGRESS' | 'REQUESTED';
-export type CheckStatusName = PendingCheckStatusName | 'COMPLETED'
+export type CheckStatusName = PendingCheckStatusName | 'COMPLETED';
 
-const PENDING_CHECK_STATUSES = new Set<PendingCheckStatusName>(
-  ['QUEUED', 'IN_PROGRESS', 'REQUESTED']
-);
+const PENDING_CHECK_STATUSES = new Set<PendingCheckStatusName>([
+  'QUEUED',
+  'IN_PROGRESS',
+  'REQUESTED'
+]);
 
-function isPendingCheckName (name: any): name is PendingCheckStatusName {
+function isPendingCheckName(name: any): name is PendingCheckStatusName {
   return PENDING_CHECK_STATUSES.has(name);
 }
 
-export type CheckConclusion = 'SUCCESS' | 'FAILURE' | 'TIMED_OUT' | 'CANCELLED' |
-  'ACTION_REQUIRED' | 'NEUTRAL';
-
-const COMPLETED_CHECK_CONCLUSION_MAP: Record<CheckConclusion, BuildStatus> = {
+const COMPLETED_CHECK_CONCLUSION_MAP: Record<
+  CheckConclusionState,
+  BuildStatus
+> = {
   SUCCESS,
   FAILURE,
   TIMED_OUT: ERROR,
   CANCELLED: ERROR,
   ACTION_REQUIRED,
-  NEUTRAL
+  NEUTRAL,
+  SKIPPED,
+  STALE,
+  STARTUP_FAILURE
 };
 
 export function buildStatusFromCheckResult(
-  checkRun: CheckRun
+  checkSuiteOrRun: ResolvedCheckSuite | ResolvedCheckRun
 ) {
-  if (isPendingCheckName(checkRun.status)) {
+  if (isPendingCheckName(checkSuiteOrRun.status)) {
     return PENDING;
-  } else if (checkRun.status === 'COMPLETED' && checkRun.conclusion) {
-    return COMPLETED_CHECK_CONCLUSION_MAP[checkRun.conclusion] || DEFAULT;
+  } else if (
+    checkSuiteOrRun.status === 'COMPLETED' &&
+    checkSuiteOrRun.conclusion
+  ) {
+    return (
+      COMPLETED_CHECK_CONCLUSION_MAP[checkSuiteOrRun.conclusion] || DEFAULT
+    );
   } else {
     return DEFAULT;
   }

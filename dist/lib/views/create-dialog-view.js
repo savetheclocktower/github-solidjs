@@ -1,12 +1,16 @@
 'use strict';
 
 var web = require('../../web.js');
-var lib_views_dialogView = require('./dialog-view.js');
-var tabGroup = require('../../tab-group.js');
-var lib_atom_octicon = require('../atom/octicon.js');
-var lib_views_tabbable = require('./tabbable.js');
-var lib_views_directorySelect = require('./directory-select.js');
 var solid = require('../../solid.js');
+var lib_atom_octicon = require('../atom/octicon.js');
+var tabGroup = require('../../tab-group.js');
+var lib_views_dialogView = require('./dialog-view.js');
+var lib_views_directorySelect = require('./directory-select.js');
+var lib_views_remoteConfigurationView = require('./remote-configuration-view.js');
+var lib_views_repositoryHomeSelectionView = require('./repository-home-selection-view.js');
+var lib_views_tabbable = require('./tabbable.js');
+require('../../index4.js');
+require('../../_commonjsHelpers.js');
 require('../atom/commands.js');
 require('atom');
 require('../atom/panel.js');
@@ -15,7 +19,6 @@ require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -29,33 +32,41 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
-require('../../index4.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
+require('../../index7.js');
+require('../../index5.js');
+require('../graphql/index.js');
+require('../../graphql.web.js');
+require('../hooks/use-github-client.js');
+require('./query-error-view.js');
+require('./error-view.js');
+require('./github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('../queries/keys.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<h1 class=github-Create-header>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class="github-Create-repo block">`),
@@ -121,26 +132,33 @@ function CreateDialogView(props) {
         return _el$;
       })(), (() => {
         var _el$2 = _tmpl$2();
-        web.insert(_el$2, solid.createComponent(RepositoryHomeSelectionView, {
-          tabGroup: tabGroup$1,
-          get commands() {
-            return props.commands;
+        web.insert(_el$2, solid.createComponent(solid.Show, {
+          get when() {
+            return !!props.user;
           },
-          autofocusName: true,
-          get user() {
-            return props.user;
-          },
-          get nameBuffer() {
-            return props.repoName;
-          },
-          get selectedOwnerID() {
-            return props.selectedOwnerID;
-          },
-          get didChangeOwnerID() {
-            return props.didChangeOwnerID;
-          },
-          get isLoading() {
-            return props.isLoading;
+          get children() {
+            return solid.createComponent(lib_views_repositoryHomeSelectionView.default, {
+              tabGroup: tabGroup$1,
+              get commands() {
+                return props.commands;
+              },
+              autofocusName: true,
+              get user() {
+                return props.user;
+              },
+              get nameBuffer() {
+                return props.repoName;
+              },
+              get selectedOwnerID() {
+                return props.selectedOwnerID;
+              },
+              get didChangeOwnerID() {
+                return props.didChangeOwnerID;
+              },
+              get isLoading() {
+                return props.isLoading;
+              }
+            });
           }
         }));
         return _el$2;
@@ -204,7 +222,7 @@ function CreateDialogView(props) {
           }
         }));
         return _el$9;
-      })(), solid.createComponent(RemoteConfigurationView, {
+      })(), solid.createComponent(lib_views_remoteConfigurationView, {
         tabGroup: tabGroup$1,
         get commands() {
           return props.commands;

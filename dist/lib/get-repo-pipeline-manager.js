@@ -23,35 +23,34 @@ require('./items/stub-item.js');
 require('./atom/uri-pattern.js');
 require('url');
 require('../index2.js');
-require('./views/loading-view.js');
+require('./models/model-observer.js');
+require('./models/patch/patch-buffer.js');
 require('../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('./async-queue.js');
 require('net');
 require('./models/author.js');
 require('./models/patch/file.js');
 require('./models/branch.js');
-require('./utils/console.js');
-require('../tslib.es6.js');
+require('../console.js');
 require('./models/patch/patch.js');
 require('./models/patch/hunk.js');
 require('./models/patch/region.js');
 require('./models/patch/multi-file-patch.js');
-require('./models/patch/patch-buffer.js');
 require('./models/operation-states.js');
 require('./models/remote.js');
 require('./models/endpoint.js');
 require('./models/repository-states/cache/keys.js');
-require('./views/git-timings-view.js');
 require('./atom/octicon.js');
 require('../index4.js');
 require('./atom/commands.js');
 require('./atom/button.js');
 require('./views/file-patch-meta-view.js');
 require('./atom/keystroke.js');
-require('./models/model-observer.js');
+require('./views/loading-view.js');
 
 // Note: Middleware that catches errors should re-throw the errors so that they
 // propogate and other middleware in the pipeline can be made aware of the
@@ -98,6 +97,7 @@ function manager({
   // @ts-ignore
   pushPipeline.addMiddleware('failed-to-push-error', async next => {
     try {
+      // @ts-ignore
       const result = await next();
       return result;
     } catch (error) {

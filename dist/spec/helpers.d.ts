@@ -1,4 +1,5 @@
 import { CompositeDisposable, NotificationManager, Workspace } from 'atom';
+import { Confirm } from '../lib/app';
 import FileSystemChangeObserver from '../lib/models/file-system-change-observer';
 import Repository, { RepositoryConstructorOptions } from '../lib/models/repository';
 export declare function assertDeepPropertyVals(actual: any, expected: any): void;
@@ -22,7 +23,7 @@ export declare function setUpLocalAndRemoteRepositories(repoName?: string, optio
 export declare function getHeadCommitOnRemote(remotePath: string): Promise<import("../lib/git-shell-out-strategy").RawCommit>;
 export declare function buildRepository(workingDirPath: string, options?: RepositoryConstructorOptions): Promise<Repository>;
 export declare function buildRepositoryWithPipeline(workingDirPath: string, options: {
-    confirm: typeof atom.confirm;
+    confirm: Confirm;
     notifications: NotificationManager;
     workspace: Workspace;
 }): Promise<Repository>;

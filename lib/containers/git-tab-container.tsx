@@ -77,33 +77,10 @@ export default function GitTabContainer(props: GitTabContainerProps) {
     return result;
   };
 
-  // onMount(() => {
-  //   console.warn('[ref-quest] GitTabContainer MOUNTS:', performance.now(), props.ref);
-  // });
-  //
-  // createEffect(() => {
-  //   console.log('[GitTabContainer] data is now', repoData());
-  // });
-  //
-  // createEffect(() => {
-  //   console.log('[GitTabContainer] New repo state:', props.repositoryState);
-  // });
-
-  // let [xData, { refetch }] = createResource(() => fetchData(props.repository));
-
-  // props.repository.onDidFinishUpdating(async () => {
-  //   console.log('[GitHub!?] FINISHED UPDATING! ARE THEY THERE?', await props.repository.getUnstagedChanges());
-  //   await wait(2000);
-  //   console.log('[GitHub!?] ARE THEY THERE NOW?!?', await props.repository.getUnstagedChanges());
-  //   console.error(`[GitHub!?] REFETCHING!`);
-  //   refetch();
-  // });
   let [repoData, setRepoData] = createSignal<GitTabContainerData | null>(null);
 
   const didUpdate = () => {
-    // console.log('[GitTabContainer] didUpdate:', performance.now());
     let newData = observer.getActiveModelData();
-    // console.log('[GitTabContainer] Setting new data:', performance.now(), newData);
     setRepoData(newData);
   };
 
@@ -117,28 +94,13 @@ export default function GitTabContainer(props: GitTabContainerProps) {
       () => props.repository,
       (repo) => {
         observer.setActiveModel(repo);
-        stateChangeSub.dispose();
-        console.log(
-          '[GitTabContainer][$$$] repo __actually changed__ to:',
-          repo.id,
-          repo,
-          repo.state
-        );
-        stateChangeSub = repo.onDidChangeState(({ to }) => {
-          console.log(
-            '[GitTabContainer][$$$] repo state __actually changed__ to:',
-            repo.id,
-            repo,
-            to
-          );
+        stateChangeSub?.dispose();
+        stateChangeSub = repo.onDidChangeState(() => {
           observer.refreshModelData();
         });
       }
     )
   );
-  // createEffect(() => {
-  //   observer.setActiveModel(props.repository);
-  // });
 
   let combinedProps = () => mergeProps(repoData() ?? DEFAULT_REPO_DATA, props);
 

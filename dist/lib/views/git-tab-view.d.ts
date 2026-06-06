@@ -1,4 +1,4 @@
-import { CommandRegistry, Config, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
+import { CommandRegistry, Config, Disposable, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
 import { Ref } from 'solid-js';
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
@@ -61,8 +61,8 @@ interface GitTabViewProps {
     changeWorkingDirectory(newWorkDir: string): Promise<void>;
     contextLocked: boolean;
     setContextLock(workDir: string, lock?: boolean | null): void;
-    onDidChangeWorkDirs(callback: (event: DidChangeContextEvent) => unknown): void;
-    getCurrentWorkDirs(): Promise<Iterable<string>>;
+    onDidChangeWorkDirs(callback: (event: DidChangeContextEvent) => unknown): Disposable;
+    getCurrentWorkDirs(): Iterable<string> | Promise<Iterable<string>>;
     checkout(branchName: string, options: {
         createNew?: boolean;
         track?: boolean;

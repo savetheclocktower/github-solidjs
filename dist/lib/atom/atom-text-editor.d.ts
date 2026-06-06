@@ -98,7 +98,7 @@ interface ExtraTextEditorProps {
     children?: JSX.Element;
     workspace?: Workspace;
 }
-type TextEditorProps = TextEditorUpdateProps & TextEditorConstructorProps & ExtraTextEditorProps;
+export type TextEditorProps = TextEditorUpdateProps & TextEditorConstructorProps & ExtraTextEditorProps;
 export declare const TextEditorContext: import("solid-js").Context<{
     editor: TextEditor;
 } | undefined>;

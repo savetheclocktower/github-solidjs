@@ -1,5 +1,5 @@
+import { CopyMarkerOptions, type DisplayMarker, type DisplayMarkerChangedEvent, type DisplayMarkerLayer, Range, TextEditor } from 'atom';
 import { JSX } from 'solid-js';
-import { CopyMarkerOptions, type DisplayMarker, type DisplayMarkerLayer, type MarkerChangedEvent, Range, TextEditor } from 'atom';
 interface NativeMarkerProps {
     exclusive?: CopyMarkerOptions['exclusive'];
     reversed?: CopyMarkerOptions['reversed'];
@@ -13,7 +13,7 @@ export interface DecorableContextValue {
 }
 export declare const DecorableContext: import("solid-js").Context<DecorableContextValue | undefined>;
 type Markable = TextEditor | DisplayMarkerLayer;
-type AugmentedMarkerChangedEvent = MarkerChangedEvent & {
+type AugmentedDisplayMarkerChangedEvent = DisplayMarkerChangedEvent & {
     oldRange: Range;
     newRange: Range;
 };
@@ -22,7 +22,7 @@ interface BareMarkerPropsExtra {
     bufferRange: Range;
     markable?: Markable;
     children?: JSX.Element;
-    onDidChange?(event: AugmentedMarkerChangedEvent): unknown;
+    onDidChange?(event: AugmentedDisplayMarkerChangedEvent): unknown;
     handleID?(id: string): unknown;
     handleMarker?(marker: DisplayMarker): unknown;
 }

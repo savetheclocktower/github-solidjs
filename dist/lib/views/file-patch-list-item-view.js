@@ -5,7 +5,7 @@ var index = require('../../index4.js');
 var eventKit = require('../../event-kit.js');
 var solid = require('../../solid.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 require('../../_commonjsHelpers.js');
 require('atom');
 require('electron');
@@ -24,10 +24,12 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
@@ -38,23 +40,20 @@ require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../../tslib.es6.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span></span><span class=github-FilePatchListView-path>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[FilePatchListItemView]', {
+const CONSOLE = new lib_utils_console.Console('[FilePatchListItemView]', {
   enabled: DEBUG
 });
 function FilePatchListItemView(rawProps) {

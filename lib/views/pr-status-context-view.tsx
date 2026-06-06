@@ -1,7 +1,15 @@
-import { Show } from 'solid-js';
-import Octicon from '../atom/octicon';
-import { buildStatusFromStatusContext, StatusContextName } from '../models/build-status';
+import { StatusContext } from '@octokit/graphql-schema';
 
+import { Show } from 'solid-js';
+
+import Octicon from '../atom/octicon';
+
+import {
+  StatusContextName,
+  buildStatusFromStatusContext
+} from '../models/build-status';
+
+import { FragmentOf, graphql, readFragment } from '../graphql/index';
 
 // context: PropTypes.shape({
 //   context: PropTypes.string.isRequired,
@@ -10,32 +18,43 @@ import { buildStatusFromStatusContext, StatusContextName } from '../models/build
 //   targetUrl: PropTypes.string,
 // }).isRequired,
 
-interface BarePrStatusContextViewProps {
-  context: {
-    context: string;
-    state: StatusContextName;
-    description?: string;
-    targetUrl?: string;
-  };
-};
+export const PR_STATUS_CONTEXT_VIEW_CONTEXT = graphql(`
+  fragment prStatusContextView_context on StatusContext {
+    context
+    description
+    state
+    targetUrl
+  }
+`);
 
-export function BarePrStatusContextView(props: BarePrStatusContextViewProps) {
+interface PullRequestStatusContextViewProps {
+  context: FragmentOf<typeof PR_STATUS_CONTEXT_VIEW_CONTEXT>;
+}
+
+export function PullRequestStatusContextView(
+  props: PullRequestStatusContextViewProps
+) {
+  const context = () =>
+    readFragment(PR_STATUS_CONTEXT_VIEW_CONTEXT, props.context);
   const status = () => {
-    return buildStatusFromStatusContext({ state: props.context.state });
+    return buildStatusFromStatusContext({ state: context().state });
   };
 
   return (
     <li class="github-PrStatuses-list-item">
       <span class="github-PrStatuses-list-item-icon">
-        <Octicon icon={status().icon} class={`github-PrStatuses--${status().classSuffix}`} />
+        <Octicon
+          icon={status().icon}
+          class={`github-PrStatuses--${status().classSuffix}`}
+        />
       </span>
       <span class="github-PrStatuses-list-item-context">
-        <strong>{props.context.context}</strong>
-        {props.context.description}
+        <strong>{context().context}</strong>
+        {context().description}
       </span>
-      <Show when={!!props.context.targetUrl}>
+      <Show when={!!context().targetUrl}>
         <span class="github-PrStatuses-list-item-details-link">
-          <a href={props.context.targetUrl}>Details</a>
+          <a href={context().targetUrl!}>Details</a>
         </span>
       </Show>
     </li>

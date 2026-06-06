@@ -55,7 +55,7 @@ export default class RemoteSet {
     return this.byDotcomRepo.get(`${owner}/${name}`) || [];
   }
 
-  mostUsedProtocol(choices: string[]) {
+  mostUsedProtocol(choices: Array<'https' | 'ssh'>) {
     let best = choices[0];
     let bestCount = 0;
     for (const protocol of choices) {

@@ -17,10 +17,9 @@ var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
 var lib_items_gitTabItem = require('../items/git-tab-item.js');
 var lib_items_githubTabItem = require('../items/github-tab-item.js');
-var relayNetworkLayerManager = require('../../relay-network-layer-manager.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_views_reviewsView = require('../../check-suites-accumulator.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
-var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_observeModel = require('../views/observe-model.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
@@ -50,10 +49,12 @@ require('electron');
 require('querystring');
 require('os');
 require('events');
-require('../views/loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
@@ -64,21 +65,20 @@ require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
+require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/button.js');
-require('../atom/octicon.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('../views/loading-view.js');
 require('../containers/commit-detail-container.js');
 require('./commit-detail-controller.js');
 require('../views/commit-detail-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../index6.js');
 require('../containers/commit-preview-container.js');
 require('./commit-preview-controller.js');
 require('../containers/git-tab-container.js');
@@ -89,6 +89,7 @@ require('../views/git-tab-view.js');
 require('./commit-controller.js');
 require('../hooks/use-is-active-pane-item.js');
 require('../views/commit-view.js');
+require('../../index7.js');
 require('./git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
 require('./recent-commits-controller.js');
@@ -102,14 +103,107 @@ require('../models/conflicts/resolution-progress.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 require('../containers/github-tab-container.js');
-require('../../tslib.es6.js');
+require('../models/operation-state-observer.js');
+require('../models/refresher.js');
+require('./github-tab-controller.js');
+require('../hooks/use-github-client.js');
+require('../../graphql.web.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../views/github-tab-view.js');
+require('../containers/github-tab-header-container.js');
+require('../../index5.js');
+require('./github-tab-header-controller.js');
+require('../views/github-tab-header-view.js');
+require('../graphql/index.js');
+require('../queries/keys.js');
+require('../containers/remote-container.js');
+require('./remote-controller.js');
+require('./issueish-searches-controller.js');
+require('../models/search.js');
+require('../containers/current-pull-request-container.js');
+require('./issueish-list-controller.js');
+require('../models/issueish.js');
+require('../models/build-status.js');
+require('../views/issueish-list-view.js');
+require('../views/accordion.js');
+require('../views/query-error-tile.js');
+require('../views/status-donut-chart.js');
+require('../views/donut-chart.js');
+require('../views/create-pull-request-tile.js');
+require('../containers/issueish-search-container.js');
+require('../views/github-blank-nolocal.js');
+require('../views/github-blank-uninitialized.js');
+require('../items/issueish-tooltip-item.js');
+require('../containers/issueish-tooltip-container.js');
+require('../items/user-mention-tooltip-item.js');
+require('../containers/user-mention-tooltip-container.js');
+require('../models/repository.js');
+require('../action-pipeline.js');
+require('../models/repository-states/loading.js');
+require('../models/repository-states/loading-guess.js');
+require('../models/repository-states/absent.js');
+require('../models/repository-states/absent-guess.js');
+require('../models/repository-states/cloning.js');
+require('../models/repository-states/destroyed.js');
+require('../models/repository-states/empty.js');
+require('../models/repository-states/initializing.js');
+require('../models/repository-states/present.js');
+require('../models/discard-history.js');
+require('../models/discard-history-stores.js');
+require('../models/workspace-change-observer.js');
+require('../models/event-logger.js');
+require('../models/repository-states/too-large.js');
+require('../mutations/add-pr-review.js');
+require('./emoji-reactions-controller.js');
+require('../mutations/add-reaction.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('./reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('../mutations/add-pr-review-comment.js');
+require('../mutations/resolve-review-thread.js');
+require('../mutations/submit-pr-review.js');
+require('../mutations/unresolve-review-thread.js');
+require('./pr-checkout-controller.js');
+require('../models/enableable-operation.js');
+require('../views/actionable-review-view.js');
+require('../views/checkout-button.js');
+require('../hooks/use-github-login.js');
+require('../containers/aggregated-reviews-container.js');
+require('../accumulators/review-summaries-accumulator.js');
+require('../accumulators/accumulator.js');
+require('../utils/timer.js');
+require('../accumulators/review-threads-accumulator.js');
+require('../accumulators/review-comments-accumulator.js');
+require('../containers/comment-positioning-container.js');
+require('crypto');
+require('whats-my-line');
+require('../containers/pr-patch-container.js');
+require('../models/patch/filter.js');
+require('../views/issue-detail-view.js');
+require('./issue-timeline-controller.js');
+require('../views/timeline-items/cross-referenced-events-view.js');
+require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/timeline-items/issue-comment-view.js');
+require('../periodic-refresher.js');
+require('../views/issueish-badge.js');
+require('../views/pr-commits-view.js');
+require('../views/pr-commit-view.js');
+require('../views/pr-status-context-view.js');
+require('../views/reviews-footer-view.js');
 require('../containers/create-dialog-container.js');
-require('../mutations/create-repository.js');
+require('./create-dialog-controller.js');
+require('../hooks/use-config.js');
+require('../views/create-dialog-view.js');
+require('../../tab-group.js');
 require('../views/dialog-view.js');
 require('../atom/panel.js');
 require('../views/tabbable.js');
-require('../../tab-group.js');
-require('../items/issueish-detail-item.js');
+require('../views/directory-select.js');
+require('../views/remote-configuration-view.js');
+require('../views/repository-home-selection-view.js');
 require('../views/credential-dialog.js');
 require('./editor-conflict-controller.js');
 require('../../compare-sets.js');
@@ -139,7 +233,7 @@ var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[RootController]', {
+const CONSOLE = new lib_utils_console.Console('[RootController]', {
   enabled: DEBUG
 });
 function RootController(props) {
@@ -254,11 +348,9 @@ function RootController(props) {
   const openCreateDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.create();
     dialogRequest.onProgressingAccept(async result => {
-      const dotcom = lib_models_endpoint.getEndpoint('github.com');
-      const relayEnvironment = relayNetworkLayerManager.RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
+      lib_models_endpoint.getEndpoint('github.com');
       await lib_views_createDialog.createRepository(result, {
-        clone: props.clone,
-        relayEnvironment
+        clone: props.clone
       });
       closeDialog();
     });
@@ -272,11 +364,11 @@ function RootController(props) {
       localDir: workdir
     });
     dialogRequest.onProgressingAccept(async result => {
-      const dotcom = lib_models_endpoint.getEndpoint('github.com');
-      const relayEnvironment = relayNetworkLayerManager.RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
+      lib_models_endpoint.getEndpoint('github.com');
+      // const relayEnvironment =
+      //   RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
       await lib_views_createDialog.publishRepository(result, {
-        repository,
-        relayEnvironment
+        repository
       });
       closeDialog();
     });
@@ -334,7 +426,7 @@ function RootController(props) {
     const repoPath = props.repository.getWorkingDirectoryPath();
     if (repoPath === null) {
       // const [projectPath] = props.project.relativizePath(editorPath);
-      const notification = props.notificationManager.addInfo("Hmm, there's nothing to compare this file to", {
+      const notification = props.notifications.addInfo("Hmm, there's nothing to compare this file to", {
         description: 'You can create a Git repository to track changes to the files in your project.',
         dismissable: true,
         buttons: [{
@@ -416,7 +508,7 @@ function RootController(props) {
     if (!workdirPath) return true;
     const unsavedFiles = getUnsavedFiles(filePaths, workdirPath).map(filePath => `\`${filePath}\``).join('<br>');
     if (unsavedFiles.length) {
-      props.notificationManager.addError(message, {
+      props.notifications.addError(message, {
         description: `You have unsaved changes in:<br>${unsavedFiles}.`,
         dismissable: true
       });
@@ -512,7 +604,7 @@ function RootController(props) {
   const cleanUpHistoryForFilePaths = (filePaths, partialDiscardFilePath = null) => {
     props.repository.clearDiscardHistory(partialDiscardFilePath);
     const filePathsStr = filePaths.map(filePath => `\`${filePath}\``).join('<br>');
-    props.notificationManager.addError('Discard history has expired.', {
+    props.notifications.addError('Discard history has expired.', {
       description: `Cannot undo discard for<br>${filePathsStr}<br>Stale discard history has been deleted.`,
       dismissable: true
     });
@@ -574,7 +666,7 @@ function RootController(props) {
     } else {
       opts.detail = err.stack;
     }
-    props.notificationManager.addError(friendlyMessage, opts);
+    props.notifications.addError(friendlyMessage, opts);
   };
   /**
    * Asynchronously count the conflict markers present in the file specified by
@@ -757,8 +849,8 @@ function RootController(props) {
         get commands() {
           return props.commands;
         },
-        get notificationManager() {
-          return props.notificationManager;
+        get notifications() {
+          return props.notifications;
         },
         get tooltips() {
           return props.tooltips;
@@ -793,8 +885,8 @@ function RootController(props) {
         get commands() {
           return props.commands;
         },
-        get notificationManager() {
-          return props.notificationManager;
+        get notifications() {
+          return props.notifications;
         },
         get tooltips() {
           return props.tooltips;
@@ -845,6 +937,53 @@ function RootController(props) {
         },
         getCurrentWorkDirs: getCurrentWorkDirs,
         onDidChangeWorkDirs: onDidChangeWorkDirs
+      });
+    }
+  }), solid.createComponent(lib_atom_paneItem.default, {
+    get workspace() {
+      return props.workspace;
+    },
+    get uriPattern() {
+      return lib_items_githubTabItem.URI_PATTERN;
+    },
+    get overrides() {
+      return lib_items_githubTabItem.OVERRIDES;
+    },
+    "class": "github-GitHub-root",
+    get children() {
+      return solid.createComponent(lib_items_githubTabItem.View, {
+        get workspace() {
+          return props.workspace;
+        },
+        get repository() {
+          return props.repository;
+        },
+        get loginModel() {
+          return props.loginModel;
+        },
+        get commands() {
+          return props.commands;
+        },
+        get currentWorkDir() {
+          return props.currentWorkDir;
+        },
+        getCurrentWorkDirs: getCurrentWorkDirs,
+        onDidChangeWorkDirs: onDidChangeWorkDirs,
+        get contextLocked() {
+          return props.contextLocked;
+        },
+        get setContextLock() {
+          return props.setContextLock;
+        },
+        get changeWorkingDirectory() {
+          return props.changeWorkingDirectory;
+        },
+        openCreateDialog: openCreateDialog,
+        openPublishDialog: openPublishDialog,
+        openCloneDialog: openCloneDialog,
+        get openGitTab() {
+          return gitTabTracker.toggleFocus;
+        }
       });
     }
   }), solid.createComponent(lib_atom_paneItem.default, {
@@ -951,10 +1090,77 @@ function RootController(props) {
       return props.workspace;
     },
     get uriPattern() {
-      return lib_views_gitTimingsView.default.URI_PATTERN;
+      return lib_views_reviewsView.IssueishDetailItem.URI_PATTERN;
     },
     get children() {
-      return solid.createComponent(lib_views_gitTimingsView.default.View, {});
+      return solid.createComponent(lib_views_reviewsView.IssueishDetailItem.View, {
+        get workdirContextPool() {
+          return props.workdirContextPool;
+        },
+        get loginModel() {
+          return props.loginModel;
+        },
+        get workspace() {
+          return props.workspace;
+        },
+        get commands() {
+          return props.commands;
+        },
+        get keymaps() {
+          return props.keymaps;
+        },
+        get tooltips() {
+          return props.tooltips;
+        },
+        get config() {
+          return props.config;
+        }
+      });
+    }
+  }), solid.createComponent(lib_atom_paneItem.default, {
+    get workspace() {
+      return props.workspace;
+    },
+    get uriPattern() {
+      return lib_views_reviewsView.ReviewsItem.URI_PATTERN;
+    },
+    get overrides() {
+      return lib_views_reviewsView.ReviewsItem.OVERRIDES;
+    },
+    get children() {
+      return solid.createComponent(lib_views_reviewsView.ReviewsItem.View, {
+        get workdirContextPool() {
+          return props.workdirContextPool;
+        },
+        get loginModel() {
+          return props.loginModel;
+        },
+        get workspace() {
+          return props.workspace;
+        },
+        get tooltips() {
+          return props.tooltips;
+        },
+        get config() {
+          return props.config;
+        },
+        get commands() {
+          return props.commands;
+        },
+        get confirm() {
+          return props.confirm;
+        }
+      });
+    }
+  }), solid.createComponent(lib_atom_paneItem.default, {
+    get workspace() {
+      return props.workspace;
+    },
+    get uriPattern() {
+      return lib_gitPromptServer.GitTimingsView.URI_PATTERN;
+    },
+    get children() {
+      return solid.createComponent(lib_gitPromptServer.GitTimingsView.View, {});
     }
   })], solid.createComponent(lib_controllers_dialogsController.default, {
     get loginModel() {

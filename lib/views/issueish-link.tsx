@@ -1,10 +1,10 @@
-import url from 'url';
-import { splitProps } from "solid-js";
-import { JSX } from "solid-js/jsx-runtime";
-
 // @ts-ignore
 import { shell } from 'electron';
-import IssueishDetailItem from "../items/issueish-detail-item";
+import { splitProps } from 'solid-js';
+import { JSX } from 'solid-js/jsx-runtime';
+import url from 'url';
+
+import IssueishDetailItem from '../items/issueish-detail-item';
 
 type IssueishLinkProps = {
   url: string;
@@ -17,15 +17,19 @@ export default function IssueishLink(props: IssueishLinkProps) {
   const [_, rest] = splitProps(props, ['url', 'children']);
 
   return (
-    <a {...rest} onClick={handleClick}>{props.children}</a>
+    <a {...rest} onClick={handleClick}>
+      {props.children}
+    </a>
   );
 }
 
-function handleClickEvent(event: MouseEvent, url: string) {
+export function handleClickEvent(event: MouseEvent, url: string) {
   event.preventDefault();
   event.stopPropagation();
   if (!event.shiftKey) {
-    return openIssueishLinkInNewTab(url, { activate: !(event.metaKey || event.ctrlKey) });
+    return openIssueishLinkInNewTab(url, {
+      activate: !(event.metaKey || event.ctrlKey)
+    });
   } else {
     // Open in browser if shift key held
     return openLinkInBrowser(url);
@@ -63,27 +67,44 @@ function getAtomUriForGithubUrl(githubUrl: string) {
 export function getDataFromGithubUrl(githubUrl: string) {
   const { hostname, pathname } = url.parse(githubUrl);
   if (!pathname) throw new Error('Invalid URL');
-  const [repoOwner, repoName, type, issueishNumber] = pathname.split('/').filter(s => s);
-  return { hostname, repoOwner, repoName, type, issueishNumber: parseInt(issueishNumber, 10) };
+  const [repoOwner, repoName, type, issueishNumber] = pathname
+    .split('/')
+    .filter((s) => s);
+  return {
+    hostname,
+    repoOwner,
+    repoName,
+    type,
+    issueishNumber: parseInt(issueishNumber, 10)
+  };
 }
 
-function getUriForData(
-  { hostname, repoOwner, repoName, type, issueishNumber }: {
-    hostname: string | null,
-    repoOwner: string,
-    repoName: string,
-    type: string,
-    issueishNumber: number
-  }
-) {
-  if (hostname !== 'github.com' || !['pull', 'issues'].includes(type) || !issueishNumber || isNaN(issueishNumber)) {
+function getUriForData({
+  hostname,
+  repoOwner,
+  repoName,
+  type,
+  issueishNumber
+}: {
+  hostname: string | null;
+  repoOwner: string;
+  repoName: string;
+  type: string;
+  issueishNumber: number;
+}) {
+  if (
+    hostname !== 'github.com' ||
+    !['pull', 'issues'].includes(type) ||
+    !issueishNumber ||
+    isNaN(issueishNumber)
+  ) {
     return null;
   } else {
     return IssueishDetailItem.buildURI({
       host: 'github.com',
       owner: repoOwner,
       repo: repoName,
-      number: issueishNumber,
+      number: issueishNumber
     });
   }
 }

@@ -1,5 +1,5 @@
-import { JSX } from 'solid-js';
 import { type DecorationOptions, DisplayMarker, DisplayMarkerLayer, TextEditor } from 'atom';
+import { JSX } from 'solid-js';
 /**
  * Props that don't map directly to options that can be specified in
  * `decorateMarker` or `decorateMarkerLayer`.

@@ -1,6 +1,6 @@
 import { Marker, TextBuffer } from 'atom';
-import { Emitter } from 'event-kit';
-import { SimpleDiff } from '../../git-shell-out-strategy';
+import { Emitter } from 'atom';
+import { Diff } from 'what-the-diff';
 import { AbstractFile } from './file';
 import Patch, { AbstractPatch, InspectOptions, RenderStatus } from './patch';
 import PatchBuffer from './patch-buffer';
@@ -19,21 +19,21 @@ export default class FilePatch {
     newFile: AbstractFile;
     patch: AbstractPatch;
     rawPatches: {
-        content: SimpleDiff;
-        mode?: SimpleDiff;
+        content: Diff;
+        mode?: Diff;
     } | null;
     emitter: Emitter<{
         [key: string]: any;
     }, {}>;
     constructor(oldFile: AbstractFile, newFile: AbstractFile, patch: AbstractPatch, rawPatches?: {
-        content: SimpleDiff;
-        mode?: SimpleDiff;
+        content: Diff;
+        mode?: Diff;
     } | null);
     isPresent(): boolean;
     getRenderStatus(): RenderStatus;
     getOldFile(): AbstractFile;
     getNewFile(): AbstractFile;
-    getRawContentPatch(): SimpleDiff;
+    getRawContentPatch(): Diff;
     getPatch(): AbstractPatch;
     getMarker(): Marker;
     getStartRange(): import("atom").Range;
@@ -62,13 +62,17 @@ export default class FilePatch {
         after: Marker[];
     }): boolean;
     didChangeRenderStatus(): void;
-    onDidChangeRenderStatus(callback: (filePatch: FilePatch) => unknown): import("event-kit").Disposable;
+    onDidChangeRenderStatus(callback: (filePatch: FilePatch) => unknown): import("atom").Disposable;
     clone(opts?: Partial<FilePatchOptions>): FilePatch;
     getStartingMarkers(): Marker[];
     getEndingMarkers(): Marker[];
     buildStagePatchForLines(originalBuffer: TextBuffer, nextPatchBuffer: PatchBuffer, selectedLineSet: Set<number>): FilePatch;
     buildUnstagePatchForLines(originalBuffer: TextBuffer, nextPatchBuffer: PatchBuffer, selectedLineSet: Set<number>): FilePatch;
     toStringIn(buffer: TextBuffer): string;
+    /**
+     * Construct a String containing diagnostic information about the internal
+     * state of this FilePatch.
+     */
     inspect(opts?: InspectOptions): string;
     getHeaderString(): string;
 }

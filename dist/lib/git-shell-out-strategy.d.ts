@@ -1,9 +1,10 @@
 import { ChildProcess } from 'child_process';
 import { IGitResult } from 'dugite';
+import { Diff } from 'what-the-diff';
 import AsyncQueue from './async-queue';
 import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
-import { RawStatusEntry, RawStatusParseResult, StatusName } from './models/repository-states/state';
+import { RawStatusEntry, StatusName } from './models/repository-states/state';
 import { Marker } from './views/git-timings-view';
 import WorkerManager from './worker-manager';
 export type SimpleHunk = {
@@ -21,10 +22,7 @@ export type SimpleDiff = {
     newMode: string | null;
     status: string;
     hunks: SimpleHunk[];
-};
-export type PlainAuthor = {
-    name: string;
-    email: string;
+    binary: boolean;
 };
 type Arg = string | boolean | null;
 export type StagingStatus = 'staged' | 'unstaged';
@@ -51,13 +49,7 @@ type BeforeRunEvent = {
 export type GitShellOutStrategyOptions = {
     parallelism?: number;
     queue?: AsyncQueue;
-    prompt?: (query: {
-        prompt: unknown;
-        includeUsername: boolean;
-    }) => Promise<{
-        username?: string;
-        password: String;
-    }>;
+    prompt?: (query: unknown) => Promise<unknown>;
     workerManager?: WorkerManager;
 };
 type GitShellOutStrategyExecOptions = {
@@ -82,7 +74,7 @@ export type RawCommit = {
     messageBody: string;
     coAuthors?: AbstractAuthor[];
     unbornRef: boolean;
-    patch?: SimpleDiff[];
+    patch?: Diff[];
 };
 /**
  * A shared error class with extra metadata defined.
@@ -107,18 +99,13 @@ export declare class LargeRepoError extends Error {
     name: string;
     constructor(message?: string);
 }
+type PromptCallback = (query: string) => Promise<unknown>;
 export default class GitShellOutStrategy {
     static defaultExecArgs: GitShellOutStrategyExecOptions;
     workingDir: string | null;
     commandQueue: AsyncQueue;
     workerManager?: WorkerManager;
-    prompt?: (query: {
-        prompt: unknown;
-        includeUsername: boolean;
-    }) => Promise<{
-        username?: string;
-        password: String;
-    }>;
+    prompt?: (query: string) => Promise<unknown>;
     constructor(workingDir: string | null, options?: GitShellOutStrategyOptions);
     /**
      * Provide an asynchronous callback to be used to request input from the user
@@ -128,13 +115,7 @@ export default class GitShellOutStrategy {
      * includeUsername}` and returns a Promise that either resolves with a result
      * object `{[username], password}` or rejects on cancellation.
      */
-    setPromptCallback(prompt: (query: {
-        prompt: unknown;
-        includeUsername: boolean;
-    }) => Promise<{
-        username?: string;
-        password: String;
-    }>): void;
+    setPromptCallback(prompt: PromptCallback): void;
     /**
      * Execute a command and read the output using the embedded Git environment.
      */
@@ -167,7 +148,7 @@ export default class GitShellOutStrategy {
     /**
      * File Status and Diffs
      */
-    getStatusBundle(): Promise<RawStatusParseResult>;
+    getStatusBundle(): Promise<import("what-the-status").ParseResult>;
     updateNativePathSepForEntries(entries: RawStatusEntry[]): void;
     diffFileStatus(options?: {
         staged?: boolean;
@@ -177,8 +158,8 @@ export default class GitShellOutStrategy {
     getDiffsForFilePath(filePath: string, { staged, baseCommit }?: {
         staged?: boolean;
         baseCommit?: string;
-    }): Promise<SimpleDiff[]>;
-    getStagedChangesPatch(): Promise<SimpleDiff[]>;
+    }): Promise<Diff[]>;
+    getStagedChangesPatch(): Promise<Diff[]>;
     /**
      * Miscellaneous getters
      */
@@ -205,7 +186,7 @@ export default class GitShellOutStrategy {
     merge(branchName: string): Promise<string>;
     isMerging(dotGitDir: string): Promise<boolean>;
     abortMerge(): Promise<string>;
-    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
+    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
     isRebasing(dotGitDir: string): Promise<boolean>;
     clone(remoteUrl: string, options?: {
         noLocal?: boolean;

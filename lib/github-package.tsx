@@ -140,7 +140,8 @@ type GithubPackageConstructorOptions = {
   styles: StyleManager;
   tooltips: TooltipManager;
   workspace: Workspace;
-  confirm: typeof atom.confirm;
+  confirm: any; // TEMP
+  // confirm: typeof atom.confirm;
   getLoadSettings: typeof atom.getLoadSettings;
   currentWindow: ReturnType<typeof atom.getCurrentWindow>;
   configDirPath: string;
@@ -261,7 +262,7 @@ export default class GithubPackage {
 
     this.pipelineManager = getRepoPipelineManager({
       confirm,
-      notificationManager: notifications,
+      notifications,
       workspace
     });
 
@@ -433,7 +434,7 @@ export default class GithubPackage {
           workspace={this.workspace}
           deserializers={this.deserializers}
           commands={this.commands}
-          notificationManager={this.notifications}
+          notifications={this.notifications}
           tooltips={this.tooltips}
           grammars={this.grammars}
           keymaps={this.keymaps}

@@ -1,7 +1,13 @@
-import { createSignal, mergeProps, onCleanup, onMount, type JSX } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import moment from 'moment';
 import cx from 'classnames';
+import moment from 'moment';
+import {
+  type JSX,
+  createSignal,
+  mergeProps,
+  onCleanup,
+  onMount
+} from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 
 moment.defineLocale('en-shortdiff', {
   parentLocale: 'en',
@@ -19,12 +25,16 @@ moment.defineLocale('en-shortdiff', {
     M: '1M',
     MM: '%dM',
     y: '1y',
-    yy: '%dy',
-  },
+    yy: '%dy'
+  }
 });
 moment.locale('en');
 
-function getTimeDisplay(time, now, style) {
+function getTimeDisplay(
+  time: moment.MomentInput,
+  now: moment.MomentInput,
+  style?: string
+) {
   let m = moment(time);
   if (style === 'short') {
     m.locale('en-shortdiff');
@@ -39,26 +49,24 @@ function getTimeDisplay(time, now, style) {
       return `on ${format}`;
     }
   }
-};
+}
 
-// time: PropTypes.any.isRequired,
-// type: PropTypes.oneOfType([
-//   PropTypes.string,
-//   PropTypes.func,
-// ]),
-// displayStyle: PropTypes.oneOf(['short', 'long']),
 interface TimeAgoProps {
-  type: string | (() => JSX.Element);
-  time: string | Date;
-  title: string;
+  type?: string | (() => JSX.Element);
+  time: string | moment.Moment;
+  title?: string;
   displayStyle: 'short' | 'long';
   class?: string;
 }
-export default function TimeAgo (rawProps: TimeAgoProps) {
-  let props = mergeProps({
-    type: 'span',
-    displayStyle: 'long'
-  }, rawProps);
+
+export default function TimeAgo(rawProps: TimeAgoProps) {
+  let props = mergeProps(
+    {
+      type: 'span',
+      displayStyle: 'long'
+    },
+    rawProps
+  );
 
   let [key, setKey] = createSignal(0);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -66,7 +74,7 @@ export default function TimeAgo (rawProps: TimeAgoProps) {
   // Force it to re-compute the time every minute.
   onMount(() => {
     timer = setInterval(() => {
-      setKey(prev => prev + 1);
+      setKey((prev) => prev + 1);
     }, 60000);
   });
 
@@ -76,7 +84,12 @@ export default function TimeAgo (rawProps: TimeAgoProps) {
   let classNames = () => cx('timeago', props.class);
 
   return (
-    <Dynamic key={key} component={props.type} title={props.time} className={classNames()}>
+    <Dynamic
+      key={key}
+      component={props.type}
+      title={props.time}
+      className={classNames()}
+    >
       {display}
     </Dynamic>
   );

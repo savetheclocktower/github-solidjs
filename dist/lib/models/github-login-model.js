@@ -3,10 +3,15 @@
 var crypto = require('crypto');
 var eventKit = require('../../event-kit.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
+var lib_utils_console = require('../../console.js');
 require('child_process');
 require('fs');
 
 let instance = null;
+const DEBUG = false;
+const CONSOLE = new lib_utils_console.Console('[GithubLoginModel]', {
+  enabled: DEBUG
+});
 class ErrorWithResponse extends Error {
   constructor() {
     super(...arguments);
@@ -37,6 +42,7 @@ class GithubLoginModel {
     return this._strategy;
   }
   async getToken(account) {
+    CONSOLE.log(`getToken:`, account);
     const strategy = await this.getStrategy();
     if (!strategy) {
       throw new Error('No strategy');
@@ -44,9 +50,11 @@ class GithubLoginModel {
     const password = await strategy.getPassword('atom-github', account);
     if (!password || password === lib_shared_keytarStrategy.UNAUTHENTICATED) {
       // User is not logged in
+      CONSOLE.log(`getToken returning UNAUTHENTICATED`);
       return lib_shared_keytarStrategy.UNAUTHENTICATED;
     }
     if (typeof password === 'symbol') {
+      CONSOLE.log(`getToken throwing error because of password as symbol`);
       throw new Error('Unhandled');
     }
     if (/^https?:\/\//.test(account)) {
@@ -57,6 +65,7 @@ class GithubLoginModel {
       const fingerprint = hash.digest('base64');
       const outcome = this.checked.get(fingerprint);
       if (outcome === lib_shared_keytarStrategy.UNAUTHENTICATED || outcome === lib_shared_keytarStrategy.INSUFFICIENT) {
+        CONSOLE.log(`Returning UNAUTHENTICATED or INSUFFICIENT:`, outcome);
         // Cached failure
         return outcome;
       } else if (!outcome) {
@@ -66,6 +75,7 @@ class GithubLoginModel {
           if (scopes === lib_shared_keytarStrategy.UNAUTHORIZED) {
             // Password is incorrect. Treat it as though you aren't authenticated at all.
             this.checked.set(fingerprint, lib_shared_keytarStrategy.UNAUTHENTICATED);
+            CONSOLE.log(`Returning UNAUTHENTICATED because of bad scopes`);
             return lib_shared_keytarStrategy.UNAUTHENTICATED;
           }
           const scopeSet = new Set(scopes);
@@ -91,6 +101,7 @@ class GithubLoginModel {
               // Token doesn't have enough OAuth scopes, need to reauthenticate
               console.log("GitHub token doesn't have a required scope! Missing: " + scope);
               this.checked.set(fingerprint, lib_shared_keytarStrategy.INSUFFICIENT);
+              CONSOLE.log(`Returning INSUFFICIENT because of insufficient scopes`);
               return lib_shared_keytarStrategy.INSUFFICIENT;
             }
           }
@@ -104,6 +115,7 @@ class GithubLoginModel {
         }
       }
     }
+    CONSOLE.log(`Returning SUCCESSFUL password?!?`, password);
     return password;
   }
   async setToken(account, token) {

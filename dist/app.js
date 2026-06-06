@@ -1,7 +1,8 @@
 'use strict';
 
+var index = require('./index5.js');
 var eventKit = require('./event-kit.js');
-var index = require('./index.js');
+var index$1 = require('./index.js');
 var path = require('path');
 var solid = require('./solid.js');
 var lib_asyncQueue = require('./lib/async-queue.js');
@@ -14,6 +15,7 @@ var lib_models_styleCalculator = require('./lib/models/style-calculator.js');
 var lib_models_workdirCache = require('./lib/models/workdir-cache.js');
 var lib_models_workdirContext = require('./lib/models/workdir-context.js');
 var lib_models_workdirContextPool = require('./lib/models/workdir-context-pool.js');
+var lib_utils_console = require('./console.js');
 var lib_yardstick = require('./lib/yardstick.js');
 
 function _interopNamespaceDefault(e) {
@@ -102,6 +104,25 @@ class Switchboard {
   Switchboard.prototype[`onDid${eventName}`].displayName = `onDid${eventName}`;
 });
 
+const DEBUG = false;
+const CONSOLE = new lib_utils_console.Console('[App]', {
+  enabled: DEBUG
+});
+const queryClient = new index.QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 20,
+      retry(failureCount, error) {
+        // Don't retry on 404s or auth errors
+        if (error?.status === 404 || error?.status === 401) {
+          return false;
+        }
+        return failureCount < 3;
+      }
+    }
+  }
+});
 const DEFAULT_STATE = {
   newProject: true,
   activeRepositoryPath: null,
@@ -118,7 +139,7 @@ function App(props) {
   };
   const pipelineManager = lib_getRepoPipelineManager({
     confirm: props.confirm,
-    notifications: props.notificationManager,
+    notifications: props.notifications,
     workspace: props.workspace
   });
   const configDirPath = () => props.configDirPath;
@@ -128,7 +149,7 @@ function App(props) {
   const [lockedContext, setLockedContext] = solid.createSignal(null);
   const [activeContext, _setActiveContext] = solid.createSignal(guessedContext);
   solid.createEffect(() => {
-    console.warn('[github-solidjs][?!?] activeContext is now:', activeContext(), 'at', performance.now());
+    CONSOLE.warn('Active context is now', activeContext(), 'at', performance.now());
   });
   const [statusBar, setStatusBar] = solid.createSignal(undefined);
   const [state, setState] = solid.createSignal({});
@@ -165,7 +186,7 @@ function App(props) {
     setStartOpen(!!(firstRun || isNewProject));
     setStartRevealed(startOpen() && !props.config.get('welcome.showOnStartup'));
     if (firstRun) {
-      await index.libExports.writeFile(configPath(), '# Store non-visible GitHub package state.\n', {
+      await index$1.libExports.writeFile(configPath(), '# Store non-visible GitHub package state.\n', {
         encoding: 'utf8'
       });
     }
@@ -363,7 +384,7 @@ function App(props) {
     if (containingRoot) {
       return containingRoot.getPath();
       /* istanbul ignore else */
-    } else if (!(await index.libExports.stat(sourcePath)).isDirectory()) {
+    } else if (!(await index$1.libExports.stat(sourcePath)).isDirectory()) {
       return path__namespace.dirname(sourcePath);
     } else {
       return sourcePath;
@@ -559,7 +580,7 @@ function App(props) {
    * Also adds the path to the current project.
    */
   const initialize = async projectPath => {
-    await index.libExports.mkdir(projectPath);
+    await index$1.libExports.mkdir(projectPath);
     let repository = contextPool.add(projectPath).getRepository();
     await repository.init();
     workdirCache.invalidate();
@@ -598,73 +619,78 @@ function App(props) {
       open: dialog
     });
   };
-  return solid.createComponent(lib_controllers_rootController, {
-    refOpenCredentialsDialog: refOpenCredentialsDialog,
-    get workspace() {
-      return props.workspace;
-    },
-    get deserializers() {
-      return props.deserializers;
-    },
-    get commands() {
-      return props.commands;
-    },
-    get notificationManager() {
-      return props.notificationManager;
-    },
-    get tooltips() {
-      return props.tooltips;
-    },
-    get grammars() {
-      return props.grammars;
-    },
-    get config() {
-      return props.config;
-    },
-    get project() {
-      return props.project;
-    },
-    get confirm() {
-      return props.confirm;
-    },
-    get keymaps() {
-      return props.keymaps;
-    },
-    get styles() {
-      return props.styles;
-    },
-    get currentWindow() {
-      return props.currentWindow;
-    },
-    workdirContextPool: contextPool,
-    loginModel: loginModel,
-    get repository() {
-      return activeRepository();
-    },
-    get resolutionProgress() {
-      return activeResolutionProgress();
-    },
-    get statusBar() {
-      return statusBar();
-    },
-    initialize: initialize,
-    clone: clone,
-    switchboard: switchboard,
-    get startOpen() {
-      return startOpen();
-    },
-    get startRevealed() {
-      return startRevealed();
-    },
-    get currentWorkDir() {
-      return activeWorkdir();
-    },
-    get contextLocked() {
-      return lockedContext() !== null;
-    },
-    changeWorkingDirectory: changeWorkingDirectory,
-    setContextLock: setContextLock,
-    pipelineManager: pipelineManager
+  return solid.createComponent(index.QueryClientProvider, {
+    client: queryClient,
+    get children() {
+      return solid.createComponent(lib_controllers_rootController, {
+        refOpenCredentialsDialog: refOpenCredentialsDialog,
+        get workspace() {
+          return props.workspace;
+        },
+        get deserializers() {
+          return props.deserializers;
+        },
+        get commands() {
+          return props.commands;
+        },
+        get notifications() {
+          return props.notifications;
+        },
+        get tooltips() {
+          return props.tooltips;
+        },
+        get grammars() {
+          return props.grammars;
+        },
+        get config() {
+          return props.config;
+        },
+        get project() {
+          return props.project;
+        },
+        get confirm() {
+          return props.confirm;
+        },
+        get keymaps() {
+          return props.keymaps;
+        },
+        get styles() {
+          return props.styles;
+        },
+        get currentWindow() {
+          return props.currentWindow;
+        },
+        workdirContextPool: contextPool,
+        loginModel: loginModel,
+        get repository() {
+          return activeRepository();
+        },
+        get resolutionProgress() {
+          return activeResolutionProgress();
+        },
+        get statusBar() {
+          return statusBar();
+        },
+        initialize: initialize,
+        clone: clone,
+        switchboard: switchboard,
+        get startOpen() {
+          return startOpen();
+        },
+        get startRevealed() {
+          return startRevealed();
+        },
+        get currentWorkDir() {
+          return activeWorkdir();
+        },
+        get contextLocked() {
+          return lockedContext() !== null;
+        },
+        changeWorkingDirectory: changeWorkingDirectory,
+        setContextLock: setContextLock,
+        pipelineManager: pipelineManager
+      });
+    }
   });
 }
 function paneItemHasGetWorkingDirectory(item) {

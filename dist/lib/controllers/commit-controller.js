@@ -3,13 +3,12 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var atom = require('atom');
-var eventKit = require('../../event-kit.js');
 var index = require('../../index.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_hooks_useIsActivePaneItem = require('../hooks/use-is-active-pane-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_commitView = require('../views/commit-view.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -21,19 +20,22 @@ require('../atom/uri-pattern.js');
 require('url');
 require('../atom/pane-item.js');
 require('../../web.js');
+require('../../event-kit.js');
 require('../items/stub-item.js');
 require('../containers/commit-preview-container.js');
 require('../../index2.js');
-require('../views/loading-view.js');
+require('../models/patch/patch-buffer.js');
 require('./commit-preview-controller.js');
 require('../../worker-manager.js');
 require('electron');
 require('querystring');
 require('os');
 require('events');
+require('../models/model-observer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
@@ -44,24 +46,22 @@ require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../../tslib.es6.js');
+require('../views/loading-view.js');
+require('../../index7.js');
 require('../views/observe-model.js');
 
 let DEBUG = true;
-const CONSOLE = new lib_utils_console('[CommitController]', {
+const CONSOLE = new lib_utils_console.Console('[CommitController]', {
   enabled: DEBUG
 });
 const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';
@@ -87,8 +87,8 @@ function wrapCommitMessage(message) {
   return results.join('\n');
 }
 function CommitController(props) {
-  let subs = new eventKit.eventKitExports.CompositeDisposable();
-  const [key, setKey] = solid.createSignal(0);
+  let subs = new atom.CompositeDisposable();
+  const [_key, setKey] = solid.createSignal(0);
   const forceUpdate = () => setKey(prev => prev + 1);
   const commitMessageBuffer = new atom.TextBuffer({
     text: props.repository.getCommitMessage()

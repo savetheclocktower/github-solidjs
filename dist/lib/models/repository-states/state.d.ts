@@ -1,4 +1,4 @@
-import { SimpleDiff } from '../../git-shell-out-strategy';
+import { Diff } from 'what-the-diff';
 import { AbstractAuthor } from '../author';
 import BranchSet from '../branch-set';
 import { AbstractCommit } from '../commit';
@@ -217,7 +217,7 @@ export default class State implements AbstractState {
     getStatusBundle(): Promise<StatusBundle>;
     getStatusesForChangedFiles(): Promise<Statuses>;
     getFilePatchForPath(_filePath: string, _options?: GitMethodOptions['getFilePatchForPath']): Promise<MultiFilePatch>;
-    getDiffsForFilePath(_filePath: string, _options?: unknown): Promise<SimpleDiff[]>;
+    getDiffsForFilePath(_filePath: string, _options?: unknown): Promise<Diff[]>;
     getStagedChangesPatch(_options?: GitMethodOptions['getStagedChangesPatch']): Promise<MultiFilePatch>;
     readFileFromIndex(filePath: string): Promise<string>;
     getLastCommit(): Promise<AbstractCommit>;

@@ -1,22 +1,32 @@
-import { createEffect, createResource, createSignal, Match, Ref, Switch } from 'solid-js';
+import { TextEditor } from 'atom';
+import { CompositeDisposable, Disposable, Emitter } from 'atom';
 import pProps from 'p-props';
-import { CompositeDisposable, Emitter } from 'event-kit';
+import {
+  Match,
+  Ref,
+  Switch,
+  createEffect,
+  createResource,
+  createSignal
+} from 'solid-js';
 
-// import ObserveModel from '../views/observe-model';
-import LoadingView from '../views/loading-view';
-import CommitPreviewController from '../controllers/commit-preview-controller';
+import { BuildFilePatchOptions } from '../models/patch/builder';
+import FilePatch from '../models/patch/file-patch';
+import MultiFilePatch from '../models/patch/multi-file-patch';
+import { RenderStatus } from '../models/patch/patch';
 import PatchBuffer from '../models/patch/patch-buffer';
 import Repository from '../models/repository';
-import { RenderStatus } from '../models/patch/patch';
-import FilePatch from '../models/patch/file-patch';
-import { BuildFilePatchOptions } from '../models/patch/builder';
-import { TextEditor } from 'atom';
-import { CommitPreviewItemViewParams, CommitPreviewItemViewProps } from '../items/commit-preview-item';
-import MultiFilePatch from '../models/patch/multi-file-patch';
+
+import CommitPreviewController from '../controllers/commit-preview-controller';
+
+import {
+  CommitPreviewItemViewParams,
+  CommitPreviewItemViewProps
+} from '../items/commit-preview-item';
+import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 
-export type CommitPreviewContainerProps = &
-  CommitPreviewItemViewProps &
+export type CommitPreviewContainerProps = CommitPreviewItemViewProps &
   CommitPreviewItemViewParams & {
     repository: Repository;
     largeDiffThreshold?: number;
@@ -25,14 +35,18 @@ export type CommitPreviewContainerProps = &
     destroy(): unknown;
     refEditor: Ref<TextEditor>;
     refInitialFocus?: Ref<HTMLElement>;
-  }
+  };
 
 export interface CommitPreviewContainerData {
   multiFilePatch: MultiFilePatch;
 }
 
-export default function CommitPreviewContainer(props: CommitPreviewContainerProps) {
-  let [renderStatusOverrides, setRenderStatusOverrides] = createSignal<Record<string, RenderStatus>>({});
+export default function CommitPreviewContainer(
+  props: CommitPreviewContainerProps
+) {
+  let [renderStatusOverrides, setRenderStatusOverrides] = createSignal<
+    Record<string, RenderStatus>
+  >({});
 
   let patchBuffer = new PatchBuffer();
   const emitter = new Emitter();
@@ -64,7 +78,8 @@ export default function CommitPreviewContainer(props: CommitPreviewContainerProp
     }
 
     const before = () => emitter.emit('will-update-patch');
-    const after = patch => emitter.emit('did-update-patch', patch);
+    const after = (patch: MultiFilePatch) =>
+      emitter.emit('did-update-patch', patch);
 
     return pProps({
       multiFilePatch: repo.getStagedChangesPatch({
@@ -76,7 +91,7 @@ export default function CommitPreviewContainer(props: CommitPreviewContainerProp
     });
   };
 
-  let [data] = createResource(fetchIsEnabled, fetchData)
+  let [data] = createResource(fetchIsEnabled, fetchData);
 
   let currentMultiFilePatch = () => data()?.multiFilePatch;
 
@@ -86,21 +101,24 @@ export default function CommitPreviewContainer(props: CommitPreviewContainerProp
     if (currentMultiFilePatch() !== prevMultiFilePatch) {
       sub.dispose();
       if (currentMultiFilePatch()) {
-        let disposables = currentMultiFilePatch()?.getFilePatches().reduce<Disposable[]>((acc, fp) => {
-          let filePath = fp.getPath();
-          if (!filePath) return acc;
-          let disposable = fp.onDidChangeRenderStatus(() => {
-            setRenderStatusOverrides(prevRenderStatusOverrides => {
-              return {
-                ...prevRenderStatusOverrides,
-                [filePath]: fp.getRenderStatus()
-              }
-            });
-          });
-          acc.push(disposable);
-          return acc;
-        }, []) ?? [];
-        sub = new CompositeDisposable(disposables);
+        let disposables =
+          currentMultiFilePatch()
+            ?.getFilePatches()
+            .reduce<Disposable[]>((acc, fp) => {
+              let filePath = fp.getPath();
+              if (!filePath) return acc;
+              let disposable = fp.onDidChangeRenderStatus(() => {
+                setRenderStatusOverrides((prevRenderStatusOverrides) => {
+                  return {
+                    ...prevRenderStatusOverrides,
+                    [filePath]: fp.getRenderStatus()
+                  };
+                });
+              });
+              acc.push(disposable);
+              return acc;
+            }, []) ?? [];
+        sub = new CompositeDisposable(...disposables);
       }
       return currentMultiFilePatch();
     }
@@ -116,6 +134,7 @@ export default function CommitPreviewContainer(props: CommitPreviewContainerProp
           onDidUpdatePatch={onDidUpdatePatch}
           {...props}
           {...data()}
+          multiFilePatch={data()!.multiFilePatch!}
         />
       </Match>
     </Switch>

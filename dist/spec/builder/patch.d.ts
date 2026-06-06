@@ -1,5 +1,6 @@
 import { SimpleDiff, SimpleHunk } from '../../lib/git-shell-out-strategy';
 import { BuildFilePatchOptions } from '../../lib/models/patch/builder';
+import MultiFilePatch from '../../lib/models/patch/multi-file-patch';
 import { RenderStatus } from '../../lib/models/patch/patch';
 declare const UNSET: unique symbol;
 type Unset = typeof UNSET;
@@ -9,7 +10,7 @@ export declare class MultiFilePatchBuilder {
     addFilePatch(block?: (fp: FilePatchBuilder) => void): this;
     build(opts?: {}): {
         raw: SimpleDiff[];
-        multiFilePatch: import("../../lib/models/patch/multi-file-patch").default;
+        multiFilePatch: MultiFilePatch;
     };
 }
 export declare class FilePatchBuilder {
@@ -30,6 +31,7 @@ export declare class FilePatchBuilder {
     empty(): this;
     build(opts?: {}): {
         raw: {
+            binary: boolean;
             status: string;
             hunks: SimpleHunk[];
             renderStatus: RenderStatus;

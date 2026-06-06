@@ -2,6 +2,7 @@ import {
   CommandRegistry,
   CompositeDisposable,
   Config,
+  Disposable,
   GrammarRegistry,
   NotificationManager,
   Project,
@@ -10,15 +11,7 @@ import {
   Workspace
 } from 'atom';
 import cx from 'classnames';
-import {
-  Match,
-  Ref,
-  Switch,
-  createEffect,
-  mergeProps,
-  onCleanup,
-  onMount
-} from 'solid-js';
+import { Match, Ref, Switch, mergeProps, onCleanup, onMount } from 'solid-js';
 
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
@@ -113,8 +106,8 @@ interface GitTabViewProps {
   setContextLock(workDir: string, lock?: boolean | null): void;
   onDidChangeWorkDirs(
     callback: (event: DidChangeContextEvent) => unknown
-  ): void;
-  getCurrentWorkDirs(): Promise<Iterable<string>>;
+  ): Disposable;
+  getCurrentWorkDirs(): Iterable<string> | Promise<Iterable<string>>;
   checkout(
     branchName: string,
     options: { createNew?: boolean; track?: boolean; startPoint?: string }
@@ -260,10 +253,9 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
-    if (
-      props.repository.hasDirectory() &&
-      !isValidWorkdir(props.repository.getWorkingDirectoryPath())
-    ) {
+    let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) return true;
+    if (props.repository.hasDirectory() && !isValidWorkdir(workdir)) {
       return true;
     }
     if (props.repository.showGitTabInit()) {
@@ -286,6 +278,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
   const hasValidWorkdir = () => {
     let workdir = repo().getWorkingDirectoryPath();
+    if (!workdir) return false;
     return isValidWorkdir(workdir);
   };
 
@@ -325,9 +318,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           commands={props.commands}
           notifications={props.notifications}
           grammars={props.grammars}
-          mergeMessage={props.mergeMessage}
           isMerging={props.isMerging}
-          isLoading={props.isLoading}
           lastCommit={props.lastCommit}
           repository={props.repository}
           userStore={props.userStore}

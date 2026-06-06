@@ -109,7 +109,11 @@ function RecentCommitView(props: RecentCommitViewProps) {
   };
 
   return (
-    <li ref={refRoot} class={classNames} onClick={props.openCommit}>
+    <li
+      ref={refRoot}
+      class={classNames}
+      onClick={[props.openCommit, props.commit]}
+    >
       <Commands registry={props.commands} target={refRoot}>
         <Command
           command="github-solidjs:copy-commit-sha"
@@ -151,7 +155,7 @@ function RecentCommitView(props: RecentCommitViewProps) {
         class="github-RecentCommit-time"
         type="time"
         displayStyle="short"
-        time={authorMoment().toDate()}
+        time={authorMoment()}
         title={authorMoment().format('MMM Do, YYYY')}
       />
     </li>

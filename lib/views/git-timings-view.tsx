@@ -16,17 +16,19 @@ import { render } from 'solid-js/web';
 
 import Octicon from '../atom/octicon';
 
+import { eventHasTargetValue } from '../helpers';
+
 const { dialog } = remote;
 
 const genArray = memoize(
-  function genArray(interval, count) {
+  function genArray(interval: number, count: number) {
     const arr = [];
     for (let i = 1; i <= count; i++) {
       arr.push(interval * i);
     }
     return arr;
   },
-  (interval, count) => `${interval}:${count}`
+  (interval: number, count: number) => `${interval}:${count}`
 );
 
 type MarkerItem = {
@@ -38,8 +40,14 @@ type MarkerItem = {
 
 export type MarkerTiming = MarkerItem & { end?: number };
 
+export type SerializedMarkerData = {
+  label: string;
+  markers: MarkerItem[];
+  end: number | null | undefined;
+};
+
 export class Marker {
-  static deserialize(data) {
+  static deserialize(data: SerializedMarkerData) {
     const marker = new Marker(data.label, () => {});
     marker.end = data.end;
     marker.markers = data.markers;
@@ -57,11 +65,11 @@ export class Marker {
   }
 
   getStart() {
-    return this.markers.length ? this.markers[0].start : null;
+    return this.markers.length ? this.markers[0].start : NaN;
   }
 
   getEnd() {
-    return this.end;
+    return this.end ?? NaN;
   }
 
   mark(sectionName: string, start?: number) {
@@ -203,12 +211,16 @@ function MarkerSpan(props: MarkerSpanProps) {
 
 // markers: PropTypes.arrayOf(PropTypes.instanceOf(Marker)).isRequired,
 // zoomFactor: PropTypes.number.isRequired,
-function Waterfall(props) {
+interface WaterfallProps {
+  markers: Marker[];
+  zoomFactor: number;
+}
+function Waterfall(props: WaterfallProps) {
   let state = createMemo(() => {
     let firstMarker = props.markers[0];
     let lastMarker = props.markers[props.markers.length - 1];
-    let startTime = firstMarker.getStart();
-    let endTime = lastMarker.getEnd();
+    let startTime = firstMarker.getStart() ?? -1;
+    let endTime = lastMarker.getEnd() ?? -1;
     let totalDuration = endTime - startTime;
 
     let timelineMarkInterval = null;
@@ -311,7 +323,10 @@ function Waterfall(props) {
 }
 
 // markers: PropTypes.arrayOf(PropTypes.instanceOf(Marker)).isRequired,
-function WaterfallWidget(props) {
+interface WaterfallWidgetProps {
+  markers: Marker[];
+}
+function WaterfallWidget(props: WaterfallWidgetProps) {
   let [zoomFactor, setZoomFactor] = createSignal(0.3);
   let [collapsed, setCollapsed] = createSignal(false);
 
@@ -322,13 +337,14 @@ function WaterfallWidget(props) {
   let endTime = () => lastMarker().getEnd();
   let duration = () => endTime() - startTime();
 
-  const handleZoomFactorChange = (event) => {
+  const handleZoomFactorChange = (event: Event) => {
+    if (!eventHasTargetValue(event)) return;
     setZoomFactor(parseFloat(event.target.value));
   };
   const handleCollapseClick = () => setCollapsed(!collapsed());
 
-  const handleExportClick = async (e) => {
-    e.preventDefault();
+  const handleExportClick = async (event: MouseEvent) => {
+    event.preventDefault();
     const json = JSON.stringify(
       props.markers.map((m) => m.serialize()),
       null,
@@ -385,8 +401,8 @@ function GitTimingsViewComponent() {
   onCleanup(() => disposable.dispose());
   let groups = () => GitTimingsView.groups;
 
-  const handleImportClick = async (e) => {
-    e.preventDefault();
+  const handleImportClick = async (event: MouseEvent) => {
+    event.preventDefault();
     const { filePaths } = await dialog.showOpenDialog({
       properties: ['openFile']
     });
@@ -397,7 +413,9 @@ function GitTimingsViewComponent() {
     try {
       const contents = await fs.readFile(filename, { encoding: 'utf8' });
       const data = JSON.parse(contents);
-      const restoredMarkers = data.map((item) => Marker.deserialize(item));
+      const restoredMarkers = data.map((item: unknown) =>
+        Marker.deserialize(item as SerializedMarkerData)
+      );
       GitTimingsView.restoreGroup(restoredMarkers);
     } catch (_err) {
       atom.notifications.addError(`Could not import timings from ${filename}`);
@@ -412,7 +430,7 @@ function GitTimingsViewComponent() {
         </button>
       </div>
       <For each={groups()}>
-        {(group) => <WaterfallWidget key={group.id} markers={group.markers} />}
+        {(group) => <WaterfallWidget markers={group.markers} />}
       </For>
     </div>
   );
@@ -457,7 +475,7 @@ class GitTimingsView {
     return marker;
   }
 
-  static restoreGroup(group) {
+  static restoreGroup(group: Marker[]) {
     this.groupId++;
     this.groups.unshift({ id: this.groupId, markers: group });
     GitTimingsView.scheduleUpdate();
@@ -476,7 +494,7 @@ class GitTimingsView {
     );
   }
 
-  static onDidUpdate(callback) {
+  static onDidUpdate(callback: () => unknown) {
     return this.emitter.on('did-update', callback);
   }
 

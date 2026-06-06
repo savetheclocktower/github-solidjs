@@ -1,12 +1,12 @@
 'use strict';
 
-var index = require('../../index6.js');
+var dedent = require('../../dedent.js');
 var eventKit = require('../../event-kit.js');
 var lib_models_styleCalculator = require('../../lib/models/style-calculator.js');
 var spec_helpers = require('../helpers.js');
-require('../../_commonjsHelpers.js');
 require('atom');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -25,35 +25,34 @@ require('../../lib/items/stub-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../../lib/views/loading-view.js');
+require('../../lib/models/model-observer.js');
+require('../../lib/models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../../lib/async-queue.js');
 require('net');
 require('../../lib/models/author.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch.js');
-require('../../lib/utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../../lib/models/patch/patch.js');
 require('../../lib/models/patch/hunk.js');
 require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
-require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/operation-states.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/views/git-timings-view.js');
 require('../../lib/atom/octicon.js');
 require('../../index4.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/button.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/atom/keystroke.js');
-require('../../lib/models/model-observer.js');
+require('../../lib/views/loading-view.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');
@@ -86,7 +85,7 @@ describe('StyleCalculator', () => {
       }),
       get: configKey => `config-val-${configKey}`
     };
-    const expectedCss = index.dedent`
+    const expectedCss = dedent.dedent`
       .my-thing {
         config1: config-val-config1;
         config2: config-val-config2;
@@ -94,7 +93,7 @@ describe('StyleCalculator', () => {
     `.trim();
     const styleCalculator = new lib_models_styleCalculator(atom.styles, configMock);
     styleCalculator.startWatching('my-source-path', ['config1', 'config2'], config => {
-      return index.dedent`
+      return dedent.dedent`
           .my-thing {
             config1: ${config.get('config1')};
             config2: ${config.get('config2')};

@@ -1,5 +1,5 @@
 import Repository from './models/repository';
-type NextFn<T = unknown, P extends unknown[] = unknown[]> = (next: NextFn<T, P> | null, ...args: P) => T;
+export type NextFn<T = unknown, P extends unknown[] = unknown[]> = (next: NextFn<T, P> | null, ...args: P) => T;
 declare class ActionPipeline {
     actionKey: symbol;
     middleware: Array<{

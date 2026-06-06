@@ -1,27 +1,35 @@
-import * as net from 'net';
 import { Emitter } from 'event-kit';
-import  { normalizeGitHelperPath } from './helpers';
+import * as net from 'net';
+
+import GitTempDir from './git-temp-dir';
+import { normalizeGitHelperPath } from './helpers';
+
+function isNetAddressInfo(item: any): item is net.AddressInfo {
+  return 'port' in item;
+}
 
 export default class GitPromptServer {
   emitter = new Emitter();
-  address = null;
-  constructor(gitTempDir) {
+  address?: net.AddressInfo | string | null = null;
+  gitTempDir: GitTempDir;
+  promptForInput?: (query: string) => Promise<unknown>;
+  server?: net.Server;
+
+  constructor(gitTempDir: GitTempDir) {
     this.gitTempDir = gitTempDir;
   }
 
-  async start (promptForInput) {
+  async start(promptForInput: GitPromptServer['promptForInput']) {
     this.promptForInput = promptForInput;
 
     await this.gitTempDir.ensure();
-    this.server = await this.startListening(
-      this.gitTempDir.getSocketOptions()
-    );
+    this.server = await this.startListening(this.gitTempDir.getSocketOptions());
   }
 
-  getAddress () {
+  getAddress() {
     if (!this.address) {
       throw new Error('Server is not listening');
-    } else if (this.address.port) {
+    } else if (isNetAddressInfo(this.address)) {
       // TCP socket
       return `tcp:${this.address.port}`;
     } else {
@@ -30,20 +38,17 @@ export default class GitPromptServer {
     }
   }
 
-  startListening(socketOptions) {
-    return new Promise(resolve => {
-      const server = net.createServer(
-        { allowHalfOpen: true },
-        (connection) => {
-          connection.setEncoding('utf8');
+  startListening(socketOptions: net.ListenOptions) {
+    return new Promise<net.Server>((resolve) => {
+      const server = net.createServer({ allowHalfOpen: true }, (connection) => {
+        connection.setEncoding('utf8');
 
-          let payload = '';
-          connection.on('data', data => payload += data);
-          connection.on('end', () => {
-            this.handleData(connection, payload);
-          });
-        }
-      );
+        let payload = '';
+        connection.on('data', (data) => (payload += data));
+        connection.on('end', () => {
+          this.handleData(connection, payload);
+        });
+      });
 
       server.listen(socketOptions, () => {
         this.address = server.address();
@@ -52,12 +57,12 @@ export default class GitPromptServer {
     });
   }
 
-  async handleData(connection, data) {
+  async handleData(connection: net.Socket, data: string) {
     let query;
     try {
       query = JSON.parse(data);
-      const answer = await this.promptForInput(query);
-      await new Promise(resolve => {
+      const answer = await this.promptForInput?.(query);
+      await new Promise<void>((resolve) => {
         connection.end(JSON.stringify(answer), 'utf8', resolve);
       });
     } catch (e) {
@@ -73,7 +78,7 @@ export default class GitPromptServer {
   }
 
   async terminate() {
-    await new Promise(resolve => this.server.close(resolve));
+    await new Promise((resolve) => this.server?.close(resolve));
     this.emitter.dispose();
   }
 }

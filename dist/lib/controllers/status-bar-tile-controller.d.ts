@@ -2,7 +2,7 @@ import { CommandRegistry, NotificationManager, TooltipManager, Workspace } from 
 import Repository from '../models/repository';
 interface StatusBarTileControllerProps {
     commands: CommandRegistry;
-    notificationManager: NotificationManager;
+    notifications: NotificationManager;
     tooltips: TooltipManager;
     workspace: Workspace;
     confirm: typeof atom.confirm;

@@ -1,16 +1,20 @@
 import {
-  createSignal,
+  type Gutter,
+  type GutterOptions,
+  LineDataExtended,
+  TextEditor
+} from 'atom';
+import { Disposable } from 'event-kit';
+import {
   createEffect,
+  createSignal,
   mergeProps,
   onCleanup,
   splitProps,
   useContext
 } from 'solid-js';
-import { Disposable } from 'event-kit';
 
 import { TextEditorContext } from './atom-text-editor';
-import { EMPTY_FUNCTION } from '../helpers';
-import { type Gutter, type GutterOptions, TextEditor } from 'atom';
 
 const GUTTER_PROPS: Array<keyof GutterOptions> = [
   'name',
@@ -23,29 +27,29 @@ const GUTTER_PROPS: Array<keyof GutterOptions> = [
   'class'
 ];
 
-function buildGutterOptions(props) {
-  let result: Partial<GutterOptions> = { name: '' };
-  for (let prop of GUTTER_PROPS) {
-    result[prop] = props[prop];
-  }
+function buildGutterOptions(props: Partial<GutterOptions>) {
+  let result: Partial<GutterOptions> = { name: '', ...props };
   if (typeof result.name !== 'string') {
     throw new Error('Invalid gutter options!');
   }
   if (!('priority' in result) || !('type' in result)) {
     console.log('[Gutter] RESULT:', result);
-    throw new Error('Missing required properties!')
+    throw new Error('Missing required properties!');
   }
   return result as GutterOptions;
 }
 
-type BareGutterProps = GutterOptions & { editor: TextEditor }
+type BareGutterProps = GutterOptions & { editor: TextEditor };
 
 function BareGutter(rawProps: BareGutterProps) {
-  let props = mergeProps({
-    visible: true,
-    type: 'decorated',
-    labelFn: EMPTY_FUNCTION
-  }, rawProps);
+  let props = mergeProps(
+    {
+      visible: true,
+      type: 'decorated' as GutterOptions['type'],
+      labelFn: (_ld: LineDataExtended) => ''
+    } satisfies Partial<GutterOptions>,
+    rawProps
+  );
   console.log('[BareGutter] props:', props);
 
   let [gutterProps] = splitProps(props, GUTTER_PROPS);
@@ -87,7 +91,5 @@ export default function Gutter(props: GutterOptions) {
   }
   const { editor } = editorContextValue;
 
-  return (
-    <BareGutter {...props} editor={editor} />
-  );
+  return <BareGutter {...props} editor={editor} />;
 }

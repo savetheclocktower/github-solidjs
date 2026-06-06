@@ -1,9 +1,16 @@
 import { CommandRegistry, Workspace } from 'atom';
 import { GitError } from '../git-shell-out-strategy';
+interface CredentialPayload {
+    username?: string;
+    password: string;
+    remember?: boolean;
+}
 interface CredentialDialogProps {
     request: {
-        getParams(): Record<string, unknown>;
-        accept(): unknown;
+        getParams(): {
+            prompt?: string;
+        } & Record<string, unknown>;
+        accept(payload: CredentialPayload): unknown;
         cancel(): unknown;
     };
     inProgress?: boolean;

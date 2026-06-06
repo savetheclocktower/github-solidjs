@@ -1,15 +1,15 @@
 'use strict';
 
-var index = require('../../index6.js');
+var dedent = require('../../dedent.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
 var spec_builder_commit = require('../builder/commit.js');
-require('../../_commonjsHelpers.js');
 require('atom');
 require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -24,35 +24,34 @@ require('../../lib/items/stub-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../../lib/views/loading-view.js');
+require('../../lib/models/model-observer.js');
+require('../../lib/models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../../lib/async-queue.js');
 require('net');
 require('../../lib/models/author.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch.js');
-require('../../lib/utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../../lib/models/patch/patch.js');
 require('../../lib/models/patch/hunk.js');
 require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
-require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/operation-states.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/views/git-timings-view.js');
 require('../../lib/atom/octicon.js');
 require('../../index4.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/button.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/atom/keystroke.js');
-require('../../lib/models/model-observer.js');
+require('../../lib/views/loading-view.js');
 require('../../moment.js');
 require('../builder/patch.js');
 
@@ -63,7 +62,7 @@ describe('Commit', () => {
       expect(commit.isBodyLong()).toBe(false);
     });
     it('returns true if the commit message body is long', () => {
-      let messageBody = index.dedent`
+      let messageBody = dedent.dedent`
       Lorem ipsum dolor sit amet, et his justo deleniti, omnium fastidii adversarium at has. Mazim alterum sea ea,
       essent malorum persius ne mei. Nam ea tempor qualisque, modus doming te has. Affert dolore albucius te vis, eam
       tantas nullam corrumpit ad, in oratio luptatum eleifend vim.
@@ -103,7 +102,7 @@ describe('Commit', () => {
       expect(commit.abbreviatedBody()).toEqual('short');
     });
     it('truncates the message body at the last paragraph boundary before the cutoff if one is present', () => {
-      const body = index.dedent`
+      const body = dedent.dedent`
         Lorem ipsum dolor sit amet, et his justo deleniti, omnium fastidii adversarium at has. Mazim alterum sea ea,
         essent malorum persius ne mei.
 
@@ -120,7 +119,7 @@ describe('Commit', () => {
         omnes voluptua sit.
       `;
       const commit = spec_builder_commit.commitBuilder().messageBody(body).build();
-      let expected = index.dedent`
+      let expected = dedent.dedent`
         Lorem ipsum dolor sit amet, et his justo deleniti, omnium fastidii adversarium at has. Mazim alterum sea ea,
         essent malorum persius ne mei.
 
@@ -132,7 +131,7 @@ describe('Commit', () => {
     });
     it('truncates the message body at the nearest word boundary before the cutoff if one is present', () => {
       // The | is at the 400-character mark.
-      const body = index.dedent`
+      const body = dedent.dedent`
         Lorem ipsum dolor sit amet, et his justo deleniti, omnium fastidii adversarium at has. Mazim alterum sea ea,
         essent malorum persius ne mei. Nam ea tempor qualisque, modus doming te has. Affert dolore albucius te vis, eam
         tantas nullam corrumpit ad, in oratio luptatum eleifend vim. Ea salutatus contentiones eos. Eam in veniam facete
@@ -147,7 +146,7 @@ describe('Commit', () => {
         tibique molestie accommodare quo, cu est fuisset offendit evertitur.
       `;
       const commit = spec_builder_commit.commitBuilder().messageBody(body).build();
-      expect(commit.abbreviatedBody()).toEqual(index.dedent`
+      expect(commit.abbreviatedBody()).toEqual(dedent.dedent`
         Lorem ipsum dolor sit amet, et his justo deleniti, omnium fastidii adversarium at has. Mazim alterum sea ea,
         essent malorum persius ne mei. Nam ea tempor qualisque, modus doming te has. Affert dolore albucius te vis, eam
         tantas nullam corrumpit ad, in oratio luptatum eleifend vim. Ea salutatus contentiones eos. Eam in veniam facete

@@ -1,0 +1,30 @@
+export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
+    author: {
+        __typename?: "Bot" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "Mannequin" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "Organization" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "User" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | null;
+    bodyHTML: string;
+    createdAt: string;
+    url: string;
+}, {}, {
+    fragment: "issueCommentView_item";
+    on: "IssueComment";
+    masked: true;
+}>;

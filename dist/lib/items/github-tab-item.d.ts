@@ -1,16 +1,20 @@
-import { Workspace } from 'atom';
+import { CommandRegistry, Disposable, Workspace } from 'atom';
 import GithubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
+import { DidChangeContextEvent } from '../models/workdir-context-pool';
 export interface GithubTabItemViewProps {
-    refRoot: unknown;
     repository: Repository;
     loginModel: GithubLoginModel;
+    currentWorkDir: string;
+    contextLocked: boolean;
+    setContextLock: (workDir: string, lock: boolean | null | undefined) => Promise<void>;
+    commands: CommandRegistry;
     workspace: Workspace;
-    changeWorkingDirectory(): unknown;
-    onDidChangeWorkDirs(): unknown;
-    getCurrentWorkDirs(): unknown;
+    changeWorkingDirectory(workDir: string): Promise<void>;
+    onDidChangeWorkDirs(callback: (event: DidChangeContextEvent) => unknown): Disposable;
+    getCurrentWorkDirs(): Iterable<string>;
     openCreateDialog(): unknown;
-    openPublishDialog(): unknown;
+    openPublishDialog(repository: Repository): void;
     openCloneDialog(): unknown;
     openGitTab(): unknown;
 }
@@ -18,6 +22,12 @@ declare function GithubTabItemView(props: GithubTabItemViewProps): import("solid
 declare const GithubTabItem: {
     URI_PATTERN: string;
     buildURI(): string;
+    OVERRIDES: {
+        getIconName(): string;
+        getDefaultLocation(): string;
+        getTitle(): string;
+        getPreferredWidth(): number;
+    };
     View: typeof GithubTabItemView;
 };
 export default GithubTabItem;

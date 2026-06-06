@@ -1,32 +1,36 @@
-import { CommandRegistry, Config, TextBuffer, Workspace } from "atom";
-import { GitError } from "../git-shell-out-strategy";
-interface CreateDialogViewProps {
-    user: {
-        id: string;
-    };
+import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
+import type { BaseWindow } from 'electron';
+import { GitError } from '../git-shell-out-strategy';
+type CreateDialogViewProps = {
     request: {
         identifier: 'create' | 'publish';
         getParams(): Record<string, string>;
         cancel(): unknown;
     };
-    error?: GitError;
     isLoading: boolean;
     inProgress: boolean;
     selectedOwnerID: string;
-    selectedVisibility: 'PUBLIC' | 'PRIVATE';
+    selectedVisibility: RepositoryVisibility;
     repoName: TextBuffer;
     localPath: TextBuffer;
     sourceRemoteName: TextBuffer;
     selectedProtocol: 'https' | 'ssh';
     acceptEnabled: boolean;
-    didChangeOwnerID(): unknown;
+    didChangeOwnerID(ownerID: string): unknown;
     didChangeVisibility(newValue: string): unknown;
-    didChangeProtocol(): unknown;
+    didChangeProtocol(newProtocol: 'https' | 'ssh'): unknown;
     accept(): unknown;
     commands: CommandRegistry;
     config: Config;
     workspace: Workspace;
-    currentWindow: ReturnType<typeof atom.getCurrentWindow>;
-}
+    currentWindow: BaseWindow;
+} & ({
+    user: null;
+    error: GitError;
+} | {
+    user: User;
+    error?: GitError;
+});
 export default function CreateDialogView(props: CreateDialogViewProps): import("solid-js").JSX.Element;
 export {};

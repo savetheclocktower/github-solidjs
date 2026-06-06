@@ -14,7 +14,7 @@ export interface RootControllerProps {
     deserializers: DeserializerManager;
     grammars: GrammarRegistry;
     keymaps: KeymapManager;
-    notificationManager: NotificationManager;
+    notifications: NotificationManager;
     project: Project;
     styles: StyleManager;
     tooltips: TooltipManager;

@@ -114,8 +114,7 @@ export default function FilePatchHeaderView(props: FilePatchHeaderViewProps) {
       <span class="github-FilePatchView-title">
         <Show when={isChangedFileItem()}>
           <span>
-            {titleize(props.stagingStatus)}
-            Changes for{' '}
+            {titleize(props.stagingStatus)} Changes for{' '}
             <DisplayPath relPath={props.relPath} newPath={props.newPath} />
           </span>
         </Show>

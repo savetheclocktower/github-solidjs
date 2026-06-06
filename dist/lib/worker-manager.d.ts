@@ -78,7 +78,7 @@ TRawResult extends unknown = unknown> {
     getWebContentsId(): any;
     executeOperation(operation: WorkerOperation<TData, TRawResult>): void;
     cancelOperation(operation: WorkerOperation<TData, TRawResult>): Promise<void>;
-    handleDataReceived({ id, result }: {
+    handleDataReceived({ id }: {
         id: number;
         result: TRawResult;
     }): void;

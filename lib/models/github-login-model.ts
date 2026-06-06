@@ -8,8 +8,14 @@ import {
   UNAUTHORIZED,
   createStrategy
 } from '../shared/keytar-strategy';
+import Console from '../utils/console';
 
 let instance: GithubLoginModel | null = null;
+
+const DEBUG = false;
+const CONSOLE = new Console('[GithubLoginModel]', { enabled: DEBUG });
+
+export type Token = string | PasswordOutcome | Error;
 
 export interface LoginStrategy {
   getPassword(
@@ -70,6 +76,7 @@ export default class GithubLoginModel {
   }
 
   async getToken(account: string): Promise<string | PasswordOutcome | Error> {
+    CONSOLE.log(`getToken:`, account);
     const strategy = await this.getStrategy();
     if (!strategy) {
       throw new Error('No strategy');
@@ -77,10 +84,12 @@ export default class GithubLoginModel {
     const password = await strategy.getPassword('atom-github', account);
     if (!password || password === UNAUTHENTICATED) {
       // User is not logged in
+      CONSOLE.log(`getToken returning UNAUTHENTICATED`);
       return UNAUTHENTICATED;
     }
 
     if (typeof password === 'symbol') {
+      CONSOLE.log(`getToken throwing error because of password as symbol`);
       throw new Error('Unhandled');
     }
 
@@ -93,6 +102,7 @@ export default class GithubLoginModel {
 
       const outcome = this.checked.get(fingerprint);
       if (outcome === UNAUTHENTICATED || outcome === INSUFFICIENT) {
+        CONSOLE.log(`Returning UNAUTHENTICATED or INSUFFICIENT:`, outcome);
         // Cached failure
         return outcome;
       } else if (!outcome) {
@@ -102,6 +112,7 @@ export default class GithubLoginModel {
           if (scopes === UNAUTHORIZED) {
             // Password is incorrect. Treat it as though you aren't authenticated at all.
             this.checked.set(fingerprint, UNAUTHENTICATED);
+            CONSOLE.log(`Returning UNAUTHENTICATED because of bad scopes`);
             return UNAUTHENTICATED;
           }
           const scopeSet = new Set(scopes);
@@ -138,6 +149,9 @@ export default class GithubLoginModel {
                 "GitHub token doesn't have a required scope! Missing: " + scope
               );
               this.checked.set(fingerprint, INSUFFICIENT);
+              CONSOLE.log(
+                `Returning INSUFFICIENT because of insufficient scopes`
+              );
               return INSUFFICIENT;
             }
           }
@@ -153,6 +167,7 @@ export default class GithubLoginModel {
       }
     }
 
+    CONSOLE.log(`Returning SUCCESSFUL password?!?`, password);
     return password;
   }
 

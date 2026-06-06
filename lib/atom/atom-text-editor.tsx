@@ -126,7 +126,7 @@ interface ExtraTextEditorProps {
   workspace?: Workspace;
 }
 
-type TextEditorProps = TextEditorUpdateProps &
+export type TextEditorProps = TextEditorUpdateProps &
   TextEditorConstructorProps &
   ExtraTextEditorProps;
 

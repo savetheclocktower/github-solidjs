@@ -1,13 +1,13 @@
 'use strict';
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
-var eventKit = require('../../event-kit.js');
 var compareSets = require('../../compare-sets.js');
+var eventKit = require('../../event-kit.js');
+var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
-var lib_controllers_conflictController = require('./conflict-controller.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
+var lib_controllers_conflictController = require('./conflict-controller.js');
 require('../../_commonjsHelpers.js');
 require('atom');
 require('../models/conflicts/banner.js');
@@ -36,33 +36,32 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('../views/loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('../views/loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`);
 function EditorConflictController(props) {
@@ -152,7 +151,7 @@ function EditorConflictController(props) {
     });
   };
   const resolveAsSequence = (conflict, sources) => {
-    const [firstSide, ...restOfSides] = sources.map(source => conflict.getSide(source)).filter(side => side);
+    const [firstSide, ...restOfSides] = sources.map(source => conflict.getSide(source)).filter(side => !!side);
     const textToAppend = restOfSides.map(side => side.getText()).join('');
     props.editor.transact(() => {
       // Append text from all but the first Side to the first Side. Adjust the following DisplayMarker so that only that
@@ -170,6 +169,9 @@ function EditorConflictController(props) {
   };
   const innerResolveAs = (conflict, source) => {
     conflict.resolveAs(source);
+    if (!conflict.isResolved()) {
+      throw new Error('Conflict resolution failed');
+    }
     const chosenSide = conflict.getChosenSide();
     if (!chosenSide.isBannerModified()) {
       chosenSide.deleteBanner();

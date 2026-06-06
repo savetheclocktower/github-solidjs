@@ -1,26 +1,27 @@
-import { createMemo, createSignal, splitProps, ValidComponent } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import InitDialog from '../views/init-dialog';
-import CloneDialog from '../views/clone-dialog';
-import CredentialDialog from '../views/credential-dialog';
-import OpenIssueishDialog from '../views/open-issueish-dialog';
-import OpenCommitDialog from '../views/open-commit-dialog';
-import CreateDialog from '../views/create-dialog';
-
-import { EMPTY_FUNCTION } from '../helpers';
-import GithubLoginModel from '../models/github-login-model';
 import { CommandRegistry, Config, Workspace } from 'atom';
-import { GitError } from '../git-shell-out-strategy';
+import { ValidComponent, createMemo, createSignal, splitProps } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 
-type DialogRequestIdentifier = |
-  'null' |
-  'init' |
-  'clone' |
-  'credential' |
-  'issueish' |
-  'commit' |
-  'create' |
-  'publish';
+import GithubLoginModel from '../models/github-login-model';
+
+import { GitError } from '../git-shell-out-strategy';
+import { EMPTY_FUNCTION } from '../helpers';
+import CloneDialog from '../views/clone-dialog';
+import CreateDialog from '../views/create-dialog';
+import CredentialDialog from '../views/credential-dialog';
+import InitDialog from '../views/init-dialog';
+import OpenCommitDialog from '../views/open-commit-dialog';
+import OpenIssueishDialog from '../views/open-issueish-dialog';
+
+type DialogRequestIdentifier =
+  | 'null'
+  | 'init'
+  | 'clone'
+  | 'credential'
+  | 'issueish'
+  | 'commit'
+  | 'create'
+  | 'publish';
 
 const DIALOG_COMPONENTS: Record<DialogRequestIdentifier, ValidComponent> = {
   null: NullDialog,
@@ -30,20 +31,22 @@ const DIALOG_COMPONENTS: Record<DialogRequestIdentifier, ValidComponent> = {
   issueish: OpenIssueishDialog,
   commit: OpenCommitDialog,
   create: CreateDialog,
-  publish: CreateDialog,
+  publish: CreateDialog
 };
 
 export interface AbstractDialogRequest {
   identifier: DialogRequestIdentifier;
   isProgressing: boolean;
-  params: Record<string, string>;
+  params: Record<string, unknown>;
   accept(...args: unknown[]): void | Promise<void>;
   cancel(): void;
 }
 
-export class DialogRequest<TParams extends unknown[] = [string]> implements AbstractDialogRequest {
+export class DialogRequest<TParams extends unknown[] = [string]>
+  implements AbstractDialogRequest
+{
   identifier: DialogRequestIdentifier;
-  params: Record<string, string>;
+  params: Record<string, unknown>;
 
   static copy(other: AbstractDialogRequest) {
     let result = new DialogRequest(other.identifier, other.params);
@@ -54,15 +57,18 @@ export class DialogRequest<TParams extends unknown[] = [string]> implements Abst
   }
 
   isProgressing = false;
-  accept: (...args: TParams) => (void | Promise<void>) = EMPTY_FUNCTION;
-  cancel: () => (void | Promise<void>) = EMPTY_FUNCTION;
+  accept: (...args: TParams) => void | Promise<void> = EMPTY_FUNCTION;
+  cancel: () => void | Promise<void> = EMPTY_FUNCTION;
 
-  constructor(identifier, params = {}) {
+  constructor(
+    identifier: DialogRequestIdentifier,
+    params: Record<string, unknown> = {}
+  ) {
     this.identifier = identifier;
     this.params = params;
   }
 
-  onAccept(callback: (...args: TParams) => (void | Promise<void>)) {
+  onAccept(callback: (...args: TParams) => void | Promise<void>) {
     this.accept = callback;
   }
 
@@ -70,7 +76,7 @@ export class DialogRequest<TParams extends unknown[] = [string]> implements Abst
     this.cancel = callback;
   }
 
-  onProgressingAccept(callback: (...args: TParams) => (void | Promise<void>)) {
+  onProgressingAccept(callback: (...args: TParams) => void | Promise<void>) {
     this.isProgressing = true;
     this.onAccept(callback);
   }
@@ -102,13 +108,13 @@ interface DialogsControllerProps {
 }
 
 export default function DialogsController(props: DialogsControllerProps) {
-  const [pendingRequest, setPendingRequest] = createSignal<AbstractDialogRequest | null>(null);
-  const [requestErrorTuple, setRequestErrorTuple] = createSignal<[AbstractDialogRequest, GitError] | [null, null]>([null, null]);
+  const [pendingRequest, setPendingRequest] =
+    createSignal<AbstractDialogRequest | null>(null);
+  const [requestErrorTuple, setRequestErrorTuple] = createSignal<
+    [AbstractDialogRequest, GitError] | [null, null]
+  >([null, null]);
 
-  const [{ request }] = splitProps(
-    props,
-    ["request"],
-  );
+  const [{ request }] = splitProps(props, ['request']);
 
   let accept = createMemo(() => {
     if (props.request.isProgressing) {
@@ -135,7 +141,7 @@ export default function DialogsController(props: DialogsControllerProps) {
           setRequestErrorTuple([request, error]);
           return undefined;
         }
-      }
+      };
     }
   });
 
@@ -151,8 +157,8 @@ export default function DialogsController(props: DialogsControllerProps) {
       currentWindow: props.currentWindow,
       commands: props.commands,
       config: props.config,
-      error: requestErrorTuple()[0] === props.request ?
-        requestErrorTuple()[1] : null
+      error:
+        requestErrorTuple()[0] === props.request ? requestErrorTuple()[1] : null
     };
   };
 
@@ -161,7 +167,7 @@ export default function DialogsController(props: DialogsControllerProps) {
       component={DIALOG_COMPONENTS[props.request.identifier]}
       {...commonProps()}
     />
-  )
+  );
 }
 
 function NullDialog() {
@@ -175,7 +181,7 @@ export type CreateDialogParams = {
   localPath: string;
   protocol: string;
   sourceRemoteName: string;
-}
+};
 
 export type PublishDialogParams = {
   ownerID: string;
@@ -183,7 +189,7 @@ export type PublishDialogParams = {
   visibility: string;
   protocol: string;
   sourceRemoteName: string;
-}
+};
 
 export const DialogRequests = {
   null: {
@@ -198,7 +204,7 @@ export const DialogRequests = {
     return new DialogRequest('init', { dirPath });
   },
 
-  clone(opts) {
+  clone(opts: Record<string, unknown>) {
     return new DialogRequest<[string, string]>('clone', {
       sourceURL: '',
       destPath: '',
@@ -206,7 +212,7 @@ export const DialogRequests = {
     });
   },
 
-  credential(opts) {
+  credential(opts: Record<string, unknown>) {
     return new DialogRequest('credential', {
       includeUsername: false,
       includeRemember: false,

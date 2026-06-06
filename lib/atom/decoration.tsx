@@ -1,18 +1,29 @@
-import { createEffect, mergeProps, onCleanup, useContext, Show, JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { Disposable } from 'event-kit';
+import {
+  type Decoration,
+  DecorationLayerOptions,
+  type DecorationOptions,
+  DisplayMarker,
+  DisplayMarkerLayer,
+  Disposable,
+  LayerDecoration,
+  MarkerLayer,
+  TextEditor
+} from 'atom';
 import cx from 'classnames';
+import {
+  JSX,
+  Show,
+  createEffect,
+  mergeProps,
+  onCleanup,
+  splitProps,
+  useContext
+} from 'solid-js';
+import { Portal } from 'solid-js/web';
 
 import { TextEditorContext } from './atom-text-editor';
 import { DecorableContext } from './marker';
 import { MarkerLayerContext } from './marker-layer';
-import {
-  type Decoration,
-  type DecorationOptions,
-  DisplayMarker,
-  DisplayMarkerLayer,
-  TextEditor
-} from 'atom';
 
 const DECORATION_PROPS: Array<keyof DecorationOptions> = [
   'type',
@@ -28,24 +39,40 @@ const DECORATION_PROPS: Array<keyof DecorationOptions> = [
   'gutterName'
 ];
 
-function buildDecorationOptions(props) {
-  let result: DecorationOptions = {};
-  for (let prop of DECORATION_PROPS) {
-    result[prop] = props[prop];
-  }
+type Decorable = DisplayMarker | DisplayMarkerLayer;
+
+function buildDecorationOptions(props: DecorationOptions) {
+  let result: DecorationOptions = { ...props };
   return result;
 }
 
-function markerLayersAreEqual(markerLayer, comparisonLayer) {
+function isMarkerLayer(item: any): item is MarkerLayer {
+  return item.constructor.name === 'MarkerLayer';
+}
+
+function markerLayersAreEqual(
+  markerLayer: MarkerLayer,
+  comparisonLayer: MarkerLayer
+) {
   return markerLayer === comparisonLayer;
 }
 
-function displayMarkerLayersAreEqual(displayMarkerLayer, comparisonLayer) {
-  if (comparisonLayer.constructor.name !== 'DisplayMarkerLayer') {
-    return markerLayersAreEqual(displayMarkerLayer.bufferMarkerLayer, comparisonLayer);
+function displayMarkerLayersAreEqual(
+  displayMarkerLayer: DisplayMarkerLayer,
+  comparisonLayer: DisplayMarkerLayer | MarkerLayer
+) {
+  if (isMarkerLayer(comparisonLayer)) {
+    return markerLayersAreEqual(
+      // @ts-ignore TODO: Fix types.
+      displayMarkerLayer.bufferMarkerLayer as MarkerLayer,
+      comparisonLayer
+    );
   }
   if (displayMarkerLayer.id !== comparisonLayer.id) return false;
-  if (displayMarkerLayer.displayLayer !== comparisonLayer.displayLayer) return false;
+  // @ts-ignore TODO: Fix types.
+  if (displayMarkerLayer.displayLayer !== comparisonLayer.displayLayer) {
+    return false;
+  }
   return true;
 }
 
@@ -61,7 +88,10 @@ function layerBelongsToEditor(layer: DisplayMarkerLayer, editor: TextEditor) {
 /**
  * Check whether a `DisplayMarker` belongs to a `DisplayMarkerLayer`.
  */
-function markerBelongsToLayer(marker: DisplayMarker, layer: DisplayMarkerLayer) {
+function markerBelongsToLayer(
+  marker: DisplayMarker,
+  layer: DisplayMarkerLayer
+) {
   // @ts-ignore TODO: Fix in `@pulsar/types`
   let comparisonMarker = layer.getMarker(marker.id);
   if (!comparisonMarker) return false;
@@ -72,32 +102,46 @@ function markerBelongsToLayer(marker: DisplayMarker, layer: DisplayMarkerLayer) 
  * Check whether a `DisplayMarker` belongs to a `TextEditor` — either directly
  * or via membership in a layer that belongs to the editor.
  */
-function markerBelongsToEditor(marker: DisplayMarker, editor: TextEditor, layer?: DisplayMarkerLayer) {
+function markerBelongsToEditor(
+  marker: DisplayMarker,
+  editor: TextEditor,
+  layer?: DisplayMarkerLayer
+) {
   // @ts-ignore
   let comparisonMarker = editor.getMarker(marker.id);
   if (comparisonMarker) {
     return comparisonMarker === marker;
   } else if (layer) {
-    return markerBelongsToLayer(marker, layer) && layerBelongsToEditor(layer, editor);
+    return (
+      markerBelongsToLayer(marker, layer) && layerBelongsToEditor(layer, editor)
+    );
   }
   return false;
 }
 
 interface ExtraBareDecorationProps {
-  editor: TextEditor
-  layer?: DisplayMarkerLayer
-  marker?: DisplayMarker
-  decorateMethod?: 'decorateMarker' | 'decorateMarkerLayer'
+  editor: TextEditor;
+  layer?: DisplayMarkerLayer;
+  marker?: DisplayMarker;
+  decorateMethod?: 'decorateMarker' | 'decorateMarkerLayer';
 }
 
 type BareDecorationProps = DecorationProps & ExtraBareDecorationProps;
+type BareDecorationPropsWithDefaults = BareDecorationProps & {
+  decorateMethod: string;
+};
 
 function BareDecoration(rawProps: BareDecorationProps) {
-  let props = mergeProps({
-    decorateMethod: 'decorateMarker'
-  }, rawProps);
+  let props: BareDecorationPropsWithDefaults = mergeProps(
+    {
+      decorateMethod: 'decorateMarker'
+    } satisfies Partial<ExtraBareDecorationProps>,
+    rawProps
+  );
 
-  let decoration: Decoration;
+  let [decorationProps] = splitProps(props, DECORATION_PROPS);
+
+  let decoration: Decoration | LayerDecoration;
   let subEditor = new Disposable();
   let subDecorable = new Disposable();
   let subGutter = new Disposable();
@@ -134,12 +178,10 @@ function BareDecoration(rawProps: BareDecorationProps) {
       // that this is the correct editor.
       if (layer) {
         if (layerBelongsToEditor(layer, editor)) {
-          // console.debug('[BareDecoration] Layer belongs to this editor!');
           decorableMatches = true;
         }
       } else if (marker) {
         if (markerBelongsToEditor(marker, editor, layer)) {
-          // console.debug('[BareDecoration] Marker belongs to this editor!');
           decorableMatches = true;
         }
       }
@@ -159,24 +201,42 @@ function BareDecoration(rawProps: BareDecorationProps) {
     // `Gutter` to be added to the editor first.
     if (props.type === 'gutter') {
       if (!props.gutterName) {
-        throw new Error('You are trying to decorate a gutter but did not supply the `gutterName` prop.');
+        throw new Error(
+          'You are trying to decorate a gutter but did not supply the `gutterName` prop.'
+        );
       }
       subGutter = editor.observeGutters((gutter) => {
         // @ts-ignore
-        if (gutter.name && gutter.name === props.gutterName) {
+        if (
+          gutter.name &&
+          gutter.name === props.gutterName &&
+          decorationTarget
+        ) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }
       });
       return;
     }
-
-    createDecoration(editor, decorateMethod, decorationTarget);
+    if (decorationTarget) {
+      createDecoration(editor, decorateMethod, decorationTarget);
+    }
   };
 
-  const createDecoration = (editor, decorateMethod, target) => {
-    let opts = buildDecorationOptions(props);
+  const createDecoration = (
+    editor: TextEditor,
+    decorateMethod: 'decorateMarker' | 'decorateMarkerLayer',
+    target: Decorable
+  ) => {
+    let opts = buildDecorationOptions(decorationProps);
     if (usesItem() && node) opts.item = node;
-    decoration = editor[decorateMethod](target, opts);
+    if (decorateMethod === 'decorateMarker') {
+      decoration = editor.decorateMarker(target as DisplayMarker, opts);
+    } else {
+      decoration = editor.decorateMarkerLayer(
+        target as DisplayMarkerLayer,
+        opts as DecorationLayerOptions
+      );
+    }
   };
 
   onCleanup(() => {
@@ -202,9 +262,7 @@ function BareDecoration(rawProps: BareDecorationProps) {
   return (
     <Show when={node && usesItem()}>
       <Portal mount={node!}>
-        <div class="atom-solidjs-portal-dummy">
-          {props.children}
-        </div>
+        <div class="atom-solidjs-portal-dummy">{props.children}</div>
       </Portal>
     </Show>
   );
@@ -215,14 +273,15 @@ function BareDecoration(rawProps: BareDecorationProps) {
  * `decorateMarker` or `decorateMarkerLayer`.
  */
 interface ExtraDecorationProps {
-  gutterName?: string
-  children?: JSX.Element
+  gutterName?: string;
+  children?: JSX.Element;
 }
 
-type DecorationProps = DecorationOptions & ExtraDecorationProps & {
-  editor?: TextEditor;
-  decorable?: DisplayMarker | DisplayMarkerLayer;
-}
+type DecorationProps = DecorationOptions &
+  ExtraDecorationProps & {
+    editor?: TextEditor;
+    decorable?: DisplayMarker | DisplayMarkerLayer;
+  };
 
 /**
  * Apply decorations to the nearest ancestor {@link DisplayMarker} or
@@ -241,7 +300,7 @@ export default function Decoration(props: DecorationProps) {
     layerRef,
     markerRef,
     decorateMethod: decorateMethodFromContext
-  } = (decorable ?? {});
+  } = decorable ?? {};
 
   let layer = () => markerLayer ?? layerRef;
   let editor = () => editorFromContext ?? props.editor;
@@ -254,8 +313,10 @@ export default function Decoration(props: DecorationProps) {
     }
   };
 
-  if (!editor) {
-    throw new Error('Decoration must designate a TextEditor via either props or context');
+  if (!editor()) {
+    throw new Error(
+      'Decoration must designate a TextEditor via either props or context'
+    );
   }
 
   const decorateMethod = () => {

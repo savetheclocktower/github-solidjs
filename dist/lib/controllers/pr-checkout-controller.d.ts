@@ -1,10 +1,46 @@
-import EnableableOperation from '../models/enableable-operation';
 import { JSX } from 'solid-js';
-import Repository from '../models/repository';
 import BranchSet from '../models/branch-set';
+import EnableableOperation from '../models/enableable-operation';
 import RemoteSet from '../models/remote-set';
+import Repository from '../models/repository';
+import { FragmentOf } from '../graphql/index';
+export declare const PR_CHECKOUT_CONTROLLER_REPOSITORY: import("gql.tada").TadaDocumentNode<{
+    name: string;
+    owner: {
+        __typename?: "Organization" | undefined;
+        login: string;
+    } | {
+        __typename?: "User" | undefined;
+        login: string;
+    };
+}, {}, {
+    fragment: "prCheckoutController_repository";
+    on: "Repository";
+    masked: true;
+}>;
+export declare const PR_CHECKOUT_CONTROLLER_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
+    number: number;
+    headRefName: string;
+    headRepository: {
+        name: string;
+        url: string;
+        sshUrl: unknown;
+        owner: {
+            __typename?: "Organization" | undefined;
+            login: string;
+        } | {
+            __typename?: "User" | undefined;
+            login: string;
+        };
+    } | null;
+}, {}, {
+    fragment: "prCheckoutController_pullRequest";
+    on: "PullRequest";
+    masked: true;
+}>;
 type CheckoutStateName = 'hidden' | 'disabled' | 'busy' | 'current';
-type CheckoutStateCases<T> = (Partial<Record<CheckoutStateName, T>> & {
+type CheckoutStateCases<T> = // Either some of the states along with a fallback `default` case…
+(Partial<Record<CheckoutStateName, T>> & {
     default: T;
 }) | (Record<CheckoutStateName, T> & {
     default?: T;
@@ -15,25 +51,9 @@ declare class CheckoutState {
     when<T = unknown>(cases: CheckoutStateCases<T>): T | undefined;
 }
 export declare const CHECKOUT_STATES: Record<Uppercase<CheckoutStateName>, CheckoutState>;
-interface BarePullRequestCheckoutControllerProps {
-    repository: {
-        name: string;
-        owner: {
-            login: string;
-        };
-    };
-    pullRequest: {
-        number: number;
-        headRefName: string;
-        headRepository: {
-            name: string;
-            url: string;
-            sshUrl: string;
-            owner: {
-                login: string;
-            };
-        };
-    };
+interface PullRequestCheckoutControllerProps {
+    repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
+    pullRequest: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_PULL_REQUEST>;
     localRepository: Repository;
     isAbsent: boolean;
     isLoading: boolean;
@@ -44,5 +64,5 @@ interface BarePullRequestCheckoutControllerProps {
     remotes: RemoteSet;
     children: (op: EnableableOperation) => JSX.Element;
 }
-export default function BarePullRequestCheckoutController(props: BarePullRequestCheckoutControllerProps): JSX.Element;
+export default function PullRequestCheckoutController(props: PullRequestCheckoutControllerProps): JSX.Element;
 export {};

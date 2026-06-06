@@ -1,6 +1,8 @@
 import {
   CommandRegistry,
+  CompositeDisposable,
   Config,
+  Disposable,
   Grammar,
   GrammarRegistry,
   NotificationManager,
@@ -10,7 +12,6 @@ import {
   TooltipManager,
   Workspace
 } from 'atom';
-import { CompositeDisposable, Disposable } from 'event-kit';
 import fs from 'fs-extra';
 import path from 'path';
 import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
@@ -21,7 +22,7 @@ import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
 import UserStore from '../models/user-store';
 
-import { GitError } from '../git-shell-out-strategy';
+// import { GitError } from '../git-shell-out-strategy';
 import useIsActivePaneItem from '../hooks/use-is-active-pane-item';
 import CommitPreviewItem from '../items/commit-preview-item';
 import Console from '../utils/console';
@@ -112,7 +113,7 @@ interface CommitControllerProps {
 export default function CommitController(props: CommitControllerProps) {
   let subs = new CompositeDisposable();
 
-  const [key, setKey] = createSignal(0);
+  const [_key, setKey] = createSignal(0);
 
   const forceUpdate = () => setKey((prev) => prev + 1);
 

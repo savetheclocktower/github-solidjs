@@ -14,7 +14,7 @@ var lib_models_compositeListSelection = require('../models/composite-list-select
 var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_items_stubItem = require('../items/stub-item.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
 var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
 require('../../_commonjsHelpers.js');
@@ -33,9 +33,11 @@ require('../atom/pane-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
@@ -46,18 +48,15 @@ require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../../tslib.es6.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-StagingView-group-truncatedMsg>List truncated to the first 1000 items`),
   _tmpl$2 = /*#__PURE__*/web.template(`<button class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses">`),
@@ -69,7 +68,7 @@ const {
   MenuItem
 } = index.remote;
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[StagingView]', {
+const CONSOLE = new lib_utils_console.Console('[StagingView]', {
   enabled: DEBUG
 });
 const IS_WINDOWS = process.platform === 'win32';

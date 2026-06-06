@@ -7,8 +7,9 @@ interface AccordionProps<TItemType = unknown> {
     isLoading: boolean;
     loadingComponent: Component;
     moreComponent: Component;
+    emptyComponent(...args: unknown[]): JSX.Element;
     reviewsButton: Component;
-    onClickItem(): unknown;
+    onClickItem(item: unknown): Promise<object>;
     children(item: TItemType): JSX.Element;
 }
 export default function Accordion(rawProps: AccordionProps): JSX.Element;

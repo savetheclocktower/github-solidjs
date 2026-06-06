@@ -2,11 +2,11 @@
 
 var web = require('../../web.js');
 var moment = require('../../moment.js');
-var index = require('../../index5.js');
+var index = require('../../index6.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 require('../../_commonjsHelpers.js');
 require('atom');
 require('electron');
@@ -26,10 +26,12 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
@@ -40,19 +42,16 @@ require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index4.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
-require('../../tslib.es6.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<span>`),
@@ -62,14 +61,14 @@ var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
   _tmpl$6 = /*#__PURE__*/web.template(`<span class="github-CommitDetailView-authors github-RecentCommit-authors">`),
   _tmpl$7 = /*#__PURE__*/web.template(`<img class="github-CommitDetailView-avatar github-RecentCommit-avatar">`);
 const DEBUG = false;
-new lib_utils_console('[CommitDetailView]', {
+new lib_utils_console.Console('[CommitDetailView]', {
   enabled: DEBUG
 });
 function CommitDetailView(props) {
   let refRoot;
   let [multiFilePatchControllerProps] = solid.splitProps(props, ['repository', 'itemType', 'commands', 'config', 'keymaps', 'tooltips', 'workspace']);
   const emojifiedCommitSubject = () => {
-    return index.nodeEmojiExports.emojify(props.commit.getMessageSubject());
+    return index.emojify(props.commit.getMessageSubject());
   };
   const humanizedTime = () => {
     return moment.moment(props.commit.getAuthorDate() * 1000).fromNow();

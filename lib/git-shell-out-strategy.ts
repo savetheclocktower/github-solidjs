@@ -8,8 +8,8 @@ import * as fs from 'fs-extra';
 import * as os from 'os';
 import * as path from 'path';
 import * as util from 'util';
-import { parse as _parseDiff } from 'what-the-diff';
-import { parse as _parseStatus } from 'what-the-status';
+import { Diff, parse as parseDiff } from 'what-the-diff';
+import { parse as parseStatus } from 'what-the-status';
 
 import AsyncQueue from './async-queue';
 import GitPromptServer from './git-prompt-server';
@@ -34,7 +34,6 @@ import { MergeResult } from './models/discard-history';
 import File from './models/patch/file';
 import {
   RawStatusEntry,
-  RawStatusParseResult,
   StatusName,
   isStatusCode,
   statusNameForStatusCode
@@ -58,25 +57,21 @@ export type SimpleDiff = {
   newMode: string | null;
   status: string;
   hunks: SimpleHunk[];
-};
-
-export type PlainAuthor = {
-  name: string;
-  email: string;
+  binary: boolean;
 };
 
 // Types that are (or can be coerced into) strings.
 type Arg = string | boolean | null;
 
-function parseDiff(diff: string): SimpleDiff[] {
-  let result = _parseDiff(diff) as SimpleDiff[];
-  return result;
-}
+// function parseDiff(diff: string): SimpleDiff[] {
+//   let result = _parseDiff(diff) as SimpleDiff[];
+//   return result;
+// }
 
-async function parseStatus(status: string): Promise<RawStatusParseResult> {
-  let result = await _parseStatus(status);
-  return result as RawStatusParseResult;
-}
+// async function parseStatus(status: string): Promise<RawStatusParseResult> {
+//   let result = await _parseStatus(status);
+//   return result as RawStatusParseResult;
+// }
 
 export type StagingStatus = 'staged' | 'unstaged';
 
@@ -123,12 +118,14 @@ type BeforeRunEvent = {
 export type GitShellOutStrategyOptions = {
   parallelism?: number;
   queue?: AsyncQueue;
-  prompt?: (query: {
-    prompt: unknown;
-    includeUsername: boolean;
-  }) => Promise<{ username?: string; password: String }>;
+  prompt?: (query: unknown) => Promise<unknown>;
   workerManager?: WorkerManager;
 };
+// {
+//   prompt: unknown;
+//   includeUsername: boolean;
+// }
+// { username?: string; password: String }
 
 type GitShellOutStrategyExecOptions = {
   stdin?: string | null;
@@ -154,7 +151,7 @@ export type RawCommit = {
   messageBody: string;
   coAuthors?: AbstractAuthor[];
   unbornRef: boolean;
-  patch?: SimpleDiff[];
+  patch?: Diff[];
 };
 
 const MAX_STATUS_OUTPUT_LENGTH = 1024 * 1024 * 10;
@@ -212,7 +209,7 @@ function buildAddedFilePatch(
   contents: string | null | undefined,
   mode: string,
   realpath: string | null | undefined
-) {
+): Diff {
   const hunks = [];
   if (contents) {
     let noNewLine;
@@ -248,7 +245,8 @@ function buildAddedFilePatch(
     oldMode: null,
     newMode: mode,
     status: 'added',
-    hunks
+    hunks,
+    binary: false
   };
 }
 
@@ -288,6 +286,12 @@ const DISABLE_COLOR_FLAGS = [
  */
 const EXPAND_TILDE_REGEX = new RegExp('^~([^\\\\/]*)[\\\\/]');
 
+// (query: {
+//   prompt: unknown;
+//   includeUsername: boolean;
+// }) => Promise<{ username?: string; password: String }>
+type PromptCallback = (query: string) => Promise<unknown>;
+
 export default class GitShellOutStrategy {
   static defaultExecArgs: GitShellOutStrategyExecOptions = {
     stdin: null,
@@ -301,10 +305,13 @@ export default class GitShellOutStrategy {
   commandQueue: AsyncQueue;
   workerManager?: WorkerManager;
 
-  prompt?: (query: {
-    prompt: unknown;
-    includeUsername: boolean;
-  }) => Promise<{ username?: string; password: String }>;
+  prompt?: (query: string) => Promise<unknown>;
+
+  // prompt?: (query: {
+  //   prompt: string;
+  //   includeUsername: boolean;
+  // }) => Promise<unknown>;
+  // { username?: string; password: String }
 
   constructor(
     workingDir: string | null,
@@ -332,12 +339,7 @@ export default class GitShellOutStrategy {
    * includeUsername}` and returns a Promise that either resolves with a result
    * object `{[username], password}` or rejects on cancellation.
    */
-  setPromptCallback(
-    prompt: (query: {
-      prompt: unknown;
-      includeUsername: boolean;
-    }) => Promise<{ username?: string; password: String }>
-  ) {
+  setPromptCallback(prompt: PromptCallback) {
     this.prompt = prompt;
   }
 
@@ -1059,7 +1061,7 @@ export default class GitShellOutStrategy {
     args = args.concat(['--', toGitPathSep(filePath)]);
     const output = await this.exec(args);
 
-    let rawDiffs: SimpleDiff[] = [];
+    let rawDiffs: Diff[] = [];
     if (output) {
       rawDiffs = parseDiff(output).filter(
         (rawDiff) => rawDiff.status !== 'unmerged'
@@ -1214,7 +1216,7 @@ export default class GitShellOutStrategy {
 
     for (let i = 0; i < fields.length; i += 7) {
       const body = fields[i + 5].trim();
-      let patch: SimpleDiff[] = [];
+      let patch: Diff[] = [];
       if (includePatch) {
         const diffs = fields[i + 6];
         patch = parseDiff(diffs.trim());
@@ -1735,7 +1737,7 @@ export default class GitShellOutStrategy {
 
     // Interpret a relative `resultPath` as relative to the repository working
     // directory for consistency with the other arguments.
-    const resolvedResultPath = path.resolve(this.workingDir, resultPath);
+    const resolvedResultPath = path.resolve(this.workingDir!, resultPath);
     await fs.writeFile(resolvedResultPath, output, { encoding: 'utf8' });
 
     return { filePath: oursPath, resultPath, conflict };
@@ -1776,10 +1778,10 @@ export default class GitShellOutStrategy {
       return output.slice(0, 6);
     } else {
       const isExecutable = await isFileExecutable(
-        path.join(this.workingDir, filePath)
+        path.join(this.workingDir!, filePath)
       );
       const isSymlink = await isFileSymlink(
-        path.join(this.workingDir, filePath)
+        path.join(this.workingDir!, filePath)
       );
       if (isSymlink) {
         return File.modes.SYMLINK;

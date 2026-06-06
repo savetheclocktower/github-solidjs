@@ -1,5 +1,5 @@
 import fs from 'fs-extra';
-import mkdirp from 'mkdirp';
+import { mkdirp } from 'mkdirp';
 import os from 'os';
 import path from 'path';
 

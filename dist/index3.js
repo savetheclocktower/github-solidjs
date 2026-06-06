@@ -748,3 +748,4 @@ var rendererExports = requireRenderer();
 var remote = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(rendererExports);
 
 exports.remote = remote;
+exports.rendererExports = rendererExports;

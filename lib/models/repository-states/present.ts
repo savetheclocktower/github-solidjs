@@ -15,7 +15,7 @@ import Commit from '../commit';
 import DiscardHistory, { SerializedDiscardHistory } from '../discard-history';
 import { HistorySnapshotWithFilePath } from '../discard-history-stores';
 import OperationStates from '../operation-states';
-import { buildFilePatch, buildMultiFilePatch } from '../patch';
+import { buildFilePatch, buildMultiFilePatch } from '../patch/builder';
 import { BuildFilePatchOptions } from '../patch/builder';
 import MultiFilePatch from '../patch/multi-file-patch';
 import PatchBuffer from '../patch/patch-buffer';

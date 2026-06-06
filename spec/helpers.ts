@@ -10,6 +10,7 @@ import * as Grim from 'grim';
 import path from 'path';
 import temp from 'temp';
 
+import { Confirm } from '../lib/app';
 import getRepoPipelineManager from '../lib/get-repo-pipeline-manager';
 import GitShellOutStrategy from '../lib/git-shell-out-strategy';
 import FileSystemChangeObserver from '../lib/models/file-system-change-observer';
@@ -212,7 +213,7 @@ export async function buildRepository(
 export function buildRepositoryWithPipeline(
   workingDirPath: string,
   options: {
-    confirm: typeof atom.confirm;
+    confirm: Confirm;
     notifications: NotificationManager;
     workspace: Workspace;
   }
@@ -278,11 +279,9 @@ export const assert = {
   },
   doesNotThrow(fn: () => unknown) {
     let didThrow = false;
-    let error: any = null;
     try {
       fn();
-    } catch (err: any) {
-      error = err;
+    } catch (_err: any) {
       didThrow = true;
     } finally {
       expect(didThrow).toBe(false);

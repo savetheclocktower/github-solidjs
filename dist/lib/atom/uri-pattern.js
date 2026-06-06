@@ -4,25 +4,6 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var url = require('url');
 
-function _interopNamespaceDefault(e) {
-    var n = Object.create(null);
-    if (e) {
-        Object.keys(e).forEach(function (k) {
-            if (k !== 'default') {
-                var d = Object.getOwnPropertyDescriptor(e, k);
-                Object.defineProperty(n, k, d.get ? d : {
-                    enumerable: true,
-                    get: function () { return e[k]; }
-                });
-            }
-        });
-    }
-    n.default = e;
-    return Object.freeze(n);
-}
-
-var url__namespace = /*#__PURE__*/_interopNamespaceDefault(url);
-
 const DIRECT_MATCH_PARTS = ['protocol', 'hostname', 'port', 'hash'];
 /**
  * Match and capture parts of a URI, like a specialized dialect of regular
@@ -78,99 +59,118 @@ const DIRECT_MATCH_PARTS = ['protocol', 'hostname', 'port', 'hash'];
 class URIPattern {
   constructor(string = '') {
     this.original = string;
-    const parsed = url__namespace.parse(dashEscape(string), true);
-    this.parts = {
-      protocol: asPart(parsed.protocol, '', ':'),
-      auth: splitAuth(parsed.auth, asPart),
-      hostname: asPart(parsed.hostname),
-      port: asPart(parsed.port),
-      pathname: (parsed.pathname || '').split('/').slice(1).map(segment => asPart(segment)),
-      query: Object.keys(parsed.query).reduce((acc, current) => {
-        acc[current] = asPart(parsed.query[current]);
-        return acc;
-      }, {}),
-      hash: asPart(parsed.hash, '#', '')
-    };
+    try {
+      const parsed = new url.URL(dashEscape(string));
+      let searchParams = parsed.searchParams;
+      let query = {};
+      for (let [key, value] of searchParams) {
+        query[key] = asPart(value);
+      }
+      this.parts = {
+        protocol: asPart(parsed.protocol, '', ':'),
+        auth: {
+          username: asPart(parsed.username),
+          password: asPart(parsed.password)
+        },
+        // auth: splitAuth(parsed.auth, asPart),
+        hostname: asPart(parsed.hostname),
+        port: asPart(parsed.port),
+        pathname: (parsed.pathname || '').split('/').slice(1).map(segment => asPart(segment)),
+        query,
+        hash: asPart(parsed.hash, '#', '')
+      };
+    } catch (err) {
+      console.error('Invalid URL:', string, dashEscape(string));
+      console.error(err);
+      throw err;
+    }
   }
   /**
    * Return whether the given string matches the URI pattern.
    */
   matches(string) {
-    if (string === undefined || string === null) {
+    if (string === undefined || string === null || !url.URL.canParse(string)) {
       return nonURIMatch;
     }
-    const other = url__namespace.parse(string, true);
-    const params = {};
-    // Direct matches.
-    for (const attr of DIRECT_MATCH_PARTS) {
-      if (!this.parts[attr].matchesIn(params, other[attr])) {
-        return nonURIMatch;
-      }
-    }
-    // auth
-    const auth = splitAuth(other.auth);
-    if (!this.parts.auth.username.matchesIn(params, auth.username)) {
-      return nonURIMatch;
-    }
-    if (!this.parts.auth.password.matchesIn(params, auth.password)) {
-      return nonURIMatch;
-    }
-    // pathname
-    const pathParts = (other.pathname || '').split('/').filter(p => p.length > 0);
-    let mineInd = 0;
-    let yoursInd = 0;
-    while (mineInd < this.parts.pathname.length && yoursInd < pathParts.length) {
-      const mine = this.parts.pathname[mineInd];
-      const yours = pathParts[yoursInd];
-      if (!mine.matchesIn(params, yours)) {
-        return nonURIMatch;
-      } else {
-        if (!mine.isSplat()) {
-          mineInd++;
-        }
-        yoursInd++;
-      }
-    }
-    while (mineInd < this.parts.pathname.length) {
-      const part = this.parts.pathname[mineInd];
-      if (!part.matchesEmptyIn(params)) {
-        return nonURIMatch;
-      }
-      mineInd++;
-    }
-    if (yoursInd !== pathParts.length) {
-      return nonURIMatch;
-    }
-    // Ensure the query string is equivalent to what is expected. This accounts
-    // for possible differences in order of query string parameters.
-    const remaining = new Set(Object.keys(this.parts.query));
-    for (const k in other.query) {
-      const yours = other.query[k];
-      remaining.delete(k);
-      const mine = this.parts.query[k];
-      if (mine === undefined) {
-        // A certain query parameter is present in mine, but not in yours.
-        return nonURIMatch;
-      }
-      const allYours = Array.isArray(yours) ? yours : [yours];
-      for (const each of allYours) {
-        if (!mine.matchesIn(params, each)) {
-          // A certain query parameter is present in yours, but not in mine —
-          // or the values disagree.
+    try {
+      // const other = url.parse(string, true);
+      const other = new url.URL(string);
+      const params = {};
+      // Direct matches.
+      for (const attr of DIRECT_MATCH_PARTS) {
+        if (!this.parts[attr].matchesIn(params, other[attr])) {
           return nonURIMatch;
         }
       }
-    }
-    for (const k of remaining) {
-      // These are query string keys that are present in ours but not present
-      // in theirs. This is permissible only when each such key has an empty
-      // value.
-      const part = this.parts.query[k];
-      if (!part.matchesEmptyIn(params)) {
+      // auth
+      // const auth = splitAuth(other.auth);
+      if (!this.parts.auth.username.matchesIn(params, other.username)) {
         return nonURIMatch;
       }
+      if (!this.parts.auth.password.matchesIn(params, other.password)) {
+        return nonURIMatch;
+      }
+      // pathname
+      const pathParts = (other.pathname || '').split('/').filter(p => p.length > 0);
+      let mineInd = 0;
+      let yoursInd = 0;
+      while (mineInd < this.parts.pathname.length && yoursInd < pathParts.length) {
+        const mine = this.parts.pathname[mineInd];
+        const yours = pathParts[yoursInd];
+        if (!mine.matchesIn(params, yours)) {
+          return nonURIMatch;
+        } else {
+          if (!mine.isSplat()) {
+            mineInd++;
+          }
+          yoursInd++;
+        }
+      }
+      while (mineInd < this.parts.pathname.length) {
+        const part = this.parts.pathname[mineInd];
+        if (!part.matchesEmptyIn(params)) {
+          return nonURIMatch;
+        }
+        mineInd++;
+      }
+      if (yoursInd !== pathParts.length) {
+        return nonURIMatch;
+      }
+      // Ensure the query string is equivalent to what is expected. This accounts
+      // for possible differences in order of query string parameters.
+      const remaining = new Set(Object.keys(this.parts.query));
+      for (const [key, value] of other.searchParams) {
+        const yours = value;
+        remaining.delete(key);
+        const mine = this.parts.query[key];
+        if (mine === undefined) {
+          // A certain query parameter is present in mine, but not in yours.
+          return nonURIMatch;
+        }
+        const allYours = Array.isArray(yours) ? yours : [yours];
+        for (const each of allYours) {
+          if (!mine.matchesIn(params, each ?? null)) {
+            // A certain query parameter is present in yours, but not in mine —
+            // or the values disagree.
+            return nonURIMatch;
+          }
+        }
+      }
+      for (const k of remaining) {
+        // These are query string keys that are present in ours but not present
+        // in theirs. This is permissible only when each such key has an empty
+        // value.
+        const part = this.parts.query[k];
+        if (!part.matchesEmptyIn(params)) {
+          return nonURIMatch;
+        }
+      }
+      return new URIMatch(string, params, this.original);
+    } catch (error) {
+      console.error('Invalid URL', JSON.stringify(string));
+      console.error(error);
+      return nonURIMatch;
     }
-    return new URIMatch(string, params, this.original);
   }
   /** Access the original string used to create this pattern. */
   getOriginal() {
@@ -209,6 +209,7 @@ class CapturePart {
     this.suffix = suffix;
   }
   matchesIn(params, other) {
+    if (other === null) return false;
     if (this.prefix.length > 0 && other.startsWith(this.prefix)) {
       other = other.slice(this.prefix.length);
     }
@@ -296,25 +297,6 @@ function asPart(patternSegment, prefix = '', suffix = '') {
   } else {
     return new ExactPart(dashUnescape(patternSegment));
   }
-}
-/**
- * Split the `.auth` field into username and password subcomponent.
- */
-function splitAuth(auth, fn = x => x) {
-  if (auth === null) {
-    return {
-      username: fn(null),
-      password: fn(null)
-    };
-  }
-  const ind = auth.indexOf(':');
-  return ind !== -1 ? {
-    username: fn(auth.slice(0, ind)),
-    password: fn(auth.slice(ind + 1))
-  } : {
-    username: fn(auth),
-    password: fn(null)
-  };
 }
 /**
  * Memorialize a successful match between a URI and a `URIPattern`, including

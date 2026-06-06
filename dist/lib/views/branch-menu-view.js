@@ -1,16 +1,16 @@
 'use strict';
 
 var web = require('../../web.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_gitPromptServer = require('../../worker-manager.js');
 var lib_atom_commands = require('../atom/commands.js');
-var index = require('../../index4.js');
+require('../../_commonjsHelpers.js');
 require('atom');
 require('electron');
 require('../../event-kit.js');
 require('path');
 require('querystring');
-require('../../_commonjsHelpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -24,33 +24,32 @@ require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/model-observer.js');
+require('../models/patch/patch-buffer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<option value=detached>`),
@@ -69,6 +68,7 @@ function BranchMenuView(rawProps) {
   let [createNew, setCreateNew] = solid.createSignal(false);
   let [checkedOutBranch, setCheckedOutBranch] = solid.createSignal(null);
   const didSelectItem = async event => {
+    if (!lib_gitPromptServer.eventHasTargetValue(event)) return;
     let branchName = event.target.value;
     await checkout(branchName);
   };

@@ -12,7 +12,6 @@ var lib_views_gitIdentityView = require('./git-identity-view.js');
 var lib_views_recentCommitsView = require('./recent-commits-view.js');
 var lib_views_stagingView = require('./staging-view.js');
 require('../../_commonjsHelpers.js');
-require('../../event-kit.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -25,43 +24,44 @@ require('../atom/uri-pattern.js');
 require('url');
 require('../items/commit-preview-item.js');
 require('../atom/pane-item.js');
+require('../../event-kit.js');
 require('../items/stub-item.js');
 require('../containers/commit-preview-container.js');
 require('../../index2.js');
-require('./loading-view.js');
+require('../models/patch/patch-buffer.js');
 require('../controllers/commit-preview-controller.js');
 require('electron');
 require('querystring');
 require('os');
 require('events');
+require('../models/model-observer.js');
 require('../../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('net');
 require('../models/author.js');
 require('../models/patch/file.js');
 require('../models/branch.js');
-require('../utils/console.js');
-require('../../tslib.es6.js');
+require('../../console.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../atom/commands.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('../atom/keystroke.js');
-require('../models/model-observer.js');
+require('./loading-view.js');
 require('./commit-view.js');
+require('../../index7.js');
 require('./observe-model.js');
 require('./git-tab-header-view.js');
 require('../items/commit-detail-item.js');
@@ -69,7 +69,7 @@ require('../containers/commit-detail-container.js');
 require('../controllers/commit-detail-controller.js');
 require('./commit-detail-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../index6.js');
 require('./time-ago.js');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
@@ -133,7 +133,9 @@ function GitTabView(rawProps) {
   // TODO: Focus management
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
-    if (props.repository.hasDirectory() && !lib_gitPromptServer.isValidWorkdir(props.repository.getWorkingDirectoryPath())) {
+    let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) return true;
+    if (props.repository.hasDirectory() && !lib_gitPromptServer.isValidWorkdir(workdir)) {
       return true;
     }
     if (props.repository.showGitTabInit()) {
@@ -151,6 +153,7 @@ function GitTabView(rawProps) {
   let repo = () => props.repository;
   const hasValidWorkdir = () => {
     let workdir = repo().getWorkingDirectoryPath();
+    if (!workdir) return false;
     return lib_gitPromptServer.isValidWorkdir(workdir);
   };
   const normalView = () => {
@@ -248,14 +251,8 @@ function GitTabView(rawProps) {
       get grammars() {
         return props.grammars;
       },
-      get mergeMessage() {
-        return props.mergeMessage;
-      },
       get isMerging() {
         return props.isMerging;
-      },
-      get isLoading() {
-        return props.isLoading;
       },
       get lastCommit() {
         return props.lastCommit;

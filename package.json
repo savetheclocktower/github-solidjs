@@ -27,9 +27,11 @@
     "@types/event-kit": "^2.4.4",
     "@types/fs-extra": "^11.0.4",
     "@types/jasmine": "^1.3.7",
+    "@types/lodash.isequalwith": "^4.4.9",
     "@types/node": "^20.19.11",
     "@types/temp": "^0.9.4",
-    "dedent-js": "^1.0.1",
+    "dedent": "^1.6.0",
+    "electron": "^37.4.0",
     "glob": "^11.0.3",
     "grim": "^2.0.3",
     "lodash.isequalwith": "^4.4.0",
@@ -38,21 +40,29 @@
     "solid-devtools": "^0.29.2"
   },
   "dependencies": {
+    "@ark-ui/solid": "^5.22.0",
     "@electron/remote": "^2.1.3",
+    "@octokit/graphql": "^9.0.1",
+    "@octokit/graphql-schema": "^15.26.0",
     "@solid-primitives/graphql": "^2.2.2",
+    "@tanstack/solid-query": "^5.85.5",
     "@thisbeyond/solid-select": "^0.15.0",
+    "@types/lodash.memoize": "^4.1.9",
+    "@urql/core": "^6.0.1",
     "bintrees": "^1.0.2",
     "classnames": "^2.5.1",
     "compare-sets": "^1.0.1",
-    "dompurify": "^2.5.8",
+    "dompurify": "^3.2.6",
     "dugite": "^2.7.1",
     "event-kit": "^2.5.3",
     "fs-extra": "^11.3.1",
+    "gql.tada": "^1.8.13",
     "keytar": "^7.9.0",
     "lodash.memoize": "^4.1.2",
     "marked": "^0.8.0",
+    "mkdirp": "^3.0.1",
     "moment": "^2.30.1",
-    "node-emoji": "^1.11.0",
+    "node-emoji": "^2.2.0",
     "p-props": "^6.0.0",
     "relay-runtime": "^5.0.0",
     "solid-js": "^1.8.11",
@@ -61,6 +71,7 @@
     "underscore-plus": "^1.7.0",
     "what-the-diff": "^0.6.0",
     "what-the-status": "^1.0.3",
+    "whats-my-line": "https://github.com/pulsar-edit/whats-my-line/archive/4029ca9567a0bf0f12843890461fb13e758cfcbf.tar.gz",
     "yubikiri": "^2.0.0"
   },
   "consumedServices": {
@@ -170,5 +181,8 @@
   "deserializers": {
     "github-solidjs:GitDockItem": "createDockItemStub",
     "github-solidjs:GithubDockItem": "createDockItemStub"
+  },
+  "overrides": {
+    "superstring": "github:savetheclocktower/superstring#e5e848017f7a28fe250b45f8c7f8ed244371d33d"
   }
 }

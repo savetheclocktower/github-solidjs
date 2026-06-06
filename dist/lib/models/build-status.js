@@ -1,7 +1,5 @@
 'use strict';
 
-// Commit or pull request build status, unified from those derived from the
-// Checks API and the Status API.
 const DEFAULT = {
   icon: 'unverified',
   classSuffix: 'pending'
@@ -30,6 +28,18 @@ const NEUTRAL = {
   icon: 'dash',
   classSuffix: 'neutral'
 };
+const SKIPPED = {
+  icon: 'dash',
+  classSuffix: 'neutral'
+};
+const STALE = {
+  icon: 'unverified',
+  classSuffix: 'pending'
+};
+const STARTUP_FAILURE = {
+  icon: 'alert',
+  classSuffix: 'failure'
+};
 const STATUS_CONTEXT_MAP = {
   EXPECTED: PENDING,
   PENDING,
@@ -40,6 +50,7 @@ const STATUS_CONTEXT_MAP = {
 function buildStatusFromStatusContext({
   state
 }) {
+  if (!state) return DEFAULT;
   return STATUS_CONTEXT_MAP[state] || DEFAULT;
 }
 const PENDING_CHECK_STATUSES = new Set(['QUEUED', 'IN_PROGRESS', 'REQUESTED']);
@@ -52,13 +63,16 @@ const COMPLETED_CHECK_CONCLUSION_MAP = {
   TIMED_OUT: ERROR,
   CANCELLED: ERROR,
   ACTION_REQUIRED,
-  NEUTRAL
+  NEUTRAL,
+  SKIPPED,
+  STALE,
+  STARTUP_FAILURE
 };
-function buildStatusFromCheckResult(checkRun) {
-  if (isPendingCheckName(checkRun.status)) {
+function buildStatusFromCheckResult(checkSuiteOrRun) {
+  if (isPendingCheckName(checkSuiteOrRun.status)) {
     return PENDING;
-  } else if (checkRun.status === 'COMPLETED' && checkRun.conclusion) {
-    return COMPLETED_CHECK_CONCLUSION_MAP[checkRun.conclusion] || DEFAULT;
+  } else if (checkSuiteOrRun.status === 'COMPLETED' && checkSuiteOrRun.conclusion) {
+    return COMPLETED_CHECK_CONCLUSION_MAP[checkSuiteOrRun.conclusion] || DEFAULT;
   } else {
     return DEFAULT;
   }

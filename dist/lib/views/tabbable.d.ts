@@ -1,6 +1,6 @@
+import { CommandRegistry } from 'atom';
 import { Component } from 'solid-js';
 import TabGroup from '../tab-group';
-import { CommandRegistry } from 'atom';
 interface TabbableProps {
     component: Component;
     tabGroup: TabGroup;

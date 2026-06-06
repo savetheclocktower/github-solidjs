@@ -26,7 +26,8 @@ export default class Search {
     return this.query;
   }
 
-  // A null search has insufficient information to construct a canned query, so it should always return no results.
+  // A null search has insufficient information to construct a canned query, so
+  // it should always return no results.
   isNull() {
     return this.attrs[NULL] || false;
   }

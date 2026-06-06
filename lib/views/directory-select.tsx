@@ -1,9 +1,11 @@
-// @ts-ignore
 import remote from '@electron/remote';
-import { TabbableTextEditor, TabbableButton } from './tabbable';
 import { CommandRegistry, TextBuffer } from 'atom';
-import TabGroup from '../tab-group';
+import { type BaseWindow, type OpenDialogOptions } from 'electron';
 import { mergeProps } from 'solid-js';
+
+import TabGroup from '../tab-group';
+
+import { TabbableButton, TabbableTextEditor } from './tabbable';
 
 const { dialog } = remote;
 
@@ -15,24 +17,25 @@ interface DirectorySelectProps {
 
   // Atom environment
   commands: CommandRegistry;
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
+  currentWindow: BaseWindow;
 }
 
-export default function DirectorySelect (rawProps: DirectorySelectProps) {
-  const props = mergeProps({
-    disabled: false,
-    showOpenDialog: (...args: unknown[]) => dialog.showOpenDialog(...args)
-  }, rawProps);
+export default function DirectorySelect(rawProps: DirectorySelectProps) {
+  const props = mergeProps(
+    {
+      disabled: false,
+      showOpenDialog: (window: BaseWindow, options: OpenDialogOptions) =>
+        dialog.showOpenDialog(window, options)
+    },
+    rawProps
+  );
 
   const chooseDirectory = async () => {
-    let { filePaths } = await props.showOpenDialog(props.currentWindow, {
+    let result = await props.showOpenDialog(props.currentWindow, {
       defaultPath: props.buffer.getText(),
-      properties: [
-        'openDirectory',
-        'createDirectory',
-        'promptToCreate'
-      ]
+      properties: ['openDirectory', 'createDirectory', 'promptToCreate']
     });
+    let { filePaths } = result as { filePaths: string[] };
     if (filePaths.length) {
       props.buffer.setText(filePaths[0]);
     }

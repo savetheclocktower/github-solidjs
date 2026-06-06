@@ -1,5 +1,6 @@
 import { Emitter } from 'event-kit';
 import { PasswordOutcome, UNAUTHORIZED } from '../shared/keytar-strategy';
+export type Token = string | PasswordOutcome | Error;
 export interface LoginStrategy {
     getPassword(name: string, account: string): Promise<string | PasswordOutcome | undefined>;
     replacePassword(service: string, account: string, newPassword: string): unknown;

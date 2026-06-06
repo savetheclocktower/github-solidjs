@@ -26,35 +26,34 @@ require('../lib/items/stub-item.js');
 require('../lib/atom/uri-pattern.js');
 require('url');
 require('../index2.js');
-require('../lib/views/loading-view.js');
+require('../lib/models/model-observer.js');
+require('../lib/models/patch/patch-buffer.js');
 require('../index3.js');
 require('child_process');
 require('dugite');
+require('what-the-diff');
 require('what-the-status');
 require('../lib/async-queue.js');
 require('net');
 require('../lib/models/author.js');
 require('../lib/models/patch/file.js');
 require('../lib/models/branch.js');
-require('../lib/utils/console.js');
-require('../tslib.es6.js');
+require('../console.js');
 require('../lib/models/patch/patch.js');
 require('../lib/models/patch/hunk.js');
 require('../lib/models/patch/region.js');
 require('../lib/models/patch/multi-file-patch.js');
-require('../lib/models/patch/patch-buffer.js');
 require('../lib/models/operation-states.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
-require('../lib/views/git-timings-view.js');
 require('../lib/atom/octicon.js');
 require('../index4.js');
 require('../lib/atom/commands.js');
 require('../lib/atom/button.js');
 require('../lib/views/file-patch-meta-view.js');
 require('../lib/atom/keystroke.js');
-require('../lib/models/model-observer.js');
+require('../lib/views/loading-view.js');
 require('../lib/action-pipeline.js');
 require('../lib/models/event-logger.js');
 require('../lib/models/repository-states/loading.js');
@@ -589,7 +588,7 @@ const assert = {
     let didThrow = false;
     try {
       fn();
-    } catch (err) {
+    } catch (_err) {
       didThrow = true;
     } finally {
       expect(didThrow).toBe(false);

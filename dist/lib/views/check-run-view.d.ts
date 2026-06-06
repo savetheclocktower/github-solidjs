@@ -1,16 +1,23 @@
-import { CheckConclusion, CheckStatusName } from '../models/build-status';
-export type CheckRun = {
+import { FragmentOf, ResultOf } from '../graphql/index';
+import { ActionMethods } from '../types/action-methods';
+export declare const CHECK_RUN_VIEW_CHECK_RUN: import("gql.tada").TadaDocumentNode<{
     name: string;
-    summary: string;
-    status: CheckStatusName;
-    conclusion?: CheckConclusion;
-    title?: string;
-    detailsUrl?: string;
-    permalink?: string;
-};
-interface BareCheckRunViewProps {
+    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+    title: string | null;
+    summary: string | null;
+    permalink: string;
+    detailsUrl: string | null;
+}, {}, {
+    fragment: "checkRunView_checkRun";
+    on: "CheckRun";
+    masked: true;
+}>;
+export type CheckRun = FragmentOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
+export type ResolvedCheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
+interface CheckRunViewProps {
     checkRun: CheckRun;
-    switchToIssueish(): unknown;
+    switchToIssueish: ActionMethods['switchToIssueish'];
 }
-declare function BareCheckRunView(props: BareCheckRunViewProps): import("solid-js").JSX.Element;
-export default BareCheckRunView;
+declare function CheckRunView(props: CheckRunViewProps): import("solid-js").JSX.Element;
+export default CheckRunView;

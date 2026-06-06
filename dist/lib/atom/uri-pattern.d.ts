@@ -11,6 +11,7 @@ type URIParts = {
     query: Record<string, Part>;
     hash: Part;
 };
+type URIParamsRecord = Record<string, string | string[]>;
 /**
  * Match and capture parts of a URI, like a specialized dialect of regular
  * expression. This is used by `PaneItem` to describe URIs that should launch
@@ -69,7 +70,7 @@ export default class URIPattern {
     /**
      * Return whether the given string matches the URI pattern.
      */
-    matches(string: any): MinimalURIMatch;
+    matches(string: string): MinimalURIMatch;
     /** Access the original string used to create this pattern. */
     getOriginal(): string;
     toString(): string;
@@ -78,10 +79,10 @@ export default class URIPattern {
  * Pattern component that matches its corresponding segment exactly.
  */
 declare class ExactPart {
-    string: string;
-    constructor(string: any);
-    matchesIn(_params: any, other: any): boolean;
-    matchesEmptyIn(_params: any): boolean;
+    string: string | null;
+    constructor(string: string | null);
+    matchesIn(_params: unknown, other: string | null): boolean;
+    matchesEmptyIn(_params: unknown): boolean;
     isSplat(): boolean;
 }
 /**
@@ -90,18 +91,18 @@ declare class ExactPart {
  */
 declare class CapturePart {
     name: string;
-    splat: string;
+    splat: boolean;
     prefix: string;
     suffix: string;
-    constructor(name: string, splat: string, prefix: string, suffix: string);
-    matchesIn(params: any, other: any): boolean;
-    matchesEmptyIn(params: any): boolean;
-    isSplat(): string;
+    constructor(name: string, splat: boolean, prefix: string, suffix: string);
+    matchesIn(params: URIParamsRecord, other: string | null): boolean;
+    matchesEmptyIn(params: URIParamsRecord): boolean;
+    isSplat(): boolean;
 }
 export interface MinimalURIMatch {
     ok(): boolean;
     getURI(): string | undefined;
-    getParams(): Record<string, string>;
+    getParams(): URIParamsRecord;
     toString(): string;
 }
 /**
@@ -110,12 +111,12 @@ export interface MinimalURIMatch {
  */
 export declare class URIMatch implements MinimalURIMatch {
     uri: string;
-    params: Record<string, string>;
+    params: URIParamsRecord;
     pattern: string;
-    constructor(uri: any, params: any, pattern: any);
+    constructor(uri: string, params: URIParamsRecord, pattern: string);
     ok(): boolean;
     getURI(): string;
-    getParams(): Record<string, string>;
+    getParams(): URIParamsRecord;
     getPattern(): string;
     toString(): string;
 }

@@ -9,7 +9,7 @@ export default class ModelObserver<
   TData extends unknown = unknown
 > {
   fetchData: (model: TModel) => Promise<TData | null>;
-  didUpdate: (model: TModel | null) => unknown;
+  didUpdate: (model: TModel | null, modelData: TData | null) => unknown;
 
   activeModel: TModel | null = null;
   activeModelData: TData | null = null;
@@ -26,7 +26,7 @@ export default class ModelObserver<
     didUpdate
   }: {
     fetchData?: (model: TModel) => Promise<TData>;
-    didUpdate?: (model: TModel | null) => unknown;
+    didUpdate?: (model: TModel | null, modelData: TData | null) => unknown;
   }) {
     // console.log('[ModelOberver] new', fetchData, didUpdate);
     this.fetchData = fetchData || (() => Promise.resolve(null));
@@ -46,7 +46,7 @@ export default class ModelObserver<
       this.activeModelData = null;
       this.inProgress = false;
       this.pending = false;
-      this.didUpdate(model);
+      this.didUpdate(model, null);
       if (model) {
         this.activeModelUpdateSubscription = model.onDidUpdate(() =>
           this.refreshModelData(model)
@@ -80,7 +80,7 @@ export default class ModelObserver<
       if (fetchDataPromise === this.lastFetchDataPromise) {
         this.activeModel = model;
         this.activeModelData = modelData;
-        this.didUpdate(model);
+        this.didUpdate(model, modelData);
       }
     } catch (err) {
       console.error('[ModelObserver] Error:');
