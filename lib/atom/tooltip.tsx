@@ -84,8 +84,6 @@ export default function Tooltip(rawProps: TooltipProps) {
     rawProps
   );
 
-  console.log('[Tooltip] props:', props);
-
   let tipSub = new Disposable();
 
   let node = document.createElement('div');

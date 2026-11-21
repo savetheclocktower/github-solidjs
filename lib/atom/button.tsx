@@ -1,7 +1,6 @@
 import cx from 'classnames';
 import { JSX, mergeProps, splitProps } from 'solid-js';
 
-
 interface ExtraButtonProps {
   /** Any class names to add in addition to the defaults. */
   class?: string
@@ -18,7 +17,7 @@ interface ExtraButtonProps {
  * `button` element may be provided in addition to the props defined in
  * {@link ExtraButtonProps}.
  */
-type ButtonProps = ExtraButtonProps & JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & ExtraButtonProps;
 
 const EXTRA_BUTTON_PROPS: Array<keyof ExtraButtonProps> = [
   'class',
@@ -65,7 +64,7 @@ interface ExtraButtonGroupProps {
  * a `div` element may be provided in addition to the props defined in {@link
  * ExtraButtonGroupProps}.
  */
-type ButtonGroupProps = ExtraButtonGroupProps & JSX.HTMLAttributes<HTMLDivElement>
+type ButtonGroupProps = JSX.HTMLAttributes<HTMLDivElement> & ExtraButtonGroupProps
 
 
 /**

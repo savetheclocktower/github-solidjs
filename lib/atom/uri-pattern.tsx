@@ -45,36 +45,37 @@ type URIParamsRecord = Record<string, string | string[]>;
  *   will cause the match to fail. However, it will match URLs for which the
  *   exact same query parameters exist, but in a different order.
  *
- * * `atomx-github-solidjs://hostname/path/{name}/fragment` will match and capture any
- *   second path segment.
- * * `atomx-github-solidjs://hostname/path/one/fragment` will match with
+ * - `atomx-github-solidjs://hostname/path/{name}/fragment` will match and
+ *   capture any second path segment.
+ * - `atomx-github-solidjs://hostname/path/one/fragment` will match with
  *   `{name: 'one'}`.
- * * `atomx-github-solidjs://hostname/path/two/fragment` will match with
+ * - `atomx-github-solidjs://hostname/path/two/fragment` will match with
  *   `{name: 'two'}`.
- * * `atomx-github-solidjs://hostname/path/fragment` will _not_ match.
+ * - `atomx-github-solidjs://hostname/path/fragment` will _not_ match.
  *
- * `atomx-github-solidjs://hostname/root/{segments...}` will capture any number of path
- * segments as an array. For example,
+ * `atomx-github-solidjs://hostname/root/{segments...}` will capture any number
+ * of path segments as an array. For example,
  *
- * * `atomx-github-solidjs://hostname/root/foo/bar/baz/` will match with `{segments:
- *   ['foo', 'bar', 'baz']}`.
- * * `atomx-github-solidjs://hostname/root/single` will match with `{segments:
+ * - `atomx-github-solidjs://hostname/root/foo/bar/baz/` will match with
+ *   `{segments: ['foo', 'bar', 'baz']}`.
+ * - `atomx-github-solidjs://hostname/root/single` will match with `{segments:
  *   ['single']}`; even a single segment will be matched as an array.
- * * `atomx-github-solidjs://hostname/root/` will match with `{segments: []}`.
+ * - `atomx-github-solidjs://hostname/root/` will match with `{segments: []}`.
  *
- * Query parameters and their values may be captured. Given:
- * `atomx-github-solidjs://hostname?q={value}`:
+ * Query parameters and their values may be captured. Given
+ * `atomx-github-solidjs://hostname?q={value}`,
  *
- * * `atomx-github-solidjs://hostname?q=foo` will match with `{value: 'foo'}`.
- * * `atomx-github-solidjs://hostname?q=one&q=two` will _not_ match.
+ * - `atomx-github-solidjs://hostname?q=foo` will match with `{value: 'foo'}`;
+ * - `atomx-github-solidjs://hostname?q=one&q=two` will _not_ match.
  *
- * To match multiple query parameters, use a splat parameter. Given:
- * `atomx-github-solidjs://hostname?q={value...}`:
+ * To match multiple query parameters, use a splat parameter. Given
+ * `atomx-github-solidjs://hostname?q={value...}`,
  *
- * * `atomx-github-solidjs://hostname?q=one&q=two` will match with `{value: ['one',
- *   'two']}`.
- * * `atomx-github-solidjs://hostname?q=single` will match with `{value: ['single']}`.
- * * `atomx-github-solidjs://hostname` will match with `{value: []}`.
+ * - `atomx-github-solidjs://hostname?q=one&q=two` will match with
+ *   `{value: ['one', 'two']}`;
+ * - `atomx-github-solidjs://hostname?q=single` will match with
+ *   `{value: ['single']}`;
+ * - `atomx-github-solidjs://hostname` will match with `{value: []}`.
  *
  * Protocol, username, password, or hostname may also contain capture
  * expressions: `{p}://hostname`, `foo://me:{password}@hostname`.

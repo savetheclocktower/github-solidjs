@@ -10,6 +10,7 @@ import type {
   MarkerLayer,
   TextEditor
 } from 'atom';
+import type Decoration from './decoration';
 
 interface ExtraBareMarkerLayerProps {
   editor?: TextEditor
@@ -52,7 +53,7 @@ function BareMarkerLayer(rawProps: BareMarkerLayerProps) {
       layerSub.dispose();
     }
     if (props.external !== undefined) {
-      layerRef = props.editor.getMarkerLayer(Number(props.external.id));
+      layerRef = props.editor.getMarkerLayer(props.external.id);
       if (!layerRef) return null;
       // @ts-ignore internal property
       if (layerRef !== props.external && layerRef.bufferMarkerLayer !== props.external) {

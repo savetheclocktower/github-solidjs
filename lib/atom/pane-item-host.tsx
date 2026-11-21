@@ -26,10 +26,10 @@ interface PaneItemHostProps<T extends BasePaneItem> {
  * Items come from three places:
  *
  * - an opener that this component registers for URIs the class matches;
- * - items that already exist when this component mounts (e.g., ones that
- *   were deserialized at startup, before the package activated);
- * - items added to the workspace later by other means (e.g., copies made
- *   when a pane is split).
+ * - items that already exist when this component mounts (e.g., ones that were
+ *   deserialized at startup, before the package activated);
+ * - items added to the workspace later by other means (e.g., copies made when
+ *   a pane is split).
  */
 export default function PaneItemHost<T extends BasePaneItem>(
   props: PaneItemHostProps<T>

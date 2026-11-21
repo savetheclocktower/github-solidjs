@@ -47,14 +47,6 @@ export interface DecorableContextValue {
 
 export const DecorableContext = createContext<DecorableContextValue>();
 
-// id?: number
-// bufferRange?: Range
-// markable?: Markable
-// children?: element
-// onDidChange?: function
-// handleID?: function
-// handleMarker?: function
-
 type Markable = TextEditor | DisplayMarkerLayer;
 
 type AugmentedDisplayMarkerChangedEvent = DisplayMarkerChangedEvent & {
@@ -83,8 +75,6 @@ function BareMarker(rawProps: BareMarkerProps) {
     },
     rawProps
   );
-
-  console.log('[BareMarker] props:', props);
 
   let markerRef: DisplayMarker | undefined;
 

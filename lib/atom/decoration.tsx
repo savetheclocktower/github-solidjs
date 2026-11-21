@@ -80,7 +80,7 @@ function displayMarkerLayersAreEqual(
  * Check whether a `DisplayMarkerLayer` belongs to a `TextEditor`.
  */
 function layerBelongsToEditor(layer: DisplayMarkerLayer, editor: TextEditor) {
-  let comparisonLayer = editor.getMarkerLayer(Number(layer.id));
+  let comparisonLayer = editor.getMarkerLayer(layer.id);
   if (!comparisonLayer) return false;
   return displayMarkerLayersAreEqual(layer, comparisonLayer);
 }
@@ -92,7 +92,6 @@ function markerBelongsToLayer(
   marker: DisplayMarker,
   layer: DisplayMarkerLayer
 ) {
-  // @ts-ignore TODO: Fix in `@pulsar/types`
   let comparisonMarker = layer.getMarker(marker.id);
   if (!comparisonMarker) return false;
   return comparisonMarker === marker;
@@ -107,7 +106,6 @@ function markerBelongsToEditor(
   editor: TextEditor,
   layer?: DisplayMarkerLayer
 ) {
-  // @ts-ignore
   let comparisonMarker = editor.getMarker(marker.id);
   if (comparisonMarker) {
     return comparisonMarker === marker;
@@ -161,7 +159,6 @@ function BareDecoration(rawProps: BareDecorationProps) {
     let { editor, marker, layer, decorateMethod } = props;
 
     decoration?.destroy();
-    // @ts-ignore
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
     if (layer) {
@@ -206,7 +203,6 @@ function BareDecoration(rawProps: BareDecorationProps) {
         );
       }
       subGutter = editor.observeGutters((gutter) => {
-        // @ts-ignore
         if (
           gutter.name &&
           gutter.name === props.gutterName &&

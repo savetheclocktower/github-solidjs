@@ -7,11 +7,7 @@ import {
 } from 'solid-js';
 import { CommandRegistry, CommandRegistryListener, Disposable } from 'atom';
 
-// registry: object
-// target: string | DOMNode
-// children: Command | Command[]
-
-type CommandTarget = string | Node; // Parameters<CommandRegistry['add']>[0];
+type CommandTarget = string | Node;
 
 interface CommandsProps {
   registry: CommandRegistry

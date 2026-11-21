@@ -6,6 +6,9 @@ import type {
   TextEditorElement,
   Workspace
 } from 'atom';
+import type Marker from './marker';
+import type MarkerLayer from './marker-layer';
+import type Decoration from './decoration';
 import {
   JSX,
   Ref,

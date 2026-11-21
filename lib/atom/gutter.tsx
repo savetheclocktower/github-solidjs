@@ -50,12 +50,9 @@ function BareGutter(rawProps: BareGutterProps) {
     } satisfies Partial<GutterOptions>,
     rawProps
   );
-  console.log('[BareGutter] props:', props);
 
   let [gutterProps] = splitProps(props, GUTTER_PROPS);
-
   const [gutter, setGutter] = createSignal<Gutter | null>(null);
-
   let sub = new Disposable();
 
   onCleanup(() => {
