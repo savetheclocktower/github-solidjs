@@ -12,8 +12,6 @@ export default function useUnresolvePrReviewThreadMutation(): import("@tanstack/
         } | null;
     } | null;
 }, Error, {
-    input: {
-        threadId: string;
-        clientMutationId?: string | null | undefined;
-    };
+    threadId: string;
+    clientMutationId?: string | null | undefined;
 }, unknown>;

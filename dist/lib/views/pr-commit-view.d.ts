@@ -1,9 +1,9 @@
-import { Commit } from '@octokit/graphql-schema';
+import { ResultOf } from '../graphql/index';
 export declare const PR_COMMIT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     committer: {
         avatarUrl: string;
         name: string | null;
-        date: unknown;
+        date: string | null;
     } | null;
     messageHeadline: string;
     messageBody: string;
@@ -13,13 +13,11 @@ export declare const PR_COMMIT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
 }, {}, {
     fragment: "prCommitView_item";
     on: "Commit";
-    masked: true;
+    masked: false;
 }>;
+export type PullRequestCommit = ResultOf<typeof PR_COMMIT_VIEW_ITEM>;
 interface PullRequestCommitViewProps {
-    item: Commit & {
-        shortSha: Commit['abbreviatedOid'];
-        sha: Commit['oid'];
-    };
+    item: PullRequestCommit;
     onBranch: boolean;
     openCommit(item: {
         sha: string;

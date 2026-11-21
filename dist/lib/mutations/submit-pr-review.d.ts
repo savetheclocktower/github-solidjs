@@ -8,11 +8,9 @@ export default function useSubmitPrReviewMutation(): import("@tanstack/solid-que
         } | null;
     } | null;
 }, Error, {
-    input: {
-        pullRequestReviewId?: string | null | undefined;
-        pullRequestId?: string | null | undefined;
-        event: "COMMENT" | "APPROVE" | "DISMISS" | "REQUEST_CHANGES";
-        clientMutationId?: string | null | undefined;
-        body?: string | null | undefined;
-    };
+    pullRequestReviewId?: string | null | undefined;
+    pullRequestId?: string | null | undefined;
+    event: "APPROVE" | "COMMENT" | "DISMISS" | "REQUEST_CHANGES";
+    clientMutationId?: string | null | undefined;
+    body?: string | null | undefined;
 }, unknown>;

@@ -4,7 +4,7 @@ import { GitError } from '../git-shell-out-strategy';
 export declare function openCommitDetailItem(ref: string, { workspace, repository }: {
     workspace: Workspace;
     repository: Repository;
-}): Promise<object>;
+}): Promise<import("atom").PaneItem>;
 interface OpenCommitDialogProps {
     request: {
         getParams(): unknown;

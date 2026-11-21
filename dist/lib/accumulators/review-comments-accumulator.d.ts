@@ -8,6 +8,10 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
     line: number | null;
     startLine: number | null;
     originalLine: number | null;
+    isResolved: boolean;
+    resolvedBy: {
+        login: string;
+    } | null;
     comments: {
         pageInfo: {
             hasNextPage: boolean;
@@ -18,17 +22,12 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
             node: {
                 id: string;
                 author: {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                    url: string;
-                } | {
                     __typename?: "Bot" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;
                 } | {
-                    __typename?: "Organization" | undefined;
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;
@@ -38,12 +37,17 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                     login: string;
                     url: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
+                    __typename?: "Organization" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                    url: string;
+                } | {
+                    __typename?: "User" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;
                 } | null;
-                bodyHTML: unknown;
+                bodyHTML: string;
                 body: string;
                 isMinimized: boolean;
                 state: "PENDING" | "SUBMITTED";
@@ -60,16 +64,21 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                 startLine: number | null;
                 originalStartLine: number | null;
                 outdated: boolean;
-                [$tada.fragmentRefs]: {
-                    emojiReactionsController_reactable: "Reactable";
-                };
+                __typename?: "PullRequestReviewComment" | undefined;
+                reactionGroups: {
+                    content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                    viewerHasReacted: boolean;
+                    reactors: {
+                        totalCount: number;
+                    };
+                }[] | null;
             } | null;
         } | null)[] | null;
     };
 }, {}, {
     fragment: "reviewCommentsAccumulator_reviewThread";
     on: "PullRequestReviewThread";
-    masked: true;
+    masked: false;
 }>;
 interface ReviewCommentsAccumulatorProps {
     thread: RCAReviewThread;

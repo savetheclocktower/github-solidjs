@@ -30,8 +30,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
@@ -79,6 +79,11 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [REPOSITORY_HOME_SELECTION_VIEW_USER]);
+// `node(id:)` can return any kind of node; only a user has organizations.
+function organizationsOf(page) {
+  let node = page.node;
+  return node && 'organizations' in node ? node.organizations : null;
+}
 function createInfiniteHomeSelectionQuery(id) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const baseParams = () => ({
@@ -99,15 +104,13 @@ function createInfiniteHomeSelectionQuery(id) {
       },
       initialPageParam: baseParams(),
       getNextPageParam(lastPage) {
-        let {
-          pageInfo
-        } = lastPage.user.organizations;
-        if (!pageInfo.hasNextPage) {
+        let pageInfo = organizationsOf(lastPage)?.pageInfo;
+        if (!pageInfo?.hasNextPage) {
           return undefined;
         }
         return {
           ...baseParams(),
-          cursor: pageInfo.endCursor
+          organizationCursor: pageInfo.endCursor
         };
       }
     };
@@ -118,6 +121,7 @@ function RepositoryHomeSelectionView(rawProps) {
     autofocusOwner: false,
     autofocusName: false
   }, rawProps);
+  const $query = createInfiniteHomeSelectionQuery(props.user?.id ?? '');
   const options = solid.createMemo(() => {
     if (!props.user) return [];
     let result = [{
@@ -126,7 +130,11 @@ function RepositoryHomeSelectionView(rawProps) {
       avatarURL: props.user.avatarUrl,
       disabled: false
     }];
-    for (let edge of props.user.organizations.edges ?? []) {
+    // This view's own query re-fetches from the first page, so once it has
+    // any pages, they supersede the first page that arrived with `user`.
+    let pages = $query.data?.pages ?? [];
+    let edges = pages.length ? pages.flatMap(page => organizationsOf(page)?.edges ?? []) : props.user.organizations.edges ?? [];
+    for (let edge of edges) {
       if (!edge?.node) continue;
       let {
         node
@@ -149,7 +157,6 @@ function RepositoryHomeSelectionView(rawProps) {
     }
     return result;
   });
-  const $query = createInfiniteHomeSelectionQuery(props.user?.id ?? '');
   const schedulePageLoad = () => {
     if ($query.hasNextPage && !$query.isFetchingNextPage) {
       $query.fetchNextPage();
@@ -164,11 +171,12 @@ function RepositoryHomeSelectionView(rawProps) {
   let interval;
   // Once we successfully fetch the first page, schedule subsequent page loads
   // every half-second until we have the whole list.
-  solid.createEffect(() => {
-    solid.on(() => $query.isSuccess, () => {
+  solid.createEffect(solid.on(() => $query.isSuccess, isSuccess => {
+    if (isSuccess && !interval) {
       interval = setInterval(schedulePageLoad, PAGE_DELAY);
-    });
-  });
+    }
+  }));
+  solid.onCleanup(() => clearInterval(interval));
   return (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild;

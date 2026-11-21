@@ -32,8 +32,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../controllers/reaction-picker-controller.js');
@@ -94,6 +94,11 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST]);
+// `node(id:)` can return any kind of node; only a pull request has reviews.
+function reviewsOf(page) {
+  let node = page.pullRequest;
+  return node && 'reviews' in node ? node.reviews : null;
+}
 function useReviewSummariesAccumulatorQuery(prId) {
   const initialParams = () => ({
     prId,
@@ -114,7 +119,7 @@ function useReviewSummariesAccumulatorQuery(prId) {
         let {
           hasNextPage,
           endCursor
-        } = lastPage.pullRequest.reviews?.pageInfo ?? {};
+        } = reviewsOf(lastPage)?.pageInfo ?? {};
         if (!hasNextPage) return undefined;
         return {
           ...initialParams(),
@@ -130,7 +135,7 @@ function ReviewSummariesAccumulator(props) {
   });
   const $query = useReviewSummariesAccumulatorQuery(props.prId);
   let locator = page => {
-    let results = (page.pullRequest.reviews?.edges ?? []).map(edge => edge?.node).filter(edge => !!edge);
+    let results = (reviewsOf(page)?.edges ?? []).map(edge => edge?.node).filter(edge => !!edge);
     return results;
   };
   return [_tmpl$(), solid.createComponent(lib_accumulators_accumulator, {

@@ -1,11 +1,11 @@
-import { TextEditor } from 'atom';
+import { AbstractPaneItem, TextEditor } from 'atom';
 import { Disposable, Emitter } from 'event-kit';
 export interface SerializedPaneItem {
     deserializer: string;
     uri: string;
     [key: string]: unknown;
 }
-export default abstract class BasePaneItem {
+export default abstract class BasePaneItem implements AbstractPaneItem {
     readonly uri: string;
     readonly element: HTMLDivElement;
     protected emitter: Emitter<{

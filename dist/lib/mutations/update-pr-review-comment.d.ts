@@ -8,9 +8,7 @@ export default function useUpdatePrReviewCommentMutation(): Promise<import("@tan
         } | null;
     } | null;
 }, Error, {
-    input: {
-        pullRequestReviewCommentId: string;
-        clientMutationId?: string | null | undefined;
-        body: string;
-    };
+    pullRequestReviewCommentId: string;
+    clientMutationId?: string | null | undefined;
+    body: string;
 }, unknown>>;

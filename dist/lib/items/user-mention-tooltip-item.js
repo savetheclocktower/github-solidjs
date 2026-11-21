@@ -29,18 +29,19 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('./file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>Could not load information`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<div><span>`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div><span> members`),
-  _tmpl$4 = /*#__PURE__*/web.template(`<div class=github-UserMentionTooltip><div class=github-UserMentionTooltip-avatar><img alt="repository owner's avatar"></div><div class=github-UserMentionTooltip-info><div class=github-UserMentionTooltip-info-username><strong></strong></div><div><span> repositories</span></div></div><div>`),
-  _tmpl$5 = /*#__PURE__*/web.template(`<div class=github-Loader><span class=github-Spinner>`);
+  _tmpl$2 = /*#__PURE__*/web.template(`<div>No such user or organization`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div><span>`),
+  _tmpl$4 = /*#__PURE__*/web.template(`<div><span> members`),
+  _tmpl$5 = /*#__PURE__*/web.template(`<div class=github-UserMentionTooltip><div class=github-UserMentionTooltip-avatar><img alt="repository owner's avatar"></div><div class=github-UserMentionTooltip-info><div class=github-UserMentionTooltip-info-username><strong></strong></div><div><span> repositories</span></div></div><div>`),
+  _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-Loader><span class=github-Spinner>`);
 const QUERY = lib_graphql_index.graphql(`
     query userMentionTooltipItemQuery($username: String!) {
       repositoryOwner(login: $username) {
@@ -85,9 +86,16 @@ function createUserMentionTooltipItemQuery(username) {
 }
 function UserMentionTooltipItemView(props) {
   const $query = createUserMentionTooltipItemQuery(props.username);
-  const owner = () => {
-    if (!$query.data) return null;
-    return $query.data.repositoryOwner;
+  const owner = () => $query.data?.repositoryOwner ?? null;
+  // A repository owner is either a user (who may have a company) or an
+  // organization (which has members).
+  const company = () => {
+    let o = owner();
+    return o && 'company' in o ? o.company : null;
+  };
+  const memberCount = () => {
+    let o = owner();
+    return o && 'membersWithRole' in o ? o.membersWithRole.totalCount : null;
   };
   return solid.createComponent(solid.Switch, {
     get children() {
@@ -100,64 +108,71 @@ function UserMentionTooltipItemView(props) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
+          return web.memo(() => !!$query.isSuccess)() && !owner();
+        },
+        get children() {
+          return _tmpl$2();
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
           return $query.isSuccess;
         },
         get children() {
-          var _el$2 = _tmpl$4(),
-            _el$3 = _el$2.firstChild,
+          var _el$3 = _tmpl$5(),
             _el$4 = _el$3.firstChild,
-            _el$5 = _el$3.nextSibling,
-            _el$6 = _el$5.firstChild,
+            _el$5 = _el$4.firstChild,
+            _el$6 = _el$4.nextSibling,
             _el$7 = _el$6.firstChild,
-            _el$11 = _el$6.nextSibling,
-            _el$12 = _el$11.firstChild,
+            _el$8 = _el$7.firstChild,
+            _el$12 = _el$7.nextSibling,
             _el$13 = _el$12.firstChild,
-            _el$14 = _el$5.nextSibling;
-          web.insert(_el$6, solid.createComponent(lib_atom_octicon, {
+            _el$14 = _el$13.firstChild,
+            _el$15 = _el$6.nextSibling;
+          web.insert(_el$7, solid.createComponent(lib_atom_octicon, {
             icon: "mention"
-          }), _el$7);
-          web.insert(_el$7, () => owner().login);
-          web.insert(_el$5, solid.createComponent(solid.Show, {
+          }), _el$8);
+          web.insert(_el$8, () => owner().login);
+          web.insert(_el$6, solid.createComponent(solid.Show, {
             get when() {
-              return owner()?.company;
+              return company();
             },
             get children() {
-              var _el$8 = _tmpl$2(),
-                _el$9 = _el$8.firstChild;
-              web.insert(_el$8, solid.createComponent(lib_atom_octicon, {
+              var _el$9 = _tmpl$3(),
+                _el$0 = _el$9.firstChild;
+              web.insert(_el$9, solid.createComponent(lib_atom_octicon, {
                 icon: "briefcase"
-              }), _el$9);
-              web.insert(_el$9, () => owner().company);
-              return _el$8;
+              }), _el$0);
+              web.insert(_el$0, company);
+              return _el$9;
             }
-          }), _el$11);
-          web.insert(_el$5, solid.createComponent(solid.Show, {
+          }), _el$12);
+          web.insert(_el$6, solid.createComponent(solid.Show, {
             get when() {
-              return owner()?.membersWithRole;
+              return memberCount() !== null;
             },
             get children() {
-              var _el$0 = _tmpl$3(),
-                _el$1 = _el$0.firstChild,
-                _el$10 = _el$1.firstChild;
-              web.insert(_el$0, solid.createComponent(lib_atom_octicon, {
+              var _el$1 = _tmpl$4(),
+                _el$10 = _el$1.firstChild,
+                _el$11 = _el$10.firstChild;
+              web.insert(_el$1, solid.createComponent(lib_atom_octicon, {
                 icon: "organization"
-              }), _el$1);
-              web.insert(_el$1, () => owner().membersWithRole.totalCount, _el$10);
-              return _el$0;
+              }), _el$10);
+              web.insert(_el$10, memberCount, _el$11);
+              return _el$1;
             }
-          }), _el$11);
-          web.insert(_el$11, solid.createComponent(lib_atom_octicon, {
-            icon: "repo"
           }), _el$12);
-          web.insert(_el$12, () => owner().repositories.totalCount, _el$13);
-          _el$14.style.setProperty("clear", "both");
-          solid.createRenderEffect(() => web.setAttribute(_el$4, "src", owner().avatarUrl));
-          return _el$2;
+          web.insert(_el$12, solid.createComponent(lib_atom_octicon, {
+            icon: "repo"
+          }), _el$13);
+          web.insert(_el$13, () => owner().repositories.totalCount, _el$14);
+          _el$15.style.setProperty("clear", "both");
+          solid.createRenderEffect(() => web.setAttribute(_el$5, "src", owner().avatarUrl));
+          return _el$3;
         }
       }), solid.createComponent(solid.Match, {
         when: true,
         get children() {
-          return _tmpl$5();
+          return _tmpl$6();
         }
       })];
     }

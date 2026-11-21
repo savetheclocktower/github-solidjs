@@ -1,6 +1,8 @@
 import { CommandRegistry, Config, Workspace } from 'atom';
 import GithubLoginModel from '../models/github-login-model';
+import { CredentialQuery } from '../git-prompt-server';
 import { EMPTY_FUNCTION } from '../helpers';
+import { PartialBy } from '../utils/types';
 type DialogRequestIdentifier = 'null' | 'init' | 'clone' | 'credential' | 'issueish' | 'commit' | 'create' | 'publish';
 export interface AbstractDialogRequest {
     identifier: DialogRequestIdentifier;
@@ -58,7 +60,7 @@ export declare const DialogRequests: {
         dirPath: string;
     }): DialogRequest<[string]>;
     clone(opts: Record<string, unknown>): DialogRequest<[string, string]>;
-    credential(opts: Record<string, unknown>): DialogRequest<[string]>;
+    credential(opts: PartialBy<CredentialQuery, "includeUsername" | "includeRemember" | "prompt">): DialogRequest<[string]>;
     issueish(): DialogRequest<[string]>;
     commit(): DialogRequest<[string]>;
     create(): DialogRequest<[CreateDialogParams]>;

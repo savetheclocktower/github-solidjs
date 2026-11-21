@@ -4,7 +4,7 @@ var solid = require('../../solid.js');
 var lib_controllers_multiFilePatchController = require('./multi-file-patch-controller.js');
 require('path');
 require('../../git-shell-out-strategy.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -28,8 +28,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
@@ -71,8 +71,8 @@ require('../atom/keystroke.js');
 require('../atom/tooltip.js');
 
 function ChangedFileController(props) {
-  console.log('[ChangedFileController] props:', props);
   const surface = () => {
+    if (!props.stagingStatus) return;
     props.surfaceFileAtPath(props.relPath, props.stagingStatus);
   };
   return (// Wait until the patch exists so that we don't have to pass the optional

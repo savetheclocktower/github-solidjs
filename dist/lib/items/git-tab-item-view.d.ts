@@ -1,4 +1,4 @@
-import { CommandRegistry, Config, Disposable, GrammarRegistry, NotificationManager, Project, TooltipManager, Workspace } from 'atom';
+import { Disposable } from 'atom';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
@@ -7,14 +7,6 @@ import { DidChangeContextEvent } from '../models/workdir-context-pool';
 import { RootControllerProps } from '../controllers/root-controller';
 import GitTabItem from './git-tab-item';
 export interface GitTabItemViewProps {
-    workspace: Workspace;
-    commands: CommandRegistry;
-    notifications: NotificationManager;
-    tooltips: TooltipManager;
-    grammars: GrammarRegistry;
-    project: Project;
-    confirm: typeof atom.confirm;
-    config: Config;
     repository: Repository;
     repositoryState: RepositoryState;
     loginModel: GitHubLoginModel;

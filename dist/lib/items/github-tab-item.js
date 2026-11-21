@@ -1,10 +1,10 @@
 'use strict';
 
-var basePaneItem = require('../../base-pane-item.js');
+var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 
 /** The GitHub dock item. Its view is `GithubTabItemView`. */
-class GithubTabItem extends basePaneItem.BasePaneItem {
+class GithubTabItem extends lib_atom_basePaneItem {
   static buildURI() {
     return GithubTabItem.URI;
   }

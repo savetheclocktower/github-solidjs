@@ -4,43 +4,7 @@
 export default function useAddReactionMutation(): import("@tanstack/solid-query").UseMutationResult<{
     addReaction: {
         subject: {
-            __typename?: "Issue" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
             __typename?: "PullRequest" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "Release" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "TeamDiscussion" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "TeamDiscussionComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
                 viewerHasReacted: boolean;
@@ -76,6 +40,15 @@ export default function useAddReactionMutation(): import("@tanstack/solid-query"
                 };
             }[] | null;
         } | {
+            __typename?: "Issue" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
             __typename?: "IssueComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
@@ -102,12 +75,37 @@ export default function useAddReactionMutation(): import("@tanstack/solid-query"
                     totalCount: number;
                 };
             }[] | null;
+        } | {
+            __typename?: "Release" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "TeamDiscussion" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "TeamDiscussionComment" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
         } | null;
     } | null;
 }, Error, {
-    input: {
-        subjectId: string;
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        clientMutationId?: string | null | undefined;
-    };
+    subjectId: string;
+    content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+    clientMutationId?: string | null | undefined;
 }, unknown>;

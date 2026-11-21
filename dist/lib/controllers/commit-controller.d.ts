@@ -1,4 +1,3 @@
-import { CommandRegistry, Config, GrammarRegistry, NotificationManager, TooltipManager, Workspace } from 'atom';
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
@@ -14,12 +13,6 @@ interface CommitControllerProps {
     currentBranch: AbstractBranch;
     userStore: UserStore;
     selectedCoAuthors: AbstractAuthor[];
-    commands: CommandRegistry;
-    config: Config;
-    grammars: GrammarRegistry;
-    notifications: NotificationManager;
-    tooltips: TooltipManager;
-    workspace: Workspace;
     updateSelectedCoAuthors(selectedCoAuthors: AbstractAuthor[], newCoAuthor?: AbstractAuthor): void;
     prepareToCommit(): unknown;
     commit(message: string, options: {

@@ -1,14 +1,7 @@
 'use strict';
 
-Object.defineProperty(exports, '__esModule', { value: true });
-
 var web = require('../../web.js');
-var index = require('../../index3.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-var lib_accumulators_checkSuitesAccumulator = require('../accumulators/check-suites-accumulator.js');
-var lib_helpers = require('../../helpers.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
-var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_accordion = require('./accordion.js');
 var lib_views_queryErrorTile = require('./query-error-tile.js');
@@ -17,14 +10,8 @@ var lib_views_timeAgo = require('./time-ago.js');
 var solid = require('../../solid.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
+require('../../helpers.js');
 require('atom');
-require('../graphql/index.js');
-require('../../graphql.web.js');
-require('./check-run-view.js');
-require('../models/build-status.js');
-require('./github-dotcom-markdown.js');
-require('../items/issueish-tooltip-item.js');
-require('../containers/issueish-tooltip-container.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -37,24 +24,10 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('./query-error-view.js');
-require('./error-view.js');
-require('./github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
-require('./issueish-link.js');
-require('electron');
-require('../items/issueish-detail-item.js');
-require('./check-suite-view.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/check-runs-accumulator.js');
 require('./donut-chart.js');
 require('../../moment.js');
 
@@ -68,29 +41,6 @@ const DEBUG = true;
 new lib_utils_console.Console('[IssueishListView]', {
   enabled: DEBUG
 });
-function createCheckSuitesInfiniteQuery(issueish) {
-  const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useInfiniteQuery(() => ({
-    queryKey: lib_queries_keys.KEYS.checkSuites(issueish),
-    async queryFn({
-      pageParam
-    }) {
-      let result = await lib_hooks_useGithubClient.gqlQuery(client(), lib_accumulators_checkSuitesAccumulator.CHECK_SUITES_ACCUMULATOR_COMMIT, {
-        checkSuiteCount: lib_helpers.CHECK_SUITE_PAGE_SIZE,
-        after: pageParam
-      });
-      return result;
-    },
-    getNextPageParam(lastPage) {
-      if (!lastPage.checkSuites.pageInfo.hasNextPage) {
-        return undefined;
-      }
-    },
-    initialPageParam() {
-      return null;
-    }
-  }));
-}
 function IssueishListView(props) {
   const openReviews = event => {
     event.stopPropagation();
@@ -229,5 +179,4 @@ function IssueishListView(props) {
 }
 web.delegateEvents(["click"]);
 
-exports.createCheckSuitesInfiniteQuery = createCheckSuitesInfiniteQuery;
-exports.default = IssueishListView;
+module.exports = IssueishListView;

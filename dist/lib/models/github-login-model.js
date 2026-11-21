@@ -175,8 +175,9 @@ class GithubLoginModel {
     this.emitter.dispose();
   }
 }
-// Be sure that we're requesting at least this many scopes on the token we grant through github.atom.io or we'll
-// give everyone a really frustrating experience ;-)
+// Be sure that we're requesting at least this many scopes on the token we
+// grant through github.atom.io or we'll give everyone a really frustrating
+// experience ;-)
 GithubLoginModel.REQUIRED_SCOPES = ['public_repo', 'read:org', 'user:email'];
 
 module.exports = GithubLoginModel;

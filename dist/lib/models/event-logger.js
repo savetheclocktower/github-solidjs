@@ -1,6 +1,6 @@
 'use strict';
 
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var remote = require('@electron/remote');
 var path = require('path');
 
@@ -58,7 +58,7 @@ class EventLogger {
     this.shortLog('stopped');
   }
   isEnabled() {
-    return process.env.ATOM_GITHUB_FS_EVENT_LOG || atom.config.get(packageConfig.configKey('filesystemEventDiagnostics'));
+    return process.env.ATOM_GITHUB_FS_EVENT_LOG || atom.config.get(lib_packageConfig.configKey('filesystemEventDiagnostics'));
   }
   getShortName() {
     return `${this.kind} @ ${this.shortDirectory}`;

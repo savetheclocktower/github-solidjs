@@ -1,8 +1,12 @@
-import { Repository as GithubRepository } from '@octokit/graphql-schema';
 import BranchSet from '../models/branch-set';
 import { AbstractRemote } from '../models/remote';
 interface CreatePullRequestTileProps {
-    repository?: GithubRepository;
+    repository?: {
+        defaultBranchRef: {
+            prefix: string;
+            name: string;
+        } | null;
+    } | null;
     remote: AbstractRemote;
     branches: BranchSet;
     aheadCount?: number;

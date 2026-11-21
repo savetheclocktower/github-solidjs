@@ -25,8 +25,8 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../models/build-status.js');
@@ -141,7 +141,7 @@ function IssueishListController(rawProps) {
       click: () => openOnGitHub(issueish.getGitHubURL())
     }));
   };
-  return solid.createComponent(lib_views_issueishListView.default, {
+  return solid.createComponent(lib_views_issueishListView, {
     get title() {
       return props.title;
     },

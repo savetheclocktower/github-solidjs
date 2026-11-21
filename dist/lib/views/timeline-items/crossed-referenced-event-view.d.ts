@@ -2,11 +2,11 @@ export declare const CROSS_REFERENCED_EVENT_VIEW_ITEM: import("gql.tada").TadaDo
     id: string;
     isCrossRepository: boolean;
     source: {
-        __typename: "Issue";
+        __typename: "PullRequest";
         number: number;
         title: string;
         url: string;
-        issueState: "CLOSED" | "OPEN";
+        prState: "OPEN" | "CLOSED" | "MERGED";
         repository: {
             name: string;
             isPrivate: boolean;
@@ -19,11 +19,11 @@ export declare const CROSS_REFERENCED_EVENT_VIEW_ITEM: import("gql.tada").TadaDo
             };
         };
     } | {
-        __typename: "PullRequest";
+        __typename: "Issue";
         number: number;
         title: string;
         url: string;
-        prState: "CLOSED" | "OPEN" | "MERGED";
+        issueState: "OPEN" | "CLOSED";
         repository: {
             name: string;
             isPrivate: boolean;
@@ -39,5 +39,5 @@ export declare const CROSS_REFERENCED_EVENT_VIEW_ITEM: import("gql.tada").TadaDo
 }, {}, {
     fragment: "crossReferencedEventView_item";
     on: "CrossReferencedEvent";
-    masked: true;
+    masked: false;
 }>;

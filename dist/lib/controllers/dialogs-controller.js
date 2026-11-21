@@ -16,7 +16,7 @@ var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_credentialDialog = require('../views/credential-dialog.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -37,8 +37,8 @@ require('net');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
@@ -73,6 +73,8 @@ require('../../index3.js');
 require('../models/model-observer.js');
 require('./create-dialog-controller.js');
 require('../hooks/use-config.js');
+require('../atom-environment.js');
+require('../hooks/use-model-value.js');
 require('../views/create-dialog-view.js');
 require('../views/directory-select.js');
 require('../views/remote-configuration-view.js');
@@ -320,7 +322,7 @@ const DIALOG_COMPONENTS = {
 };
 class DialogRequest {
   static copy(other) {
-    let result = new DialogRequest(other.identifier, other.params);
+    const result = new DialogRequest(other.identifier, other.params);
     result.isProgressing = other.isProgressing;
     result.onAccept(other.accept);
     result.onCancel(other.cancel);
@@ -360,12 +362,12 @@ function DialogsController(props) {
   const [{
     request
   }] = solid.splitProps(props, ['request']);
-  let accept = solid.createMemo(() => {
+  const accept = solid.createMemo(() => {
     if (props.request.isProgressing) {
       return async (...args) => {
         setPendingRequest(props.request);
         try {
-          let result = await props.request.accept(...args);
+          const result = await props.request.accept(...args);
           setPendingRequest(null);
           return result;
         } catch (error) {
@@ -388,12 +390,12 @@ function DialogsController(props) {
       };
     }
   });
-  let wrapped = solid.createMemo(() => {
+  const wrapped = solid.createMemo(() => {
     return wrapDialogRequest(request, {
       accept
     });
   });
-  let commonProps = () => {
+  const commonProps = () => {
     return {
       loginModel: props.loginModel,
       request: wrapped,

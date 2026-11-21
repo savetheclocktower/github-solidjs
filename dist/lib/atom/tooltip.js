@@ -17,8 +17,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('./base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 
@@ -27,7 +27,6 @@ function Tooltip(rawProps) {
   let props = solid.mergeProps({
     getItemComponent: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
-  console.log('[Tooltip] props:', props);
   let tipSub = new atom.Disposable();
   let node = document.createElement('div');
   node.classList.add('react-atom-tooltip');

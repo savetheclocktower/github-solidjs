@@ -6,11 +6,11 @@ export declare const CHECK_SUITE_VIEW_CHECK_SUITE: import("gql.tada").TadaDocume
         name: string;
     } | null;
     status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
 }, {}, {
     fragment: "checkSuiteView_checkSuite";
     on: "CheckSuite";
-    masked: true;
+    masked: false;
 }>;
 export type CheckSuite = FragmentOf<typeof CHECK_SUITE_VIEW_CHECK_SUITE>;
 export type ResolvedCheckSuite = ResultOf<typeof CHECK_SUITE_VIEW_CHECK_SUITE>;

@@ -1,7 +1,8 @@
-import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { GitError } from '../git-shell-out-strategy';
+import { RepositoryHomeSelectionUser } from './repository-home-selection-view';
 type CreateDialogViewProps = {
     request: {
         identifier: 'create' | 'publish';
@@ -29,7 +30,7 @@ type CreateDialogViewProps = {
     user: null;
     error: GitError;
 } | {
-    user: User;
+    user: RepositoryHomeSelectionUser;
     error?: GitError;
 });
 export default function CreateDialogView(props: CreateDialogViewProps): import("solid-js").JSX.Element;

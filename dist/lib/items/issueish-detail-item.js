@@ -2,7 +2,7 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var basePaneItem = require('../../base-pane-item.js');
+var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
 require('../../event-kit.js');
 require('url');
@@ -19,7 +19,7 @@ const param = value => [value ?? ''].flat().join('');
 /**
  * An issue or pull request on GitHub. Its view is `IssueishDetailItemView`.
  */
-class IssueishDetailItem extends basePaneItem.BasePaneItem {
+class IssueishDetailItem extends lib_atom_basePaneItem {
   static buildURI({
     host,
     owner,

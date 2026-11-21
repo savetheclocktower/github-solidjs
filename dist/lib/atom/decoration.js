@@ -20,8 +20,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('./base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 
@@ -56,7 +56,7 @@ function displayMarkerLayersAreEqual(displayMarkerLayer, comparisonLayer) {
  * Check whether a `DisplayMarkerLayer` belongs to a `TextEditor`.
  */
 function layerBelongsToEditor(layer, editor) {
-  let comparisonLayer = editor.getMarkerLayer(Number(layer.id));
+  let comparisonLayer = editor.getMarkerLayer(layer.id);
   if (!comparisonLayer) return false;
   return displayMarkerLayersAreEqual(layer, comparisonLayer);
 }
@@ -64,7 +64,6 @@ function layerBelongsToEditor(layer, editor) {
  * Check whether a `DisplayMarker` belongs to a `DisplayMarkerLayer`.
  */
 function markerBelongsToLayer(marker, layer) {
-  // @ts-ignore TODO: Fix in `@pulsar/types`
   let comparisonMarker = layer.getMarker(marker.id);
   if (!comparisonMarker) return false;
   return comparisonMarker === marker;
@@ -74,7 +73,6 @@ function markerBelongsToLayer(marker, layer) {
  * or via membership in a layer that belongs to the editor.
  */
 function markerBelongsToEditor(marker, editor, layer) {
-  // @ts-ignore
   let comparisonMarker = editor.getMarker(marker.id);
   if (comparisonMarker) {
     return comparisonMarker === marker;
@@ -108,7 +106,6 @@ function BareDecoration(rawProps) {
       decorateMethod
     } = props;
     decoration?.destroy();
-    // @ts-ignore
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
     if (layer) {
@@ -146,7 +143,6 @@ function BareDecoration(rawProps) {
         throw new Error('You are trying to decorate a gutter but did not supply the `gutterName` prop.');
       }
       subGutter = editor.observeGutters(gutter => {
-        // @ts-ignore
         if (gutter.name && gutter.name === props.gutterName && decorationTarget) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }

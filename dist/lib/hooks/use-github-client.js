@@ -22,8 +22,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
@@ -1558,10 +1558,6 @@ var C = function Client(e) {
 
 var Q = C;
 
-// 
-// // Use DocumentNodes directly
-// const query = gql`...`;
-// const result = await client.query(query, variables).toPromise();
 const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[useGithubClient]', {
   enabled: DEBUG
@@ -1570,18 +1566,6 @@ const GithubClientContext = solid.createContext({
   client: () => makeClientWithToken(null),
   token: () => null
 });
-// function makeRequestWithClient<ResponseData>(
-//   client: GraphQLClient,
-//   query: string | GraphQLDocumentNode,
-//   parameters?: RequestParameters
-// ): GraphQlResponse<ResponseData> {
-//   let gqlString = typeof query === 'string' ? query : query.toString();
-//   if (gqlString === '[object Object]') {
-//     console.error('WHOOPS! Bad conversion of item:', query, gqlString);
-//     throw new Error('Bad GQL!');
-//   }
-//   return client.query<ResponseData>(gqlString, parameters);
-// }
 function makeClientWithToken(token) {
   if (token === null) {
     CONSOLE.warn('Returning TOKENLESS client', performance.now());
@@ -1609,21 +1593,6 @@ function makeClientWithToken(token) {
     exchanges: [fetchExchange]
   });
   return client;
-  //
-  // // let defaults = token
-  // //   ? {
-  // //       headers: {
-  // //         authorization: `token ${token}`
-  // //       }
-  // //     }
-  // //   : {};
-  // // let client = graphql.defaults(defaults);
-  // return <ResponseData,>(
-  //   query: string | GraphQLDocumentNode,
-  //   parameters?: RequestParameters
-  // ) => {
-  //   return makeRequestWithClient<ResponseData>(client, query, parameters);
-  // };
 }
 async function gqlQuery(client, query, variables) {
   let result = await client.query(query, variables ?? {});
@@ -1639,12 +1608,6 @@ async function gqlQuery(client, query, variables) {
   }
   return result.data;
 }
-// interface SimpleGraphQLClient {
-//   <ResponseData>(
-//     query: string | GraphQLDocumentNode,
-//     parameters?: RequestParameters
-//   ): GraphQlResponse<ResponseData>;
-// }
 function GithubClientProvider(props) {
   const [client, setClient] = solid.createSignal(makeClientWithToken(null));
   const [token, setToken] = solid.createSignal(null);

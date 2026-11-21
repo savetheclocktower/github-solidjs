@@ -1,7 +1,7 @@
 'use strict';
 
 var web = require('../../web.js');
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
 var eventKit = require('../../event-kit.js');
@@ -31,8 +31,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../atom/button.js');
 require('../atom/octicon.js');
@@ -169,7 +169,7 @@ function MultiFilePatchView(rawProps) {
     nextSelectionMode = 'hunk';
     let editor = refEditor();
     editor?.setSelectedBufferRange(firstHunk.getRange());
-    subs.add(props.config.onDidChange(packageConfig.configKey('showDiffIconGutter'), ({
+    subs.add(props.config.onDidChange(lib_packageConfig.configKey('showDiffIconGutter'), ({
       newValue
     }) => setShowDiffIconGutter(newValue)));
     if (props.initChangedFilePath && (props.initChangedFilePosition ?? 0) >= 0) {

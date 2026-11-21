@@ -1,20 +1,14 @@
 'use strict';
 
-var atom = require('atom');
-var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
+var lib_hooks_useModelValue = require('./use-model-value.js');
+require('../../solid.js');
 
-function useConfig(config, keyPath) {
-  let [currentValue, setCurrentValue] = solid.createSignal(config.get(keyPath));
-  let sub = new atom.Disposable();
-  solid.createEffect(solid.on(() => keyPath, keyPath => {
-    sub.dispose();
-    setCurrentValue(config.get(keyPath));
-    sub = config.onDidChange(({
-      newValue
-    }) => setCurrentValue(newValue));
-  }));
-  solid.onCleanup(() => sub.dispose());
-  return currentValue;
+function useConfig(keyPath) {
+  const {
+    config
+  } = lib_atomEnvironment.useAtom();
+  return lib_hooks_useModelValue.useModelValue(() => config, c => c.get(keyPath), (c, callback) => c.onDidChange(keyPath, callback));
 }
 
 exports.useConfig = useConfig;

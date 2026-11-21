@@ -3,7 +3,7 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var index$1 = require('../../index6.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
@@ -28,8 +28,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/model-observer.js');
 
@@ -247,8 +247,8 @@ function CommitView(props) {
   };
   solid.createEffect(() => scheduleShowWorking(props.isCommitting));
   solid.onMount(() => {
-    setAutoWrap(props.config.get(packageConfig.configKey('automaticCommitMessageWrapping')));
-    subscriptions.add(props.config.onDidChange(packageConfig.configKey('automaticCommitMessageWrapping'), ({
+    setAutoWrap(props.config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping')));
+    subscriptions.add(props.config.onDidChange(lib_packageConfig.configKey('automaticCommitMessageWrapping'), ({
       newValue
     }) => setAutoWrap(newValue)), props.messageBuffer.onDidChange(() => setCommitMessageText(props.messageBuffer.getText())));
     let editor = refEditor();
@@ -370,8 +370,8 @@ function CommitView(props) {
   });
   const remainingCharactersClassNames = index.classnames('github-CommitView-remaining-characters', remainingCharactersClassName);
   const toggleHardWrap = () => {
-    const currentSetting = props.config.get(packageConfig.configKey('automaticCommitMessageWrapping'));
-    props.config.set(packageConfig.configKey('automaticCommitMessageWrapping'), !currentSetting);
+    const currentSetting = props.config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping'));
+    props.config.set(lib_packageConfig.configKey('automaticCommitMessageWrapping'), !currentSetting);
   };
   const commitIsEnabled = (amend = false) => {
     return !props.isCommitting && (amend || props.stagedChangesExist) && !props.mergeConflictsExist && props.lastCommit.isPresent() && (props.deactivateCommitBox || amend || isValidMessage());

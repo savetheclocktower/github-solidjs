@@ -431,7 +431,7 @@ export default class GithubPackage {
 
     render(
       () => (
-        <AtomServicesProvider services={atom}>
+        <AtomServicesProvider environment={atom}>
           <App
             getLoadSettings={this.getLoadSettings}
             configDirPath={this.configDirPath}

@@ -1,18 +1,13 @@
 'use strict';
 
-Object.defineProperty(exports, '__esModule', { value: true });
-
 var index = require('../../index3.js');
-var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_controllers_issueishListController = require('../controllers/issueish-list-controller.js');
-var lib_accumulators_checkRunsAccumulator = require('../accumulators/check-runs-accumulator.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
-var lib_views_checkSuiteView = require('../views/check-suite-view.js');
 require('@electron/remote');
 require('../models/issueish.js');
 require('../../moment.js');
@@ -21,6 +16,7 @@ require('url');
 require('../models/build-status.js');
 require('../accumulators/check-suites-accumulator.js');
 require('../../web.js');
+require('atom');
 require('../views/check-run-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
@@ -38,8 +34,8 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../../graphql.web.js');
@@ -53,8 +49,10 @@ require('./user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');
+require('../views/check-suite-view.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
+require('../accumulators/check-runs-accumulator.js');
 require('../views/issueish-list-view.js');
 require('../views/accordion.js');
 require('../views/query-error-tile.js');
@@ -66,66 +64,6 @@ const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[IssueishSearchContainer]', {
   enabled: DEBUG
 });
-const CHECK_SUITES_ACCUMULATOR_COMMIT = lib_graphql_index.graphql(`
-    fragment checkSuitesAccumulator_commit on Commit {
-      id
-      checkSuites(first: $checkSuiteCount, after: $checkSuiteCursor) {
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-
-        edges {
-          cursor
-          node {
-            id
-            status
-            conclusion
-
-            ...checkSuiteView_checkSuite
-            ...checkRunsAccumulator_checkSuite
-          }
-        }
-      }
-    }
-  `, [lib_views_checkSuiteView.CHECK_SUITE_VIEW_CHECK_SUITE, lib_accumulators_checkRunsAccumulator.CHECK_RUNS_ACCUMULATOR_CHECK_SUITE]);
-const ISSUEISH_LIST_CONTROLLER_RESULTS = lib_graphql_index.graphql(`
-    fragment issueishListController_results on PullRequest {
-      number
-      title
-      url
-      author {
-        login
-        avatarUrl
-      }
-      createdAt
-      headRefName
-
-      repository {
-        id
-        name
-        owner {
-          login
-        }
-      }
-
-      commits(last: 1) {
-        nodes {
-          commit {
-            status {
-              contexts {
-                id
-                state
-              }
-            }
-
-            ...checkSuitesAccumulator_commit
-          }
-        }
-      }
-    }
-  `, [CHECK_SUITES_ACCUMULATOR_COMMIT]);
-// ${}
 const QUERY = lib_graphql_index.graphql(`
     query issueishSearchContainerQuery(
       $searchQuery: String!
@@ -142,9 +80,10 @@ const QUERY = lib_graphql_index.graphql(`
         }
       }
     }
-  `, [ISSUEISH_LIST_CONTROLLER_RESULTS]);
+  `, [lib_controllers_issueishListController.ISSUEISH_LIST_CONTROLLER_RESULTS]);
 function createIssueishSearchContainerQuery(variables, queryOptions = () => ({})) {
   const client = lib_hooks_useGithubClient.useGithubClient();
+  // `gqlQuery` throws only `QueryError`s.
   let $query = index.useQuery(() => {
     let vars = variables();
     return {
@@ -165,6 +104,11 @@ function createIssueishSearchContainerQuery(variables, queryOptions = () => ({})
   }));
   return $query;
 }
+// The search can return any kind of node, but only pull requests select any
+// fields; everything else comes back as (at most) a `__typename`.
+function isPullRequestResult(node) {
+  return node != null && 'number' in node;
+}
 // interface QueryParams {
 //   searchQuery: string;
 //   first: number;
@@ -179,7 +123,6 @@ function IssueishSearchContainer(rawProps) {
     limit: 20
   }, rawProps);
   CONSOLE.log('Props:', props);
-  new atom.Disposable();
   const variables = () => ({
     searchQuery: props.search.createQuery(),
     first: props.limit,
@@ -231,7 +174,7 @@ function IssueishSearchContainer(rawProps) {
               return $query.data.search.issueCount;
             },
             get results() {
-              return $query.data.search.nodes;
+              return ($query.data.search.nodes ?? []).filter(isPullRequestResult);
             },
             isLoading: false
           }, controllerProps));
@@ -241,5 +184,4 @@ function IssueishSearchContainer(rawProps) {
   });
 }
 
-exports.CHECK_SUITES_ACCUMULATOR_COMMIT = CHECK_SUITES_ACCUMULATOR_COMMIT;
-exports.default = IssueishSearchContainer;
+module.exports = IssueishSearchContainer;

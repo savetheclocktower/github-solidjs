@@ -7,7 +7,7 @@ var electron = require('electron');
 var solid = require('../../solid.js');
 var url = require('url');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
 

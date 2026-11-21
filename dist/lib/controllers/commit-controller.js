@@ -2,13 +2,14 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var packageConfig = require('../../package-config.js');
 var atom = require('atom');
 var index = require('../../index.js');
 var path = require('path');
 var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useIsActivePaneItem = require('../hooks/use-is-active-pane-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_commitView = require('../views/commit-view.js');
 require('../../_commonjsHelpers.js');
@@ -19,8 +20,8 @@ require('util');
 require('assert');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../web.js');
 require('../../index6.js');
@@ -37,7 +38,7 @@ require('../focusable-group.js');
 require('../views/observe-model.js');
 require('../models/model-observer.js');
 
-let DEBUG = true;
+const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[CommitController]', {
   enabled: DEBUG
 });
@@ -48,15 +49,15 @@ function chomp(line) {
 }
 function wrapCommitMessage(message) {
   // Hard wrap message (except for first line) at 72 characters.
-  let results = [];
-  let lines = message.split('\n');
-  for (let [index, line] of lines.entries()) {
+  const results = [];
+  const lines = message.split('\n');
+  for (const [index, line] of lines.entries()) {
     if (line.length <= 72 || index === 0) {
       results.push(line);
     } else {
-      let matches = line.match(/.{1,72}(\s|$)|\S+?(\s|$)/g);
+      const matches = line.match(/.{1,72}(\s|$)|\S+?(\s|$)/g);
       if (!matches) continue;
-      for (let match of matches) {
+      for (const match of matches) {
         results.push(chomp(match));
       }
     }
@@ -64,12 +65,27 @@ function wrapCommitMessage(message) {
   return results.join('\n');
 }
 function CommitController(props) {
-  let subs = new atom.CompositeDisposable();
+  const subs = new atom.CompositeDisposable();
+  const {
+    commands,
+    config,
+    grammars,
+    tooltips,
+    workspace
+  } = lib_atomEnvironment.useAtom();
   const [_key, setKey] = solid.createSignal(0);
   const forceUpdate = () => setKey(prev => prev + 1);
+  // Initial buffer value will be seeded by the effect just below.
   const commitMessageBuffer = new atom.TextBuffer({
-    text: props.repository.getCommitMessage()
+    text: ''
   });
+  solid.createEffect(solid.on(() => props.repository, repo => {
+    const sync = () => commitMessageBuffer.setTextViaDiff(repo.getCommitMessage());
+    sync();
+    const sub = repo.onDidUpdate(sync);
+    solid.onCleanup(() => sub.dispose());
+    // previewWatcher.setPattern(CommitPreviewItem.buildURI(repo.getWorkingDirectoryPath()));
+  }));
   const handleMessageChange = () => {
     if (!props.repository.isPresent()) return;
     setCommitMessage(commitMessageBuffer.getText(), {
@@ -77,31 +93,36 @@ function CommitController(props) {
     });
   };
   const setGrammarOnEditor = (grammar, editor) => {
-    let buffer = editor.getBuffer();
+    const buffer = editor.getBuffer();
     // @ts-ignore Undocumented API
     buffer.setLanguageMode(
     // @ts-ignore Undocumented API
-    props.grammars.languageModeForGrammarAndBuffer(grammar, editor));
+    grammars.languageModeForGrammarAndBuffer(grammar, editor));
   };
   // const previewWatcher = watchWorkspaceItem(
-  //   props.workspace,
+  //   workspace,
   //   CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()),
   //
   //   'commitPreviewActive'
   // );
   // subs.add(previewWatcher);
+  // eslint-disable-next-line solid/reactivity -- runs at event time
   subs.add(commitMessageBuffer.onDidChange(handleMessageChange));
   solid.onCleanup(() => subs.dispose());
   solid.onMount(() => {
-    subs.add(props.workspace.onDidAddTextEditor(({
+    subs.add(
+    // eslint-disable-next-line solid/reactivity -- runs at event time
+    workspace.onDidAddTextEditor(({
       textEditor
     }) => {
       CONSOLE.warn('Text editor added?', textEditor, textEditor?.getPath?.());
       if (props.repository.isPresent() && textEditor.getPath() === getCommitMessagePath()) {
-        let grammar = props.grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
+        const grammar = grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
         if (grammar) setGrammarOnEditor(grammar, textEditor);
       }
-    }), props.workspace.onDidDestroyPaneItem(async ({
+    }),
+    // eslint-disable-next-line solid/reactivity -- runs at event time
+    workspace.onDidDestroyPaneItem(async ({
       item
     }) => {
       if (!itemHasPath(item)) return;
@@ -120,12 +141,7 @@ function CommitController(props) {
   const operationStates = () => props.repository.getOperationStates();
   let refCommitView;
   // Whether this repository's commit preview is showing.
-  const isActivePaneItem = lib_hooks_useIsActivePaneItem(props.workspace, item => item instanceof lib_items_commitPreviewItem && item.getWorkingDirectory() === (props.repository.getWorkingDirectoryPath() ?? ''));
-  solid.createEffect(prevRepository => {
-    commitMessageBuffer.setTextViaDiff(getCommitMessage());
-    if (prevRepository !== props.repository) ;
-    return props.repository;
-  }, props.repository);
+  const isActivePaneItem = lib_hooks_useIsActivePaneItem(workspace, item => item instanceof lib_items_commitPreviewItem && item.getWorkingDirectory() === (props.repository.getWorkingDirectoryPath() ?? ''));
   const repo = () => props.repository;
   const commit = (message, coAuthors = [], {
     amend = false
@@ -135,7 +151,7 @@ function CommitController(props) {
       msg = getCommitMessageEditors()[0].getText();
       verbatim = false;
     } else {
-      let wrapMessage = props.config.get(packageConfig.configKey('automaticCommitMessageWrapping'));
+      const wrapMessage = config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping'));
       msg = wrapMessage ? wrapCommitMessage(message) : message;
       verbatim = true;
     }
@@ -149,17 +165,14 @@ function CommitController(props) {
     if (!repo().isPresent()) return;
     repo().setCommitMessage(message, options);
   };
-  const getCommitMessage = () => {
-    return repo().getCommitMessage();
-  };
   const getCommitMessagePath = () => {
-    let workdir = props.repository.getGitDirectoryPath();
+    const workdir = props.repository.getGitDirectoryPath();
     // if (!workdir) throw new Error('Workdir not known');
     return path.join(workdir ?? '', 'ATOM_COMMIT_EDITMSG');
   };
   const getCommitMessageEditors = () => {
     if (repo().isPresent()) return [];
-    return props.workspace.getTextEditors().filter(editor => editor.getPath(), getCommitMessagePath());
+    return workspace.getTextEditors().filter(editor => editor.getPath(), getCommitMessagePath());
   };
   const toggleExpandedCommitMessageEditor = async messageFromBox => {
     if (isCommitMessageEditorExpanded()) {
@@ -178,11 +191,11 @@ function CommitController(props) {
     return getCommitMessageEditors().length > 0;
   };
   const commitMessageEditorIsInForeground = () => {
-    const commitMessageEditorsInForeground = props.workspace.getPanes().map(pane => pane.getActiveItem()).filter(item => itemHasPath(item) && item.getPath() === getCommitMessagePath());
+    const commitMessageEditorsInForeground = workspace.getPanes().map(pane => pane.getActiveItem()).filter(item => itemHasPath(item) && item.getPath() === getCommitMessagePath());
     return commitMessageEditorsInForeground.length > 0;
   };
   const activateCommitMessageEditor = () => {
-    let panes = props.workspace.getPanes();
+    const panes = workspace.getPanes();
     let editor = null;
     panes.find(pane => {
       editor = pane.getItems().find(item => itemHasPath(item) && item.getPath() === getCommitMessagePath()) ?? null;
@@ -190,9 +203,10 @@ function CommitController(props) {
     return !!editor;
   };
   const closeAllOpenCommitMessageEditors = () => {
-    return Promise.all(props.workspace.getPanes().map(pane => {
+    const messagePath = getCommitMessagePath();
+    return Promise.all(workspace.getPanes().map(pane => {
       return Promise.all(pane.getItems().map(async item => {
-        if (itemHasPath(item) && item.getPath() === getCommitMessagePath()) {
+        if (itemHasPath(item) && item.getPath() === messagePath) {
           const destroyed = await pane.destroyItem(item);
           if (!destroyed) {
             pane.activateItem(item);
@@ -204,30 +218,28 @@ function CommitController(props) {
   let grammarSubscription;
   const openCommitMessageEditor = async messageFromBox => {
     await index.fs.writeFile(getCommitMessagePath(), messageFromBox, 'utf8');
-    const commitEditor = await props.workspace.open(getCommitMessagePath());
-    const grammar = props.grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
-    if (grammar) {
-      // @ts-ignore Bad API definition
+    const commitEditor = await workspace.open(getCommitMessagePath());
+    const grammar = grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
+    if (grammar && commitEditor instanceof atom.TextEditor) {
       commitEditor.setGrammar(grammar);
     } else {
-      grammarSubscription = props.grammars.onDidAddGrammar(grammarAdded);
+      grammarSubscription = grammars.onDidAddGrammar(grammarAdded);
       subs.add(grammarSubscription);
     }
   };
   const grammarAdded = grammar => {
     if (grammar.scopeName !== COMMIT_GRAMMAR_SCOPE) return;
     grammarSubscription?.dispose();
-    for (let editor of getCommitMessageEditors()) {
-      // @ts-ignore Bad API definition
+    for (const editor of getCommitMessageEditors()) {
       editor.setGrammar(grammar);
     }
   };
   const toggleCommitPreview = () => {
     const uri = lib_items_commitPreviewItem.buildURI(repo().getWorkingDirectoryPath());
-    if (props.workspace.hide(uri)) {
+    if (workspace.hide(uri)) {
       return Promise.resolve();
     } else {
-      return props.workspace.open(uri, {
+      return workspace.open(uri, {
         searchAllPanes: true,
         pending: true
       });
@@ -236,7 +248,7 @@ function CommitController(props) {
   const activateCommitPreview = async () => {
     const uri = lib_items_commitPreviewItem.buildURI(repo().getWorkingDirectoryPath());
     // @ts-ignore Bad API definition
-    return await props.workspace.open(uri, {
+    return await workspace.open(uri, {
       searchAllPanes: true,
       pending: true,
       activate: true
@@ -247,15 +259,9 @@ function CommitController(props) {
       var _ref$ = refCommitView;
       typeof _ref$ === "function" ? _ref$(r$) : refCommitView = r$;
     },
-    get workspace() {
-      return props.workspace;
-    },
-    get tooltips() {
-      return props.tooltips;
-    },
-    get config() {
-      return props.config;
-    },
+    workspace: workspace,
+    tooltips: tooltips,
+    config: config,
     get stagedChangesExist() {
       return props.stagedChangesExist;
     },
@@ -269,9 +275,7 @@ function CommitController(props) {
     get abortMerge() {
       return props.abortMerge;
     },
-    get commands() {
-      return props.commands;
-    },
+    commands: commands,
     maximumCharacterLimit: 72,
     messageBuffer: commitMessageBuffer,
     get isMerging() {

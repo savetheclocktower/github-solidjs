@@ -19,8 +19,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('./base-pane-item.js');
 require('../models/author.js');
 
 const GUTTER_PROPS = ['name', 'priority', 'visible', 'type', 'labelFn', 'onMouseDown', 'onMouseMove', 'class'];
@@ -44,7 +44,6 @@ function BareGutter(rawProps) {
     type: 'decorated',
     labelFn: _ld => ''
   }, rawProps);
-  console.log('[BareGutter] props:', props);
   let [gutterProps] = solid.splitProps(props, GUTTER_PROPS);
   const [gutter, setGutter] = solid.createSignal(null);
   let sub = new eventKit.eventKitExports.Disposable();

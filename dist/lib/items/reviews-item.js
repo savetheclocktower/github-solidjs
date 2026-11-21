@@ -1,7 +1,7 @@
 'use strict';
 
 var solid = require('../../solid.js');
-var basePaneItem = require('../../base-pane-item.js');
+var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
 require('../../event-kit.js');
 require('url');
@@ -11,7 +11,7 @@ const param = value => [value ?? ''].flat().join('');
 /**
  * The review comments on a pull request. Its view is `ReviewsItemView`.
  */
-class ReviewsItem extends basePaneItem.BasePaneItem {
+class ReviewsItem extends lib_atom_basePaneItem {
   static buildURI({
     host,
     owner,

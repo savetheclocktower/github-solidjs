@@ -9,7 +9,7 @@ export default class EventLogger {
     showFocusEvent(): void;
     showWorkdirOrHeadEvents(): void;
     showStopped(): void;
-    isEnabled(): any;
+    isEnabled(): string | undefined;
     getShortName(): string;
     shortLog(line: string): void;
 }

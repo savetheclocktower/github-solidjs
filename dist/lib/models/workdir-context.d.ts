@@ -1,6 +1,7 @@
 import { Workspace } from 'atom';
 import { CompositeDisposable, Emitter } from 'event-kit';
 import ActionPipelineManager from '../action-pipeline';
+import { PromptCallback } from '../git-prompt-server';
 import ResolutionProgress from './conflicts/resolution-progress';
 import FileSystemChangeObserver from './file-system-change-observer';
 import Repository from './repository';
@@ -11,7 +12,7 @@ export type WorkdirContextOptions = Partial<{
     window: Window;
     workspace: Workspace;
     pipelineManager: ActionPipelineManager;
-    promptCallback: (query: string) => void;
+    promptCallback: PromptCallback;
     [createRepoSym]: () => Repository;
 }>;
 /**

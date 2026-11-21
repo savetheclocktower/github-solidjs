@@ -24,23 +24,18 @@ export declare const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST: import("gql.tada
             node: {
                 id: string;
                 body: string;
-                bodyHTML: unknown;
-                state: "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED" | "PENDING";
+                bodyHTML: string;
+                state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
                 submittedAt: string | null;
                 lastEditedAt: string | null;
                 url: string;
                 author: {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
                     __typename?: "Bot" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
                 } | {
-                    __typename?: "Organization" | undefined;
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -50,23 +45,34 @@ export declare const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST: import("gql.tada
                     avatarUrl: string;
                     url: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
+                    __typename?: "Organization" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
+                    __typename?: "User" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
                 } | null;
                 viewerCanUpdate: boolean;
                 authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
-                [$tada.fragmentRefs]: {
-                    emojiReactionsController_reactable: "Reactable";
-                };
+                __typename?: "PullRequestReview" | undefined;
+                reactionGroups: {
+                    content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                    viewerHasReacted: boolean;
+                    reactors: {
+                        totalCount: number;
+                    };
+                }[] | null;
+                viewerCanReact: boolean;
             } | null;
         } | null)[] | null;
     } | null;
 }, {}, {
     fragment: "reviewSummariesAccumulator_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
 export type RSAPullRequest = ResultOf<typeof REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST>;
 export type RSAPullRequestReview = NonNullable<NonNullableList<NonNullable<RSAPullRequest['reviews']>['edges']>[number]['node']>;

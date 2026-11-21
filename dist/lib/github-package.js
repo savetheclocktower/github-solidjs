@@ -3,11 +3,12 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../web.js');
-var atom = require('atom');
+var atom$1 = require('atom');
 var eventKit = require('../event-kit.js');
 var path = require('path');
 var lib_app = require('../app.js');
 var lib_asyncQueue = require('./async-queue.js');
+var lib_atomEnvironment = require('./atom-environment.js');
 var lib_getRepoPipelineManager = require('./get-repo-pipeline-manager.js');
 var lib_helpers = require('../helpers.js');
 var lib_items_gitTabItem = require('./items/git-tab-item.js');
@@ -17,7 +18,7 @@ var lib_models_styleCalculator = require('./models/style-calculator.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
 var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
-var packageConfig = require('../package-config.js');
+var lib_packageConfig = require('./package-config.js');
 var lib_workerManager = require('./worker-manager.js');
 var solid = require('../solid.js');
 require('../index3.js');
@@ -31,6 +32,7 @@ require('assert');
 require('./controllers/root-controller.js');
 require('../index4.js');
 require('./atom/commands.js');
+require('./atom/pane-item-host.js');
 require('./atom/status-bar.js');
 require('./models/conflicts/conflict.js');
 require('./models/conflicts/banner.js');
@@ -77,8 +79,9 @@ require('./models/repository-states/cache/keys.js');
 require('./items/changed-file-item.js');
 require('./atom/uri-pattern.js');
 require('url');
-require('../file-patch-pane-item.js');
-require('../base-pane-item.js');
+require('./items/file-patch-pane-item.js');
+require('./atom/base-pane-item.js');
+require('./items/changed-file-item-view.js');
 require('./containers/changed-file-container.js');
 require('./models/model-observer.js');
 require('./controllers/changed-file-controller.js');
@@ -97,14 +100,17 @@ require('./atom/keystroke.js');
 require('./atom/tooltip.js');
 require('./views/loading-view.js');
 require('./items/commit-detail-item.js');
+require('./items/commit-detail-item-view.js');
 require('./containers/commit-detail-container.js');
 require('./controllers/commit-detail-controller.js');
 require('./views/commit-detail-view.js');
 require('../moment.js');
 require('../index5.js');
 require('./items/commit-preview-item.js');
+require('./items/commit-preview-item-view.js');
 require('./containers/commit-preview-container.js');
 require('./controllers/commit-preview-controller.js');
+require('./items/git-tab-item-view.js');
 require('./containers/git-tab-container.js');
 require('./controllers/git-tab-controller.js');
 require('./models/user-store.js');
@@ -122,12 +128,15 @@ require('./controllers/recent-commits-controller.js');
 require('./views/recent-commits-view.js');
 require('./views/time-ago.js');
 require('./views/git-identity-view.js');
-require('../staging-view.js');
+require('./views/staging-view.js');
 require('./models/composite-list-selection.js');
 require('./models/list-selection.js');
 require('./models/conflicts/resolution-progress.js');
+require('./items/git-tab-item-context.js');
 require('./views/file-patch-list-item-view.js');
 require('./views/merge-conflict-list-item-view.js');
+require('./items/git-timings-item.js');
+require('./items/github-tab-item-view.js');
 require('./containers/github-tab-container.js');
 require('./models/operation-state-observer.js');
 require('./models/refresher.js');
@@ -175,6 +184,7 @@ require('./containers/issueish-search-container.js');
 require('./items/reviews-item.js');
 require('./views/github-blank-nolocal.js');
 require('./views/github-blank-uninitialized.js');
+require('./items/issueish-detail-item-view.js');
 require('./models/repository.js');
 require('./action-pipeline.js');
 require('./models/repository-states/loading.js');
@@ -219,6 +229,7 @@ require('./containers/aggregated-reviews-container.js');
 require('./accumulators/review-summaries-accumulator.js');
 require('./accumulators/review-threads-accumulator.js');
 require('./accumulators/review-comments-accumulator.js');
+require('./items/reviews-item-view.js');
 require('./containers/reviews-container.js');
 require('./controllers/reviews-controller.js');
 require('./mutations/add-pr-review.js');
@@ -238,6 +249,7 @@ require('./views/create-dialog.js');
 require('./containers/create-dialog-container.js');
 require('./controllers/create-dialog-controller.js');
 require('./hooks/use-config.js');
+require('./hooks/use-model-value.js');
 require('./views/create-dialog-view.js');
 require('../tab-group.js');
 require('./views/dialog-view.js');
@@ -383,7 +395,7 @@ class GithubPackage {
     this.activeContextQueue = new lib_asyncQueue();
     this.workdirCache = new lib_models_workdirCache();
     this.switchboard = new lib_app.Switchboard();
-    this.subscriptions = new atom.CompositeDisposable();
+    this.subscriptions = new atom$1.CompositeDisposable();
     /** Whether to start with the Git and GitHub pane items already open. */
     this.startOpen = false;
     this.activated = false;
@@ -405,7 +417,7 @@ class GithubPackage {
     this.styles = styles;
     this.grammars = grammars;
     this.keymaps = keymaps;
-    this.configPath = path__namespace.join(configDirPath, `${packageConfig.PACKAGE_NAME}.cson`);
+    this.configPath = path__namespace.join(configDirPath, `${lib_packageConfig.PACKAGE_NAME}.cson`);
     this.currentWindow = currentWindow;
     this.styleCalculator = new lib_models_styleCalculator(this.styles, this.config);
     this.confirm = confirm;
@@ -442,8 +454,8 @@ class GithubPackage {
     this.renderFn = renderFn ?? ((component, node, callback) => {
       this.renderDisposable?.dispose();
       console.log('[github-solidjs] Rendering root content!', performance.now());
-      let disposeRender = web.render(() => component, node);
-      this.renderDisposable = new atom.Disposable(() => disposeRender());
+      const disposeRender = web.render(() => component, node);
+      this.renderDisposable = new atom$1.Disposable(() => disposeRender());
       callback?.();
     });
     this.subscriptions.add(this.delegate.onDidSetSerialization(serialized => {
@@ -563,61 +575,66 @@ class GithubPackage {
     if (this.rendered) return;
     if (!this.element) {
       this.element = document.createElement('div');
-      this.subscriptions.add(new atom.Disposable(() => {
+      this.subscriptions.add(new atom$1.Disposable(() => {
         this.element?.remove();
         delete this.element;
       }));
     }
     web.render(() => {
       const _self$ = this;
-      return solid.createComponent(lib_app.App, {
-        get getLoadSettings() {
-          return _self$.getLoadSettings;
-        },
-        get configDirPath() {
-          return _self$.configDirPath;
-        },
-        get styles() {
-          return _self$.styles;
-        },
-        get workspace() {
-          return _self$.workspace;
-        },
-        get deserializers() {
-          return _self$.deserializers;
-        },
-        get commands() {
-          return _self$.commands;
-        },
-        get notifications() {
-          return _self$.notifications;
-        },
-        get tooltips() {
-          return _self$.tooltips;
-        },
-        get grammars() {
-          return _self$.grammars;
-        },
-        get keymaps() {
-          return _self$.keymaps;
-        },
-        get config() {
-          return _self$.config;
-        },
-        get project() {
-          return _self$.project;
-        },
-        get confirm() {
-          return _self$.confirm;
-        },
-        get currentWindow() {
-          return _self$.currentWindow;
-        },
-        get loginModel() {
-          return _self$.loginModel;
-        },
-        get delegate() {
-          return _self$.delegate;
+      return solid.createComponent(lib_atomEnvironment.AtomServicesProvider, {
+        environment: atom,
+        get children() {
+          return solid.createComponent(lib_app.App, {
+            get getLoadSettings() {
+              return _self$.getLoadSettings;
+            },
+            get configDirPath() {
+              return _self$.configDirPath;
+            },
+            get styles() {
+              return _self$.styles;
+            },
+            get workspace() {
+              return _self$.workspace;
+            },
+            get deserializers() {
+              return _self$.deserializers;
+            },
+            get commands() {
+              return _self$.commands;
+            },
+            get notifications() {
+              return _self$.notifications;
+            },
+            get tooltips() {
+              return _self$.tooltips;
+            },
+            get grammars() {
+              return _self$.grammars;
+            },
+            get keymaps() {
+              return _self$.keymaps;
+            },
+            get config() {
+              return _self$.config;
+            },
+            get project() {
+              return _self$.project;
+            },
+            get confirm() {
+              return _self$.confirm;
+            },
+            get currentWindow() {
+              return _self$.currentWindow;
+            },
+            get loginModel() {
+              return _self$.loginModel;
+            },
+            get delegate() {
+              return _self$.delegate;
+            }
+          });
         }
       });
     }, this.element);
@@ -664,12 +681,12 @@ class GithubPackage {
   }) {
     // Only remember the first item of each type.
     if (lib_items_gitTabItem.matches(uri)) {
-      let item = new lib_items_gitTabItem(uri);
+      const item = new lib_items_gitTabItem(uri);
       this.gitTabItem ?? (this.gitTabItem = item);
       return item;
     }
     if (lib_items_githubTabItem.matches(uri)) {
-      let item = new lib_items_githubTabItem(uri);
+      const item = new lib_items_githubTabItem(uri);
       this.githubTabItem ?? (this.githubTabItem = item);
       return item;
     }

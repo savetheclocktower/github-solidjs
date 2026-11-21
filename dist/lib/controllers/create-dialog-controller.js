@@ -1,12 +1,14 @@
 'use strict';
 
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var atom = require('atom');
 var eventKit = require('../../event-kit.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_views_createDialogView = require('../views/create-dialog-view.js');
+require('../atom-environment.js');
+require('../hooks/use-model-value.js');
 require('../../web.js');
 require('../atom/octicon.js');
 require('../../index2.js');
@@ -27,8 +29,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../views/tabbable.js');
 require('../../index6.js');
@@ -51,7 +53,7 @@ require('../queries/keys.js');
 
 function CreateDialogController(props) {
   const [params, setParams] = solid.createSignal({});
-  const projectHome = lib_hooks_useConfig.useConfig(props.config, 'core.projectHome');
+  const projectHome = lib_hooks_useConfig.useConfig(props.config);
   const repoName = new atom.TextBuffer({
     text: params().localDir ? path.basename(params().localDir) : ''
   });
@@ -59,14 +61,14 @@ function CreateDialogController(props) {
     text: params().localDir ?? projectHome()
   });
   const sourceRemoteName = new atom.TextBuffer({
-    text: props.config.get(packageConfig.configKey('sourceRemoteName'))
+    text: props.config.get(lib_packageConfig.configKey('sourceRemoteName'))
   });
   const acceptIsEnabled = () => {
     return !repoName.isEmpty() && !localPath.isEmpty() && !sourceRemoteName.isEmpty() && props.user !== null;
   };
   const [acceptEnabled, setAcceptEnabled] = solid.createSignal(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] = solid.createSignal('PUBLIC');
-  const [selectedProtocol, setSelectedProtocol] = solid.createSignal(props.config.get(packageConfig.configKey('remoteFetchProtocol')));
+  const [selectedProtocol, setSelectedProtocol] = solid.createSignal(props.config.get(lib_packageConfig.configKey('remoteFetchProtocol')));
   const [selectedOwnerID, setSelectedOwnerID] = solid.createSignal(props.user?.id ?? '');
   solid.createEffect(solid.on(() => props.request, req => setParams(req.getParams())));
   const modified = {
@@ -116,8 +118,8 @@ function CreateDialogController(props) {
     }
   };
   const writeSourceRemoteNameSetting = () => {
-    if (props.config.get(packageConfig.configKey('sourceRemoteName')) !== sourceRemoteName.getText()) {
-      props.config.set(packageConfig.configKey('sourceRemoteName'), sourceRemoteName.getText());
+    if (props.config.get(lib_packageConfig.configKey('sourceRemoteName')) !== sourceRemoteName.getText()) {
+      props.config.set(lib_packageConfig.configKey('sourceRemoteName'), sourceRemoteName.getText());
     }
   };
   const readRemoteFetchProtocolSetting = ({
@@ -128,8 +130,8 @@ function CreateDialogController(props) {
     }
   };
   const writeRemoteFetchProtocolSetting = protocol => {
-    if (props.config.get(packageConfig.configKey('remoteFetchProtocol')) !== protocol) {
-      props.config.set(packageConfig.configKey('remoteFetchProtocol'), protocol);
+    if (props.config.get(lib_packageConfig.configKey('remoteFetchProtocol')) !== protocol) {
+      props.config.set(lib_packageConfig.configKey('remoteFetchProtocol'), protocol);
     }
   };
   const recheckAcceptEnablement = () => {
@@ -151,7 +153,7 @@ function CreateDialogController(props) {
       sourceRemoteName: sourceRemoteName.getText()
     });
   };
-  let subs = new eventKit.eventKitExports.CompositeDisposable(repoName.onDidChange(didChangeRepoName), localPath.onDidChange(didChangeLocalPath), sourceRemoteName.onDidChange(didChangeSourceRemoteName), props.config.onDidChange(packageConfig.configKey('sourceRemoteName'), readSourceRemoteNameSetting), props.config.onDidChange(packageConfig.configKey('remoteFetchProtocol'), readRemoteFetchProtocolSetting));
+  let subs = new eventKit.eventKitExports.CompositeDisposable(repoName.onDidChange(didChangeRepoName), localPath.onDidChange(didChangeLocalPath), sourceRemoteName.onDidChange(didChangeSourceRemoteName), props.config.onDidChange(lib_packageConfig.configKey('sourceRemoteName'), readSourceRemoteNameSetting), props.config.onDidChange(lib_packageConfig.configKey('remoteFetchProtocol'), readRemoteFetchProtocolSetting));
   solid.onCleanup(() => subs?.dispose());
   return solid.createComponent(lib_views_createDialogView, solid.mergeProps({
     get selectedOwnerID() {

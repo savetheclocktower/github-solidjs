@@ -16,7 +16,7 @@ export declare const PR_CHECKOUT_CONTROLLER_REPOSITORY: import("gql.tada").TadaD
 }, {}, {
     fragment: "prCheckoutController_repository";
     on: "Repository";
-    masked: true;
+    masked: false;
 }>;
 export declare const PR_CHECKOUT_CONTROLLER_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
     number: number;
@@ -24,7 +24,7 @@ export declare const PR_CHECKOUT_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
     headRepository: {
         name: string;
         url: string;
-        sshUrl: unknown;
+        sshUrl: string;
         owner: {
             __typename?: "Organization" | undefined;
             login: string;
@@ -36,7 +36,7 @@ export declare const PR_CHECKOUT_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
 }, {}, {
     fragment: "prCheckoutController_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
 type CheckoutStateName = 'hidden' | 'disabled' | 'busy' | 'current';
 type CheckoutStateCases<T> = // Either some of the states along with a fallback `default` case…

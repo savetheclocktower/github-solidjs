@@ -29,8 +29,8 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../models/build-status.js');
@@ -142,7 +142,7 @@ function IssueishSearchesController(props) {
       get each() {
         return searches();
       },
-      children: search => solid.createComponent(lib_containers_issueishSearchContainer.default, {
+      children: search => solid.createComponent(lib_containers_issueishSearchContainer, {
         get token() {
           return props.token;
         },

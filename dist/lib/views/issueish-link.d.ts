@@ -4,10 +4,10 @@ type IssueishLinkProps = {
     children?: JSX.Element;
 } & JSX.AnchorHTMLAttributes<HTMLAnchorElement>;
 export default function IssueishLink(props: IssueishLinkProps): JSX.Element;
-export declare function handleClickEvent(event: MouseEvent, url: string): Promise<void> | Promise<object> | null;
+export declare function handleClickEvent(event: MouseEvent, url: string): Promise<void> | Promise<import("atom").PaneItem> | null;
 export declare function openIssueishLinkInNewTab(url: string, options?: {
     activate?: boolean;
-}): Promise<object> | null;
+}): Promise<import("atom").PaneItem> | null;
 export declare function openLinkInBrowser(uri: string): Promise<void>;
 export declare function getDataFromGithubUrl(githubUrl: string): {
     hostname: string | null;

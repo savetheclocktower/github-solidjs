@@ -1,9 +1,9 @@
 'use strict';
 
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var filePatchPaneItem = require('../../file-patch-pane-item.js');
+var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 
 const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://commit-preview?workdir={workingDirectory}');
@@ -11,7 +11,7 @@ const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://comm
  * A diff of all staged changes in a working directory — i.e., what would be
  * committed. Its view is `CommitPreviewItemView`.
  */
-class CommitPreviewItem extends filePatchPaneItem.FilePatchPaneItem {
+class CommitPreviewItem extends lib_items_filePatchPaneItem {
   static buildURI(workingDirectory) {
     return `atomx-github-solidjs://commit-preview?workdir=${encodeURIComponent(workingDirectory ?? '')}`;
   }

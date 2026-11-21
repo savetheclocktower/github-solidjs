@@ -1,6 +1,6 @@
 'use strict';
 
-var packageConfig = require('./package-config.js');
+var lib_packageConfig = require('./lib/package-config.js');
 var remote = require('@electron/remote');
 var childProcess = require('child_process');
 var dugite = require('dugite');
@@ -682,7 +682,7 @@ class GitShellOutStrategy {
       ...options
     };
     const subscriptions = new eventKit.eventKitExports.CompositeDisposable();
-    const diagnosticsEnabled = process.env.ATOM_GITHUB_GIT_DIAGNOSTICS || atom.config.get(packageConfig.configKey('gitDiagnostics'));
+    const diagnosticsEnabled = process.env.ATOM_GITHUB_GIT_DIAGNOSTICS || atom.config.get(lib_packageConfig.configKey('gitDiagnostics'));
     const formattedArgs = `git ${args.join(' ')} in ${this.workingDir}`;
     const timingMarker = lib_views_gitTimingsView.default.generateMarker(`git ${args.join(' ')}`);
     timingMarker.mark('queued');

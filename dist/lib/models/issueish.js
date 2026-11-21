@@ -18,8 +18,8 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('./author.js');
 
@@ -27,34 +27,12 @@ const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[Issueish]', {
   enabled: DEBUG
 });
-// interface IssueishConstructorOptions {
-//   author: { login: string; avatarUrl: string };
-//   url: string;
-//   number: Issueish['number'];
-//   title: Issueish['title'];
-//   createdAt: string | Date | number;
-//   headRefName: string;
-//   repository: GithubRepository;
-//   commits: GithubCommitList;
-// }
-function isIssue(item) {
-  if (item.__typename === 'Issue') return true;
-  if (!('commits' in item)) return true;
-  return false;
-}
-function isPullRequest(item) {
-  if (item.__typename === 'PullRequest') return true;
-  if ('commits' in item) return true;
-  return false;
-}
 class Issueish {
   constructor(data) {
     this.latestCommit = null;
     this.statusContexts = [];
     this.checkRuns = [];
     CONSOLE.log(data.number, 'Creating Issueish from data:', data);
-    CONSOLE.log(data.number, 'is pull request?', isPullRequest(data));
-    CONSOLE.log(data.number, 'has latest commit?', isPullRequest(data) && data.commits?.nodes?.[0]?.commit);
     const author = data.author || lib_helpers.GHOST_USER;
     this.number = data.number;
     this.title = data.title;
@@ -62,13 +40,13 @@ class Issueish {
     this.authorLogin = author.login;
     this.authorAvatarURL = new url.URL(author.avatarUrl);
     this.createdAt = moment.moment(data.createdAt, moment.moment.ISO_8601);
-    this.headRefName = isIssue(data) ? undefined : data.headRefName;
+    this.headRefName = data.headRefName;
     this.headRepositoryID = data.repository.id;
     this.latestCommit = null;
     this.statusContexts = [];
     this.checkRuns = [];
-    if (isPullRequest(data) && (data.commits.nodes?.length ?? 0) > 0) {
-      this.latestCommit = data.commits.nodes[0].commit;
+    if ((data.commits.nodes?.length ?? 0) > 0) {
+      this.latestCommit = data.commits.nodes?.[0]?.commit ?? null;
       // Find `CheckRun` data, if any.
       if (this.latestCommit) {
         let edges = this.latestCommit.checkSuites?.edges?.filter(e => !!e);

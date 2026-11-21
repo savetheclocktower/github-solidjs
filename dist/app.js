@@ -16,7 +16,7 @@ var lib_models_workdirCache = require('./lib/models/workdir-cache.js');
 var lib_models_workdirContext = require('./lib/models/workdir-context.js');
 var lib_models_workdirContextPool = require('./lib/models/workdir-context-pool.js');
 var lib_utils_console = require('./console.js');
-var packageConfig = require('./package-config.js');
+var lib_packageConfig = require('./lib/package-config.js');
 var lib_yardstick = require('./lib/yardstick.js');
 
 function _interopNamespaceDefault(e) {
@@ -144,7 +144,7 @@ function App(props) {
     workspace: props.workspace
   });
   const configDirPath = () => props.configDirPath;
-  const configPath = () => path__namespace.join(configDirPath(), `${packageConfig.PACKAGE_NAME}.cson`);
+  const configPath = () => path__namespace.join(configDirPath(), `${lib_packageConfig.PACKAGE_NAME}.cson`);
   const activeContextQueue = new lib_asyncQueue();
   const guessedContext = lib_models_workdirContext.guess(criteria(), pipelineManager);
   const [lockedContext, setLockedContext] = solid.createSignal(null);
@@ -624,7 +624,7 @@ function App(props) {
     client: queryClient,
     get children() {
       return solid.createComponent(lib_controllers_rootController, {
-        refOpenCredentialsDialog: refOpenCredentialsDialog,
+        registerCredentialsDialog: refOpenCredentialsDialog,
         get workspace() {
           return props.workspace;
         },

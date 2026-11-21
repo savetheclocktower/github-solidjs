@@ -11,7 +11,7 @@ export declare const CHECK_RUN_VIEW_CHECK_RUN: import("gql.tada").TadaDocumentNo
 }, {}, {
     fragment: "checkRunView_checkRun";
     on: "CheckRun";
-    masked: true;
+    masked: false;
 }>;
 export type CheckRun = FragmentOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
 export type ResolvedCheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;

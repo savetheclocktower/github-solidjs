@@ -1,4 +1,3 @@
-import { PullRequestReviewComment, PullRequestReviewThread } from '@octokit/graphql-schema';
 import { CommandRegistry, Config, Disposable, TooltipManager, Workspace } from 'atom';
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -7,16 +6,22 @@ import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 import WorkdirContextPool from '../models/workdir-context-pool';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
+import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { Confirm } from '../app';
 import { FragmentOf } from '../graphql/index';
 export declare const REVIEWS_CONTROLLER_REPOSITORY: import("gql.tada").TadaDocumentNode<{
-    [$tada.fragmentRefs]: {
-        prCheckoutController_repository: "Repository";
+    name: string;
+    owner: {
+        __typename?: "Organization" | undefined;
+        login: string;
+    } | {
+        __typename?: "User" | undefined;
+        login: string;
     };
 }, {}, {
     fragment: "reviewsController_repository";
     on: "Repository";
-    masked: true;
+    masked: false;
 }>;
 export declare const REVIEWS_CONTROLLER_VIEWER: import("gql.tada").TadaDocumentNode<{
     id: string;
@@ -25,27 +30,35 @@ export declare const REVIEWS_CONTROLLER_VIEWER: import("gql.tada").TadaDocumentN
 }, {}, {
     fragment: "reviewsController_viewer";
     on: "User";
-    masked: true;
+    masked: false;
 }>;
 export declare const REVIEWS_CONTROLLER_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
     id: string;
-    [$tada.fragmentRefs]: {
-        prCheckoutController_pullRequest: "PullRequest";
-    };
+    number: number;
+    headRefName: string;
+    headRepository: {
+        name: string;
+        url: string;
+        sshUrl: string;
+        owner: {
+            __typename?: "Organization" | undefined;
+            login: string;
+        } | {
+            __typename?: "User" | undefined;
+            login: string;
+        };
+    } | null;
 }, {}, {
     fragment: "reviewsController_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
 export interface ReviewsControllerProps {
     viewer: FragmentOf<typeof REVIEWS_CONTROLLER_VIEWER>;
     repository: FragmentOf<typeof REVIEWS_CONTROLLER_REPOSITORY>;
     pullRequest: FragmentOf<typeof REVIEWS_CONTROLLER_PULL_REQUEST>;
     summaries: RSAPullRequestReview[];
-    commentThreads: Array<{
-        thread: PullRequestReviewThread;
-        comments: PullRequestReviewComment[];
-    }>;
+    commentThreads: RCAGroupedCommentsByThread;
     refetch(): Disposable | void;
     workdirContextPool: WorkdirContextPool;
     localRepository: Repository;

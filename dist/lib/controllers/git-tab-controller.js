@@ -3,10 +3,11 @@
 var atom = require('atom');
 var path = require('path');
 var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_userStore = require('../models/user-store.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_views_gitTabView = require('../views/git-tab-view.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('../../event-kit.js');
 require('../../index4.js');
 require('../shared/keytar-strategy.js');
@@ -33,8 +34,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
 require('../views/git-timings-view.js');
@@ -79,10 +80,11 @@ require('../../moment.js');
 require('../../index5.js');
 require('../views/time-ago.js');
 require('../views/git-identity-view.js');
-require('../../staging-view.js');
+require('../views/staging-view.js');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
+require('../items/git-tab-item-context.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 
@@ -90,6 +92,12 @@ function GitTabController(props) {
   const [stagingOperationInProgress, setStagingOperationInProgress] = solid.createSignal(false);
   const [selectedCoAuthors, setSelectedCoAuthors] = solid.createSignal([]);
   const [isEditingIdentity, setIsEditingIdentity] = solid.createSignal(false);
+  const {
+    config,
+    confirm,
+    notifications,
+    workspace
+  } = lib_atomEnvironment.useAtom();
   solid.createEffect(() => {
     if (!isEditingIdentity()) {
       if ((props.username === '' || props.email === '') && !props.fetchInProgress && props.repository.isPresent() && !props.repositoryDrift) {
@@ -97,26 +105,9 @@ function GitTabController(props) {
       }
     }
   });
-  const usernameBuffer = new atom.TextBuffer({
-    text: props.username
-  });
-  usernameBuffer.retain();
-  solid.createEffect(() => usernameBuffer.setText(props.username));
-  const emailBuffer = new atom.TextBuffer({
-    text: props.email
-  });
-  emailBuffer.retain();
-  solid.createEffect(() => emailBuffer.setText(props.email));
-  let userStore = solid.createMemo(() => {
-    return new lib_models_userStore.default({
-      repository: props.repository,
-      login: props.loginModel,
-      config: props.config
-    });
-  });
   const updateSelectedCoAuthors = (selectedCoAuthors, newAuthor) => {
     if (newAuthor) {
-      userStore().addUsers([newAuthor]);
+      userStore.addUsers([newAuthor]);
       selectedCoAuthors = selectedCoAuthors.concat([newAuthor]);
     }
     setSelectedCoAuthors(selectedCoAuthors);
@@ -136,26 +127,19 @@ function GitTabController(props) {
     }
     closeIdentityEditor();
   };
-  const attemptFileStageOperation = (filePaths, stageStatus) => {
-    if (stagingOperationInProgress()) {
-      return {
-        stageOperationPromise: Promise.resolve(),
-        selectionUpdatePromise: Promise.resolve()
-      };
-    }
+  const attemptFileStageOperation = async (filePaths, stageStatus) => {
+    // Don't let two staging operations run in parallel.
+    if (stagingOperationInProgress()) return;
     setStagingOperationInProgress(true);
-    // let fileListUpdatePromise = refStagingView ? refStagingView.getNextListUpdatePromise() : Promise.resolve();
-    let stageOperationPromise;
-    if (stageStatus === 'staged') {
-      unstageFiles(filePaths);
-    } else {
-      stageFiles(filePaths);
+    try {
+      if (stageStatus === 'staged') {
+        unstageFiles(filePaths);
+      } else {
+        stageFiles(filePaths);
+      }
+    } finally {
+      setStagingOperationInProgress(false);
     }
-    let selectionUpdatePromise = Promise.resolve().then(() => setStagingOperationInProgress(false));
-    return {
-      stageOperationPromise,
-      selectionUpdatePromise
-    };
   };
   const attemptStageAllOperation = stageStatus => {
     return attemptFileStageOperation(['.'], stageStatus);
@@ -165,10 +149,11 @@ function GitTabController(props) {
   };
   const stageFiles = async filePaths => {
     const pathsToStage = new Set(filePaths);
+    const repository = props.repository;
     const mergeMarkers = await Promise.all(filePaths.map(async filePath => {
       return {
         filePath,
-        hasMarkers: await props.repository.pathHasMergeMarkers(filePath)
+        hasMarkers: await repository.pathHasMergeMarkers(filePath)
       };
     }));
     for (const {
@@ -178,7 +163,7 @@ function GitTabController(props) {
       if (hasMarkers) {
         // TODO: This is overloaded to return the proper number type. Why
         // doesn't it?
-        const choice = props.confirm({
+        const choice = confirm({
           message: 'File contains merge markers: ',
           detailedMessage: `Do you still want to stage this file?\n${filePath}`,
           buttons: ['Stage', 'Cancel']
@@ -199,7 +184,7 @@ function GitTabController(props) {
     return props.repository.commit(message, options);
   };
   const undoLastCommit = async () => {
-    let repo = props.repository;
+    const repo = props.repository;
     const lastCommit = await repo.getLastCommit();
     if (lastCommit.isUnbornRef()) return null;
     await repo.undoLastCommit();
@@ -208,7 +193,7 @@ function GitTabController(props) {
     return null;
   };
   const abortMerge = async () => {
-    const choice = props.confirm({
+    const choice = confirm({
       message: 'Abort merge',
       detailedMessage: 'Are you sure?',
       buttons: ['Abort', 'Cancel']
@@ -220,7 +205,7 @@ function GitTabController(props) {
     } catch (e) {
       if (!lib_compositeGitStrategy.GitError.is(e)) throw e;
       if (e.code === 'EDIRTYSTAGED') {
-        props.notifications.addError(`Cannot abort because ${e.path} is both dirty and staged.`, {
+        notifications.addError(`Cannot abort because ${e.path} is both dirty and staged.`, {
           dismissable: true
         });
       } else {
@@ -239,39 +224,76 @@ function GitTabController(props) {
    *   been counted before.
    */
   const refreshResolutionProgress = (includeOpen, includeCounted) => {
-    if (props.fetchInProgress) return;
-    if (!props.workingDirectoryPath) {
-      throw new Error('No working directory for repository');
-    }
-    const openPaths = new Set(props.workspace.getTextEditors().map(editor => editor.getPath()));
+    const workdir = props.workingDirectoryPath;
+    if (props.fetchInProgress || !workdir) return;
+    const openPaths = new Set(workspace.getTextEditors().map(editor => editor.getPath()));
     for (let i = 0; i < props.mergeConflicts.length; i++) {
-      const conflictPath = path.join(props.workingDirectoryPath, props.mergeConflicts[i].filePath);
+      const conflictPath = path.join(workdir, props.mergeConflicts[i].filePath);
       if (openPaths.has(conflictPath)) continue;
+      if (!includeCounted && props.resolutionProgress.getRemaining(conflictPath) !== undefined) {
+        continue;
+      }
       props.refreshResolutionProgress(conflictPath);
     }
   };
+  // Changes in any of these props mean we should re-check the status of the
+  // conflict resolution.
+  solid.createEffect(solid.on(() => [props.mergeConflicts, props.fetchInProgress, props.workingDirectoryPath], () => refreshResolutionProgress(false, false)));
   const resolveAsOurs = async paths => {
     if (props.fetchInProgress) return;
     const side = props.isRebasing ? 'theirs' : 'ours';
     await props.repository.checkoutSide(side, paths);
-    refreshResolutionProgress();
+    refreshResolutionProgress(false, true);
   };
   const resolveAsTheirs = async paths => {
     if (props.fetchInProgress) return;
     const side = props.isRebasing ? 'ours' : 'theirs';
     await props.repository.checkoutSide(side, paths);
-    refreshResolutionProgress();
+    refreshResolutionProgress(false, true);
   };
   const checkout = (branchName, options) => {
     return props.repository.checkout(branchName, options);
   };
-  let [_refRoot, setRefRoot] = solid.createSignal();
-  let [_refStagingView, setRefStagingView] = solid.createSignal();
-  // let tabViewRef;
-  // let otherTabViewRef;
+  const usernameBuffer = new atom.TextBuffer({
+    text: solid.untrack(() => props.username)
+  });
+  usernameBuffer.retain();
+  solid.createEffect(solid.on([() => props.username, isEditingIdentity], ([v, editing]) => {
+    if (!editing) usernameBuffer.setTextViaDiff(v);
+  }, {
+    defer: true
+  }));
+  const emailBuffer = new atom.TextBuffer({
+    text: solid.untrack(() => props.email)
+  });
+  emailBuffer.retain();
+  solid.createEffect(solid.on([() => props.email, isEditingIdentity], ([v, editing]) => {
+    if (!editing) emailBuffer.setTextViaDiff(v);
+  }, {
+    defer: true
+  }));
+  solid.onCleanup(() => {
+    usernameBuffer.release();
+    emailBuffer.release();
+  });
+  const userStore = solid.untrack(() => new lib_models_userStore.default({
+    repository: props.repository,
+    login: props.loginModel,
+    config
+  }));
+  solid.onCleanup(() => userStore.dispose());
+  // Keep repository and login in sync. `config` won't change over the life of
+  // the component.
+  solid.createEffect(solid.on(() => props.repository, r => userStore.setRepository(r), {
+    defer: true
+  }));
+  solid.createEffect(solid.on(() => props.loginModel, lm => userStore.setLoginModel(lm), {
+    defer: true
+  }));
   return solid.createComponent(lib_views_gitTabView, {
-    refRoot: setRefRoot,
-    refStagingView: setRefStagingView,
+    get stagingOperationInProgress() {
+      return stagingOperationInProgress();
+    },
     get isLoading() {
       return props.fetchInProgress;
     },
@@ -316,39 +338,13 @@ function GitTabController(props) {
     get mergeMessage() {
       return props.mergeMessage ?? undefined;
     },
-    get userStore() {
-      return userStore();
-    },
+    userStore: userStore,
     get selectedCoAuthors() {
       return selectedCoAuthors();
     },
     updateSelectedCoAuthors: updateSelectedCoAuthors,
     get resolutionProgress() {
       return props.resolutionProgress;
-    },
-    get workspace() {
-      return props.workspace;
-    },
-    get commands() {
-      return props.commands;
-    },
-    get grammars() {
-      return props.grammars;
-    },
-    get tooltips() {
-      return props.tooltips;
-    },
-    get notifications() {
-      return props.notifications;
-    },
-    get project() {
-      return props.project;
-    },
-    get confirm() {
-      return props.confirm;
-    },
-    get config() {
-      return props.config;
     },
     toggleIdentityEditor: toggleIdentityEditor,
     closeIdentityEditor: closeIdentityEditor,

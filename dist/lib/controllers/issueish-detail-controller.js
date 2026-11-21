@@ -14,8 +14,8 @@ var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js'
 require('../../graphql.web.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('./issue-timeline-controller.js');
 require('../views/timeline-items/cross-referenced-events-view.js');
@@ -81,7 +81,7 @@ require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('@electron/remote');
 require('dugite');
 require('what-the-diff');
@@ -167,8 +167,15 @@ function IssueishDetailController(props) {
   const typename = () => {
     return fragment()?.issueish?.__typename ?? null;
   };
-  const issue = () => typename() === 'Issue' ? fragment()?.issueish : null;
-  const pullRequest = () => typename() === 'PullRequest' ? fragment()?.issueish : null;
+  // Each narrows the issueish to one type, or returns `null`.
+  const issue = () => {
+    let issueish = fragment()?.issueish;
+    return issueish?.__typename === 'Issue' ? issueish : null;
+  };
+  const pullRequest = () => {
+    let issueish = fragment()?.issueish;
+    return issueish?.__typename === 'PullRequest' ? issueish : null;
+  };
   const openCommit = async ({
     sha
   }) => {
@@ -203,7 +210,7 @@ function IssueishDetailController(props) {
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return !fragment() || !issue() || !pullRequest();
+          return !fragment() || !issue() && !pullRequest();
         },
         get children() {
           var _el$ = _tmpl$(),
@@ -215,9 +222,9 @@ function IssueishDetailController(props) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return web.memo(() => !!(typename() === 'PullRequest' && !issue() && prCheckoutPullRequest()))() && fragment();
+          return web.memo(() => !!prCheckoutPullRequest())() && pullRequest();
         },
-        children: frag => [_tmpl$3(), solid.createComponent(lib_controllers_prCheckoutController.default, {
+        children: pr => [_tmpl$3(), solid.createComponent(lib_controllers_prCheckoutController.default, {
           get repository() {
             return fragment();
           },
@@ -253,7 +260,7 @@ function IssueishDetailController(props) {
               return props.repository;
             },
             get pullRequest() {
-              return frag().issueish;
+              return pr();
             },
             checkoutOperation: checkoutOperation,
             get localRepository() {

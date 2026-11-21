@@ -2,130 +2,123 @@ import { ResultOf } from '../graphql/index';
 export type QueryResult = ResultOf<typeof QUERY>;
 declare const QUERY: import("gql.tada").TadaDocumentNode<{
     resource: {
-        __typename?: "Commit" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "CheckRun";
     } | {
-        __typename?: "Issue" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Commit";
     } | {
-        __typename?: "PullRequest" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
+        __typename: "PullRequest";
+        prState: "OPEN" | "CLOSED" | "MERGED";
+        number: number;
+        title: string;
+        repository: {
+            name: string;
+            owner: {
+                __typename?: "Organization" | undefined;
+                login: string;
+            } | {
+                __typename?: "User" | undefined;
+                login: string;
+            };
         };
+        author: {
+            __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "Mannequin" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "Organization" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | null;
     } | {
-        __typename?: "Bot" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Repository";
     } | {
-        __typename?: "CheckRun" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Bot";
     } | {
-        __typename?: "ClosedEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Mannequin";
     } | {
-        __typename?: "ConvertToDraftEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Organization";
     } | {
-        __typename?: "CrossReferencedEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "User";
     } | {
-        __typename?: "Gist" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "PullRequestCommit";
     } | {
-        __typename?: "Mannequin" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "ClosedEvent";
     } | {
-        __typename?: "MergedEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "ConvertToDraftEvent";
     } | {
-        __typename?: "Milestone" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "CrossReferencedEvent";
     } | {
-        __typename?: "Organization" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Gist";
     } | {
-        __typename?: "PullRequestCommit" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
+        __typename: "Issue";
+        issueState: "OPEN" | "CLOSED";
+        number: number;
+        title: string;
+        repository: {
+            name: string;
+            owner: {
+                __typename?: "Organization" | undefined;
+                login: string;
+            } | {
+                __typename?: "User" | undefined;
+                login: string;
+            };
         };
+        author: {
+            __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "Mannequin" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "Organization" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | null;
     } | {
-        __typename?: "ReadyForReviewEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "MergedEvent";
     } | {
-        __typename?: "Release" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Milestone";
     } | {
-        __typename?: "Repository" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "ReadyForReviewEvent";
     } | {
-        __typename?: "RepositoryTopic" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Release";
     } | {
-        __typename?: "ReviewDismissedEvent" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "RepositoryTopic";
     } | {
-        __typename?: "TeamDiscussion" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "ReviewDismissedEvent";
     } | {
-        __typename?: "TeamDiscussionComment" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "TeamDiscussion";
     } | {
-        __typename?: "User" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "TeamDiscussionComment";
     } | {
-        __typename?: "Workflow" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "Workflow";
     } | {
-        __typename?: "WorkflowRun" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "WorkflowRun";
     } | {
-        __typename?: "WorkflowRunFile" | undefined;
-        [$tada.fragmentRefs]: {
-            issueishTooltipContainer_resource: "UniformResourceLocatable";
-        };
+        __typename: "WorkflowRunFile";
     } | null;
 }, {
     issueishUrl: string;

@@ -1,7 +1,7 @@
 import { Disposable } from 'atom';
 import { JSX } from 'solid-js/jsx-runtime';
 import { FragmentOf, ResultOf } from '../graphql/index';
-import { REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD } from './review-comments-accumulator';
+import { NonNullableList } from '../types/util';
 export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
     __typename: "PullRequest";
     url: string;
@@ -15,13 +15,80 @@ export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada")
             node: {
                 id: string;
                 isResolved: boolean;
-                resolvedBy: {
+                resolvedBy: ({
                     login: string;
-                } | null;
+                } & {
+                    login: string;
+                }) | null;
                 viewerCanResolve: boolean;
                 viewerCanUnresolve: boolean;
-                [$tada.fragmentRefs]: {
-                    reviewCommentsAccumulator_reviewThread: "PullRequestReviewThread";
+                __typename: "PullRequestReviewThread";
+                diffSide: "LEFT" | "RIGHT";
+                line: number | null;
+                startLine: number | null;
+                originalLine: number | null;
+                comments: {
+                    pageInfo: {
+                        hasNextPage: boolean;
+                        endCursor: string | null;
+                    };
+                    edges: ({
+                        cursor: string;
+                        node: {
+                            id: string;
+                            author: {
+                                __typename?: "Bot" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "Mannequin" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "User" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | null;
+                            bodyHTML: string;
+                            body: string;
+                            isMinimized: boolean;
+                            state: "PENDING" | "SUBMITTED";
+                            viewerCanReact: boolean;
+                            viewerCanUpdate: boolean;
+                            path: string;
+                            position: number | null;
+                            createdAt: string;
+                            lastEditedAt: string | null;
+                            url: string;
+                            authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
+                            line: number | null;
+                            originalLine: number | null;
+                            startLine: number | null;
+                            originalStartLine: number | null;
+                            outdated: boolean;
+                            __typename?: "PullRequestReviewComment" | undefined;
+                            reactionGroups: {
+                                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                                viewerHasReacted: boolean;
+                                reactors: {
+                                    totalCount: number;
+                                };
+                            }[] | null;
+                        } | null;
+                    } | null)[] | null;
                 };
             } | null;
         } | null)[] | null;
@@ -29,10 +96,9 @@ export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada")
 }, {}, {
     fragment: "reviewThreadsAccumulator_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
-type NonNullableList<T> = T extends Array<infer U> ? Array<NonNullable<U>> : never;
-export type RCAReviewThread = ResultOf<typeof REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD>;
+export type RCAReviewThread = NonNullable<NonNullableList<ResultOf<typeof REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST>['reviewThreads']['edges']>[number]['node']>;
 export type RCAReviewComment = NonNullable<NonNullableList<RCAReviewThread['comments']['edges']>[number]['node']>;
 export type RCAGroupedCommentsByThread = Array<{
     thread: RCAReviewThread;

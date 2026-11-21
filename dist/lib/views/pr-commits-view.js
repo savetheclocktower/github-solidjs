@@ -25,8 +25,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../../console.js');
@@ -39,7 +39,6 @@ require('../../moment.js');
 require('../../index5.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-PrCommitsView-commitWrapper>`);
-// ${PR_COMMIT_VIEW_ITEM}
 const PR_COMMITS_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
     fragment prCommitsView_pullRequest on PullRequest {
       url
@@ -60,7 +59,6 @@ const PR_COMMITS_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
       }
     }
   `, [lib_views_prCommitView.PR_COMMIT_VIEW_ITEM]);
-// ${PR_COMMITS_VIEW_PULL_REQUEST}
 const QUERY = lib_graphql_index.graphql(`
     query prCommitsViewQuery(
       $commitCount: Int!
@@ -75,6 +73,12 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [PR_COMMITS_VIEW_PULL_REQUEST]);
+// `resource(url:)` can return any kind of resource; only a pull request has
+// commits.
+function commitsOf(page) {
+  let resource = page.resource;
+  return resource && 'commits' in resource ? resource.commits : null;
+}
 function usePullRequestCommitsViewInfiniteQuery(url) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   let initialPageParam = () => ({
@@ -91,12 +95,7 @@ function usePullRequestCommitsViewInfiniteQuery(url) {
       },
       initialPageParam: initialPageParam(),
       getNextPageParam(lastPage) {
-        if (lastPage.resource?.__typename !== 'PullRequest') {
-          return undefined;
-        }
-        let fragment = lib_graphql_index.readFragment(PR_COMMITS_VIEW_PULL_REQUEST, lastPage.resource);
-        // let { pageInfo } = readFragment(lastPage.resource).comments ?? {};
-        let pageInfo = fragment.comments.pageInfo;
+        let pageInfo = commitsOf(lastPage)?.pageInfo;
         if (!pageInfo?.hasNextPage) return undefined;
         if (!pageInfo?.endCursor) return undefined;
         return {
@@ -113,9 +112,7 @@ function PullRequestCommitsView(props) {
     let results = [];
     if (!$query.isSuccess) return results;
     for (let page of $query.data?.pages ?? []) {
-      let commits = (page.node.pullRequest.commits.edges ?? []).map(edge => {
-        return edge?.node?.commit;
-      }).filter(edge => !!edge);
+      let commits = (commitsOf(page)?.edges ?? []).map(edge => edge?.node?.commit).filter(commit => !!commit);
       results.push(...commits);
     }
     return results;

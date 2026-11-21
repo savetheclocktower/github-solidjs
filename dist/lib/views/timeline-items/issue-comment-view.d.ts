@@ -26,5 +26,5 @@ export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNod
 }, {}, {
     fragment: "issueCommentView_item";
     on: "IssueComment";
-    masked: true;
+    masked: false;
 }>;

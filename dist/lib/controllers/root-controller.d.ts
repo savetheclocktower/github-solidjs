@@ -1,26 +1,12 @@
-import { CommandRegistry, Config, DeserializerManager, GrammarRegistry, KeymapManager, NotificationManager, Project, StyleManager, TooltipManager, Workspace } from 'atom';
 import type { StatusBar as IStatusBar } from 'atom/status-bar';
-import { Ref } from 'solid-js';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
-import WorkdirContextPool from '../models/workdir-context-pool';
+import WorkdirContextPool, { PromptCallback } from '../models/workdir-context-pool';
 import ActionPipelineManager from '../action-pipeline';
 import Switchboard from '../switchboard';
 export interface RootControllerProps {
-    refOpenCredentialsDialog: Ref<(query: string) => void>;
-    commands: CommandRegistry;
-    config: Config;
-    deserializers: DeserializerManager;
-    grammars: GrammarRegistry;
-    keymaps: KeymapManager;
-    notifications: NotificationManager;
-    project: Project;
-    styles: StyleManager;
-    tooltips: TooltipManager;
-    workspace: Workspace;
-    confirm: typeof atom.confirm;
-    currentWindow: ReturnType<typeof atom.getCurrentWindow>;
+    registerCredentialsDialog: (open: PromptCallback) => void;
     loginModel: GitHubLoginModel;
     workdirContextPool: WorkdirContextPool;
     repository: Repository;

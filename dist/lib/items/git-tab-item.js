@@ -1,14 +1,14 @@
 'use strict';
 
 var eventKit = require('../../event-kit.js');
-var basePaneItem = require('../../base-pane-item.js');
+var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_views_commitView = require('../views/commit-view.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
-var lib_views_stagingView = require('../../staging-view.js');
+var lib_views_stagingView = require('../views/staging-view.js');
 require('../../solid.js');
 require('../../web.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('../../index6.js');
 require('atom');
 require('../../index2.js');
@@ -27,7 +27,7 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
+require('./file-patch-pane-item.js');
 require('../models/author.js');
 require('../atom/commands.js');
 require('../atom/tooltip.js');
@@ -40,12 +40,13 @@ require('@electron/remote');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
+require('./git-tab-item-context.js');
 require('../../console.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 
 /** The Git dock item. Its view is `GitTabItemView`. */
-class GitTabItem extends basePaneItem.BasePaneItem {
+class GitTabItem extends lib_atom_basePaneItem {
   static buildURI() {
     return GitTabItem.URI;
   }

@@ -25,7 +25,7 @@ function BareMarkerLayer(rawProps) {
       layerSub.dispose();
     }
     if (props.external !== undefined) {
-      layerRef = props.editor.getMarkerLayer(Number(props.external.id));
+      layerRef = props.editor.getMarkerLayer(props.external.id);
       if (!layerRef) return null;
       // @ts-ignore internal property
       if (layerRef !== props.external && layerRef.bufferMarkerLayer !== props.external) {
@@ -92,6 +92,16 @@ function MarkerLayer(props) {
 const MarkerLayerContext = solid.createContext();
 
 const MARKER_PROPS = ['exclusive', 'reversed', 'invalidate'];
+// Given a bundle of props, pick out the ones that matter to marker
+// construction and put them in a plain object.
+function pickMarkerOptions(props) {
+  const options = {};
+  const stableProps = solid.untrack(() => props);
+  for (const key of MARKER_PROPS) {
+    if (stableProps[key] !== undefined) options[key] = stableProps[key];
+  }
+  return options;
+}
 const MarkerContext = solid.createContext();
 const DecorableContext = solid.createContext();
 function BareMarker(rawProps) {
@@ -100,94 +110,64 @@ function BareMarker(rawProps) {
     handleID: lib_helpers.EMPTY_FUNCTION,
     handleMarker: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
-  console.log('[BareMarker] props:', props);
-  let markerRef;
-  const [marker, setMarker] = solid.createSignal(undefined);
-  let markerSubs = new atom.CompositeDisposable();
-  let subs = new atom.CompositeDisposable();
-  solid.createEffect(() => {
-    if (!markerRef) return;
-    props.handleMarker(markerRef);
-  });
-  const didChange = event => {
-    let reversed = markerRef?.isReversed() ?? false;
-    let oldBufferStartPosition = reversed ? event.oldHeadBufferPosition : event.oldTailBufferPosition;
-    let oldBufferEndPosition = reversed ? event.oldTailBufferPosition : event.oldHeadBufferPosition;
-    let newBufferStartPosition = reversed ? event.newHeadBufferPosition : event.newTailBufferPosition;
-    let newBufferEndPosition = reversed ? event.newTailBufferPosition : event.newHeadBufferPosition;
+  const didChange = (m, event) => {
+    const reversed = m.isReversed() ?? false;
+    const oldBufferStartPosition = reversed ? event.oldHeadBufferPosition : event.oldTailBufferPosition;
+    const oldBufferEndPosition = reversed ? event.oldTailBufferPosition : event.oldHeadBufferPosition;
+    const newBufferStartPosition = reversed ? event.newHeadBufferPosition : event.newTailBufferPosition;
+    const newBufferEndPosition = reversed ? event.newTailBufferPosition : event.newHeadBufferPosition;
     props.onDidChange({
       oldRange: new atom.Range(oldBufferStartPosition, oldBufferEndPosition),
       newRange: new atom.Range(newBufferStartPosition, newBufferEndPosition),
       ...event
     });
   };
-  const createMarker = () => {
-    if (!props.markable) return;
-    markerSubs?.dispose();
-    markerSubs = new atom.CompositeDisposable();
-    subs.add(markerSubs);
-    let [options] = solid.splitProps(props, MARKER_PROPS);
-    let newMarker;
-    if (props.id !== undefined) {
-      // The `id` property references an existing marker. So we'll look it up…
-      newMarker = props.markable.getMarker(props.id);
-      // …but if it doesn't exist, we can't proceed.
-      if (!newMarker) {
-        throw new Error(`Invalid marker ID: ${props.id}`);
+  const marker = solid.createMemo(() => {
+    const markable = props.markable;
+    if (!markable) return undefined;
+    return solid.untrack(() => {
+      const options = pickMarkerOptions(props);
+      let m;
+      let created = false;
+      if (props.id !== undefined) {
+        m = markable.getMarker(props.id);
+        if (!m) throw new Error(`Invalid marker ID: ${props.id}`);
+        m.setProperties(options);
+      } else {
+        if (!props.bufferRange) return undefined;
+        m = markable.markBufferRange(props.bufferRange, options);
+        created = true;
       }
-      newMarker.setProperties(options);
-    } else {
-      if (!props.bufferRange) return;
-      // No `id` property given, so we'll create a new `Marker`.
-      newMarker = props.markable.markBufferRange(props.bufferRange, options);
-      markerSubs.add(new atom.Disposable(() => newMarker?.destroy()));
-    }
-    markerSubs.add(newMarker.onDidChange(didChange));
-    markerRef = newMarker;
-    setMarker(newMarker);
-    // @ts-ignore
-    props.handleID(newMarker.id);
-  };
-  if (props.markable) {
-    // We don't need to wait until mount in order to attach this marker.
-    createMarker();
-  }
-  // This will run every time `props.markable` changes on or after mount. We
-  // can use this as another chance to create the marker if `props.markable`
-  // wasn't ready before mount. It's also our chance to recreate the marker if
-  // `props.markable` changes later on.
+      const marker = m;
+      if (created) {
+        solid.onCleanup(() => marker.destroy());
+      }
+      // eslint-disable-next-line solid/reactivity -- runs when Pulsar fires the event
+      const sub = marker.onDidChange(event => didChange(marker, event));
+      solid.onCleanup(() => sub.dispose());
+      props.handleID(m.id);
+      return m;
+    });
+  });
+  // Invoke the `handleMarker` callback whenever the marker changes.
   solid.createEffect(() => {
-    if (marker()) return;
-    if (!props.markable) return;
-    createMarker();
+    const m = marker();
+    if (m) props.handleMarker(m);
   });
-  solid.onCleanup(() => subs?.dispose());
-  // Keep the marker itself in sync if `props.bufferRange` changes
-  // later.
-  solid.createEffect(() => markerRef?.setBufferRange(props.bufferRange));
-  // createEffect(
-  //   on(
-  //     () => props.bufferRange,
-  //     (current, prev) => {
-  //       if (!prev || !current.isEqual(prev)) {
-  //         markerRef?.setBufferRange(current);
-  //       }
-  //     }
-  //   )
-  // );
-  let decorableContextValue = () => ({
-    markerRef: marker(),
+  // Synchronize the marker with the passed `bufferRange`.
+  solid.createEffect(() => {
+    const m = marker();
+    if (m && props.bufferRange) m.setBufferRange(props.bufferRange);
+  });
+  const decorableContextValue = {
+    markerRef: marker,
     decorateMethod: 'decorateMarker'
-  });
+  };
   return solid.createComponent(MarkerContext.Provider, {
-    get value() {
-      return marker();
-    },
+    value: marker,
     get children() {
       return solid.createComponent(DecorableContext.Provider, {
-        get value() {
-          return decorableContextValue();
-        },
+        value: decorableContextValue,
         get children() {
           return props.children;
         }
@@ -209,7 +189,7 @@ function Marker(props) {
   if (!editorContextValue) {
     throw new Error(`Marker must descend from AtomTextEditor component`);
   }
-  let {
+  const {
     editor
   } = editorContextValue;
   const markable = () => layer ?? editor;

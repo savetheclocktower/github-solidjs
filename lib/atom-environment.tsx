@@ -1,4 +1,5 @@
 import type {
+AtomEnvironment,
   Clipboard, CommandRegistry, Config, DeserializerManager, GrammarRegistry,
   KeymapManager, NotificationManager, Project, StyleManager, TooltipManager,
   Workspace
@@ -25,19 +26,41 @@ export interface AtomServices {
   styles: StyleManager;
   deserializers: DeserializerManager;
   clipboard: Clipboard;
+
+  beep: typeof atom.beep;
   confirm: typeof atom.confirm;
   getCurrentWindow: typeof atom.getCurrentWindow;
 }
 
 const AtomServicesContext = createContext<AtomServices>();
 
+function atomServices (env: AtomEnvironment): AtomServices {
+  return {
+    workspace: env.workspace,
+    commands: env.commands,
+    config: env.config,
+    tooltips: env.tooltips,
+    notifications: env.notifications,
+    project: env.project,
+    keymaps: env.keymaps,
+    grammars: env.grammars,
+    styles: env.styles,
+    deserializers: env.deserializers,
+    clipboard: env.clipboard,
+
+    beep: env.beep.bind(env),
+    confirm: env.confirm.bind(env),
+    getCurrentWindow: env.getCurrentWindow.bind(env)
+  };
+}
+
 export function AtomServicesProvider(props: {
-  services: AtomServices;
+  environment: AtomEnvironment;
   children: JSX.Element;
 }) {
-  const services = untrack(() => props.services);
+  const atomEnv = untrack(() => props.environment);
   return (
-    <AtomServicesContext.Provider value={services}>
+    <AtomServicesContext.Provider value={atomServices(atomEnv)}>
       {props.children}
     </AtomServicesContext.Provider>
   );

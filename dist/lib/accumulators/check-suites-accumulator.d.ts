@@ -1,8 +1,8 @@
-import { CheckSuite } from '@octokit/graphql-schema';
 import { Disposable } from 'atom';
 import { JSX } from 'solid-js';
 import { FragmentOf, ResultOf } from '../graphql/index';
 import { CHECK_RUN_VIEW_CHECK_RUN } from '../views/check-run-view';
+import { NonNullableList } from '../types/util';
 export declare const CHECK_SUITES_ACCUMULATOR_COMMIT: import("gql.tada").TadaDocumentNode<{
     id: string;
     checkSuites: {
@@ -12,18 +12,47 @@ export declare const CHECK_SUITES_ACCUMULATOR_COMMIT: import("gql.tada").TadaDoc
         };
         edges: ({
             cursor: string;
-            node: any;
+            node: {
+                id: string;
+                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                app: {
+                    name: string;
+                } | null;
+                checkRuns: {
+                    pageInfo: {
+                        hasNextPage: boolean;
+                        endCursor: string | null;
+                    };
+                    edges: ({
+                        cursor: string;
+                        node: {
+                            id: string;
+                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                            name: string;
+                            title: string | null;
+                            summary: string | null;
+                            permalink: string;
+                            detailsUrl: string | null;
+                        } | null;
+                    } | null)[] | null;
+                } | null;
+            } | null;
         } | null)[] | null;
     } | null;
 }, {}, {
     fragment: "checkSuitesAccumulator_commit";
     on: "Commit";
-    masked: true;
+    masked: false;
 }>;
+type CheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
+/** A check suite as this accumulator fetches it. */
+export type CheckSuite = NonNullable<NonNullableList<NonNullable<ResultOf<typeof CHECK_SUITES_ACCUMULATOR_COMMIT>['checkSuites']>['edges']>[number]['node']>;
 export type CheckSuitesAccumulatorBundle = {
     errors: Error[];
     suites: CheckSuite[];
-    runsBySuite: Map<CheckSuite, ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>[]>;
+    runsBySuite: Map<CheckSuite, CheckRun[]>;
     loading: boolean;
 };
 interface CheckSuitesAccumulatorProps {

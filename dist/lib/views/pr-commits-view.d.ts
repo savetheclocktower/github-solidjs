@@ -1,4 +1,3 @@
-import { PullRequest } from '@octokit/graphql-schema';
 export declare const PR_COMMITS_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
     url: string;
     commits: {
@@ -11,9 +10,16 @@ export declare const PR_COMMITS_VIEW_PULL_REQUEST: import("gql.tada").TadaDocume
             node: {
                 commit: {
                     id: string;
-                    [$tada.fragmentRefs]: {
-                        prCommitView_item: "Commit";
-                    };
+                    committer: {
+                        avatarUrl: string;
+                        name: string | null;
+                        date: string | null;
+                    } | null;
+                    messageHeadline: string;
+                    messageBody: string;
+                    shortSha: string;
+                    sha: string;
+                    url: string;
                 };
             } | null;
         } | null)[] | null;
@@ -21,14 +27,11 @@ export declare const PR_COMMITS_VIEW_PULL_REQUEST: import("gql.tada").TadaDocume
 }, {}, {
     fragment: "prCommitsView_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
 interface PullRequestCommitsViewProps {
-    pullRequest: PullRequest & {
-        recentCommits: PullRequest['commits'];
-        countedCommits?: {
-            totalCount: number;
-        };
+    pullRequest: {
+        url: string;
     };
     onBranch: boolean;
     openCommit(item: {

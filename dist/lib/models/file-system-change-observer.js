@@ -4,7 +4,7 @@ var atom = require('atom');
 var eventKit = require('../../event-kit.js');
 var path = require('path');
 var lib_models_eventLogger = require('./event-logger.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('@electron/remote');
 
 class FileSystemChangeObserver {

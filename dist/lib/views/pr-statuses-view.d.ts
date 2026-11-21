@@ -11,14 +11,51 @@ export declare const PR_STATUSES_VIEW_PULL_REQUEST: import("gql.tada").TadaDocum
             node: {
                 commit: {
                     status: {
-                        state: "PENDING" | "FAILURE" | "SUCCESS" | "EXPECTED" | "ERROR";
+                        state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
                         contexts: {
                             id: string;
-                            state: "PENDING" | "FAILURE" | "SUCCESS" | "EXPECTED" | "ERROR";
-                            [$tada.fragmentRefs]: {
-                                prStatusContextView_context: "StatusContext";
-                            };
+                            state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                            context: string;
+                            description: string | null;
+                            targetUrl: string | null;
                         }[];
+                    } | null;
+                    id: string;
+                    checkSuites: {
+                        pageInfo: {
+                            hasNextPage: boolean;
+                            endCursor: string | null;
+                        };
+                        edges: ({
+                            cursor: string;
+                            node: {
+                                id: string;
+                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                app: {
+                                    name: string;
+                                } | null;
+                                checkRuns: {
+                                    pageInfo: {
+                                        hasNextPage: boolean;
+                                        endCursor: string | null;
+                                    };
+                                    edges: ({
+                                        cursor: string;
+                                        node: {
+                                            id: string;
+                                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                            name: string;
+                                            title: string | null;
+                                            summary: string | null;
+                                            permalink: string;
+                                            detailsUrl: string | null;
+                                        } | null;
+                                    } | null)[] | null;
+                                } | null;
+                            } | null;
+                        } | null)[] | null;
                     } | null;
                 };
             } | null;
@@ -27,7 +64,7 @@ export declare const PR_STATUSES_VIEW_PULL_REQUEST: import("gql.tada").TadaDocum
 }, {}, {
     fragment: "prStatusesView_pullRequest";
     on: "PullRequest";
-    masked: true;
+    masked: false;
 }>;
 export default function PullRequestStatusesView(rawProps: PullRequestStatusesViewProps): import("solid-js").JSX.Element;
 export {};

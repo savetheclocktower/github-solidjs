@@ -29,7 +29,7 @@ require('./issueish-link.js');
 require('electron');
 require('url');
 require('../items/issueish-detail-item.js');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
 require('../../index.js');
@@ -42,7 +42,7 @@ require('path');
 require('os');
 require('events');
 require('../items/changed-file-item.js');
-require('../../file-patch-pane-item.js');
+require('../items/file-patch-pane-item.js');
 require('../models/author.js');
 require('../../graphql.web.js');
 require('../../console.js');
@@ -77,13 +77,13 @@ const PR_STATUSES_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
                 }
               }
 
-              # ...checkSuitesAccumulator_commit
+              ...checkSuitesAccumulator_commit
             }
           }
         }
       }
     }
-  `, [lib_views_prStatusContextView.PR_STATUS_CONTEXT_VIEW_CONTEXT /* CHECK_SUITES_ACCUMULATOR_COMMIT */]);
+  `, [lib_views_prStatusContextView.PR_STATUS_CONTEXT_VIEW_CONTEXT, lib_accumulators_checkSuitesAccumulator.CHECK_SUITES_ACCUMULATOR_COMMIT]);
 const QUERY = lib_graphql_index.graphql(`
     query prStatusesViewRefetchQuery(
       $id: ID!
@@ -173,9 +173,12 @@ function PullRequestStatusesView(rawProps) {
     minimumIntervalPerId: MINIMUM_REFRESH_INTERVAL
   };
   solid.onMount(() => {
-    let data = $query.data?.node?.recentCommits;
-    let suites = data.edges?.[0]?.node?.commit.checkSuites?.nodes?.filter(s => !!s);
-    refresherOptions.interval = createIntervalCallback(suites ?? []);
+    // Until the refetch query has data, use the check suites that arrived
+    // with the pull request.
+    let node = $query.data?.node;
+    let source = node && 'recentCommits' in node ? node : pr();
+    let suites = (source.recentCommits?.edges?.[0]?.node?.commit.checkSuites?.edges ?? []).map(edge => edge?.node).filter(suite => !!suite);
+    refresherOptions.interval = createIntervalCallback(suites);
     refresher = new lib_periodicRefresher(PullRequestStatusesView, refresherOptions);
   });
   solid.onCleanup(() => refresher?.destroy());
@@ -257,12 +260,9 @@ function PullRequestStatusesView(rawProps) {
       web.insert(_el$5, solid.createComponent(solid.For, {
         each: suites,
         children: suite => solid.createComponent(lib_views_checkSuiteView.default, {
-          get key() {
-            return suite.id;
-          },
           checkSuite: suite,
           get checkRuns() {
-            return runsBySuite.get(suite);
+            return runsBySuite.get(suite) ?? [];
           },
           get switchToIssueish() {
             return props.switchToIssueish;

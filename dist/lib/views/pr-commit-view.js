@@ -32,7 +32,7 @@ const PR_COMMIT_VIEW_ITEM = lib_graphql_index.graphql(`
 function PullRequestCommitView(props) {
   const [showMessageBody, setShowMessageBody] = solid.createSignal(false);
   const toggleShowMessageBody = () => setShowMessageBody(prev => !prev);
-  const humanizeTimeSince = date => moment.moment(date).fromNow();
+  const humanizeTimeSince = date => date ? moment.moment(date).fromNow() : '';
   const openCommitDetailItem = () => props.openCommit({
     sha: props.item.sha
   });

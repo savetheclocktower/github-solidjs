@@ -1,6 +1,6 @@
 'use strict';
 
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var index = require('../../index.js');
 var path = require('path');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
@@ -37,8 +37,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('./branch-set.js');
 require('./branch.js');
 require('./commit.js');
@@ -101,7 +101,7 @@ class WorkdirCache {
       const gitDir = await lib_compositeGitStrategy.CompositeGitStrategy.create(startDir).exec(['rev-parse', '--absolute-git-dir']);
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
-      if (atom.config.get(packageConfig.configKey('reportCannotLocateWorkspaceError'))) {
+      if (atom.config.get(lib_packageConfig.configKey('reportCannotLocateWorkspaceError'))) {
         // eslint-disable-next-line no-console
         console.error(`Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`, e);
       }

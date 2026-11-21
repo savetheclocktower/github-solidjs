@@ -2,7 +2,7 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
@@ -90,7 +90,7 @@ class UserStore {
       didUpdate: () => this.loadUsers()
     });
     this.loginObserver.setActiveModel(login);
-    this.subs.add(config.observe(packageConfig.configKey('excludedUsers'), value => {
+    this.subs.add(config.observe(lib_packageConfig.configKey('excludedUsers'), value => {
       this.excludedUsers = new Set((value || '').split(/\s*,\s*/).filter(each => each.length > 0));
       this.loadUsers();
     }));

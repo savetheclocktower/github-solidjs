@@ -1,8 +1,9 @@
 'use strict';
 
-var gql = require('gql-dedup');
+var lib_graphql_index = require('../../graphql/index.js');
+require('../../../graphql.web.js');
 
-const COMMIT_COMMENT_VIEW_ITEM = gql`
+const COMMIT_COMMENT_VIEW_ITEM = lib_graphql_index.graphql(`
   fragment commitCommentView_item on CommitComment {
     author {
       login
@@ -16,6 +17,6 @@ const COMMIT_COMMENT_VIEW_ITEM = gql`
     path
     position
   }
-`;
+`);
 
 exports.COMMIT_COMMENT_VIEW_ITEM = COMMIT_COMMENT_VIEW_ITEM;

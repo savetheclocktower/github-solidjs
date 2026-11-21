@@ -1,5 +1,4 @@
-import { CommandRegistry, Config, Disposable, GrammarRegistry, NotificationManager, Project, TextBuffer, TooltipManager, Workspace } from 'atom';
-import { Ref } from 'solid-js';
+import { Disposable, TextBuffer } from 'atom';
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
@@ -9,8 +8,6 @@ import { SimpleMergeConflictItem } from '../models/repository-states/state';
 import UserStore from '../models/user-store';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
 interface GitTabViewProps {
-    refRoot: Ref<HTMLElement>;
-    refStagingView: Ref<HTMLElement>;
     repository: Repository;
     isLoading: boolean;
     editingIdentity: boolean;
@@ -22,6 +19,7 @@ interface GitTabViewProps {
     isMerging?: boolean;
     isRebasing?: boolean;
     hasUndoHistory?: boolean;
+    stagingOperationInProgress?: boolean;
     unstagedChanges?: SimpleFilePatch[];
     stagedChanges?: SimpleFilePatch[];
     mergeConflicts?: SimpleMergeConflictItem[];
@@ -30,14 +28,7 @@ interface GitTabViewProps {
     userStore: UserStore;
     selectedCoAuthors?: AbstractAuthor[];
     updateSelectedCoAuthors(selectedCoAuthors: AbstractAuthor[], newAuthor?: AbstractAuthor): void;
-    commands: CommandRegistry;
-    config: Config;
-    grammars: GrammarRegistry;
-    notifications: NotificationManager;
-    project: Project;
     resolutionProgress: ResolutionProgress;
-    tooltips: TooltipManager;
-    workspace: Workspace;
     toggleIdentityEditor(): void;
     setLocalIdentity(): void;
     setGlobalIdentity(): void;
@@ -55,7 +46,7 @@ interface GitTabViewProps {
     resolveAsTheirs(filePaths: string[]): void;
     undoLastDiscard(partialDiscardFilePath?: string | null, repository?: Repository): void;
     attemptStageAllOperation(stageStatus: string): void;
-    attemptFileStageOperation(filePaths: string[], stageStatus: 'staged' | 'unstaged'): void;
+    attemptFileStageOperation(filePaths: string[], stageStatus: 'staged' | 'unstaged'): Promise<void>;
     discardWorkDirChangesForPaths(filePaths: string[]): Promise<void>;
     openFiles(filePaths: string[], repository: Repository): Promise<object[]>;
     changeWorkingDirectory(newWorkDir: string): Promise<void>;
@@ -68,7 +59,6 @@ interface GitTabViewProps {
         track?: boolean;
         startPoint?: string;
     }): void;
-    confirm: typeof atom.confirm;
 }
 export default function GitTabView(rawProps: GitTabViewProps): import("solid-js").JSX.Element;
 export {};

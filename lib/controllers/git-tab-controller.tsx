@@ -28,7 +28,7 @@ export default function GitTabController(props: GitTabControllerProps) {
   const [isEditingIdentity, setIsEditingIdentity] =
     createSignal<boolean>(false);
 
-  const { confirm, notifications, workspace } = useAtom();
+  const { config, confirm, notifications, workspace } = useAtom();
 
   createEffect(() => {
     if (!isEditingIdentity()) {
@@ -150,7 +150,7 @@ export default function GitTabController(props: GitTabControllerProps) {
   };
 
   const abortMerge = async () => {
-    const choice = props.confirm({
+    const choice = confirm({
       message: 'Abort merge',
       detailedMessage: 'Are you sure?',
       buttons: ['Abort', 'Cancel']
@@ -278,7 +278,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     new UserStore({
       repository: props.repository,
       login: props.loginModel,
-      config: props.config
+      config
     })
   ));
   onCleanup(() => userStore.dispose());

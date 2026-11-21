@@ -1,7 +1,7 @@
 'use strict';
 
 var web = require('../../web.js');
-var packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var path = require('path');
@@ -22,8 +22,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../../compare-sets.js');
 require('../atom/commands.js');
@@ -73,11 +73,11 @@ function RepositoryConflictController(rawProps) {
   let [data] = solid.createResource(fetchData);
   solid.onMount(() => {
     let updateState = () => setOpenEditors(props.workspace.getTextEditors());
-    subs.add(props.workspace.observeTextEditors(updateState), props.workspace.onDidDestroyPaneItem(updateState), props.config.observe(packageConfig.configKey('graphicalConflictResolution'), () => forceUpdate()));
+    subs.add(props.workspace.observeTextEditors(updateState), props.workspace.onDidDestroyPaneItem(updateState), props.config.observe(lib_packageConfig.configKey('graphicalConflictResolution'), () => forceUpdate()));
   });
   solid.onCleanup(() => subs.dispose());
   const getConflictingEditors = repoData => {
-    if (repoData.mergeConflictPaths.length === 0 || openEditors().length === 0 || !props.config.get(packageConfig.configKey('graphicalConflictResolution'))) {
+    if (repoData.mergeConflictPaths.length === 0 || openEditors().length === 0 || !props.config.get(lib_packageConfig.configKey('graphicalConflictResolution'))) {
       return [];
     }
     const commonBasePath = props.repository.getWorkingDirectoryPath();

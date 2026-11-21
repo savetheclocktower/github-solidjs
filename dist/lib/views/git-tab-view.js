@@ -4,15 +4,15 @@ var web = require('../../web.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_controllers_commitController = require('../controllers/commit-controller.js');
 var lib_controllers_gitTabHeaderController = require('../controllers/git-tab-header-controller.js');
 var lib_controllers_recentCommitsController = require('../controllers/recent-commits-controller.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_views_gitIdentityView = require('./git-identity-view.js');
-var lib_views_stagingView = require('../../staging-view.js');
+var lib_views_stagingView = require('./staging-view.js');
 require('../../_commonjsHelpers.js');
-require('../../package-config.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -24,9 +24,10 @@ require('../hooks/use-is-active-pane-item.js');
 require('../items/commit-preview-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../package-config.js');
 require('../../console.js');
 require('./commit-view.js');
 require('../../index6.js');
@@ -50,12 +51,13 @@ require('@electron/remote');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
+require('../items/git-tab-item-context.js');
 require('./file-patch-list-item-view.js');
 require('./merge-conflict-list-item-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>git identity view`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>too large`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git too-many-changes"><div class="github-Git-LargeIcon icon icon-diff"></div><h1>Too many changes</h1><div class=initialize-repo-description>The repository at <strong></strong> has too many changed files to displayin <!>. Ensure that you have set up an appropriate <code>.gitignore</code> file.`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git too-many-changes"><div class="github-Git-LargeIcon icon icon-diff"></div><h1>Too many changes</h1><div class=initialize-repo-description>The repository at <strong></strong> has too many changed files to display in <!>. Ensure that you have set up an appropriate <code>.gitignore</code> file.`),
   _tmpl$4 = /*#__PURE__*/web.template(`<p>in home directory`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div class="github-Git unsupported-directory"><div class="github-Git-LargeIcon icon icon-alert"></div><h1>Unsupported directory</h1><div class=initialize-repo-description> does not support managing Git repositories in your home or root directories.`),
   _tmpl$6 = /*#__PURE__*/web.template(`<div class="github-Git no-repository"><div class="github-Git-LargeIcon icon icon-repo"></div><h1>Create Repository</h1><div class=initialize-repo-description></div><button class="btn btn-primary">`),
@@ -63,6 +65,11 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p>git identity view`),
   _tmpl$8 = /*#__PURE__*/web.template(`<span>Initialize <strong></strong> with a Git repository`),
   _tmpl$9 = /*#__PURE__*/web.template(`<span>Initialize a new project directory with a Git repository`);
 function GitTabView(rawProps) {
+  const {
+    commands,
+    notifications,
+    workspace
+  } = lib_atomEnvironment.useAtom();
   const subs = new atom$1.CompositeDisposable();
   const props = solid.mergeProps({
     stagedChanges: [],
@@ -89,8 +96,7 @@ function GitTabView(rawProps) {
   };
   solid.onMount(() => {
     if (refRoot) {
-      lib_helpers.assignRef(props.refRoot, refRoot);
-      subs.add(props.commands.add(refRoot, {
+      subs.add(commands.add(refRoot, {
         'tool-panel:unfocus': handleBlur,
         'core:focus-next': moveFocus('forward'),
         'core:focus-previous': moveFocus('backward')
@@ -100,15 +106,15 @@ function GitTabView(rawProps) {
   solid.onCleanup(() => subs.dispose());
   const initializeRepo = event => {
     event?.preventDefault();
-    let workdir = repo().isAbsent() ? undefined : repo().getWorkingDirectoryPath() ?? undefined;
+    const workdir = repo().isAbsent() ? undefined : repo().getWorkingDirectoryPath() ?? undefined;
     return props.openInitializeDialog(workdir);
   };
   const handleBlur = () => {
-    props.workspace.getCenter().activate();
+    workspace.getCenter().activate();
   };
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
-    let workdir = props.repository.getWorkingDirectoryPath();
+    const workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) return true;
     if (props.repository.hasDirectory() && !lib_helpers.isValidWorkdir(workdir)) {
       return true;
@@ -121,33 +127,26 @@ function GitTabView(rawProps) {
   const isLoading = () => {
     return props.isLoading || props.repository.showGitTabLoading();
   };
-  let classNames = () => index.classnames('github-Git', {
+  const classNames = () => index.classnames('github-Git', {
     'is-empty': isEmpty(),
     'is-loading': !isEmpty() && isLoading()
   });
-  let repo = () => props.repository;
+  const repo = () => props.repository;
   const hasValidWorkdir = () => {
-    let workdir = repo().getWorkingDirectoryPath();
+    const workdir = repo().getWorkingDirectoryPath();
     if (!workdir) return false;
     return lib_helpers.isValidWorkdir(workdir);
   };
   const normalView = () => {
-    return [solid.createComponent(lib_views_stagingView.StagingView, {
-      ref(r$) {
-        var _ref$ = props.refStagingView;
-        typeof _ref$ === "function" ? _ref$(r$) : props.refStagingView = r$;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get notifications() {
-        return props.notifications;
-      },
-      get workspace() {
-        return props.workspace;
-      },
+    return [solid.createComponent(lib_views_stagingView.default, {
+      commands: commands,
+      notifications: notifications,
+      workspace: workspace,
       get stagedChanges() {
         return props.stagedChanges;
+      },
+      get stagingOperationInProgress() {
+        return props.stagingOperationInProgress;
       },
       get unstagedChanges() {
         return props.unstagedChanges;
@@ -186,12 +185,6 @@ function GitTabView(rawProps) {
         return props.hasUndoHistory;
       }
     }), solid.createComponent(lib_controllers_commitController.default, {
-      get tooltips() {
-        return props.tooltips;
-      },
-      get config() {
-        return props.config;
-      },
       get stagedChangesExist() {
         return (props.stagedChanges ?? []).length > 0;
       },
@@ -209,18 +202,6 @@ function GitTabView(rawProps) {
       },
       get currentBranch() {
         return props.currentBranch;
-      },
-      get workspace() {
-        return props.workspace;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get notifications() {
-        return props.notifications;
-      },
-      get grammars() {
-        return props.grammars;
       },
       get isMerging() {
         return props.isMerging;
@@ -241,9 +222,6 @@ function GitTabView(rawProps) {
         return props.updateSelectedCoAuthors;
       }
     }), solid.createComponent(lib_controllers_recentCommitsController, {
-      get commands() {
-        return props.commands;
-      },
       get commits() {
         return props.recentCommits;
       },
@@ -253,9 +231,6 @@ function GitTabView(rawProps) {
       get undoLastCommit() {
         return props.undoLastCommit;
       },
-      get workspace() {
-        return props.workspace;
-      },
       get repository() {
         return props.repository;
       }
@@ -264,8 +239,8 @@ function GitTabView(rawProps) {
   return (() => {
     var _el$ = _tmpl$7();
     _el$.$$focusin = event => focusGroup?.noteFocus(event.target);
-    var _ref$2 = refRoot;
-    typeof _ref$2 === "function" ? web.use(_ref$2, _el$) : refRoot = _el$;
+    var _ref$ = refRoot;
+    typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.insert(_el$, solid.createComponent(lib_controllers_gitTabHeaderController, {
       get getCommitter() {
         return repo().getCommitter.bind(props.repository);
@@ -339,10 +314,10 @@ function GitTabView(rawProps) {
                 _el$8 = _el$7.firstChild,
                 _el$9 = _el$8.nextSibling,
                 _el$0 = _el$9.nextSibling,
-                _el$12 = _el$0.nextSibling;
-                _el$12.nextSibling;
+                _el$11 = _el$0.nextSibling;
+                _el$11.nextSibling;
               web.insert(_el$9, () => props.workingDirectoryPath);
-              web.insert(_el$7, () => atom.branding.name, _el$12);
+              web.insert(_el$7, () => atom.branding.name, _el$11);
               return _el$4;
             })()];
           }
@@ -352,13 +327,13 @@ function GitTabView(rawProps) {
           },
           get children() {
             return [_tmpl$4(), (() => {
-              var _el$14 = _tmpl$5(),
-                _el$15 = _el$14.firstChild,
+              var _el$13 = _tmpl$5(),
+                _el$14 = _el$13.firstChild,
+                _el$15 = _el$14.nextSibling,
                 _el$16 = _el$15.nextSibling,
-                _el$17 = _el$16.nextSibling,
-                _el$18 = _el$17.firstChild;
-              web.insert(_el$17, () => atom.branding.name, _el$18);
-              return _el$14;
+                _el$17 = _el$16.firstChild;
+              web.insert(_el$16, () => atom.branding.name, _el$17);
+              return _el$13;
             })()];
           }
         }), solid.createComponent(solid.Match, {
@@ -366,25 +341,25 @@ function GitTabView(rawProps) {
             return repo().showGitTabInit();
           },
           get children() {
-            var _el$19 = _tmpl$6(),
-              _el$20 = _el$19.firstChild,
+            var _el$18 = _tmpl$6(),
+              _el$19 = _el$18.firstChild,
+              _el$20 = _el$19.nextSibling,
               _el$21 = _el$20.nextSibling,
-              _el$22 = _el$21.nextSibling,
-              _el$23 = _el$22.nextSibling;
-            web.insert(_el$22, (() => {
+              _el$22 = _el$21.nextSibling;
+            web.insert(_el$21, (() => {
               var _c$ = web.memo(() => !!repo().hasDirectory());
               return () => _c$() ? (() => {
-                var _el$24 = _tmpl$8(),
-                  _el$25 = _el$24.firstChild,
-                  _el$26 = _el$25.nextSibling;
-                web.insert(_el$26, () => props.workingDirectoryPath);
-                return _el$24;
+                var _el$23 = _tmpl$8(),
+                  _el$24 = _el$23.firstChild,
+                  _el$25 = _el$24.nextSibling;
+                web.insert(_el$25, () => props.workingDirectoryPath);
+                return _el$23;
               })() : _tmpl$9();
             })());
-            _el$23.$$click = initializeRepo;
-            web.insert(_el$23, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
-            solid.createRenderEffect(() => _el$23.disabled = repo().showGitTabInitInProgress());
-            return _el$19;
+            _el$22.$$click = initializeRepo;
+            web.insert(_el$22, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
+            solid.createRenderEffect(() => _el$22.disabled = repo().showGitTabInitInProgress());
+            return _el$18;
           }
         })];
       }

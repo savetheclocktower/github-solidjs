@@ -1,9 +1,9 @@
 'use strict';
 
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var filePatchPaneItem = require('../../file-patch-pane-item.js');
+var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 
 const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://commit-detail?workdir={workingDirectory}&sha={sha}');
@@ -11,7 +11,7 @@ const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://comm
  * The details and diff of a single commit. Its view is
  * `CommitDetailItemView`.
  */
-class CommitDetailItem extends filePatchPaneItem.FilePatchPaneItem {
+class CommitDetailItem extends lib_items_filePatchPaneItem {
   static buildURI(workingDirectory, sha) {
     return `atomx-github-solidjs://commit-detail?workdir=${encodeURIComponent(workingDirectory)}&sha=${encodeURIComponent(sha)}`;
   }

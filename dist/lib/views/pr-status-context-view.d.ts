@@ -2,12 +2,12 @@ import { FragmentOf } from '../graphql/index';
 export declare const PR_STATUS_CONTEXT_VIEW_CONTEXT: import("gql.tada").TadaDocumentNode<{
     context: string;
     description: string | null;
-    state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
+    state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
     targetUrl: string | null;
 }, {}, {
     fragment: "prStatusContextView_context";
     on: "StatusContext";
-    masked: true;
+    masked: false;
 }>;
 interface PullRequestStatusContextViewProps {
     context: FragmentOf<typeof PR_STATUS_CONTEXT_VIEW_CONTEXT>;

@@ -1,5 +1,5 @@
-import { User } from '@octokit/graphql-schema';
 import { CommandRegistry, TextBuffer } from 'atom';
+import { ResultOf } from '../graphql/index';
 import TabGroup from '../tab-group';
 export declare const PAGE_SIZE = 50;
 export declare const REPOSITORY_HOME_SELECTION_VIEW_USER: import("gql.tada").TadaDocumentNode<{
@@ -24,10 +24,12 @@ export declare const REPOSITORY_HOME_SELECTION_VIEW_USER: import("gql.tada").Tad
 }, {}, {
     fragment: "repositoryHomeSelectionView_user";
     on: "User";
-    masked: true;
+    masked: false;
 }>;
+/** A user, with the first page of their organizations. */
+export type RepositoryHomeSelectionUser = ResultOf<typeof REPOSITORY_HOME_SELECTION_VIEW_USER>;
 interface RepositoryHomeSelectionViewProps {
-    user?: User;
+    user?: RepositoryHomeSelectionUser;
     nameBuffer: TextBuffer;
     isLoading: boolean;
     selectedOwnerID: string;

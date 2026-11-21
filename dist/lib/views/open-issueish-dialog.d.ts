@@ -3,7 +3,7 @@ import { GitError } from '../git-shell-out-strategy';
 export declare function openIssueishItem(issueishURL: string, { workspace, workdir }: {
     workspace: Workspace;
     workdir: string;
-}): Promise<object>;
+}): Promise<import("atom").PaneItem>;
 interface OpenIssueishDialogProps {
     request: {
         getParams(): unknown;

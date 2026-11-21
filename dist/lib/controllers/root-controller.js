@@ -1,38 +1,36 @@
 'use strict';
 
 var web = require('../../web.js');
-var packageConfig = require('../../package-config.js');
 var atom = require('atom');
 var index$1 = require('../../index.js');
 var index = require('../../index4.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
-var eventKit = require('../../event-kit.js');
+var lib_atom_paneItemHost = require('../atom/pane-item-host.js');
 var lib_atom_statusBar = require('../atom/status-bar.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_containers_commentDecorationsContainer = require('../containers/comment-decorations-container.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
-var lib_containers_changedFileContainer = require('../containers/changed-file-container.js');
+var lib_items_changedFileItemView = require('../items/changed-file-item-view.js');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
-var lib_containers_commitDetailContainer = require('../containers/commit-detail-container.js');
+var lib_items_commitDetailItemView = require('../items/commit-detail-item-view.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
-var lib_containers_commitPreviewContainer = require('../containers/commit-preview-container.js');
+var lib_items_commitPreviewItemView = require('../items/commit-preview-item-view.js');
 var lib_items_gitTabItem = require('../items/git-tab-item.js');
-var lib_containers_gitTabContainer = require('../containers/git-tab-container.js');
-var lib_focusableGroup = require('../focusable-group.js');
-var lib_views_stagingView = require('../../staging-view.js');
+var lib_items_gitTabItemView = require('../items/git-tab-item-view.js');
+var lib_items_gitTimingsItem = require('../items/git-timings-item.js');
 var lib_items_githubTabItem = require('../items/github-tab-item.js');
-var lib_containers_githubTabContainer = require('../containers/github-tab-container.js');
-var basePaneItem = require('../../base-pane-item.js');
+var lib_items_githubTabItemView = require('../items/github-tab-item-view.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
-var lib_models_repository = require('../models/repository.js');
-var lib_containers_issueishDetailContainer = require('../containers/issueish-detail-container.js');
+var lib_items_issueishDetailItemView = require('../items/issueish-detail-item-view.js');
 var lib_items_reviewsItem = require('../items/reviews-item.js');
-var lib_containers_reviewsContainer = require('../containers/reviews-container.js');
+var lib_items_reviewsItemView = require('../items/reviews-item-view.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
@@ -48,12 +46,7 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('os');
-require('events');
-require('../atom/uri-pattern.js');
-require('url');
-require('../../file-patch-pane-item.js');
-require('../models/author.js');
+require('../../event-kit.js');
 require('../models/conflicts/banner.js');
 require('../models/conflicts/marker-tools.js');
 require('../models/conflicts/parser/index.js');
@@ -66,16 +59,23 @@ require('../models/conflicts/source.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../models/author.js');
 require('../models/patch/file.js');
 require('../worker-manager.js');
 require('electron');
 require('querystring');
+require('events');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -90,6 +90,7 @@ require('../models/operation-states.js');
 require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
+require('../containers/changed-file-container.js');
 require('../models/model-observer.js');
 require('./changed-file-controller.js');
 require('./multi-file-patch-controller.js');
@@ -108,20 +109,26 @@ require('../views/hunk-header-view.js');
 require('../atom/keystroke.js');
 require('../atom/tooltip.js');
 require('../views/loading-view.js');
+require('../containers/commit-detail-container.js');
 require('./commit-detail-controller.js');
 require('../views/commit-detail-view.js');
 require('../../moment.js');
 require('../../index5.js');
+require('../containers/commit-preview-container.js');
 require('./commit-preview-controller.js');
+require('../focusable-group.js');
 require('../views/commit-view.js');
 require('../../index6.js');
 require('../views/recent-commits-view.js');
 require('../views/time-ago.js');
+require('../views/staging-view.js');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
+require('../items/git-tab-item-context.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
+require('../containers/git-tab-container.js');
 require('./git-tab-controller.js');
 require('../models/user-store.js');
 require('../shared/keytar-strategy.js');
@@ -132,6 +139,7 @@ require('./git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
 require('./recent-commits-controller.js');
 require('../views/git-identity-view.js');
+require('../containers/github-tab-container.js');
 require('../models/operation-state-observer.js');
 require('../models/refresher.js');
 require('./github-tab-controller.js');
@@ -176,6 +184,7 @@ require('../views/create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
+require('../models/repository.js');
 require('../action-pipeline.js');
 require('../models/repository-states/loading.js');
 require('../models/repository-states/loading-guess.js');
@@ -191,6 +200,7 @@ require('../models/discard-history-stores.js');
 require('../models/workspace-change-observer.js');
 require('../models/event-logger.js');
 require('../models/repository-states/too-large.js');
+require('../containers/issueish-detail-container.js');
 require('./issueish-detail-controller.js');
 require('../views/issue-detail-view.js');
 require('./issue-timeline-controller.js');
@@ -218,6 +228,7 @@ require('../containers/aggregated-reviews-container.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../accumulators/review-comments-accumulator.js');
+require('../containers/reviews-container.js');
 require('./reviews-controller.js');
 require('../mutations/add-pr-review.js');
 require('../mutations/add-pr-review-comment.js');
@@ -235,6 +246,7 @@ require('../models/patch/filter.js');
 require('../containers/create-dialog-container.js');
 require('./create-dialog-controller.js');
 require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
 require('../views/create-dialog-view.js');
 require('../../tab-group.js');
 require('../views/dialog-view.js');
@@ -270,370 +282,64 @@ function _interopNamespaceDefault(e) {
 
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-/**
- * Renders views for every pane item of a given class, for as long as this
- * component is mounted.
- *
- * Items come from three places:
- *
- * - an opener that this component registers for URIs the class matches;
- * - items that already exist when this component mounts (e.g., ones that
- *   were deserialized at startup, before the package activated);
- * - items added to the workspace later by other means (e.g., copies made
- *   when a pane is split).
- */
-function PaneItemHost(props) {
-  const subscriptions = new eventKit.eventKitExports.CompositeDisposable();
-  const [items, setItems] = solid.createSignal([]);
-  // Given an item that may be owned by us, determines if it's an instance of
-  // our type… and, if so, adds it to our managed collection of instances.
-  const adopt = item => {
-    if (!(item instanceof props.type) || item.isDestroyed()) return;
-    setItems(prev => prev.includes(item) ? prev : [...prev, item]);
-  };
-  for (let item of props.workspace.getPaneItems()) adopt(item);
-  subscriptions.add(props.workspace.addOpener(uri => {
-    if (!props.type.matches(uri)) return undefined;
-    let item = new props.type(uri);
-    // Renders synchronously, so the view exists before Pulsar attaches the
-    // item.
-    adopt(item);
-    return item;
-  }), props.workspace.onDidAddPaneItem(({
-    item
-  }) => adopt(item)), props.workspace.onDidDestroyPaneItem(({
-    item
-  }) => {
-    setItems(prev => prev.filter(each => each !== item));
-  }));
-  solid.onCleanup(() => subscriptions.dispose());
-  return solid.createComponent(solid.For, {
-    get each() {
-      return items();
-    },
-    children: item => solid.createComponent(web.Portal, {
-      get mount() {
-        return item.getElement();
-      },
-      get children() {
-        return props.children(item);
-      }
-    })
-  });
-}
-
-/** The view for a {@link ChangedFileItem}. */
-function ChangedFileItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => props.workdirContextPool.getContext(local.item.workingDirectory).getRepository();
-  return solid.createComponent(lib_containers_changedFileContainer, solid.mergeProps(rest, {
-    itemType: "ChangedFileItem",
-    get repository() {
-      return repository();
-    },
-    get relPath() {
-      return local.item.relPath;
-    },
-    get workingDirectory() {
-      return local.item.workingDirectory;
-    },
-    get stagingStatus() {
-      return local.item.stagingStatus;
-    },
-    destroy: () => local.item.destroy(),
-    refEditor: editor => local.item.didEmbedTextEditor(editor),
-    onDidLoadPatch: patch => local.item.didLoadPatch(patch)
-  }));
-}
-
-/** The view for a {@link CommitDetailItem}. */
-function CommitDetailItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => props.workdirContextPool.getContext(local.item.workingDirectory).getRepository();
-  return solid.createComponent(lib_containers_commitDetailContainer, solid.mergeProps(rest, {
-    itemType: "CommitDetailItem",
-    get repository() {
-      return repository();
-    },
-    get workingDirectory() {
-      return local.item.workingDirectory;
-    },
-    get sha() {
-      return local.item.sha;
-    },
-    refEditor: editor => local.item.didEmbedTextEditor(editor)
-  }));
-}
-
-/** The view for a {@link CommitPreviewItem}. */
-function CommitPreviewItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => props.workdirContextPool.getContext(local.item.workingDirectory).getRepository();
-  return solid.createComponent(lib_containers_commitPreviewContainer, solid.mergeProps(rest, {
-    itemType: "CommitPreviewItem",
-    get repository() {
-      return repository();
-    },
-    get workingDirectory() {
-      return local.item.workingDirectory;
-    },
-    destroy: () => local.item.destroy(),
-    refEditor: editor => local.item.didEmbedTextEditor(editor)
-  }));
-}
-
-/** The view for a {@link GitTabItem}. */
-function GitTabItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  solid.createEffect(() => local.item.setWorkingDirectory(props.repository.getWorkingDirectoryPath()));
-  return solid.createComponent(lib_views_stagingView.GitTabItemContext.Provider, {
-    get value() {
-      return local.item;
-    },
-    get children() {
-      return solid.createComponent(lib_focusableGroup.FocusableGroupContext.Provider, {
-        get value() {
-          return local.item.focusGroup;
-        },
-        get children() {
-          return solid.createComponent(lib_containers_gitTabContainer, rest);
-        }
-      });
-    }
-  });
-}
-
-/** The view for a {@link GithubTabItem}. */
-function GithubTabItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  solid.createEffect(() => local.item.setWorkingDirectory(props.repository.getWorkingDirectoryPath()));
-  return solid.createComponent(lib_containers_githubTabContainer, rest);
-}
-
-/**
- * A diagnostic view of how long git operations take. Its view is
- * `GitTimingsView.View`; the timing data lives in `GitTimingsView`.
- */
-class GitTimingsItem extends basePaneItem.BasePaneItem {
-  static buildURI() {
-    return GitTimingsItem.URI;
-  }
-  static matches(uri) {
-    return uri === GitTimingsItem.URI;
-  }
-  constructor(uri = GitTimingsItem.URI) {
-    super(uri);
-  }
-  getTitle() {
-    return 'GitHub Package Timings View';
-  }
-  copy() {
-    return new GitTimingsItem(this.uri);
-  }
-}
-GitTimingsItem.URI = 'atomx-github-solidjs://debug/timings';
-
-/** The view for an {@link IssueishDetailItem}. */
-function IssueishDetailItemView(rawProps) {
-  const props = solid.mergeProps({
-    initSelectedTab: lib_items_issueishDetailItem.SubTab.OVERVIEW
-  }, rawProps);
-  const item = props.item;
-  const emitter = new atom.Emitter();
-  solid.onCleanup(() => emitter.dispose());
-  // The view can navigate to a different issueish (`switchToIssueish`), so
-  // which one it shows is view state, seeded from the item.
-  const [state, setState] = solid.createSignal({
-    host: item.host,
-    owner: item.owner,
-    repo: item.repo,
-    issueishNumber: item.issueishNumber,
-    initChangedFilePath: '',
-    initChangedFilePosition: 0,
-    selectedTab: props.initSelectedTab
-  });
-  const [currentRepository, setCurrentRepository] = solid.createSignal(item.workingDirectory === '' ? lib_models_repository.absent() : props.workdirContextPool.add(item.workingDirectory).getRepository());
-  const switchToIssueish = async (owner, repo, number) => {
-    let {
-      host
-    } = state();
-    let nextRepository;
-    if (await currentRepository().hasGitHubRemote(host, owner, repo)) {
-      nextRepository = currentRepository();
-    } else {
-      nextRepository = (await props.workdirContextPool.getMatchingContext(host, owner, repo))?.getRepository();
-    }
-    if (!nextRepository) {
-      throw new Error('Could not determine repository');
-    }
-    setState(prev => ({
-      ...prev,
-      owner,
-      repo,
-      issueishNumber: number
-    }));
-    setCurrentRepository(nextRepository);
-  };
-  solid.onMount(() => {
-    if (currentRepository().isAbsent()) {
-      switchToIssueish(item.owner, item.repo, item.issueishNumber);
-    }
-  });
-  const openFilesTab = ({
-    changedFilePath,
-    changedFilePosition
-  }) => {
-    setState(prev => ({
-      ...prev,
-      selectedTab: lib_items_issueishDetailItem.SubTab.FILES,
-      initChangedFilePath: changedFilePath,
-      initChangedFilePosition: changedFilePosition
-    }));
-    emitter.emit('on-open-files-tab', {
-      changedFilePath,
-      changedFilePosition
-    });
-  };
-  const onTabSelected = index => {
-    setState(prev => ({
-      ...prev,
-      selectedTab: index,
-      initChangedFilePath: '',
-      initChangedFilePosition: 0
-    }));
-  };
-  const onOpenFilesTab = callback => {
-    return emitter.on('on-open-files-tab', callback);
-  };
-  // E.g., the Reviews pane asking to show a particular file's diff.
-  const filesTabRequests = item.onDidRequestFilesTab(openFilesTab);
-  solid.onCleanup(() => filesTabRequests.dispose());
-  return solid.createComponent(lib_containers_issueishDetailContainer.default, {
-    get endpoint() {
-      return lib_models_endpoint.getEndpoint(state().host);
-    },
-    get owner() {
-      return state().owner;
-    },
-    get repo() {
-      return state().repo;
-    },
-    get issueishNumber() {
-      return state().issueishNumber;
-    },
-    get initChangedFilePath() {
-      return state().initChangedFilePath;
-    },
-    get initChangedFilePosition() {
-      return state().initChangedFilePosition;
-    },
-    get selectedTab() {
-      return state().selectedTab;
-    },
-    onTabSelected: onTabSelected,
-    onOpenFilesTab: onOpenFilesTab,
-    get repository() {
-      return currentRepository();
-    },
-    get workspace() {
-      return props.workspace;
-    },
-    get loginModel() {
-      return props.loginModel;
-    },
-    onTitleChange: title => item.setTitle(title),
-    switchToIssueish: switchToIssueish,
-    get commands() {
-      return props.commands;
-    },
-    get keymaps() {
-      return props.keymaps;
-    },
-    get tooltips() {
-      return props.tooltips;
-    },
-    get config() {
-      return props.config;
-    },
-    destroy: () => item.destroy(),
-    itemType: "IssueishDetailItem",
-    refEditor: editor => item.didEmbedTextEditor(editor)
-  });
-}
-
-/** The view for a {@link ReviewsItem}. */
-function ReviewsItemView(props) {
-  const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => local.item.workdir.length === 0 ? lib_models_repository.absent() : props.workdirContextPool.add(local.item.workdir).getRepository();
-  return solid.createComponent(lib_containers_reviewsContainer, solid.mergeProps(rest, {
-    get endpoint() {
-      return lib_models_endpoint.getEndpoint(local.item.host);
-    },
-    get repository() {
-      return repository();
-    },
-    get initThreadID() {
-      return local.item.getInitialThreadId() ?? undefined;
-    },
-    get owner() {
-      return local.item.owner;
-    },
-    get repo() {
-      return local.item.repo;
-    },
-    get number() {
-      return local.item.number;
-    },
-    get workdir() {
-      return local.item.workdir;
-    }
-  }));
-}
-
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[RootController]', {
   enabled: DEBUG
 });
 function RootController(props) {
-  let tag = Math.random();
+  const {
+    commands,
+    config,
+    confirm,
+    getCurrentWindow,
+    keymaps,
+    notifications,
+    project,
+    tooltips,
+    workspace
+  } = lib_atomEnvironment.useAtom();
+  const tag = Math.random();
   // const [dialogRequest, setDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
-  let currentDialogRequest = lib_controllers_dialogsController.DialogRequests.null;
   const gitTabTracker = new TabTracker('git', {
     uri: lib_items_gitTabItem.buildURI(),
-    getWorkspace: () => props.workspace
+    getWorkspace: () => workspace
   });
   const githubTabTracker = new TabTracker('github', {
     uri: lib_items_githubTabItem.buildURI(),
-    getWorkspace: () => props.workspace
+    getWorkspace: () => workspace
   });
-  const subscriptions = new atom.CompositeDisposable(props.repository.onPullError(gitTabTracker.ensureVisible));
-  solid.onCleanup(() => subscriptions.dispose());
-  solid.createEffect(solid.on(() => props.repository, repo => {
-    CONSOLE.log('Repo __actually changed__ to', repo);
-  }));
+  // createEffect(
+  //   on(
+  //     () => props.repository,
+  //     (repo) => {
+  //       CONSOLE.log('Repo __actually changed__ to', repo);
+  //     }
+  //   )
+  // );
   const fetchData = async repository => {
     return await index.pProps({
       isPublishable: repository.isPublishable,
       remotes: repository.getRemotes()
     });
   };
-  const closeDialog = () => currentDialogRequest = lib_controllers_dialogsController.DialogRequests.null;
+  const closeDialog = () => setCurrentDialogRequest(lib_controllers_dialogsController.DialogRequests.null);
+  const [currentDialogRequest, setCurrentDialogRequest] = solid.createSignal(lib_controllers_dialogsController.DialogRequests.null);
   const openInitializeDialog = async (dirPath = undefined) => {
     if (!dirPath) {
       // A project can have multiple roots. Start by favoring the root that
       // contains the path of the buffer in current editor.
-      const activeEditor = props.workspace.getActiveTextEditor();
+      const activeEditor = workspace.getActiveTextEditor();
       if (activeEditor && activeEditor.getPath()) {
-        const [projectPath] = props.project.relativizePath(activeEditor.getPath());
+        const [projectPath] = project.relativizePath(activeEditor.getPath());
         if (projectPath) dirPath = projectPath;
       }
     }
     if (!dirPath) {
       // If that fails, loop through the project directories and choose the
       // first one that doesn't have a git repo.
-      const directories = props.project.getDirectories();
-      const withRepositories = await Promise.all(directories.map(async d => [d, await props.project.repositoryForDirectory(d)]));
+      const directories = project.getDirectories();
+      const withRepositories = await Promise.all(directories.map(async d => [d, await project.repositoryForDirectory(d)]));
       const firstUninitialized = withRepositories.find(([_, r]) => !r);
       if (firstUninitialized && firstUninitialized[0]) {
         dirPath = firstUninitialized[0].getPath();
@@ -642,9 +348,9 @@ function RootController(props) {
     if (!dirPath) {
       // If that fails, look up the default project home directory from
       // configuration.
-      dirPath = props.config.get('core.projectHome') ?? '';
+      dirPath = config.get('core.projectHome') ?? '';
     }
-    let dialogRequest = lib_controllers_dialogsController.DialogRequests.init({
+    const dialogRequest = lib_controllers_dialogsController.DialogRequests.init({
       dirPath: dirPath
     });
     dialogRequest.onProgressingAccept(async chosenPath => {
@@ -652,16 +358,17 @@ function RootController(props) {
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   const openCloneDialog = (opts = {}) => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.clone(opts);
+    const clone = props.clone;
     dialogRequest.onProgressingAccept(async (url, chosenPath) => {
-      await props.clone(url, chosenPath);
+      await clone(url, chosenPath);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   // TODO: This needs to be exposed to outside code. Figure out how.
   const openCredentialsDialog = query => {
@@ -675,49 +382,52 @@ function RootController(props) {
         reject();
         closeDialog();
       });
-      currentDialogRequest = dialogRequest;
+      setCurrentDialogRequest(dialogRequest);
     });
   };
-  props.refOpenCredentialsDialog = openCredentialsDialog;
+  solid.createEffect(solid.on(() => props.registerCredentialsDialog, register => register(openCredentialsDialog)));
   const openIssueishDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.issueish();
+    const repo = props.repository;
     dialogRequest.onProgressingAccept(async url => {
-      let workdir = props.repository.getWorkingDirectoryPath() ?? '';
+      const workdir = repo.getWorkingDirectoryPath() ?? '';
       await lib_views_openIssueishDialog.openIssueishItem(url, {
-        workspace: props.workspace,
+        workspace: workspace,
         workdir
       });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   const openCommitDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.commit();
+    const repository = props.repository;
     dialogRequest.onProgressingAccept(async ref => {
       await lib_views_openCommitDialog.openCommitDetailItem(ref, {
-        workspace: props.workspace,
-        repository: props.repository
+        workspace,
+        repository
       });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   const openCreateDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.create();
+    const clone = props.clone;
     dialogRequest.onProgressingAccept(async result => {
       lib_models_endpoint.getEndpoint('github.com');
       await lib_views_createDialog.createRepository(result, {
-        clone: props.clone
+        clone
       });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   const openPublishDialog = repository => {
-    let workdir = repository.getWorkingDirectoryPath();
+    const workdir = repository.getWorkingDirectoryPath();
     if (!workdir) return;
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.publish({
       localDir: workdir
@@ -732,17 +442,17 @@ function RootController(props) {
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
   const toggleCommitPreviewItem = () => {
-    let workdir = props.repository.getWorkingDirectoryPath();
-    return props.workspace.toggle(lib_items_commitPreviewItem.buildURI(workdir ?? ''));
+    const workdir = props.repository.getWorkingDirectoryPath();
+    return workspace.toggle(lib_items_commitPreviewItem.buildURI(workdir ?? ''));
   };
   const showWaterfallDiagnostics = () => {
-    // props.workspace.open(GitTimings.buildURI());
+    // workspace.open(GitTimings.buildURI());
   };
   const showCacheDiagnostics = () => {
-    // props.workspace.open(GitCache.buildURI());
+    // workspace.open(GitCache.buildURI());
   };
   const surfaceFromFileAtPath = (filePath, stagingStatus) => {
     const gitTab = gitTabTracker.getComponent();
@@ -759,10 +469,10 @@ function RootController(props) {
   const destroyFilePatchPaneItems = () => {
     lib_helpers.destroyFilePatchPaneItems({
       onlyStaged: false
-    }, props.workspace);
+    }, workspace);
   };
   const destroyEmptyFilePatchPaneItems = () => {
-    lib_helpers.destroyEmptyFilePatchPaneItems(props.workspace);
+    lib_helpers.destroyEmptyFilePatchPaneItems(workspace);
   };
   const quietlySelectItem = (filePath, stagingStatus) => {
     const gitTab = gitTabTracker.getComponent();
@@ -778,14 +488,14 @@ function RootController(props) {
   //   return props.openInitializeDialog(workdir);
   // };
   const viewChangesForCurrentFile = async stagingStatus => {
-    const editor = props.workspace.getActiveTextEditor();
-    let editorPath = editor?.getPath();
+    const editor = workspace.getActiveTextEditor();
+    const editorPath = editor?.getPath();
     if (!editor || !editorPath) return;
     const absFilePath = await index$1.libExports.realpath(editorPath);
     const repoPath = props.repository.getWorkingDirectoryPath();
     if (repoPath === null) {
-      // const [projectPath] = props.project.relativizePath(editorPath);
-      const notification = props.notifications.addInfo("Hmm, there's nothing to compare this file to", {
+      // const [projectPath] = project.relativizePath(editorPath);
+      const notification = notifications.addInfo("Hmm, there's nothing to compare this file to", {
         description: 'You can create a Git repository to track changes to the files in your project.',
         dismissable: true,
         buttons: [{
@@ -810,14 +520,14 @@ function RootController(props) {
     if (absFilePath.startsWith(repoPath)) {
       const filePath = absFilePath.slice(repoPath.length + 1);
       quietlySelectItem(filePath, stagingStatus);
-      const splitDirection = props.config.get(packageConfig.configKey('viewChangesForCurrentFileDiffPaneSplitDirection'));
-      const pane = props.workspace.getActivePane();
+      const splitDirection = config.get(lib_packageConfig.configKey('viewChangesForCurrentFileDiffPaneSplitDirection'));
+      const pane = workspace.getActivePane();
       if (splitDirection === 'right') {
         pane.splitRight();
       } else if (splitDirection === 'down') {
         pane.splitDown();
       }
-      const item = await props.workspace.open(lib_items_changedFileItem.buildURI(filePath, repoPath, stagingStatus), {
+      const item = await workspace.open(lib_items_changedFileItem.buildURI(filePath, repoPath, stagingStatus), {
         pending: true,
         activatePane: true,
         activateItem: true
@@ -838,11 +548,11 @@ function RootController(props) {
     return viewChangesForCurrentFile('staged');
   };
   const openFiles = (filePaths, repository = props.repository) => {
-    let workdirPath = repository.getWorkingDirectoryPath();
+    const workdirPath = repository.getWorkingDirectoryPath();
     if (!workdirPath) throw new Error('No workdir');
-    let promises = filePaths.map(filePath => {
-      let absolutePath = path__namespace.join(workdirPath, filePath);
-      return props.workspace.open(absolutePath, {
+    const promises = filePaths.map(filePath => {
+      const absolutePath = path__namespace.join(workdirPath, filePath);
+      return workspace.open(absolutePath, {
         pending: filePaths.length === 1
       });
     });
@@ -850,7 +560,7 @@ function RootController(props) {
   };
   const getUnsavedFiles = (filePaths, workdirPath) => {
     const isModifiedByPath = new Map();
-    props.workspace.getTextEditors().forEach(editor => {
+    workspace.getTextEditors().forEach(editor => {
       isModifiedByPath.set(editor.getPath(), editor.isModified());
     });
     return filePaths.filter(filePath => {
@@ -858,11 +568,11 @@ function RootController(props) {
       return isModifiedByPath.get(absFilePath);
     });
   };
-  const ensureNoUnsavedFiles = (filePaths, message, workdirPath = props.repository.getWorkingDirectoryPath()) => {
+  const ensureNoUnsavedFiles = (filePaths, message, workdirPath) => {
     if (!workdirPath) return true;
     const unsavedFiles = getUnsavedFiles(filePaths, workdirPath).map(filePath => `\`${filePath}\``).join('<br>');
     if (unsavedFiles.length) {
-      props.notifications.addError(message, {
+      notifications.addError(message, {
         description: `You have unsaved changes in:<br>${unsavedFiles}.`,
         dismissable: true
       });
@@ -872,10 +582,8 @@ function RootController(props) {
     }
   };
   const discardWorkDirChangesForPaths = async filePaths => {
-    const destructiveAction = () => {
-      return props.repository.discardWorkDirChangesForPaths(filePaths);
-    };
-    await props.repository.storeBeforeAndAfterBlobs(filePaths, () => ensureNoUnsavedFiles(filePaths, 'Cannot discard changes in selected files.'), destructiveAction);
+    const repo = props.repository;
+    await repo.storeBeforeAndAfterBlobs(filePaths, () => ensureNoUnsavedFiles(filePaths, 'Cannot discard changes in selected files.', repo.getWorkingDirectoryPath()), () => repo.discardWorkDirChangesForPaths(filePaths));
   };
   const discardLines = async (multiFilePatch, lines, repository = props.repository) => {
     // For now we only support discarding rows for `MultiFilePatch`es that
@@ -898,19 +606,19 @@ function RootController(props) {
   };
   const getFilePathsForLastDiscard = (partialDiscardFilePath = null) => {
     if (partialDiscardFilePath) {
-      let lastSnapshot = props.repository.getLastHistorySnapshots(partialDiscardFilePath);
+      const lastSnapshot = props.repository.getLastHistorySnapshots(partialDiscardFilePath);
       if (!lastSnapshot) return [];
       return [lastSnapshot.filePath];
     } else {
-      let lastSnapshots = props.repository.getLastHistorySnapshots(null);
+      const lastSnapshots = props.repository.getLastHistorySnapshots(null);
       return lastSnapshots.map(snapshot => snapshot.filePath);
     }
   };
   const undoLastDiscard = async (partialDiscardFilePath = null, repository = props.repository) => {
     const filePaths = getFilePathsForLastDiscard(partialDiscardFilePath);
     try {
-      const results = await repository.restoreLastDiscardInTempFiles(() => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.'), partialDiscardFilePath);
-      // @ts-ignore TODO: Fix models.
+      const workdir = repository.getWorkingDirectoryPath();
+      const results = await repository.restoreLastDiscardInTempFiles(() => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.', workdir), partialDiscardFilePath);
       if (results.length === 0) return;
       await proceedOrPromptBasedOnResults(results, partialDiscardFilePath);
     } catch (e) {
@@ -921,7 +629,6 @@ function RootController(props) {
       if (e.stdErr.match(/fatal: Not a valid object name/)) {
         cleanUpHistoryForFilePaths(filePaths, partialDiscardFilePath);
       } else {
-        // eslint-disable-next-line no-console
         console.error(e);
       }
     }
@@ -940,7 +647,7 @@ function RootController(props) {
     const conflictedFiles = conflicts.map(({
       filePath
     }) => `\t${filePath}`).join('\n');
-    const choice = props.confirm({
+    const choice = confirm({
       message: 'Undoing will result in conflicts...',
       detailedMessage: `for the following files:\n${conflictedFiles}\n` + 'Would you like to apply the changes with merge conflict markers, ' + 'or open the text with merge conflict markers in a new file?',
       buttons: ['Merge with conflict markers', 'Open in new file', 'Cancel']
@@ -958,12 +665,13 @@ function RootController(props) {
   const cleanUpHistoryForFilePaths = (filePaths, partialDiscardFilePath = null) => {
     props.repository.clearDiscardHistory(partialDiscardFilePath);
     const filePathsStr = filePaths.map(filePath => `\`${filePath}\``).join('<br>');
-    props.notifications.addError('Discard history has expired.', {
+    notifications.addError('Discard history has expired.', {
       description: `Cannot undo discard for<br>${filePathsStr}<br>Stale discard history has been deleted.`,
       dismissable: true
     });
   };
   const proceedWithLastDiscardUndo = async (results, partialDiscardFilePath = null) => {
+    const repo = props.repository;
     const promises = results.map(async result => {
       const {
         filePath,
@@ -974,7 +682,7 @@ function RootController(props) {
         commonBaseSha,
         currentSha
       } = result;
-      let workdirPath = props.repository.getWorkingDirectoryPath();
+      const workdirPath = repo.getWorkingDirectoryPath();
       if (!workdirPath) {
         return Promise.reject(new Error('Could not get workdir path'));
       }
@@ -988,16 +696,15 @@ function RootController(props) {
         throw new Error('Missing currentSha');
       }
       if (conflict) {
-        await props.repository.writeMergeConflictToIndex(filePath, commonBaseSha, currentSha, theirsSha);
+        await repo.writeMergeConflictToIndex(filePath, commonBaseSha, currentSha, theirsSha);
       }
     });
     await Promise.all(promises);
-    // @ts-ignore Fix models.
-    await props.repository.popDiscardHistory(partialDiscardFilePath);
+    await repo.popDiscardHistory(partialDiscardFilePath);
   };
   const openConflictsInNewEditors = async resultPaths => {
     const editorPromises = resultPaths.map(resultPath => {
-      return props.workspace.open(resultPath);
+      return workspace.open(resultPath);
     });
     return await Promise.all(editorPromises);
   };
@@ -1020,7 +727,7 @@ function RootController(props) {
     } else {
       opts.detail = err.stack;
     }
-    props.notifications.addError(friendlyMessage, opts);
+    notifications.addError(friendlyMessage, opts);
   };
   /**
    * Asynchronously count the conflict markers present in the file specified by
@@ -1041,11 +748,11 @@ function RootController(props) {
       ]);
     }
     if (props.startRevealed) {
-      let uris = [lib_items_gitTabItem.buildURI()
+      const uris = [lib_items_gitTabItem.buildURI()
       // GithubTabItem.buildURI()
       ];
-      let docks = new Set(uris.map(uri => props.workspace.paneContainerForURI(uri)).filter(container => isDock(container)));
-      for (let dock of docks) dock.show();
+      const docks = new Set(uris.map(uri => workspace.paneContainerForURI(uri)).filter(container => isDock(container)));
+      for (const dock of docks) dock.show();
     }
   };
   const clearGithubToken = () => {
@@ -1068,22 +775,19 @@ function RootController(props) {
     if (!rendered()) return;
     openTabs();
   });
-  let lastChangeStateSub = new atom.Disposable();
   // Keep track of the repository state. We especially care about when the
   // state becomes `Present`, since that indicates a working `git` repository.
-  const [repositoryState, setRepositoryState] = solid.createSignal(props.repository.state);
+  const [repositoryState, setRepositoryState] = solid.createSignal(solid.untrack(() => props.repository.state));
   // Ensure we react to state changes in the repository, since that can
   // happen without the repository object itself changing. But whenever the
   // actual repository instance _does_ change, we need to re-attach this state-
   // change listener.
-  solid.createEffect(solid.on(() => props.repository, current => {
-    lastChangeStateSub.dispose();
-    let newSub = current.onDidChangeState(({
+  solid.createEffect(solid.on(() => props.repository, repo => {
+    setRepositoryState(repo.state);
+    const subs = new atom.CompositeDisposable(repo.onDidChangeState(({
       to
-    }) => {
-      setRepositoryState(to);
-    });
-    subscriptions.add(newSub);
+    }) => setRepositoryState(to)), repo.onPullError(() => gitTabTracker.ensureVisible()));
+    solid.onCleanup(() => subs.dispose());
   }));
   const getCurrentWorkDirs = () => {
     return props.workdirContextPool.getCurrentWorkDirs();
@@ -1096,9 +800,7 @@ function RootController(props) {
   };
   CONSOLE.warn(tag, 'About to return JSX!', performance.now());
   return [[solid.createComponent(lib_atom_commands.default, {
-    get registry() {
-      return props.commands;
-    },
+    registry: commands,
     target: "atom-workspace",
     get children() {
       return [solid.createComponent(lib_atom_commands.Command, {
@@ -1173,9 +875,7 @@ function RootController(props) {
       }
       return (// @ts-ignore Will fix in @pulsar-edit/types
         solid.createComponent(lib_atom_commands.default, {
-          get registry() {
-            return props.commands;
-          },
+          registry: commands,
           target: "atom-workspace",
           get children() {
             return solid.createComponent(lib_atom_commands.Command, {
@@ -1194,24 +894,14 @@ function RootController(props) {
     onConsumeStatusBar: onConsumeStatusBar,
     get children() {
       return solid.createComponent(lib_controllers_statusBarTileController, {
-        get workspace() {
-          return props.workspace;
-        },
+        workspace: workspace,
         get repository() {
           return props.repository;
         },
-        get commands() {
-          return props.commands;
-        },
-        get notifications() {
-          return props.notifications;
-        },
-        get tooltips() {
-          return props.tooltips;
-        },
-        get confirm() {
-          return props.confirm;
-        },
+        commands: commands,
+        notifications: notifications,
+        tooltips: tooltips,
+        confirm: confirm,
         get toggleGitTab() {
           return gitTabTracker.toggle;
         },
@@ -1220,37 +910,10 @@ function RootController(props) {
         }
       });
     }
-  }), [solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), [solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_gitTabItem,
-    children: item => solid.createComponent(GitTabItemView, {
+    children: item => solid.createComponent(lib_items_gitTabItemView, {
       item: item,
-      get workspace() {
-        return props.workspace;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get notifications() {
-        return props.notifications;
-      },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get grammars() {
-        return props.grammars;
-      },
-      get project() {
-        return props.project;
-      },
-      get confirm() {
-        return props.confirm;
-      },
-      get config() {
-        return props.config;
-      },
       get repository() {
         return props.repository;
       },
@@ -1286,25 +949,18 @@ function RootController(props) {
       getCurrentWorkDirs: getCurrentWorkDirs,
       onDidChangeWorkDirs: onDidChangeWorkDirs
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_githubTabItem,
-    children: item => solid.createComponent(GithubTabItemView, {
+    children: item => solid.createComponent(lib_items_githubTabItemView, {
       item: item,
-      get workspace() {
-        return props.workspace;
-      },
+      workspace: workspace,
       get repository() {
         return props.repository;
       },
       get loginModel() {
         return props.loginModel;
       },
-      get commands() {
-        return props.commands;
-      },
+      commands: commands,
       get currentWorkDir() {
         return props.currentWorkDir;
       },
@@ -1326,97 +982,55 @@ function RootController(props) {
         return gitTabTracker.toggleFocus;
       }
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_changedFileItem,
-    children: item => solid.createComponent(ChangedFileItemView, {
+    children: item => solid.createComponent(lib_items_changedFileItemView, {
       item: item,
       get workdirContextPool() {
         return props.workdirContextPool;
       },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get keymaps() {
-        return props.keymaps;
-      },
-      get workspace() {
-        return props.workspace;
-      },
-      get config() {
-        return props.config;
-      },
+      tooltips: tooltips,
+      commands: commands,
+      keymaps: keymaps,
+      workspace: workspace,
+      config: config,
       discardLines: discardLines,
       undoLastDiscard: undoLastDiscard,
       surfaceFileAtPath: surfaceFromFileAtPath
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_commitPreviewItem,
-    children: item => solid.createComponent(CommitPreviewItemView, {
+    children: item => solid.createComponent(lib_items_commitPreviewItemView, {
       item: item,
       get workdirContextPool() {
         return props.workdirContextPool;
       },
-      get workspace() {
-        return props.workspace;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get keymaps() {
-        return props.keymaps;
-      },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get config() {
-        return props.config;
-      },
+      workspace: workspace,
+      commands: commands,
+      keymaps: keymaps,
+      tooltips: tooltips,
+      config: config,
       discardLines: discardLines,
       undoLastDiscard: undoLastDiscard,
       surfaceToCommitPreviewButton: surfaceToCommitPreviewButton
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_commitDetailItem,
-    children: item => solid.createComponent(CommitDetailItemView, {
+    children: item => solid.createComponent(lib_items_commitDetailItemView, {
       item: item,
       get workdirContextPool() {
         return props.workdirContextPool;
       },
-      get workspace() {
-        return props.workspace;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get keymaps() {
-        return props.keymaps;
-      },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get config() {
-        return props.config;
-      },
+      workspace: workspace,
+      commands: commands,
+      keymaps: keymaps,
+      tooltips: tooltips,
+      config: config,
       surfaceCommit: surfaceToRecentCommit
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_issueishDetailItem.default,
-    children: item => solid.createComponent(IssueishDetailItemView, {
+    children: item => solid.createComponent(lib_items_issueishDetailItemView, {
       item: item,
       get workdirContextPool() {
         return props.workdirContextPool;
@@ -1424,28 +1038,15 @@ function RootController(props) {
       get loginModel() {
         return props.loginModel;
       },
-      get workspace() {
-        return props.workspace;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get keymaps() {
-        return props.keymaps;
-      },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get config() {
-        return props.config;
-      }
+      workspace: workspace,
+      commands: commands,
+      keymaps: keymaps,
+      tooltips: tooltips,
+      config: config
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
+  }), solid.createComponent(lib_atom_paneItemHost, {
     type: lib_items_reviewsItem,
-    children: item => solid.createComponent(ReviewsItemView, {
+    children: item => solid.createComponent(lib_items_reviewsItemView, {
       item: item,
       get workdirContextPool() {
         return props.workdirContextPool;
@@ -1453,57 +1054,36 @@ function RootController(props) {
       get loginModel() {
         return props.loginModel;
       },
-      get workspace() {
-        return props.workspace;
-      },
-      get tooltips() {
-        return props.tooltips;
-      },
-      get config() {
-        return props.config;
-      },
-      get commands() {
-        return props.commands;
-      },
-      get confirm() {
-        return props.confirm;
-      }
+      workspace: workspace,
+      tooltips: tooltips,
+      config: config,
+      commands: commands,
+      confirm: confirm
     })
-  }), solid.createComponent(PaneItemHost, {
-    get workspace() {
-      return props.workspace;
-    },
-    type: GitTimingsItem,
+  }), solid.createComponent(lib_atom_paneItemHost, {
+    type: lib_items_gitTimingsItem,
     children: () => solid.createComponent(lib_views_gitTimingsView.default.View, {})
   })], solid.createComponent(lib_controllers_dialogsController.default, {
     get loginModel() {
       return props.loginModel;
     },
     get currentWindow() {
-      return props.currentWindow;
+      return getCurrentWindow();
     },
-    get workspace() {
-      return props.workspace;
-    },
-    get commands() {
-      return props.commands;
-    },
-    get config() {
-      return props.config;
-    },
-    request: currentDialogRequest
+    workspace: workspace,
+    commands: commands,
+    config: config,
+    get request() {
+      return currentDialogRequest();
+    }
   }), solid.createComponent(solid.Show, {
     get when() {
       return props.repository;
     },
     get children() {
       return [solid.createComponent(lib_controllers_repositoryConflictController, {
-        get workspace() {
-          return props.workspace;
-        },
-        get config() {
-          return props.config;
-        },
+        workspace: workspace,
+        config: config,
         get repository() {
           return props.repository;
         },
@@ -1511,16 +1091,10 @@ function RootController(props) {
           return props.resolutionProgress;
         },
         refreshResolutionProgress: refreshResolutionProgress,
-        get commands() {
-          return props.commands;
-        }
+        commands: commands
       }), solid.createComponent(lib_containers_commentDecorationsContainer, {
-        get workspace() {
-          return props.workspace;
-        },
-        get commands() {
-          return props.commands;
-        },
+        workspace: workspace,
+        commands: commands,
         get localRepository() {
           return props.repository;
         },

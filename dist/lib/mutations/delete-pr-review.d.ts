@@ -5,8 +5,6 @@ export default function useDeletePrReviewMutation(): import("@tanstack/solid-que
         } | null;
     } | null;
 }, Error, {
-    input: {
-        pullRequestReviewId: string;
-        clientMutationId?: string | null | undefined;
-    };
+    pullRequestReviewId: string;
+    clientMutationId?: string | null | undefined;
 }, unknown>;

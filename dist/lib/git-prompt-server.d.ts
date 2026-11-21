@@ -1,6 +1,19 @@
 import { Emitter } from 'event-kit';
 import * as net from 'net';
 import GitTempDir from './git-temp-dir';
+export interface CredentialQuery {
+    prompt: string;
+    includeUsername?: boolean;
+    includeRemember?: boolean;
+    /** PID of the helper process, used to cancel it. */
+    pid?: number;
+}
+export interface CredentialAnswer {
+    password: string;
+    username?: string;
+    remember?: boolean;
+}
+export type PromptCallback = (query: CredentialQuery) => Promise<CredentialAnswer>;
 export default class GitPromptServer {
     emitter: Emitter<{
         [key: string]: any;

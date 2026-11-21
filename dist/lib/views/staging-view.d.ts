@@ -11,11 +11,12 @@ interface StagingViewProps {
     workingDirectoryPath?: string;
     resolutionProgress?: ResolutionProgress;
     hasUndoHistory: boolean;
+    stagingOperationInProgress?: boolean;
     commands: CommandRegistry;
     notifications: NotificationManager;
     workspace: Workspace;
     openFiles(filePaths: string[], repository?: Repository): Promise<object[]>;
-    attemptFileStageOperation(filePaths: string[], selectedItem: string): unknown;
+    attemptFileStageOperation(filePaths: string[], selectedItem: string): Promise<unknown>;
     attemptStageAllOperation(stagingStatus: 'staged' | 'unstaged'): unknown;
     discardWorkDirChangesForPaths(filePaths: string[]): unknown;
     undoLastDiscard(): void;

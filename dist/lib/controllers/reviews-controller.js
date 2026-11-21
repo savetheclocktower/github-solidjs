@@ -15,7 +15,7 @@ var lib_views_queryErrorView = require('../views/query-error-view.js');
 var lib_views_reviewsView = require('../views/reviews-view.js');
 var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js');
 require('../../graphql.web.js');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
 require('url');
@@ -41,7 +41,7 @@ require('assert');
 require('os');
 require('events');
 require('../items/changed-file-item.js');
-require('../../file-patch-pane-item.js');
+require('../items/file-patch-pane-item.js');
 require('../models/author.js');
 require('./reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
@@ -67,7 +67,7 @@ require('../views/time-ago.js');
 require('../../moment.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -275,7 +275,7 @@ function ReviewsController(props) {
         pullRequestId: pr().id
         // viewerID: props.viewer.id
       });
-      const reviewID = reviewResult.reviewEdge?.node?.id;
+      const reviewID = reviewResult.addPullRequestReview?.reviewEdge?.node?.id;
       pendingReviewID = reviewID;
       const commentPromise = addReviewComment.mutateAsync({
         body: commentBody,

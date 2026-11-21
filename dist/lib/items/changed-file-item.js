@@ -2,9 +2,9 @@
 
 var path = require('path');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var filePatchPaneItem = require('../../file-patch-pane-item.js');
+var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
-require('../../base-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 
 function _interopNamespaceDefault(e) {
@@ -34,7 +34,7 @@ function isStagingStatus(value) {
  * A diff of one changed file in a working directory, either staged or
  * unstaged. Its view is `ChangedFileItemView`.
  */
-class ChangedFileItem extends filePatchPaneItem.FilePatchPaneItem {
+class ChangedFileItem extends lib_items_filePatchPaneItem {
   static buildURI(relPath, workingDirectory, stagingStatus) {
     return 'atomx-github-solidjs://file-patch/' + encodeURIComponent(relPath) + `?workdir=${encodeURIComponent(workingDirectory)}` + `&stagingStatus=${encodeURIComponent(stagingStatus)}`;
   }

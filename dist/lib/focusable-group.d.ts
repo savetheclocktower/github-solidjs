@@ -41,6 +41,9 @@ export declare class FocusableGroup {
     /**
      * Records which stop (if any) contains `target`. Call this from a `focusin`
      * listener on the group's root element.
+     *
+     * Ignores targets outside every stop, so `lastFocusedId` keeps the last stop
+     * that had focus.
      */
     noteFocus(target: EventTarget | null): void;
     /**

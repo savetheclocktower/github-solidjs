@@ -26,8 +26,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../views/query-error-view.js');
@@ -205,12 +205,11 @@ function ReviewThreadsAccumulator(props) {
           loading
         });
       }
-      let maskedThreads = threads.map(thread => lib_graphql_index.readFragment(lib_accumulators_reviewCommentsAccumulator.REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, thread));
       return renderReviewThread({
         errors: [],
         commentsByThread: new Map(),
         loading
-      }, maskedThreads);
+      }, threads);
     }
   });
 }

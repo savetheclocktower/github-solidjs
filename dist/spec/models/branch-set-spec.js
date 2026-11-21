@@ -17,8 +17,8 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../../lib/items/file-patch-pane-item.js');
+require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../lib/models/author.js');
 

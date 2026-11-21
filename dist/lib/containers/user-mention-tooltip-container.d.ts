@@ -20,7 +20,7 @@ export declare const USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER: import("gq
 }, {}, {
     fragment: "userMentionTooltipContainer_repositoryOwner";
     on: "RepositoryOwner";
-    masked: true;
+    masked: false;
 }>;
 interface UserMentionTooltipContainerProps {
     repositoryOwner: FragmentOf<typeof USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER>;

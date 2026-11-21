@@ -25,8 +25,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
@@ -51,9 +51,9 @@ const MUTATION = lib_graphql_index.graphql(`
 function useUnresolvePrReviewThreadMutation() {
   const client = lib_hooks_useGithubClient.useGithubClient();
   return index.useMutation(() => ({
-    async mutationFn(params) {
+    async mutationFn(input) {
       return await lib_hooks_useGithubClient.gqlQuery(client(), MUTATION, {
-        input: params
+        input
       });
     }
   }));

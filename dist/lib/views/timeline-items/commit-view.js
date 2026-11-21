@@ -1,8 +1,9 @@
 'use strict';
 
-var gql = require('gql-dedup');
+var lib_graphql_index = require('../../graphql/index.js');
+require('../../../graphql.web.js');
 
-const COMMIT_VIEW_COMMIT = gql`
+const COMMIT_VIEW_COMMIT = lib_graphql_index.graphql(`
   fragment commitView_commit on Commit {
     author {
       name
@@ -24,6 +25,6 @@ const COMMIT_VIEW_COMMIT = gql`
     messageHeadlineHTML
     commitUrl
   }
-`;
+`);
 
 exports.COMMIT_VIEW_COMMIT = COMMIT_VIEW_COMMIT;

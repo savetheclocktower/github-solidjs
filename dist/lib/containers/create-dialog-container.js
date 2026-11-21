@@ -9,11 +9,13 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_views_repositoryHomeSelectionView = require('../views/repository-home-selection-view.js');
-require('../../package-config.js');
+require('../package-config.js');
 require('atom');
 require('../../event-kit.js');
 require('path');
 require('../hooks/use-config.js');
+require('../atom-environment.js');
+require('../hooks/use-model-value.js');
 require('../views/create-dialog-view.js');
 require('../../web.js');
 require('../atom/octicon.js');
@@ -35,8 +37,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../file-patch-pane-item.js');
-require('../../base-pane-item.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../views/tabbable.js');
 require('../../index6.js');
@@ -53,11 +55,15 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 
 const DOTCOM = lib_models_endpoint.getEndpoint('github.com');
-const QUERY = lib_graphql_index.graphql(`
+// One definition per `graphql()` document: gql.tada types a document by its
+// first definition.
+const CREATE_DIALOG_CONTROLLER_USER = lib_graphql_index.graphql(`
     fragment createDialogController_user on User {
       id
       ...repositoryHomeSelectionView_user
     }
+  `, [lib_views_repositoryHomeSelectionView.REPOSITORY_HOME_SELECTION_VIEW_USER]);
+const QUERY = lib_graphql_index.graphql(`
     query createDialogContainerQuery(
       $organizationCount: Int!
       $organizationCursor: String
@@ -66,7 +72,7 @@ const QUERY = lib_graphql_index.graphql(`
         ...createDialogController_user
       }
     }
-  `, [lib_views_repositoryHomeSelectionView.REPOSITORY_HOME_SELECTION_VIEW_USER]);
+  `, [CREATE_DIALOG_CONTROLLER_USER]);
 function useCreateDialogContainerQuery() {
   let baseParams = {
     organizationCursor: null,
@@ -87,6 +93,7 @@ function useCreateDialogContainerQuery() {
       let {
         pageInfo
       } = lastPage.viewer.organizations;
+      if (!pageInfo.hasNextPage) return undefined;
       return {
         ...baseParams,
         organizationCursor: pageInfo.endCursor ?? null

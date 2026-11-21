@@ -14,7 +14,7 @@ interface ExtraButtonProps {
  * `button` element may be provided in addition to the props defined in
  * {@link ExtraButtonProps}.
  */
-type ButtonProps = ExtraButtonProps & JSX.ButtonHTMLAttributes<HTMLButtonElement>;
+export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & ExtraButtonProps;
 /**
  * Construct a button.
  */
@@ -28,7 +28,7 @@ interface ExtraButtonGroupProps {
  * a `div` element may be provided in addition to the props defined in {@link
  * ExtraButtonGroupProps}.
  */
-type ButtonGroupProps = ExtraButtonGroupProps & JSX.HTMLAttributes<HTMLDivElement>;
+type ButtonGroupProps = JSX.HTMLAttributes<HTMLDivElement> & ExtraButtonGroupProps;
 /**
  * Construct a button group.
  */

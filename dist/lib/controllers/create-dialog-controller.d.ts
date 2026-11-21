@@ -1,4 +1,5 @@
-import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { RepositoryVisibility } from '@octokit/graphql-schema';
+import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 import { CommandRegistry, Config, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { GitError } from '../git-shell-out-strategy';
@@ -27,7 +28,7 @@ type CreateDialogControllerProps = {
     user: null;
     error: GitError;
 } | {
-    user: User;
+    user: RepositoryHomeSelectionUser;
     error?: GitError;
 });
 export default function CreateDialogController(props: CreateDialogControllerProps): import("solid-js").JSX.Element;
