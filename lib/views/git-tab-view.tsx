@@ -56,6 +56,7 @@ interface GitTabViewProps {
   isMerging?: boolean;
   isRebasing?: boolean;
   hasUndoHistory?: boolean;
+  stagingOperationInProgress?: boolean;
   unstagedChanges?: SimpleFilePatch[];
   stagedChanges?: SimpleFilePatch[];
   mergeConflicts?: SimpleMergeConflictItem[];
@@ -103,7 +104,7 @@ interface GitTabViewProps {
   attemptFileStageOperation(
     filePaths: string[],
     stageStatus: 'staged' | 'unstaged'
-  ): void;
+  ): Promise<void>;
   discardWorkDirChangesForPaths(filePaths: string[]): Promise<void>;
   openFiles(filePaths: string[], repository: Repository): Promise<object[]>;
   changeWorkingDirectory(newWorkDir: string): Promise<void>;
@@ -220,6 +221,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           notifications={props.notifications}
           workspace={props.workspace}
           stagedChanges={props.stagedChanges}
+          stagingOperationInProgress={props.stagingOperationInProgress}
           unstagedChanges={props.unstagedChanges}
           mergeConflicts={props.mergeConflicts}
           workingDirectoryPath={props.workingDirectoryPath}

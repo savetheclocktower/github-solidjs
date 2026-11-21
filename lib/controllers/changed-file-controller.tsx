@@ -10,20 +10,6 @@ import {
 
 import MultiFilePatchController from './multi-file-patch-controller';
 
-// repository: PropTypes.object.isRequired,
-// stagingStatus: PropTypes.oneOf(['staged', 'unstaged']),
-// relPath: PropTypes.string.isRequired,
-//
-// workspace: PropTypes.object.isRequired,
-// commands: PropTypes.object.isRequired,
-// keymaps: PropTypes.object.isRequired,
-// tooltips: PropTypes.object.isRequired,
-// config: PropTypes.object.isRequired,
-//
-// destroy: PropTypes.func.isRequired,
-// undoLastDiscard: PropTypes.func.isRequired,
-// surfaceFileAtPath: PropTypes.func.isRequired,
-
 export type ChangedFileControllerProps = Exclude<
   ChangedFileContainerProps,
   'largeDiffThreshold'
@@ -36,10 +22,9 @@ export type ChangedFileControllerProps = Exclude<
 export default function ChangedFileController(
   props: ChangedFileControllerProps
 ) {
-  console.log('[ChangedFileController] props:', props);
-
   const surface = () => {
-    props.surfaceFileAtPath(props.relPath, props.stagingStatus!);
+    if (!props.stagingStatus) return;
+    props.surfaceFileAtPath(props.relPath, props.stagingStatus);
   };
 
   return (

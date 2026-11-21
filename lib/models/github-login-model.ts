@@ -41,8 +41,9 @@ class ErrorWithResponse extends Error {
 }
 
 export default class GithubLoginModel {
-  // Be sure that we're requesting at least this many scopes on the token we grant through github.atom.io or we'll
-  // give everyone a really frustrating experience ;-)
+  // Be sure that we're requesting at least this many scopes on the token we
+  // grant through github.atom.io or we'll give everyone a really frustrating
+  // experience ;-)
   static REQUIRED_SCOPES = ['public_repo', 'read:org', 'user:email'];
 
   static get() {

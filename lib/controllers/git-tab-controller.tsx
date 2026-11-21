@@ -1,6 +1,6 @@
 import { TextBuffer } from 'atom';
 import path from 'path';
-import { createEffect, createMemo, createSignal } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
 
 import { AbstractAuthor } from '../models/author';
 import { GitMethodOptions } from '../models/repository-states/state';
@@ -39,22 +39,6 @@ export default function GitTabController(props: GitTabControllerProps) {
     }
   });
 
-  const usernameBuffer = new TextBuffer({ text: props.username });
-  usernameBuffer.retain();
-  createEffect(() => usernameBuffer.setText(props.username));
-
-  const emailBuffer = new TextBuffer({ text: props.email });
-  emailBuffer.retain();
-  createEffect(() => emailBuffer.setText(props.email));
-
-  let userStore = createMemo(() => {
-    return new UserStore({
-      repository: props.repository,
-      login: props.loginModel,
-      config: props.config
-    });
-  });
-
   const updateSelectedCoAuthors = (
     selectedCoAuthors: AbstractAuthor[],
     newAuthor?: AbstractAuthor
@@ -84,35 +68,23 @@ export default function GitTabController(props: GitTabControllerProps) {
     closeIdentityEditor();
   };
 
-  const attemptFileStageOperation = (
+  const attemptFileStageOperation = async (
     filePaths: string[],
     stageStatus: 'staged' | 'unstaged'
-  ) => {
-    if (stagingOperationInProgress()) {
-      return {
-        stageOperationPromise: Promise.resolve(),
-        selectionUpdatePromise: Promise.resolve()
-      };
-    }
-
+  ): Promise<void> => {
+    // Don't let two staging operations run in parallel.
+    if (stagingOperationInProgress()) return;
     setStagingOperationInProgress(true);
 
-    // let fileListUpdatePromise = refStagingView ? refStagingView.getNextListUpdatePromise() : Promise.resolve();
-    let stageOperationPromise;
-    if (stageStatus === 'staged') {
-      unstageFiles(filePaths);
-    } else {
-      stageFiles(filePaths);
+    try {
+      if (stageStatus === 'staged') {
+        unstageFiles(filePaths);
+      } else {
+        stageFiles(filePaths);
+      }
+    } finally {
+      setStagingOperationInProgress(false);
     }
-
-    let selectionUpdatePromise = Promise.resolve().then(() =>
-      setStagingOperationInProgress(false)
-    );
-
-    return {
-      stageOperationPromise,
-      selectionUpdatePromise
-    };
   };
 
   const attemptStageAllOperation = (stageStatus: 'staged' | 'unstaged') => {
@@ -262,16 +234,35 @@ export default function GitTabController(props: GitTabControllerProps) {
     return props.repository.checkout(branchName, options);
   };
 
+  const usernameBuffer = new TextBuffer({ text: props.username });
+  usernameBuffer.retain();
+  createEffect(() => usernameBuffer.setText(props.username));
+
+  const emailBuffer = new TextBuffer({ text: props.email });
+  emailBuffer.retain();
+  createEffect(() => emailBuffer.setText(props.email));
+
+  onCleanup(() => {
+    usernameBuffer.release();
+    emailBuffer.release();
+  });
+
+  let userStore = createMemo(() => {
+    return new UserStore({
+      repository: props.repository,
+      login: props.loginModel,
+      config: props.config
+    });
+  });
+
   let [_refRoot, setRefRoot] = createSignal<HTMLDivElement | undefined>();
   let [_refStagingView, setRefStagingView] = createSignal<
     HTMLDivElement | undefined
   >();
 
-  // let tabViewRef;
-  // let otherTabViewRef;
-
   return (
     <GitTabView
+      stagingOperationInProgress={stagingOperationInProgress()}
       refRoot={setRefRoot}
       refStagingView={setRefStagingView}
       isLoading={props.fetchInProgress}

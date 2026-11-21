@@ -103,3 +103,10 @@
     background: @button-background-color-selected;
   }
 }
+
+// Block mouse input on the list while a stage is in progress.
+.github-StagingView--busy .github-StagingView-list {
+  pointer-events: none;
+  opacity: 0.6;
+  transition: opacity 0s 150ms; // Delay to prevent flicker on quick operations
+}
