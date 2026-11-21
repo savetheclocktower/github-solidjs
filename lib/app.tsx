@@ -739,7 +739,7 @@ export default function App(props: AppProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <RootController
-        refOpenCredentialsDialog={refOpenCredentialsDialog}
+        registerCredentialsDialog={refOpenCredentialsDialog}
         workspace={props.workspace}
         deserializers={props.deserializers}
         commands={props.commands}

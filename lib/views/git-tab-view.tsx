@@ -1,24 +1,19 @@
 import {
-  CommandRegistry,
   CompositeDisposable,
-  Config,
   Disposable,
-  GrammarRegistry,
-  NotificationManager,
-  Project,
   TextBuffer,
-  TooltipManager,
-  Workspace
 } from 'atom';
 import cx from 'classnames';
 import {
   Match,
-  Switch,
   mergeProps,
   onCleanup,
   onMount,
+  Switch,
   useContext
 } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
@@ -33,7 +28,7 @@ import CommitController from '../controllers/commit-controller';
 import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
 
-import { FocusDirection, FocusableGroupContext } from '../focusable-group';
+import { FocusableGroupContext,FocusDirection } from '../focusable-group';
 import { isValidWorkdir } from '../helpers';
 
 import GitIdentityView from './git-identity-view';
@@ -65,14 +60,7 @@ interface GitTabViewProps {
     newAuthor?: AbstractAuthor
   ): void;
 
-  commands: CommandRegistry;
-  config: Config;
-  grammars: GrammarRegistry;
-  notifications: NotificationManager;
-  project: Project;
   resolutionProgress: ResolutionProgress;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 
   toggleIdentityEditor(): void;
   setLocalIdentity(): void;
@@ -114,10 +102,10 @@ interface GitTabViewProps {
     branchName: string,
     options: { createNew?: boolean; track?: boolean; startPoint?: string }
   ): void;
-  confirm: typeof atom.confirm;
 }
 
 export default function GitTabView(rawProps: GitTabViewProps) {
+  const { commands, notifications, workspace } = useAtom();
   const subs = new CompositeDisposable();
   const props = mergeProps(
     {
@@ -153,7 +141,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
   onMount(() => {
     if (refRoot) {
       subs.add(
-        props.commands.add(refRoot, {
+        commands.add(refRoot, {
           'tool-panel:unfocus': handleBlur,
           'core:focus-next': moveFocus('forward'),
           'core:focus-previous': moveFocus('backward')
@@ -166,19 +154,19 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
   const initializeRepo = (event: MouseEvent) => {
     event?.preventDefault();
-    let workdir = repo().isAbsent()
+    const workdir = repo().isAbsent()
       ? undefined
       : repo().getWorkingDirectoryPath() ?? undefined;
     return props.openInitializeDialog(workdir);
   };
 
   const handleBlur = () => {
-    props.workspace.getCenter().activate();
+    workspace.getCenter().activate();
   };
 
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
-    let workdir = props.repository.getWorkingDirectoryPath();
+    const workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) return true;
     if (props.repository.hasDirectory() && !isValidWorkdir(workdir)) {
       return true;
@@ -193,16 +181,16 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     return props.isLoading || props.repository.showGitTabLoading();
   };
 
-  let classNames = () =>
+  const classNames = () =>
     cx('github-Git', {
       'is-empty': isEmpty(),
       'is-loading': !isEmpty() && isLoading()
     });
 
-  let repo = () => props.repository;
+  const repo = () => props.repository;
 
   const hasValidWorkdir = () => {
-    let workdir = repo().getWorkingDirectoryPath();
+    const workdir = repo().getWorkingDirectoryPath();
     if (!workdir) return false;
     return isValidWorkdir(workdir);
   };
@@ -211,9 +199,9 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     return (
       <>
         <StagingView
-          commands={props.commands}
-          notifications={props.notifications}
-          workspace={props.workspace}
+          commands={commands}
+          notifications={notifications}
+          workspace={workspace}
           stagedChanges={props.stagedChanges}
           stagingOperationInProgress={props.stagingOperationInProgress}
           unstagedChanges={props.unstagedChanges}
@@ -230,18 +218,12 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           hasUndoHistory={props.hasUndoHistory}
         />
         <CommitController
-          tooltips={props.tooltips}
-          config={props.config}
           stagedChangesExist={(props.stagedChanges ?? []).length > 0}
           mergeConflictsExist={(props.mergeConflicts ?? []).length > 0}
           prepareToCommit={props.prepareToCommit}
           commit={props.commit}
           abortMerge={props.abortMerge}
           currentBranch={props.currentBranch}
-          workspace={props.workspace}
-          commands={props.commands}
-          notifications={props.notifications}
-          grammars={props.grammars}
           isMerging={props.isMerging}
           lastCommit={props.lastCommit}
           repository={props.repository}
@@ -250,11 +232,9 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           updateSelectedCoAuthors={props.updateSelectedCoAuthors}
         />
         <RecentCommitsController
-          commands={props.commands}
           commits={props.recentCommits}
           isLoading={props.isLoading}
           undoLastCommit={props.undoLastCommit}
-          workspace={props.workspace}
           repository={props.repository}
         />
       </>
@@ -303,7 +283,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <div class="initialize-repo-description">
               The repository at <strong>{props.workingDirectoryPath}</strong>{' '}
               has too many changed files to display
-              {/* @ts-ignore */}
               in {atom.branding.name}. Ensure that you have set up an
               appropriate <code>.gitignore</code> file.
             </div>
@@ -316,7 +295,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <div class="github-Git-LargeIcon icon icon-alert" />
             <h1>Unsupported directory</h1>
             <div class="initialize-repo-description">
-              {/* @ts-ignore */}
               {atom.branding.name} does not support managing Git repositories in
               your home or root directories.
             </div>

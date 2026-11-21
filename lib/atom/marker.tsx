@@ -1,22 +1,21 @@
 import {
-  CompositeDisposable,
   CopyMarkerOptions,
+  CustomMarkerProperties,
   type DisplayMarker,
   type DisplayMarkerChangedEvent,
   type DisplayMarkerLayer,
-  Disposable,
   type Marker,
   Range,
-  TextEditor
-} from 'atom';
+  TextEditor} from 'atom';
 import {
-  JSX,
+Accessor,
   createContext,
   createEffect,
-  createSignal,
+  createMemo,
+  JSX,
   mergeProps,
   onCleanup,
-  splitProps,
+  untrack,
   useContext
 } from 'solid-js';
 
@@ -37,11 +36,22 @@ const MARKER_PROPS: Array<keyof NativeMarkerProps> = [
   'invalidate'
 ];
 
-export const MarkerContext = createContext<DisplayMarker>();
+// Given a bundle of props, pick out the ones that matter to marker
+// construction and put them in a plain object.
+function pickMarkerOptions(props: NativeMarkerProps): CustomMarkerProperties {
+  const options: CustomMarkerProperties = {};
+  const stableProps = untrack(() => props);
+  for (const key of MARKER_PROPS) {
+    if (stableProps[key] !== undefined) (options as any)[key] = stableProps[key];
+  }
+  return options;
+}
+
+export const MarkerContext = createContext<Accessor<DisplayMarker | undefined>>();
 
 export interface DecorableContextValue {
   layerRef?: DisplayMarkerLayer;
-  markerRef?: DisplayMarker;
+  markerRef?: Accessor<DisplayMarker | undefined>;
   decorateMethod: 'decorateMarker' | 'decorateMarkerLayer';
 }
 
@@ -60,7 +70,7 @@ interface BareMarkerPropsExtra {
   markable?: Markable;
   children?: JSX.Element;
   onDidChange?(event: AugmentedDisplayMarkerChangedEvent): unknown;
-  handleID?(id: string): unknown;
+  handleID?(id: string | number): unknown;
   handleMarker?(marker: DisplayMarker): unknown;
 }
 
@@ -76,34 +86,20 @@ function BareMarker(rawProps: BareMarkerProps) {
     rawProps
   );
 
-  let markerRef: DisplayMarker | undefined;
+  const didChange = (m: DisplayMarker, event: DisplayMarkerChangedEvent) => {
+    const reversed = m.isReversed() ?? false;
 
-  const [marker, setMarker] = createSignal<DisplayMarker | undefined>(
-    undefined
-  );
-
-  let markerSubs = new CompositeDisposable();
-  let subs = new CompositeDisposable();
-
-  createEffect(() => {
-    if (!markerRef) return;
-    props.handleMarker(markerRef);
-  });
-
-  const didChange = (event: DisplayMarkerChangedEvent) => {
-    let reversed = markerRef?.isReversed() ?? false;
-
-    let oldBufferStartPosition = reversed
+    const oldBufferStartPosition = reversed
       ? event.oldHeadBufferPosition
       : event.oldTailBufferPosition;
-    let oldBufferEndPosition = reversed
+    const oldBufferEndPosition = reversed
       ? event.oldTailBufferPosition
       : event.oldHeadBufferPosition;
 
-    let newBufferStartPosition = reversed
+    const newBufferStartPosition = reversed
       ? event.newHeadBufferPosition
       : event.newTailBufferPosition;
-    let newBufferEndPosition = reversed
+    const newBufferEndPosition = reversed
       ? event.newTailBufferPosition
       : event.newHeadBufferPosition;
 
@@ -114,78 +110,56 @@ function BareMarker(rawProps: BareMarkerProps) {
     });
   };
 
-  const createMarker = () => {
-    if (!props.markable) return;
-    markerSubs?.dispose();
-    markerSubs = new CompositeDisposable();
-    subs.add(markerSubs);
+  const marker = createMemo(() => {
+    const markable = props.markable;
+    if (!markable) return undefined;
 
-    let [options] = splitProps(props, MARKER_PROPS);
-
-    let newMarker: DisplayMarker | undefined;
-    if (props.id !== undefined) {
-      // The `id` property references an existing marker. So we'll look it up…
-      newMarker = props.markable.getMarker(props.id);
-      // …but if it doesn't exist, we can't proceed.
-      if (!newMarker) {
-        throw new Error(`Invalid marker ID: ${props.id}`);
+    return untrack(() => {
+      const options = pickMarkerOptions(props);
+      let m: DisplayMarker | undefined;
+      let created = false;
+      if (props.id !== undefined) {
+        m = markable.getMarker(props.id);
+        if (!m) throw new Error(`Invalid marker ID: ${props.id}`);
+        m.setProperties(options);
+      } else {
+        if (!props.bufferRange) return undefined;
+        m = markable.markBufferRange(props.bufferRange, options);
+        created = true;
       }
-      newMarker.setProperties(options);
-    } else {
-      if (!props.bufferRange) return;
-      // No `id` property given, so we'll create a new `Marker`.
-      newMarker = props.markable.markBufferRange(props.bufferRange, options);
-      markerSubs.add(new Disposable(() => newMarker?.destroy()));
-    }
 
-    markerSubs.add(newMarker.onDidChange(didChange));
-    markerRef = newMarker;
-    setMarker(newMarker);
+      const marker = m;
+      if (created) {
+        onCleanup(() => marker.destroy());
+      }
+      // eslint-disable-next-line solid/reactivity -- runs when Pulsar fires the event
+      const sub = marker.onDidChange((event) => didChange(marker, event));
+      onCleanup(() => sub.dispose());
+      props.handleID(m.id);
+      return m;
+    });
+  });
 
-    // @ts-ignore
-    props.handleID(newMarker.id);
+  // Invoke the `handleMarker` callback whenever the marker changes.
+  createEffect(() => {
+    const m = marker();
+    if (m) props.handleMarker(m);
+  });
+
+  // Synchronize the marker with the passed `bufferRange`.
+  createEffect(() => {
+    const m = marker();
+    if (m && props.bufferRange) m.setBufferRange(props.bufferRange);
+  });
+
+  const decorableContextValue: DecorableContextValue = {
+    markerRef: marker,
+    decorateMethod: 'decorateMarker'
   };
 
-  if (props.markable) {
-    // We don't need to wait until mount in order to attach this marker.
-    createMarker();
-  }
-
-  // This will run every time `props.markable` changes on or after mount. We
-  // can use this as another chance to create the marker if `props.markable`
-  // wasn't ready before mount. It's also our chance to recreate the marker if
-  // `props.markable` changes later on.
-  createEffect(() => {
-    if (marker()) return;
-    if (!props.markable) return;
-    createMarker();
-  });
-
-  onCleanup(() => subs?.dispose());
-
-  // Keep the marker itself in sync if `props.bufferRange` changes
-  // later.
-  createEffect(() => markerRef?.setBufferRange(props.bufferRange));
-
-  // createEffect(
-  //   on(
-  //     () => props.bufferRange,
-  //     (current, prev) => {
-  //       if (!prev || !current.isEqual(prev)) {
-  //         markerRef?.setBufferRange(current);
-  //       }
-  //     }
-  //   )
-  // );
-
-  let decorableContextValue = (): DecorableContextValue => ({
-    markerRef: marker(),
-    decorateMethod: 'decorateMarker'
-  });
-
   return (
-    <MarkerContext.Provider value={marker()}>
-      <DecorableContext.Provider value={decorableContextValue()}>
+    <MarkerContext.Provider value={marker}>
+      <DecorableContext.Provider value={decorableContextValue}>
         {props.children}
       </DecorableContext.Provider>
     </MarkerContext.Provider>
@@ -211,7 +185,7 @@ export default function Marker(props: MarkerProps) {
   if (!editorContextValue) {
     throw new Error(`Marker must descend from AtomTextEditor component`);
   }
-  let { editor } = editorContextValue;
+  const { editor } = editorContextValue;
   const markable = () => layer ?? editor;
   return <BareMarker {...props} markable={markable()} />;
 }

@@ -1,14 +1,5 @@
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  GrammarRegistry,
-  NotificationManager,
-  Project,
-  TooltipManager,
-  Workspace
-} from 'atom';
-import { createEffect, splitProps } from 'solid-js';
+import { Disposable } from 'atom';
+import { createEffect, splitProps, untrack } from 'solid-js';
 
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import GitHubLoginModel from '../models/github-login-model';
@@ -26,14 +17,14 @@ import GitTabItem from './git-tab-item';
 import GitTabItemContext from './git-tab-item-context';
 
 export interface GitTabItemViewProps {
-  workspace: Workspace;
-  commands: CommandRegistry;
-  notifications: NotificationManager;
-  tooltips: TooltipManager;
-  grammars: GrammarRegistry;
-  project: Project;
-  confirm: typeof atom.confirm;
-  config: Config;
+  // workspace: Workspace;
+  // commands: CommandRegistry;
+  // notifications: NotificationManager;
+  // tooltips: TooltipManager;
+  // grammars: GrammarRegistry;
+  // project: Project;
+  // confirm: typeof atom.confirm;
+  // config: Config;
 
   repository: Repository;
   repositoryState: RepositoryState;
@@ -66,14 +57,19 @@ export default function GitTabItemView(
   props: GitTabItemViewProps & { item: GitTabItem }
 ) {
   const [local, rest] = splitProps(props, ['item']);
+  // `item` won't change; the view gets replaced altogether rather than reused.
+  //
+  // NOTE: If this behavior changes, we need to adapt; check `PaneItemHost`
+  // and its `<For>` loop.
+  const item = untrack(() => local.item);
 
   createEffect(() =>
-    local.item.setWorkingDirectory(props.repository.getWorkingDirectoryPath())
+    item.setWorkingDirectory(props.repository.getWorkingDirectoryPath())
   );
 
   return (
-    <GitTabItemContext.Provider value={local.item}>
-      <FocusableGroupContext.Provider value={local.item.focusGroup}>
+    <GitTabItemContext.Provider value={item}>
+      <FocusableGroupContext.Provider value={item.focusGroup}>
         <GitTabContainer {...rest} />
       </FocusableGroupContext.Provider>
     </GitTabItemContext.Provider>

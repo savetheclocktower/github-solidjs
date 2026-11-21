@@ -4,6 +4,22 @@ import * as net from 'net';
 import GitTempDir from './git-temp-dir';
 import { normalizeGitHelperPath } from './helpers';
 
+export interface CredentialQuery {
+  prompt: string;
+  includeUsername?: boolean;
+  includeRemember?: boolean;
+  /** PID of the helper process, used to cancel it. */
+  pid?: number;
+}
+
+export interface CredentialAnswer {
+  password: string;
+  username?: string;
+  remember?: boolean;
+}
+
+export type PromptCallback = (query: CredentialQuery) => Promise<CredentialAnswer>;
+
 function isNetAddressInfo(item: any): item is net.AddressInfo {
   return 'port' in item;
 }

@@ -1,7 +1,8 @@
-import { Workspace } from 'atom';
 import { CompositeDisposable } from 'event-kit';
-import { For, JSX, createSignal, onCleanup } from 'solid-js';
+import { createSignal, For, JSX, onCleanup, untrack } from 'solid-js';
 import { Portal } from 'solid-js/web';
+
+import { useAtom } from '../atom-environment';
 
 import BasePaneItem from './base-pane-item';
 
@@ -13,7 +14,6 @@ export interface PaneItemType<T extends BasePaneItem> {
 }
 
 interface PaneItemHostProps<T extends BasePaneItem> {
-  workspace: Workspace;
   type: PaneItemType<T>;
   /** Renders the view for one item. */
   children: (item: T) => JSX.Element;
@@ -36,27 +36,34 @@ export default function PaneItemHost<T extends BasePaneItem>(
 ) {
   const subscriptions = new CompositeDisposable();
   const [items, setItems] = createSignal<T[]>([]);
+  const { workspace } = useAtom();
+
+  // Hint that `workspace` and `type` are stable over this component's entire
+  // lifecycle.
+  const ItemType = untrack(() => props.type);
 
   // Given an item that may be owned by us, determines if it's an instance of
   // our type… and, if so, adds it to our managed collection of instances.
   const adopt = (item: unknown) => {
-    if (!(item instanceof props.type) || item.isDestroyed()) return;
+    if (!(item instanceof ItemType) || item.isDestroyed()) return;
     setItems((prev) => (prev.includes(item) ? prev : [...prev, item]));
   };
 
-  for (let item of props.workspace.getPaneItems()) adopt(item);
+  // Every pane item that was already present at initialization is a candidate
+  // for adoption.
+  for (const item of workspace.getPaneItems()) adopt(item);
 
   subscriptions.add(
-    props.workspace.addOpener((uri: string) => {
-      if (!props.type.matches(uri)) return undefined;
-      let item = new props.type(uri);
+    workspace.addOpener((uri: string) => {
+      if (!ItemType.matches(uri)) return undefined;
+      const item = new ItemType(uri);
       // Renders synchronously, so the view exists before Pulsar attaches the
       // item.
       adopt(item);
       return item;
     }),
-    props.workspace.onDidAddPaneItem(({ item }) => adopt(item)),
-    props.workspace.onDidDestroyPaneItem(({ item }) => {
+    workspace.onDidAddPaneItem(({ item }) => adopt(item)),
+    workspace.onDidDestroyPaneItem(({ item }) => {
       setItems((prev) => prev.filter((each) => each !== item));
     })
   );

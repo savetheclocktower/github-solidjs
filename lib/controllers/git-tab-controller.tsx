@@ -1,6 +1,8 @@
 import { TextBuffer } from 'atom';
 import path from 'path';
-import { createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import { AbstractAuthor } from '../models/author';
 import { GitMethodOptions } from '../models/repository-states/state';
@@ -25,6 +27,8 @@ export default function GitTabController(props: GitTabControllerProps) {
   >([]);
   const [isEditingIdentity, setIsEditingIdentity] =
     createSignal<boolean>(false);
+
+  const { confirm, notifications, workspace } = useAtom();
 
   createEffect(() => {
     if (!isEditingIdentity()) {
@@ -97,12 +101,12 @@ export default function GitTabController(props: GitTabControllerProps) {
 
   const stageFiles = async (filePaths: string[]) => {
     const pathsToStage = new Set<string>(filePaths);
-
+    const repository = props.repository;
     const mergeMarkers = await Promise.all(
       filePaths.map(async (filePath) => {
         return {
           filePath,
-          hasMarkers: await props.repository.pathHasMergeMarkers(filePath)
+          hasMarkers: await repository.pathHasMergeMarkers(filePath)
         };
       })
     );
@@ -111,7 +115,7 @@ export default function GitTabController(props: GitTabControllerProps) {
       if (hasMarkers) {
         // TODO: This is overloaded to return the proper number type. Why
         // doesn't it?
-        const choice = props.confirm({
+        const choice = confirm({
           message: 'File contains merge markers: ',
           detailedMessage: `Do you still want to stage this file?\n${filePath}`,
           buttons: ['Stage', 'Cancel']
@@ -134,7 +138,7 @@ export default function GitTabController(props: GitTabControllerProps) {
   };
 
   const undoLastCommit = async () => {
-    let repo = props.repository;
+    const repo = props.repository;
     const lastCommit = await repo.getLastCommit();
     if (lastCommit.isUnbornRef()) return null;
 
@@ -159,7 +163,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     } catch (e) {
       if (!GitError.is(e)) throw e;
       if (e.code === 'EDIRTYSTAGED') {
-        props.notifications.addError(
+        notifications.addError(
           `Cannot abort because ${e.path} is both dirty and staged.`,
           { dismissable: true }
         );
@@ -187,7 +191,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     if (props.fetchInProgress || !workdir) return;
 
     const openPaths = new Set(
-      props.workspace.getTextEditors().map((editor) => editor.getPath())
+      workspace.getTextEditors().map((editor) => editor.getPath())
     );
 
     for (let i = 0; i < props.mergeConflicts.length; i++) {
@@ -241,7 +245,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     return props.repository.checkout(branchName, options);
   };
 
-  const usernameBuffer = new TextBuffer({ text: props.username });
+  const usernameBuffer = new TextBuffer({ text: untrack(() => props.username) });
   usernameBuffer.retain();
   createEffect(
     on(
@@ -253,7 +257,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     )
   );
 
-  const emailBuffer = new TextBuffer({ text: props.email });
+  const emailBuffer = new TextBuffer({ text: untrack(() => props.email) });
   emailBuffer.retain();
   createEffect(
     on(
@@ -316,14 +320,6 @@ export default function GitTabController(props: GitTabControllerProps) {
       selectedCoAuthors={selectedCoAuthors()}
       updateSelectedCoAuthors={updateSelectedCoAuthors}
       resolutionProgress={props.resolutionProgress}
-      workspace={props.workspace}
-      commands={props.commands}
-      grammars={props.grammars}
-      tooltips={props.tooltips}
-      notifications={props.notifications}
-      project={props.project}
-      confirm={props.confirm}
-      config={props.config}
       toggleIdentityEditor={toggleIdentityEditor}
       closeIdentityEditor={closeIdentityEditor}
       setLocalIdentity={setLocalIdentity}

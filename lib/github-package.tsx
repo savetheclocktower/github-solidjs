@@ -21,8 +21,9 @@ import { render } from 'solid-js/web';
 import ActionPipelineManager from './action-pipeline';
 import App from './app';
 import AsyncQueue from './async-queue';
+import { AtomServicesProvider } from './atom-environment';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
-import { EMPTY_FUNCTION, autobind } from './helpers';
+import { autobind,EMPTY_FUNCTION } from './helpers';
 import GitTabItem from './items/git-tab-item';
 import GithubTabItem from './items/github-tab-item';
 import GitHubLoginModel from './models/github-login-model';
@@ -31,8 +32,8 @@ import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
-import Switchboard from './switchboard';
 import { PACKAGE_NAME } from './package-config';
+import Switchboard from './switchboard';
 import WorkerManager from './worker-manager';
 
 export class PackageDelegate {
@@ -289,7 +290,7 @@ export default class GithubPackage {
           '[github-solidjs] Rendering root content!',
           performance.now()
         );
-        let disposeRender = render(() => component, node);
+        const disposeRender = render(() => component, node);
         this.renderDisposable = new Disposable(() => disposeRender());
         callback?.();
       });
@@ -430,26 +431,28 @@ export default class GithubPackage {
 
     render(
       () => (
-        <App
-          getLoadSettings={this.getLoadSettings}
-          configDirPath={this.configDirPath}
-          styles={this.styles}
-          workspace={this.workspace}
-          deserializers={this.deserializers}
-          commands={this.commands}
-          notifications={this.notifications}
-          tooltips={this.tooltips}
-          grammars={this.grammars}
-          keymaps={this.keymaps}
-          config={this.config}
-          project={this.project}
-          confirm={this.confirm}
-          currentWindow={this.currentWindow}
-          loginModel={this.loginModel}
-          delegate={this.delegate}
-          // TODO: This doesn't exist. Was it a bug?
-          // removeFilePatchItem={this.removeFilePatchItem}
-        />
+        <AtomServicesProvider services={atom}>
+          <App
+            getLoadSettings={this.getLoadSettings}
+            configDirPath={this.configDirPath}
+            styles={this.styles}
+            workspace={this.workspace}
+            deserializers={this.deserializers}
+            commands={this.commands}
+            notifications={this.notifications}
+            tooltips={this.tooltips}
+            grammars={this.grammars}
+            keymaps={this.keymaps}
+            config={this.config}
+            project={this.project}
+            confirm={this.confirm}
+            currentWindow={this.currentWindow}
+            loginModel={this.loginModel}
+            delegate={this.delegate}
+            // TODO: This doesn't exist. Was it a bug?
+            // removeFilePatchItem={this.removeFilePatchItem}
+          />
+        </AtomServicesProvider>
       ),
       this.element
     );
@@ -503,13 +506,13 @@ export default class GithubPackage {
   createDockItemStub({ uri }: { uri: string }) {
     // Only remember the first item of each type.
     if (GitTabItem.matches(uri)) {
-      let item = new GitTabItem(uri);
+      const item = new GitTabItem(uri);
       this.gitTabItem ??= item;
       return item;
     }
 
     if (GithubTabItem.matches(uri)) {
-      let item = new GithubTabItem(uri);
+      const item = new GithubTabItem(uri);
       this.githubTabItem ??= item;
       return item;
     }

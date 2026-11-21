@@ -1,11 +1,13 @@
 import { CommandRegistry, Config, Workspace } from 'atom';
-import { ValidComponent, createMemo, createSignal, splitProps } from 'solid-js';
+import { createMemo, createSignal, splitProps,ValidComponent } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 
 import GithubLoginModel from '../models/github-login-model';
 
+import { CredentialQuery } from '../git-prompt-server';
 import { GitError } from '../git-shell-out-strategy';
 import { EMPTY_FUNCTION } from '../helpers';
+import { PartialBy } from '../utils/types';
 import CloneDialog from '../views/clone-dialog';
 import CreateDialog from '../views/create-dialog';
 import CredentialDialog from '../views/credential-dialog';
@@ -49,7 +51,7 @@ export class DialogRequest<TParams extends unknown[] = [string]>
   params: Record<string, unknown>;
 
   static copy(other: AbstractDialogRequest) {
-    let result = new DialogRequest(other.identifier, other.params);
+    const result = new DialogRequest(other.identifier, other.params);
     result.isProgressing = other.isProgressing;
     result.onAccept(other.accept);
     result.onCancel(other.cancel);
@@ -116,12 +118,12 @@ export default function DialogsController(props: DialogsControllerProps) {
 
   const [{ request }] = splitProps(props, ['request']);
 
-  let accept = createMemo(() => {
+  const accept = createMemo(() => {
     if (props.request.isProgressing) {
       return async (...args: unknown[]) => {
         setPendingRequest(props.request);
         try {
-          let result = await props.request.accept(...args);
+          const result = await props.request.accept(...args);
           setPendingRequest(null);
           return result;
         } catch (error) {
@@ -145,11 +147,11 @@ export default function DialogsController(props: DialogsControllerProps) {
     }
   });
 
-  let wrapped = createMemo(() => {
+  const wrapped = createMemo(() => {
     return wrapDialogRequest(request, { accept });
   });
 
-  let commonProps = () => {
+  const commonProps = () => {
     return {
       loginModel: props.loginModel,
       request: wrapped,
@@ -212,7 +214,7 @@ export const DialogRequests = {
     });
   },
 
-  credential(opts: Record<string, unknown>) {
+  credential(opts: PartialBy<CredentialQuery, 'includeUsername' | 'includeRemember' | 'prompt'>) {
     return new DialogRequest('credential', {
       includeUsername: false,
       includeRemember: false,

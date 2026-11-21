@@ -1,5 +1,6 @@
-import { CommandRegistry, Workspace } from 'atom';
-import { createSignal, onCleanup, useContext } from 'solid-js';
+import { createSignal, onCleanup, onMount, useContext } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
@@ -13,23 +14,21 @@ interface RecentCommitsControllerProps {
   isLoading: boolean;
   repository: Repository;
 
-  commands: CommandRegistry;
-  workspace: Workspace;
-
   undoLastCommit(): unknown;
 }
 
 export default function RecentCommitsController(
   props: RecentCommitsControllerProps
 ) {
+  const { commands, workspace } = useAtom();
   const [selectedCommitSha, setSelectedCommitSha] = createSignal<string>('');
 
   // When a commit from this repository becomes the active pane item, select
   // it in the list.
   const updateSelectedCommit = () => {
-    let workdir = props.repository.getWorkingDirectoryPath();
+    const workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) return;
-    let activeItem = props.workspace.getActivePaneItem();
+    const activeItem = workspace.getActivePaneItem();
     if (!(activeItem instanceof CommitDetailItem)) return;
     if (activeItem.getWorkingDirectory() !== workdir) return;
     if (activeItem.getSha() !== selectedCommitSha()) {
@@ -37,10 +36,11 @@ export default function RecentCommitsController(
     }
   };
 
-  const activeItemSubscription = props.workspace.onDidChangeActivePaneItem(
-    updateSelectedCommit
-  );
-  onCleanup(() => activeItemSubscription.dispose());
+  onMount(() => {
+    const sub = workspace.onDidChangeActivePaneItem(updateSelectedCommit);
+    onCleanup(() => sub.dispose());
+    updateSelectedCommit();
+  });
 
   const focusGroup = useContext(FocusableGroupContext);
 
@@ -52,14 +52,14 @@ export default function RecentCommitsController(
     preserveFocus?: boolean;
   }) => {
     console.log('[RecentCommitsController] openCommit:', sha);
-    let workdir = props.repository.getWorkingDirectoryPath();
+    const workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) {
       console.error(`[RecentCommitsController] No workdir!`);
       return;
     }
-    let uri = CommitDetailItem.buildURI(workdir, sha);
+    const uri = CommitDetailItem.buildURI(workdir, sha);
     console.log('[RecentCommitsController] Opening URI:', uri);
-    let item = await props.workspace.open(uri, { pending: true });
+    const item = await workspace.open(uri, { pending: true });
     if (preserveFocus && item instanceof CommitDetailItem) {
       item.preventFocus();
       void focusGroup?.focus(RECENT_COMMIT);
@@ -79,7 +79,7 @@ export default function RecentCommitsController(
     } else {
       newValue = newIndex;
     }
-    let commit = props.commits[newValue];
+    const commit = props.commits[newValue];
     if (!commit) return;
     return setSelectedCommitSha(commit.getSha());
   };
@@ -100,7 +100,7 @@ export default function RecentCommitsController(
       selectNextCommit={selectNextCommit}
       selectPreviousCommit={selectPreviousCommit}
       selectedCommitSha={selectedCommitSha()}
-      commands={props.commands}
+      commands={commands}
       clipboard={atom.clipboard}
     />
   );

@@ -1,18 +1,7 @@
-import { configKey } from '../package-config';
 import {
-  CommandRegistry,
   CompositeDisposable,
-  Config,
-  DeserializerManager,
-  Disposable,
   Dock,
   ErrorNotificationOptions,
-  GrammarRegistry,
-  KeymapManager,
-  NotificationManager,
-  Project,
-  StyleManager,
-  TooltipManager,
   Workspace,
   WorkspaceCenter
 } from 'atom';
@@ -20,11 +9,12 @@ import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
 import * as path from 'path';
-import { Ref, Show, createEffect, createSignal, on, onCleanup } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, Show, untrack } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import PaneItemHost from '../atom/pane-item-host';
 import StatusBar from '../atom/status-bar';
+import { useAtom } from '../atom-environment';
 
 import Conflict from '../models/conflicts/conflict';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
@@ -34,12 +24,14 @@ import GitHubLoginModel from '../models/github-login-model';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
 import WorkdirContextPool, {
-  DidChangeContextsEvent
+  DidChangeContextsEvent,
+  PromptCallback
 } from '../models/workdir-context-pool';
 
 import CommentDecorationsContainer from '../containers/comment-decorations-container';
 
 import ActionPipelineManager from '../action-pipeline';
+import { CredentialAnswer } from '../git-prompt-server';
 import { GitError } from '../git-shell-out-strategy';
 import {
   autobind,
@@ -54,13 +46,14 @@ import CommitPreviewItem from '../items/commit-preview-item';
 import CommitPreviewItemView from '../items/commit-preview-item-view';
 import GitTabItem from '../items/git-tab-item';
 import GitTabItemView from '../items/git-tab-item-view';
+import GitTimingsItem from '../items/git-timings-item';
 import GithubTabItem from '../items/github-tab-item';
 import GithubTabItemView from '../items/github-tab-item-view';
-import GitTimingsItem from '../items/git-timings-item';
 import IssueishDetailItem from '../items/issueish-detail-item';
 import IssueishDetailItemView from '../items/issueish-detail-item-view';
 import ReviewsItem from '../items/reviews-item';
 import ReviewsItemView from '../items/reviews-item-view';
+import { configKey } from '../package-config';
 import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
@@ -71,6 +64,7 @@ import { openIssueishItem } from '../views/open-issueish-dialog';
 
 import DialogsController, {
   AbstractDialogRequest,
+  DialogRequest,
   DialogRequests
 } from './dialogs-controller';
 import RepositoryConflictController from './repository-conflict-controller';
@@ -80,21 +74,7 @@ const DEBUG = true;
 const CONSOLE = new Console('[RootController]', { enabled: DEBUG });
 
 export interface RootControllerProps {
-  refOpenCredentialsDialog: Ref<(query: string) => void>;
-  commands: CommandRegistry;
-  config: Config;
-  deserializers: DeserializerManager;
-  grammars: GrammarRegistry;
-  keymaps: KeymapManager;
-  notifications: NotificationManager;
-  project: Project;
-  styles: StyleManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
-  // confirm: (options: ConfirmationOptions) => Promise<number>
-  confirm: typeof atom.confirm;
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
+  registerCredentialsDialog: (open: PromptCallback) => void;
 
   loginModel: GitHubLoginModel;
 
@@ -126,35 +106,38 @@ export interface RootControllerProps {
 }
 
 export default function RootController(props: RootControllerProps) {
-  let tag = Math.random();
+  const {
+    commands,
+    config,
+    confirm,
+    getCurrentWindow,
+    keymaps,
+    notifications,
+    project,
+    tooltips,
+    workspace
+  } = useAtom();
+  const tag = Math.random();
   // const [dialogRequest, setDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
-
-  let currentDialogRequest: AbstractDialogRequest = DialogRequests.null;
 
   const gitTabTracker = new TabTracker('git', {
     uri: GitTabItem.buildURI(),
-    getWorkspace: () => props.workspace
+    getWorkspace: () => workspace
   });
 
   const githubTabTracker = new TabTracker('github', {
     uri: GithubTabItem.buildURI(),
-    getWorkspace: () => props.workspace
+    getWorkspace: () => workspace
   });
 
-  const subscriptions = new CompositeDisposable(
-    props.repository.onPullError(gitTabTracker.ensureVisible)
-  );
-
-  onCleanup(() => subscriptions.dispose());
-
-  createEffect(
-    on(
-      () => props.repository,
-      (repo) => {
-        CONSOLE.log('Repo __actually changed__ to', repo);
-      }
-    )
-  );
+  // createEffect(
+  //   on(
+  //     () => props.repository,
+  //     (repo) => {
+  //       CONSOLE.log('Repo __actually changed__ to', repo);
+  //     }
+  //   )
+  // );
 
   const fetchData = async (repository: Repository) => {
     return await pProps({
@@ -163,7 +146,9 @@ export default function RootController(props: RootControllerProps) {
     });
   };
 
-  const closeDialog = () => (currentDialogRequest = DialogRequests.null);
+  const closeDialog = () => setCurrentDialogRequest(DialogRequests.null);
+
+  const [currentDialogRequest, setCurrentDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
 
   const openInitializeDialog = async (
     dirPath: string | undefined = undefined
@@ -171,9 +156,9 @@ export default function RootController(props: RootControllerProps) {
     if (!dirPath) {
       // A project can have multiple roots. Start by favoring the root that
       // contains the path of the buffer in current editor.
-      const activeEditor = props.workspace.getActiveTextEditor();
+      const activeEditor = workspace.getActiveTextEditor();
       if (activeEditor && activeEditor.getPath()) {
-        const [projectPath] = props.project.relativizePath(
+        const [projectPath] = project.relativizePath(
           activeEditor.getPath()!
         );
         if (projectPath) dirPath = projectPath;
@@ -183,11 +168,11 @@ export default function RootController(props: RootControllerProps) {
     if (!dirPath) {
       // If that fails, loop through the project directories and choose the
       // first one that doesn't have a git repo.
-      const directories = props.project.getDirectories();
+      const directories = project.getDirectories();
       const withRepositories = await Promise.all(
         directories.map(async (d) => [
           d,
-          await props.project.repositoryForDirectory(d)
+          await project.repositoryForDirectory(d)
         ])
       );
       const firstUninitialized = withRepositories.find(([_, r]) => !r);
@@ -199,37 +184,38 @@ export default function RootController(props: RootControllerProps) {
     if (!dirPath) {
       // If that fails, look up the default project home directory from
       // configuration.
-      dirPath = props.config.get('core.projectHome') ?? '';
+      dirPath = config.get('core.projectHome') ?? '';
     }
 
-    let dialogRequest = DialogRequests.init({ dirPath: dirPath! });
+    const dialogRequest = DialogRequests.init({ dirPath: dirPath! });
     dialogRequest.onProgressingAccept(async (chosenPath) => {
       await props.initialize(chosenPath);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   const openCloneDialog = (opts = {}) => {
     const dialogRequest = DialogRequests.clone(opts);
+    const clone = props.clone;
     dialogRequest.onProgressingAccept(
       async (url: string, chosenPath: string) => {
-        await props.clone(url, chosenPath);
+        await clone(url, chosenPath);
         closeDialog();
       }
     );
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   // TODO: This needs to be exposed to outside code. Figure out how.
-  const openCredentialsDialog = (query: any) => {
+  const openCredentialsDialog: PromptCallback = (query) => {
     return new Promise((resolve, reject) => {
       const dialogRequest = DialogRequests.credential(query);
-      dialogRequest.onProgressingAccept((result) => {
+      dialogRequest.onProgressingAccept((result: CredentialAnswer) => {
         resolve(result);
         closeDialog();
       });
@@ -238,58 +224,60 @@ export default function RootController(props: RootControllerProps) {
         closeDialog();
       });
 
-      currentDialogRequest = dialogRequest;
+      setCurrentDialogRequest(dialogRequest);
     });
   };
 
-  props.refOpenCredentialsDialog = openCredentialsDialog;
+  createEffect(
+    on(
+      () => props.registerCredentialsDialog,
+      (register) => register(openCredentialsDialog)
+    )
+  );
 
   const openIssueishDialog = () => {
     const dialogRequest = DialogRequests.issueish();
+    const repo = props.repository;
     dialogRequest.onProgressingAccept(async (url: string) => {
-      let workdir = props.repository.getWorkingDirectoryPath() ?? '';
+      const workdir = repo.getWorkingDirectoryPath() ?? '';
       await openIssueishItem(url, {
-        workspace: props.workspace,
+        workspace: workspace,
         workdir
       });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   const openCommitDialog = () => {
     const dialogRequest = DialogRequests.commit();
+    const repository = props.repository;
     dialogRequest.onProgressingAccept(async (ref: string) => {
-      await openCommitDetailItem(ref, {
-        workspace: props.workspace,
-        repository: props.repository
-      });
+      await openCommitDetailItem(ref, { workspace, repository });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   const openCreateDialog = () => {
     const dialogRequest = DialogRequests.create();
+    const clone = props.clone;
     dialogRequest.onProgressingAccept(async (result) => {
       const dotcom = getEndpoint('github.com');
-
-      await createRepository(result, {
-        clone: props.clone
-      });
+      await createRepository(result, { clone });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   const openPublishDialog = (repository: Repository) => {
-    let workdir = repository.getWorkingDirectoryPath();
+    const workdir = repository.getWorkingDirectoryPath();
     if (!workdir) return;
     const dialogRequest = DialogRequests.publish({
       localDir: workdir
@@ -304,20 +292,20 @@ export default function RootController(props: RootControllerProps) {
     });
     dialogRequest.onCancel(closeDialog);
 
-    currentDialogRequest = dialogRequest;
+    setCurrentDialogRequest(dialogRequest);
   };
 
   const toggleCommitPreviewItem = () => {
-    let workdir = props.repository.getWorkingDirectoryPath();
-    return props.workspace.toggle(CommitPreviewItem.buildURI(workdir ?? ''));
+    const workdir = props.repository.getWorkingDirectoryPath();
+    return workspace.toggle(CommitPreviewItem.buildURI(workdir ?? ''));
   };
 
   const showWaterfallDiagnostics = () => {
-    // props.workspace.open(GitTimings.buildURI());
+    // workspace.open(GitTimings.buildURI());
   };
 
   const showCacheDiagnostics = () => {
-    // props.workspace.open(GitCache.buildURI());
+    // workspace.open(GitCache.buildURI());
   };
 
   const surfaceFromFileAtPath = (
@@ -339,11 +327,11 @@ export default function RootController(props: RootControllerProps) {
   };
 
   const destroyFilePatchPaneItems = () => {
-    baseDestroyFilePatchPaneItems({ onlyStaged: false }, props.workspace);
+    baseDestroyFilePatchPaneItems({ onlyStaged: false }, workspace);
   };
 
   const destroyEmptyFilePatchPaneItems = () => {
-    baseDestroyEmptyFilePatchPaneItems(props.workspace);
+    baseDestroyEmptyFilePatchPaneItems(workspace);
   };
 
   const quietlySelectItem = (
@@ -367,16 +355,16 @@ export default function RootController(props: RootControllerProps) {
   const viewChangesForCurrentFile = async (
     stagingStatus: 'staged' | 'unstaged'
   ) => {
-    const editor = props.workspace.getActiveTextEditor();
-    let editorPath = editor?.getPath();
+    const editor = workspace.getActiveTextEditor();
+    const editorPath = editor?.getPath();
     if (!editor || !editorPath) return;
 
     const absFilePath = await fs.realpath(editorPath);
     const repoPath = props.repository.getWorkingDirectoryPath();
 
     if (repoPath === null) {
-      // const [projectPath] = props.project.relativizePath(editorPath);
-      const notification = props.notifications.addInfo(
+      // const [projectPath] = project.relativizePath(editorPath);
+      const notification = notifications.addInfo(
         "Hmm, there's nothing to compare this file to",
         {
           description:
@@ -408,16 +396,16 @@ export default function RootController(props: RootControllerProps) {
     if (absFilePath.startsWith(repoPath)) {
       const filePath = absFilePath.slice(repoPath.length + 1);
       quietlySelectItem(filePath, stagingStatus);
-      const splitDirection = props.config.get(
+      const splitDirection = config.get(
         configKey('viewChangesForCurrentFileDiffPaneSplitDirection')
       );
-      const pane = props.workspace.getActivePane();
+      const pane = workspace.getActivePane();
       if (splitDirection === 'right') {
         pane.splitRight();
       } else if (splitDirection === 'down') {
         pane.splitDown();
       }
-      const item = await props.workspace.open(
+      const item = await workspace.open(
         ChangedFileItem.buildURI(filePath, repoPath, stagingStatus),
         { pending: true, activatePane: true, activateItem: true }
       );
@@ -443,11 +431,11 @@ export default function RootController(props: RootControllerProps) {
     filePaths: string[],
     repository: Repository = props.repository
   ) => {
-    let workdirPath = repository.getWorkingDirectoryPath();
+    const workdirPath = repository.getWorkingDirectoryPath();
     if (!workdirPath) throw new Error('No workdir');
-    let promises = filePaths.map((filePath) => {
-      let absolutePath = path.join(workdirPath, filePath);
-      return props.workspace.open(absolutePath, {
+    const promises = filePaths.map((filePath) => {
+      const absolutePath = path.join(workdirPath, filePath);
+      return workspace.open(absolutePath, {
         pending: filePaths.length === 1
       });
     });
@@ -456,7 +444,7 @@ export default function RootController(props: RootControllerProps) {
 
   const getUnsavedFiles = (filePaths: string[], workdirPath: string) => {
     const isModifiedByPath = new Map();
-    props.workspace.getTextEditors().forEach((editor) => {
+    workspace.getTextEditors().forEach((editor) => {
       isModifiedByPath.set(editor.getPath(), editor.isModified());
     });
     return filePaths.filter((filePath) => {
@@ -468,14 +456,14 @@ export default function RootController(props: RootControllerProps) {
   const ensureNoUnsavedFiles = (
     filePaths: string[],
     message: string,
-    workdirPath: string | null = props.repository.getWorkingDirectoryPath()
+    workdirPath: string | null
   ) => {
     if (!workdirPath) return true;
     const unsavedFiles = getUnsavedFiles(filePaths, workdirPath)
       .map((filePath) => `\`${filePath}\``)
       .join('<br>');
     if (unsavedFiles.length) {
-      props.notifications.addError(message, {
+      notifications.addError(message, {
         description: `You have unsaved changes in:<br>${unsavedFiles}.`,
         dismissable: true
       });
@@ -486,17 +474,16 @@ export default function RootController(props: RootControllerProps) {
   };
 
   const discardWorkDirChangesForPaths = async (filePaths: string[]) => {
-    const destructiveAction = () => {
-      return props.repository.discardWorkDirChangesForPaths(filePaths);
-    };
-    await props.repository.storeBeforeAndAfterBlobs(
+    const repo = props.repository;
+    await repo.storeBeforeAndAfterBlobs(
       filePaths,
       () =>
         ensureNoUnsavedFiles(
           filePaths,
-          'Cannot discard changes in selected files.'
+          'Cannot discard changes in selected files.',
+          repo.getWorkingDirectoryPath()
         ),
-      destructiveAction
+      () => repo.discardWorkDirChangesForPaths(filePaths)
     );
   };
 
@@ -539,13 +526,13 @@ export default function RootController(props: RootControllerProps) {
     partialDiscardFilePath: string | null = null
   ) => {
     if (partialDiscardFilePath) {
-      let lastSnapshot = props.repository.getLastHistorySnapshots(
+      const lastSnapshot = props.repository.getLastHistorySnapshots(
         partialDiscardFilePath
       );
       if (!lastSnapshot) return [];
       return [lastSnapshot.filePath];
     } else {
-      let lastSnapshots = props.repository.getLastHistorySnapshots(null);
+      const lastSnapshots = props.repository.getLastHistorySnapshots(null);
       return lastSnapshots.map((snapshot) => snapshot.filePath);
     }
   };
@@ -556,11 +543,11 @@ export default function RootController(props: RootControllerProps) {
   ) => {
     const filePaths = getFilePathsForLastDiscard(partialDiscardFilePath);
     try {
+      const workdir = repository.getWorkingDirectoryPath();
       const results = await repository.restoreLastDiscardInTempFiles(
-        () => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.'),
+        () => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.', workdir),
         partialDiscardFilePath
       );
-      // @ts-ignore TODO: Fix models.
       if (results.length === 0) return;
       await proceedOrPromptBasedOnResults(results, partialDiscardFilePath);
     } catch (e) {
@@ -571,7 +558,7 @@ export default function RootController(props: RootControllerProps) {
       if (e.stdErr.match(/fatal: Not a valid object name/)) {
         cleanUpHistoryForFilePaths(filePaths, partialDiscardFilePath);
       } else {
-        // eslint-disable-next-line no-console
+
         console.error(e);
       }
     }
@@ -597,7 +584,7 @@ export default function RootController(props: RootControllerProps) {
     const conflictedFiles = conflicts
       .map(({ filePath }) => `\t${filePath}`)
       .join('\n');
-    const choice = props.confirm({
+    const choice = confirm({
       message: 'Undoing will result in conflicts...',
       detailedMessage:
         `for the following files:\n${conflictedFiles}\n` +
@@ -624,7 +611,7 @@ export default function RootController(props: RootControllerProps) {
     const filePathsStr = filePaths
       .map((filePath) => `\`${filePath}\``)
       .join('<br>');
-    props.notifications.addError('Discard history has expired.', {
+    notifications.addError('Discard history has expired.', {
       description: `Cannot undo discard for<br>${filePathsStr}<br>Stale discard history has been deleted.`,
       dismissable: true
     });
@@ -634,6 +621,7 @@ export default function RootController(props: RootControllerProps) {
     results: MergeResult[],
     partialDiscardFilePath: string | null = null
   ) => {
+    const repo = props.repository;
     const promises = results.map(async (result) => {
       const {
         filePath,
@@ -644,7 +632,7 @@ export default function RootController(props: RootControllerProps) {
         commonBaseSha,
         currentSha
       } = result;
-      let workdirPath = props.repository.getWorkingDirectoryPath();
+      const workdirPath = repo.getWorkingDirectoryPath();
       if (!workdirPath) {
         return Promise.reject(new Error('Could not get workdir path'));
       }
@@ -658,7 +646,7 @@ export default function RootController(props: RootControllerProps) {
         throw new Error('Missing currentSha');
       }
       if (conflict) {
-        await props.repository.writeMergeConflictToIndex(
+        await repo.writeMergeConflictToIndex(
           filePath,
           commonBaseSha,
           currentSha,
@@ -667,13 +655,12 @@ export default function RootController(props: RootControllerProps) {
       }
     });
     await Promise.all(promises);
-    // @ts-ignore Fix models.
-    await props.repository.popDiscardHistory(partialDiscardFilePath);
+    await repo.popDiscardHistory(partialDiscardFilePath);
   };
 
   const openConflictsInNewEditors = async (resultPaths: string[]) => {
     const editorPromises = resultPaths.map((resultPath) => {
-      return props.workspace.open(resultPath);
+      return workspace.open(resultPath);
     });
     return await Promise.all(editorPromises);
   };
@@ -697,7 +684,7 @@ export default function RootController(props: RootControllerProps) {
       opts.detail = err.stack;
     }
 
-    props.notifications.addError(friendlyMessage, opts);
+    notifications.addError(friendlyMessage, opts);
   };
 
   /**
@@ -720,17 +707,17 @@ export default function RootController(props: RootControllerProps) {
     }
 
     if (props.startRevealed) {
-      let uris = [
+      const uris = [
         GitTabItem.buildURI()
         // GithubTabItem.buildURI()
       ];
-      let docks = new Set(
+      const docks = new Set(
         uris
-          .map((uri) => props.workspace.paneContainerForURI(uri))
+          .map((uri) => workspace.paneContainerForURI(uri))
           .filter((container) => isDock(container))
       );
 
-      for (let dock of docks) dock.show();
+      for (const dock of docks) dock.show();
     }
   };
 
@@ -757,12 +744,10 @@ export default function RootController(props: RootControllerProps) {
     openTabs();
   });
 
-  let lastChangeStateSub: Disposable = new Disposable();
-
   // Keep track of the repository state. We especially care about when the
   // state becomes `Present`, since that indicates a working `git` repository.
   const [repositoryState, setRepositoryState] = createSignal(
-    props.repository.state
+    untrack(() => props.repository.state)
   );
   // Ensure we react to state changes in the repository, since that can
   // happen without the repository object itself changing. But whenever the
@@ -771,12 +756,13 @@ export default function RootController(props: RootControllerProps) {
   createEffect(
     on(
       () => props.repository,
-      (current) => {
-        lastChangeStateSub.dispose();
-        let newSub = current.onDidChangeState(({ to }) => {
-          setRepositoryState(to);
-        });
-        subscriptions.add(newSub);
+      (repo) => {
+        setRepositoryState(repo.state);
+        const subs = new CompositeDisposable(
+          repo.onDidChangeState(({ to }) => setRepositoryState(to)),
+          repo.onPullError(() => gitTabTracker.ensureVisible())
+        )
+        onCleanup(() => subs.dispose());
       }
     )
   );
@@ -802,7 +788,7 @@ export default function RootController(props: RootControllerProps) {
       {/* COMMANDS */}
       <>
         {/* @ts-ignore Will fix in @pulsar-edit/types */}
-        <Commands registry={props.commands} target="atom-workspace">
+        <Commands registry={commands} target="atom-workspace">
           <Command
             command="github-solidjs:toggle-commit-preview"
             callback={toggleCommitPreviewItem}
@@ -885,7 +871,7 @@ export default function RootController(props: RootControllerProps) {
 
             return (
               // @ts-ignore Will fix in @pulsar-edit/types
-              <Commands registry={props.commands} target="atom-workspace">
+              <Commands registry={commands} target="atom-workspace">
                 <Command
                   command="github-solidjs:publish-repository"
                   callback={() => openPublishDialog(props.repository)}
@@ -903,12 +889,12 @@ export default function RootController(props: RootControllerProps) {
         onConsumeStatusBar={onConsumeStatusBar}
       >
         <StatusBarTileController
-          workspace={props.workspace}
+          workspace={workspace}
           repository={props.repository}
-          commands={props.commands}
-          notifications={props.notifications}
-          tooltips={props.tooltips}
-          confirm={props.confirm}
+          commands={commands}
+          notifications={notifications}
+          tooltips={tooltips}
+          confirm={confirm}
           toggleGitTab={gitTabTracker.toggle}
           toggleGithubTab={githubTabTracker.toggle}
         />
@@ -917,18 +903,10 @@ export default function RootController(props: RootControllerProps) {
       {/* PANE ITEMS */}
 
       <>
-        <PaneItemHost workspace={props.workspace} type={GitTabItem}>
+        <PaneItemHost type={GitTabItem}>
           {(item) => (
           <GitTabItemView
             item={item}
-            workspace={props.workspace}
-            commands={props.commands}
-            notifications={props.notifications}
-            tooltips={props.tooltips}
-            grammars={props.grammars}
-            project={props.project}
-            confirm={props.confirm}
-            config={props.config}
             repository={props.repository}
             repositoryState={repositoryState()!}
             loginModel={props.loginModel}
@@ -949,14 +927,14 @@ export default function RootController(props: RootControllerProps) {
           )}
         </PaneItemHost>
 
-        <PaneItemHost workspace={props.workspace} type={GithubTabItem}>
+        <PaneItemHost type={GithubTabItem}>
           {(item) => (
           <GithubTabItemView
             item={item}
-            workspace={props.workspace}
+            workspace={workspace}
             repository={props.repository}
             loginModel={props.loginModel}
-            commands={props.commands}
+            commands={commands}
             currentWorkDir={props.currentWorkDir}
             getCurrentWorkDirs={getCurrentWorkDirs}
             onDidChangeWorkDirs={onDidChangeWorkDirs}
@@ -972,16 +950,16 @@ export default function RootController(props: RootControllerProps) {
         </PaneItemHost>
 
         {/* A file diff view. */}
-        <PaneItemHost workspace={props.workspace} type={ChangedFileItem}>
+        <PaneItemHost type={ChangedFileItem}>
           {(item) => (
             <ChangedFileItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              tooltips={props.tooltips}
-              commands={props.commands}
-              keymaps={props.keymaps}
-              workspace={props.workspace}
-              config={props.config}
+              tooltips={tooltips}
+              commands={commands}
+              keymaps={keymaps}
+              workspace={workspace}
+              config={config}
               discardLines={discardLines}
               undoLastDiscard={undoLastDiscard}
               surfaceFileAtPath={surfaceFromFileAtPath}
@@ -990,16 +968,16 @@ export default function RootController(props: RootControllerProps) {
         </PaneItemHost>
 
         {/* Commit preview. */}
-        <PaneItemHost workspace={props.workspace} type={CommitPreviewItem}>
+        <PaneItemHost type={CommitPreviewItem}>
           {(item) => (
             <CommitPreviewItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              workspace={props.workspace}
-              commands={props.commands}
-              keymaps={props.keymaps}
-              tooltips={props.tooltips}
-              config={props.config}
+              workspace={workspace}
+              commands={commands}
+              keymaps={keymaps}
+              tooltips={tooltips}
+              config={config}
               discardLines={discardLines}
               undoLastDiscard={undoLastDiscard}
               surfaceToCommitPreviewButton={surfaceToCommitPreviewButton}
@@ -1008,61 +986,61 @@ export default function RootController(props: RootControllerProps) {
         </PaneItemHost>
 
         {/* Commit detail. */}
-        <PaneItemHost workspace={props.workspace} type={CommitDetailItem}>
+        <PaneItemHost type={CommitDetailItem}>
           {(item) => (
             <CommitDetailItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              workspace={props.workspace}
-              commands={props.commands}
-              keymaps={props.keymaps}
-              tooltips={props.tooltips}
-              config={props.config}
+              workspace={workspace}
+              commands={commands}
+              keymaps={keymaps}
+              tooltips={tooltips}
+              config={config}
               surfaceCommit={surfaceToRecentCommit}
             />
           )}
         </PaneItemHost>
 
         {/* Issue/PR detail. */}
-        <PaneItemHost workspace={props.workspace} type={IssueishDetailItem}>
+        <PaneItemHost type={IssueishDetailItem}>
           {(item) => (
             <IssueishDetailItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
               loginModel={props.loginModel}
-              workspace={props.workspace}
-              commands={props.commands}
-              keymaps={props.keymaps}
-              tooltips={props.tooltips}
-              config={props.config}
+              workspace={workspace}
+              commands={commands}
+              keymaps={keymaps}
+              tooltips={tooltips}
+              config={config}
             />
           )}
         </PaneItemHost>
 
         {/* Reviews. */}
-        <PaneItemHost workspace={props.workspace} type={ReviewsItem}>
+        <PaneItemHost type={ReviewsItem}>
           {(item) => (
             <ReviewsItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
               loginModel={props.loginModel}
-              workspace={props.workspace}
-              tooltips={props.tooltips}
-              config={props.config}
-              commands={props.commands}
-              confirm={props.confirm}
+              workspace={workspace}
+              tooltips={tooltips}
+              config={config}
+              commands={commands}
+              confirm={confirm}
             />
           )}
         </PaneItemHost>
 
         {/* Timings. */}
-        <PaneItemHost workspace={props.workspace} type={GitTimingsItem}>
+        <PaneItemHost type={GitTimingsItem}>
           {() => <GitTimingsView.View />}
         </PaneItemHost>
 
         {/* Cache. */}
         {/* <PaneItem
-          workspace={props.workspace}
+          workspace={workspace}
           uriPattern={GitCacheView.URI_PATTERN}
         >
           {(ref) => (
@@ -1076,24 +1054,24 @@ export default function RootController(props: RootControllerProps) {
 
       <DialogsController
         loginModel={props.loginModel}
-        currentWindow={props.currentWindow}
-        workspace={props.workspace}
-        commands={props.commands}
-        config={props.config}
-        request={currentDialogRequest}
+        currentWindow={getCurrentWindow()}
+        workspace={workspace}
+        commands={commands}
+        config={config}
+        request={currentDialogRequest()}
       />
       <Show when={props.repository}>
         <RepositoryConflictController
-          workspace={props.workspace}
-          config={props.config}
+          workspace={workspace}
+          config={config}
           repository={props.repository}
           resolutionProgress={props.resolutionProgress}
           refreshResolutionProgress={refreshResolutionProgress}
-          commands={props.commands}
+          commands={commands}
         />
         <CommentDecorationsContainer
-          workspace={props.workspace}
-          commands={props.commands}
+          workspace={workspace}
+          commands={commands}
           localRepository={props.repository}
           loginModel={props.loginModel}
           reportRelayError={reportRelayError}

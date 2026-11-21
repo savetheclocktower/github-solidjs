@@ -1,23 +1,12 @@
-import { Config, Disposable } from "atom";
-import { createEffect, createSignal, on, onCleanup } from "solid-js";
+import { useAtom } from "../atom-environment";
 
+import { useModelValue } from "./use-model-value";
 
-export function useConfig<T>(config: Config, keyPath: string) {
-  let [currentValue, setCurrentValue] = createSignal<T>(config.get(keyPath));
-  let sub = new Disposable();
-
-  createEffect(
-    on(
-      () => keyPath,
-      (keyPath) => {
-        sub.dispose();
-        setCurrentValue(config.get(keyPath));
-        sub = config.onDidChange(({ newValue }) => setCurrentValue(newValue))
-      }
-    )
+export function useConfig<T>(keyPath: string) {
+  const { config } = useAtom();
+  return useModelValue(
+    () => config,
+    (c) => c.get(keyPath) as T,
+    (c, callback) => c.onDidChange(keyPath, callback)
   );
-
-  onCleanup(() => sub.dispose());
-
-  return currentValue;
 }
