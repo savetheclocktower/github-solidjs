@@ -23,7 +23,7 @@
     "@rollup/plugin-typescript": "^12.1.4",
     "@solid-devtools/logger": "^0.9.11",
     "@trivago/prettier-plugin-sort-imports": "^4.3.0",
-    "@types/atom": "github:pulsar-edit/types",
+    "@types/atom": "npm:@pulsar-edit/types@^1.133.0",
     "@types/bintrees": "^1.0.6",
     "@types/event-kit": "^2.4.4",
     "@types/fs-extra": "^11.0.4",

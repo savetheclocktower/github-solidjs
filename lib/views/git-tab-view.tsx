@@ -13,7 +13,6 @@ import {
 import cx from 'classnames';
 import {
   Match,
-  Ref,
   Switch,
   mergeProps,
   onCleanup,
@@ -35,15 +34,12 @@ import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
 
 import { FocusDirection, FocusableGroupContext } from '../focusable-group';
-import { assignRef, isValidWorkdir } from '../helpers';
+import { isValidWorkdir } from '../helpers';
 
 import GitIdentityView from './git-identity-view';
 import StagingView from './staging-view';
 
 interface GitTabViewProps {
-  refRoot: Ref<HTMLElement>;
-  refStagingView: Ref<HTMLElement>;
-
   repository: Repository;
   isLoading: boolean;
   editingIdentity: boolean;
@@ -156,7 +152,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
   onMount(() => {
     if (refRoot) {
-      assignRef(props.refRoot, refRoot);
       subs.add(
         props.commands.add(refRoot, {
           'tool-panel:unfocus': handleBlur,
@@ -216,7 +211,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     return (
       <>
         <StagingView
-          ref={props.refStagingView}
           commands={props.commands}
           notifications={props.notifications}
           workspace={props.workspace}

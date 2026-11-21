@@ -1,6 +1,6 @@
 import { TextBuffer } from 'atom';
 import path from 'path';
-import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js';
+import { createEffect, createMemo, createSignal, on, onCleanup, untrack } from 'solid-js';
 
 import { AbstractAuthor } from '../models/author';
 import { GitMethodOptions } from '../models/repository-states/state';
@@ -44,7 +44,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     newAuthor?: AbstractAuthor
   ) => {
     if (newAuthor) {
-      userStore().addUsers([newAuthor]);
+      userStore.addUsers([newAuthor]);
       selectedCoAuthors = selectedCoAuthors.concat([newAuthor]);
     }
     setSelectedCoAuthors(selectedCoAuthors);
@@ -183,10 +183,8 @@ export default function GitTabController(props: GitTabControllerProps) {
     includeOpen: boolean,
     includeCounted: boolean
   ) => {
-    if (props.fetchInProgress) return;
-    if (!props.workingDirectoryPath) {
-      throw new Error('No working directory for repository');
-    }
+    const workdir = props.workingDirectoryPath;
+    if (props.fetchInProgress || !workdir) return;
 
     const openPaths = new Set(
       props.workspace.getTextEditors().map((editor) => editor.getPath())
@@ -194,7 +192,7 @@ export default function GitTabController(props: GitTabControllerProps) {
 
     for (let i = 0; i < props.mergeConflicts.length; i++) {
       const conflictPath = path.join(
-        props.workingDirectoryPath,
+        workdir,
         props.mergeConflicts[i].filePath
       );
 
@@ -210,6 +208,15 @@ export default function GitTabController(props: GitTabControllerProps) {
       props.refreshResolutionProgress(conflictPath);
     }
   };
+
+  // Changes in any of these props mean we should re-check the status of the
+  // conflict resolution.
+  createEffect(
+    on(
+      () => [props.mergeConflicts, props.fetchInProgress, props.workingDirectoryPath] as const,
+      () => refreshResolutionProgress(false, false)
+    )
+  );
 
   const resolveAsOurs = async (paths: string[]) => {
     if (props.fetchInProgress) return;
@@ -236,35 +243,59 @@ export default function GitTabController(props: GitTabControllerProps) {
 
   const usernameBuffer = new TextBuffer({ text: props.username });
   usernameBuffer.retain();
-  createEffect(() => usernameBuffer.setText(props.username));
+  createEffect(
+    on(
+      [() => props.username, isEditingIdentity],
+      ([v, editing]) => {
+        if (!editing) usernameBuffer.setTextViaDiff(v);
+      },
+      { defer: true }
+    )
+  );
 
   const emailBuffer = new TextBuffer({ text: props.email });
   emailBuffer.retain();
-  createEffect(() => emailBuffer.setText(props.email));
+  createEffect(
+    on(
+      [() => props.email, isEditingIdentity],
+      ([v, editing]) => {
+        if (!editing) emailBuffer.setTextViaDiff(v);
+      },
+      { defer: true }
+    )
+  );
 
   onCleanup(() => {
     usernameBuffer.release();
     emailBuffer.release();
   });
 
-  let userStore = createMemo(() => {
-    return new UserStore({
+  const userStore = untrack(() => (
+    new UserStore({
       repository: props.repository,
       login: props.loginModel,
       config: props.config
-    });
-  });
+    })
+  ));
+  onCleanup(() => userStore.dispose());
 
-  let [_refRoot, setRefRoot] = createSignal<HTMLDivElement | undefined>();
-  let [_refStagingView, setRefStagingView] = createSignal<
-    HTMLDivElement | undefined
-  >();
+  // Keep repository and login in sync. `config` won't change over the life of
+  // the component.
+  createEffect(on(
+    () => props.repository,
+    (r) => userStore.setRepository(r),
+    { defer: true }
+  ));
+
+  createEffect(on(
+    () => props.loginModel,
+    (lm) => userStore.setLoginModel(lm),
+    { defer: true }
+  ));
 
   return (
     <GitTabView
       stagingOperationInProgress={stagingOperationInProgress()}
-      refRoot={setRefRoot}
-      refStagingView={setRefStagingView}
       isLoading={props.fetchInProgress}
       editingIdentity={isEditingIdentity()}
       repository={props.repository}
@@ -281,7 +312,7 @@ export default function GitTabController(props: GitTabControllerProps) {
       mergeConflicts={props.mergeConflicts}
       workingDirectoryPath={props.workingDirectoryPath || props.currentWorkDir}
       mergeMessage={props.mergeMessage ?? undefined}
-      userStore={userStore()}
+      userStore={userStore}
       selectedCoAuthors={selectedCoAuthors()}
       updateSelectedCoAuthors={updateSelectedCoAuthors}
       resolutionProgress={props.resolutionProgress}
