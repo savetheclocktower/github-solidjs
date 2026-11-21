@@ -1,12 +1,9 @@
 'use strict';
 
-require('../event-kit.js');
-require('net');
-var lib_gitPromptServer = require('../worker-manager.js');
+var eventKit = require('../event-kit.js');
+var net = require('net');
+var lib_helpers = require('../helpers.js');
 require('atom');
-require('electron');
-require('path');
-require('querystring');
 require('../index.js');
 require('../_commonjsHelpers.js');
 require('fs');
@@ -14,43 +11,99 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../solid.js');
-require('./atom/pane-item.js');
-require('../web.js');
-require('./items/stub-item.js');
+require('./items/changed-file-item.js');
 require('./atom/uri-pattern.js');
 require('url');
-require('../index2.js');
-require('./models/model-observer.js');
-require('./models/patch/patch-buffer.js');
-require('../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('./async-queue.js');
+require('../file-patch-pane-item.js');
+require('../base-pane-item.js');
 require('./models/author.js');
-require('./models/patch/file.js');
-require('./models/branch.js');
-require('../console.js');
-require('./models/patch/patch.js');
-require('./models/patch/hunk.js');
-require('./models/patch/region.js');
-require('./models/patch/multi-file-patch.js');
-require('./models/operation-states.js');
-require('./models/remote.js');
-require('./models/endpoint.js');
-require('./models/repository-states/cache/keys.js');
-require('./atom/octicon.js');
-require('../index4.js');
-require('./atom/commands.js');
-require('./atom/button.js');
-require('./views/file-patch-meta-view.js');
-require('./atom/keystroke.js');
-require('./views/loading-view.js');
 
+function _interopNamespaceDefault(e) {
+    var n = Object.create(null);
+    if (e) {
+        Object.keys(e).forEach(function (k) {
+            if (k !== 'default') {
+                var d = Object.getOwnPropertyDescriptor(e, k);
+                Object.defineProperty(n, k, d.get ? d : {
+                    enumerable: true,
+                    get: function () { return e[k]; }
+                });
+            }
+        });
+    }
+    n.default = e;
+    return Object.freeze(n);
+}
 
+var net__namespace = /*#__PURE__*/_interopNamespaceDefault(net);
 
-module.exports = lib_gitPromptServer.GitPromptServer;
+function isNetAddressInfo(item) {
+  return 'port' in item;
+}
+class GitPromptServer {
+  constructor(gitTempDir) {
+    this.emitter = new eventKit.eventKitExports.Emitter();
+    this.address = null;
+    this.gitTempDir = gitTempDir;
+  }
+  async start(promptForInput) {
+    this.promptForInput = promptForInput;
+    await this.gitTempDir.ensure();
+    this.server = await this.startListening(this.gitTempDir.getSocketOptions());
+  }
+  getAddress() {
+    if (!this.address) {
+      throw new Error('Server is not listening');
+    } else if (isNetAddressInfo(this.address)) {
+      // TCP socket
+      return `tcp:${this.address.port}`;
+    } else {
+      // Unix domain socket
+      return `unix:${lib_helpers.normalizeGitHelperPath(this.address)}`;
+    }
+  }
+  startListening(socketOptions) {
+    return new Promise(resolve => {
+      const server = net__namespace.createServer({
+        allowHalfOpen: true
+      }, connection => {
+        connection.setEncoding('utf8');
+        let payload = '';
+        connection.on('data', data => payload += data);
+        connection.on('end', () => {
+          this.handleData(connection, payload);
+        });
+      });
+      server.listen(socketOptions, () => {
+        this.address = server.address();
+        resolve(server);
+      });
+    });
+  }
+  async handleData(connection, data) {
+    let query;
+    try {
+      query = JSON.parse(data);
+      const answer = await this.promptForInput?.(query);
+      await new Promise(resolve => {
+        connection.end(JSON.stringify(answer), 'utf8', resolve);
+      });
+    } catch (e) {
+      this.emitter.emit('did-cancel', query.pid ? {
+        handlerPid: query.pid
+      } : undefined);
+    }
+  }
+  onDidCancel(cb) {
+    return this.emitter.on('did-cancel', cb);
+  }
+  async terminate() {
+    await new Promise(resolve => this.server?.close(resolve));
+    this.emitter.dispose();
+  }
+}
+
+module.exports = GitPromptServer;

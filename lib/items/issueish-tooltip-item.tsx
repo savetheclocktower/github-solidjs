@@ -1,4 +1,3 @@
-import { Issue, PullRequest } from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import { AnyVariables } from '@urql/core';
 

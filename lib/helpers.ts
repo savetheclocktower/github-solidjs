@@ -8,7 +8,6 @@ import * as path from 'path';
 import { Accessor, Ref } from 'solid-js';
 import temp from 'temp';
 
-import { AbstractPaneItem } from './atom/pane-item';
 import ChangedFileItem from './items/changed-file-item';
 import Author, { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
@@ -449,17 +448,14 @@ export function getFilePatchPaneItems(
   { onlyStaged, empty }: { onlyStaged?: boolean; empty?: boolean } = {},
   workspace: Workspace
 ) {
-  return workspace.getPaneItems().filter((item) => {
-    // TEMP
-    const isFilePatchItem = ChangedFileItem.is(item);
-    if (onlyStaged) {
-      return isFilePatchItem && item.stagingStatus === 'staged';
-    } else if (empty) {
-      return isFilePatchItem ? item.isEmpty() : false;
-    } else {
-      return isFilePatchItem;
-    }
-  }) as AbstractPaneItem[];
+  return workspace
+    .getPaneItems()
+    .filter((item): item is ChangedFileItem => item instanceof ChangedFileItem)
+    .filter((item) => {
+      if (onlyStaged) return item.getStagingStatus() === 'staged';
+      if (empty) return item.isEmpty();
+      return true;
+    });
 }
 
 export function destroyFilePatchPaneItems(
@@ -562,6 +558,16 @@ export function assignRef<T extends Exclude<unknown, Function>>(
   } else {
     ref = value;
   }
+}
+
+/**
+ * Combines several ref callbacks into one, for elements that need more than
+ * one ref (e.g., a local variable and a `focusStop`).
+ */
+export function mergeRefs<T>(...refs: Array<((value: T) => void) | undefined>) {
+  return (value: T) => {
+    for (let ref of refs) ref?.(value);
+  };
 }
 
 export function debounce<

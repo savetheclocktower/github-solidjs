@@ -26,6 +26,7 @@ export default function CommitDetailView(props: CommitDetailViewProps) {
   let [multiFilePatchControllerProps] = splitProps(props, [
     'repository',
     'itemType',
+    'refEditor',
     'commands',
     'config',
     'keymaps',

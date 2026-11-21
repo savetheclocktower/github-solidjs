@@ -1,15 +1,4 @@
-import {
-  CheckRun,
-  CheckRunConnection,
-  CheckSuite,
-  CheckSuiteConnection
-} from '@octokit/graphql-schema';
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient
-} from '@tanstack/solid-query';
-import { JSX, createEffect } from 'solid-js';
+import { JSX } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -17,10 +6,6 @@ import Issueish from '../models/issueish';
 
 import { GithubRepository } from '../containers/remote-container';
 
-import { CHECK_SUITES_ACCUMULATOR_COMMIT } from '../accumulators/check-suites-accumulator';
-import { CHECK_SUITE_PAGE_SIZE, PAGE_SIZE } from '../helpers';
-import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
-import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
 
 import Accordion from './accordion';
@@ -48,41 +33,6 @@ interface IssueishListViewProps {
 
   emptyComponent?(...args: unknown[]): JSX.Element;
   error: unknown;
-}
-
-type CheckSuitesAccumulatorCommit = {
-  id: string;
-  checkSuites: CheckSuiteConnection;
-};
-
-export function createCheckSuitesInfiniteQuery(issueish: Issueish) {
-  const client = useGithubClient();
-  return useInfiniteQuery<CheckSuitesAccumulatorCommit>(() => ({
-    queryKey: KEYS.checkSuites(issueish),
-    async queryFn({ pageParam }) {
-      let result = await gqlQuery<CheckSuitesAccumulatorCommit>(
-        client(),
-        CHECK_SUITES_ACCUMULATOR_COMMIT,
-        {
-          checkSuiteCount: CHECK_SUITE_PAGE_SIZE,
-          after: pageParam
-        }
-      );
-      return result;
-    },
-    getNextPageParam(lastPage) {
-      if (!lastPage.checkSuites.pageInfo.hasNextPage) {
-        return undefined;
-      }
-    },
-    initialPageParam() {
-      return null;
-    }
-  }));
-}
-
-export interface CheckSuitesAccumulatorProps {
-  issueish: Issueish;
 }
 
 export default function IssueishListView(props: IssueishListViewProps) {

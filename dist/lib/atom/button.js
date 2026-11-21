@@ -3,7 +3,7 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index = require('../../index4.js');
+var index = require('../../index2.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 

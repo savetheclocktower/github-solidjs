@@ -1,8 +1,8 @@
 'use strict';
 
 var atom$1 = require('atom');
+var index = require('./index.js');
 var _commonjsHelpers = require('./_commonjsHelpers.js');
-var index$2 = require('./index2.js');
 var os = require('os');
 var path = require('path');
 var fs = require('fs');
@@ -10,23 +10,8 @@ var require$$0 = require('constants');
 var require$$5 = require('assert');
 var require$$3 = require('events');
 require('util');
-var solid = require('./solid.js');
-var lib_atom_paneItem = require('./lib/atom/pane-item.js');
-var index$1 = require('./index3.js');
-var eventKit = require('./event-kit.js');
-var lib_views_loadingView = require('./lib/views/loading-view.js');
+var lib_items_changedFileItem = require('./lib/items/changed-file-item.js');
 var lib_models_author = require('./lib/models/author.js');
-var web = require('./web.js');
-var index = require('./index4.js');
-var lib_atom_commands = require('./lib/atom/commands.js');
-var lib_models_patch_file = require('./lib/models/patch/file.js');
-var lib_utils_console = require('./lib/utils/console.js');
-var lib_atom_button = require('./lib/atom/button.js');
-var lib_atom_octicon = require('./lib/atom/octicon.js');
-var lib_views_filePatchMetaView = require('./lib/views/file-patch-meta-view.js');
-var lib_atom_keystroke = require('./lib/atom/keystroke.js');
-var lib_models_modelObserver = require('./lib/models/model-observer.js');
-var lib_models_patch_patchBuffer = require('./lib/models/patch/patch-buffer.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);
@@ -48,1557 +33,1340 @@ function _interopNamespaceDefault(e) {
 var os__namespace = /*#__PURE__*/_interopNamespaceDefault(os);
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-var purify$1 = {exports: {}};
-
-/*! @license DOMPurify 2.5.8 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/2.5.8/LICENSE */
-var purify = purify$1.exports;
-
-var hasRequiredPurify;
-
-function requirePurify () {
-	if (hasRequiredPurify) return purify$1.exports;
-	hasRequiredPurify = 1;
-	(function (module, exports) {
-		(function (global, factory) {
-		  module.exports = factory() ;
-		})(purify, (function () {
-		  function _typeof(obj) {
-		    "@babel/helpers - typeof";
-
-		    return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) {
-		      return typeof obj;
-		    } : function (obj) {
-		      return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj;
-		    }, _typeof(obj);
-		  }
-		  function _setPrototypeOf(o, p) {
-		    _setPrototypeOf = Object.setPrototypeOf || function _setPrototypeOf(o, p) {
-		      o.__proto__ = p;
-		      return o;
-		    };
-		    return _setPrototypeOf(o, p);
-		  }
-		  function _isNativeReflectConstruct() {
-		    if (typeof Reflect === "undefined" || !Reflect.construct) return false;
-		    if (Reflect.construct.sham) return false;
-		    if (typeof Proxy === "function") return true;
-		    try {
-		      Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {}));
-		      return true;
-		    } catch (e) {
-		      return false;
-		    }
-		  }
-		  function _construct(Parent, args, Class) {
-		    if (_isNativeReflectConstruct()) {
-		      _construct = Reflect.construct;
-		    } else {
-		      _construct = function _construct(Parent, args, Class) {
-		        var a = [null];
-		        a.push.apply(a, args);
-		        var Constructor = Function.bind.apply(Parent, a);
-		        var instance = new Constructor();
-		        if (Class) _setPrototypeOf(instance, Class.prototype);
-		        return instance;
-		      };
-		    }
-		    return _construct.apply(null, arguments);
-		  }
-		  function _toConsumableArray(arr) {
-		    return _arrayWithoutHoles(arr) || _iterableToArray(arr) || _unsupportedIterableToArray(arr) || _nonIterableSpread();
-		  }
-		  function _arrayWithoutHoles(arr) {
-		    if (Array.isArray(arr)) return _arrayLikeToArray(arr);
-		  }
-		  function _iterableToArray(iter) {
-		    if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) return Array.from(iter);
-		  }
-		  function _unsupportedIterableToArray(o, minLen) {
-		    if (!o) return;
-		    if (typeof o === "string") return _arrayLikeToArray(o, minLen);
-		    var n = Object.prototype.toString.call(o).slice(8, -1);
-		    if (n === "Object" && o.constructor) n = o.constructor.name;
-		    if (n === "Map" || n === "Set") return Array.from(o);
-		    if (n === "Arguments" || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return _arrayLikeToArray(o, minLen);
-		  }
-		  function _arrayLikeToArray(arr, len) {
-		    if (len == null || len > arr.length) len = arr.length;
-		    for (var i = 0, arr2 = new Array(len); i < len; i++) arr2[i] = arr[i];
-		    return arr2;
-		  }
-		  function _nonIterableSpread() {
-		    throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
-		  }
-
-		  var hasOwnProperty = Object.hasOwnProperty,
-		    setPrototypeOf = Object.setPrototypeOf,
-		    isFrozen = Object.isFrozen,
-		    getPrototypeOf = Object.getPrototypeOf,
-		    getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-		  var freeze = Object.freeze,
-		    seal = Object.seal,
-		    create = Object.create; // eslint-disable-line import/no-mutable-exports
-		  var _ref = typeof Reflect !== 'undefined' && Reflect,
-		    apply = _ref.apply,
-		    construct = _ref.construct;
-		  if (!apply) {
-		    apply = function apply(fun, thisValue, args) {
-		      return fun.apply(thisValue, args);
-		    };
-		  }
-		  if (!freeze) {
-		    freeze = function freeze(x) {
-		      return x;
-		    };
-		  }
-		  if (!seal) {
-		    seal = function seal(x) {
-		      return x;
-		    };
-		  }
-		  if (!construct) {
-		    construct = function construct(Func, args) {
-		      return _construct(Func, _toConsumableArray(args));
-		    };
-		  }
-		  var arrayForEach = unapply(Array.prototype.forEach);
-		  var arrayPop = unapply(Array.prototype.pop);
-		  var arrayPush = unapply(Array.prototype.push);
-		  var stringToLowerCase = unapply(String.prototype.toLowerCase);
-		  var stringToString = unapply(String.prototype.toString);
-		  var stringMatch = unapply(String.prototype.match);
-		  var stringReplace = unapply(String.prototype.replace);
-		  var stringIndexOf = unapply(String.prototype.indexOf);
-		  var stringTrim = unapply(String.prototype.trim);
-		  var regExpTest = unapply(RegExp.prototype.test);
-		  var typeErrorCreate = unconstruct(TypeError);
-		  function unapply(func) {
-		    return function (thisArg) {
-		      for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
-		        args[_key - 1] = arguments[_key];
-		      }
-		      return apply(func, thisArg, args);
-		    };
-		  }
-		  function unconstruct(func) {
-		    return function () {
-		      for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
-		        args[_key2] = arguments[_key2];
-		      }
-		      return construct(func, args);
-		    };
-		  }
-
-		  /* Add properties to a lookup table */
-		  function addToSet(set, array, transformCaseFunc) {
-		    var _transformCaseFunc;
-		    transformCaseFunc = (_transformCaseFunc = transformCaseFunc) !== null && _transformCaseFunc !== void 0 ? _transformCaseFunc : stringToLowerCase;
-		    if (setPrototypeOf) {
-		      // Make 'in' and truthy checks like Boolean(set.constructor)
-		      // independent of any properties defined on Object.prototype.
-		      // Prevent prototype setters from intercepting set as a this value.
-		      setPrototypeOf(set, null);
-		    }
-		    var l = array.length;
-		    while (l--) {
-		      var element = array[l];
-		      if (typeof element === 'string') {
-		        var lcElement = transformCaseFunc(element);
-		        if (lcElement !== element) {
-		          // Config presets (e.g. tags.js, attrs.js) are immutable.
-		          if (!isFrozen(array)) {
-		            array[l] = lcElement;
-		          }
-		          element = lcElement;
-		        }
-		      }
-		      set[element] = true;
-		    }
-		    return set;
-		  }
-
-		  /* Shallow clone an object */
-		  function clone(object) {
-		    var newObject = create(null);
-		    var property;
-		    for (property in object) {
-		      if (apply(hasOwnProperty, object, [property]) === true) {
-		        newObject[property] = object[property];
-		      }
-		    }
-		    return newObject;
-		  }
-
-		  /* IE10 doesn't support __lookupGetter__ so lets'
-		   * simulate it. It also automatically checks
-		   * if the prop is function or getter and behaves
-		   * accordingly. */
-		  function lookupGetter(object, prop) {
-		    while (object !== null) {
-		      var desc = getOwnPropertyDescriptor(object, prop);
-		      if (desc) {
-		        if (desc.get) {
-		          return unapply(desc.get);
-		        }
-		        if (typeof desc.value === 'function') {
-		          return unapply(desc.value);
-		        }
-		      }
-		      object = getPrototypeOf(object);
-		    }
-		    function fallbackValue(element) {
-		      console.warn('fallback value for', element);
-		      return null;
-		    }
-		    return fallbackValue;
-		  }
-
-		  var html$1 = freeze(['a', 'abbr', 'acronym', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'big', 'blink', 'blockquote', 'body', 'br', 'button', 'canvas', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'content', 'data', 'datalist', 'dd', 'decorator', 'del', 'details', 'dfn', 'dialog', 'dir', 'div', 'dl', 'dt', 'element', 'em', 'fieldset', 'figcaption', 'figure', 'font', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'i', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li', 'main', 'map', 'mark', 'marquee', 'menu', 'menuitem', 'meter', 'nav', 'nobr', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'select', 'shadow', 'small', 'source', 'spacer', 'span', 'strike', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'tt', 'u', 'ul', 'var', 'video', 'wbr']);
-
-		  // SVG
-		  var svg$1 = freeze(['svg', 'a', 'altglyph', 'altglyphdef', 'altglyphitem', 'animatecolor', 'animatemotion', 'animatetransform', 'circle', 'clippath', 'defs', 'desc', 'ellipse', 'filter', 'font', 'g', 'glyph', 'glyphref', 'hkern', 'image', 'line', 'lineargradient', 'marker', 'mask', 'metadata', 'mpath', 'path', 'pattern', 'polygon', 'polyline', 'radialgradient', 'rect', 'stop', 'style', 'switch', 'symbol', 'text', 'textpath', 'title', 'tref', 'tspan', 'view', 'vkern']);
-		  var svgFilters = freeze(['feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset', 'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile', 'feTurbulence']);
-
-		  // List of SVG elements that are disallowed by default.
-		  // We still need to know them so that we can do namespace
-		  // checks properly in case one wants to add them to
-		  // allow-list.
-		  var svgDisallowed = freeze(['animate', 'color-profile', 'cursor', 'discard', 'fedropshadow', 'font-face', 'font-face-format', 'font-face-name', 'font-face-src', 'font-face-uri', 'foreignobject', 'hatch', 'hatchpath', 'mesh', 'meshgradient', 'meshpatch', 'meshrow', 'missing-glyph', 'script', 'set', 'solidcolor', 'unknown', 'use']);
-		  var mathMl$1 = freeze(['math', 'menclose', 'merror', 'mfenced', 'mfrac', 'mglyph', 'mi', 'mlabeledtr', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msup', 'msubsup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover']);
-
-		  // Similarly to SVG, we want to know all MathML elements,
-		  // even those that we disallow by default.
-		  var mathMlDisallowed = freeze(['maction', 'maligngroup', 'malignmark', 'mlongdiv', 'mscarries', 'mscarry', 'msgroup', 'mstack', 'msline', 'msrow', 'semantics', 'annotation', 'annotation-xml', 'mprescripts', 'none']);
-		  var text = freeze(['#text']);
-
-		  var html = freeze(['accept', 'action', 'align', 'alt', 'autocapitalize', 'autocomplete', 'autopictureinpicture', 'autoplay', 'background', 'bgcolor', 'border', 'capture', 'cellpadding', 'cellspacing', 'checked', 'cite', 'class', 'clear', 'color', 'cols', 'colspan', 'controls', 'controlslist', 'coords', 'crossorigin', 'datetime', 'decoding', 'default', 'dir', 'disabled', 'disablepictureinpicture', 'disableremoteplayback', 'download', 'draggable', 'enctype', 'enterkeyhint', 'face', 'for', 'headers', 'height', 'hidden', 'high', 'href', 'hreflang', 'id', 'inputmode', 'integrity', 'ismap', 'kind', 'label', 'lang', 'list', 'loading', 'loop', 'low', 'max', 'maxlength', 'media', 'method', 'min', 'minlength', 'multiple', 'muted', 'name', 'nonce', 'noshade', 'novalidate', 'nowrap', 'open', 'optimum', 'pattern', 'placeholder', 'playsinline', 'poster', 'preload', 'pubdate', 'radiogroup', 'readonly', 'rel', 'required', 'rev', 'reversed', 'role', 'rows', 'rowspan', 'spellcheck', 'scope', 'selected', 'shape', 'size', 'sizes', 'span', 'srclang', 'start', 'src', 'srcset', 'step', 'style', 'summary', 'tabindex', 'title', 'translate', 'type', 'usemap', 'valign', 'value', 'width', 'xmlns', 'slot']);
-		  var svg = freeze(['accent-height', 'accumulate', 'additive', 'alignment-baseline', 'ascent', 'attributename', 'attributetype', 'azimuth', 'basefrequency', 'baseline-shift', 'begin', 'bias', 'by', 'class', 'clip', 'clippathunits', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'color-interpolation-filters', 'color-profile', 'color-rendering', 'cx', 'cy', 'd', 'dx', 'dy', 'diffuseconstant', 'direction', 'display', 'divisor', 'dur', 'edgemode', 'elevation', 'end', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'filterunits', 'flood-color', 'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight', 'fx', 'fy', 'g1', 'g2', 'glyph-name', 'glyphref', 'gradientunits', 'gradienttransform', 'height', 'href', 'id', 'image-rendering', 'in', 'in2', 'k', 'k1', 'k2', 'k3', 'k4', 'kerning', 'keypoints', 'keysplines', 'keytimes', 'lang', 'lengthadjust', 'letter-spacing', 'kernelmatrix', 'kernelunitlength', 'lighting-color', 'local', 'marker-end', 'marker-mid', 'marker-start', 'markerheight', 'markerunits', 'markerwidth', 'maskcontentunits', 'maskunits', 'max', 'mask', 'media', 'method', 'mode', 'min', 'name', 'numoctaves', 'offset', 'operator', 'opacity', 'order', 'orient', 'orientation', 'origin', 'overflow', 'paint-order', 'path', 'pathlength', 'patterncontentunits', 'patterntransform', 'patternunits', 'points', 'preservealpha', 'preserveaspectratio', 'primitiveunits', 'r', 'rx', 'ry', 'radius', 'refx', 'refy', 'repeatcount', 'repeatdur', 'restart', 'result', 'rotate', 'scale', 'seed', 'shape-rendering', 'specularconstant', 'specularexponent', 'spreadmethod', 'startoffset', 'stddeviation', 'stitchtiles', 'stop-color', 'stop-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke', 'stroke-width', 'style', 'surfacescale', 'systemlanguage', 'tabindex', 'targetx', 'targety', 'transform', 'transform-origin', 'text-anchor', 'text-decoration', 'text-rendering', 'textlength', 'type', 'u1', 'u2', 'unicode', 'values', 'viewbox', 'visibility', 'version', 'vert-adv-y', 'vert-origin-x', 'vert-origin-y', 'width', 'word-spacing', 'wrap', 'writing-mode', 'xchannelselector', 'ychannelselector', 'x', 'x1', 'x2', 'xmlns', 'y', 'y1', 'y2', 'z', 'zoomandpan']);
-		  var mathMl = freeze(['accent', 'accentunder', 'align', 'bevelled', 'close', 'columnsalign', 'columnlines', 'columnspan', 'denomalign', 'depth', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'frame', 'height', 'href', 'id', 'largeop', 'length', 'linethickness', 'lspace', 'lquote', 'mathbackground', 'mathcolor', 'mathsize', 'mathvariant', 'maxsize', 'minsize', 'movablelimits', 'notation', 'numalign', 'open', 'rowalign', 'rowlines', 'rowspacing', 'rowspan', 'rspace', 'rquote', 'scriptlevel', 'scriptminsize', 'scriptsizemultiplier', 'selection', 'separator', 'separators', 'stretchy', 'subscriptshift', 'supscriptshift', 'symmetric', 'voffset', 'width', 'xmlns']);
-		  var xml = freeze(['xlink:href', 'xml:id', 'xlink:title', 'xml:space', 'xmlns:xlink']);
-
-		  // eslint-disable-next-line unicorn/better-regex
-		  var MUSTACHE_EXPR = seal(/\{\{[\w\W]*|[\w\W]*\}\}/gm); // Specify template detection regex for SAFE_FOR_TEMPLATES mode
-		  var ERB_EXPR = seal(/<%[\w\W]*|[\w\W]*%>/gm);
-		  var TMPLIT_EXPR = seal(/\${[\w\W]*}/gm);
-		  var DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/); // eslint-disable-line no-useless-escape
-		  var ARIA_ATTR = seal(/^aria-[\-\w]+$/); // eslint-disable-line no-useless-escape
-		  var IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i // eslint-disable-line no-useless-escape
-		  );
-		  var IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
-		  var ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g // eslint-disable-line no-control-regex
-		  );
-		  var DOCTYPE_NAME = seal(/^html$/i);
-		  var CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
-
-		  var getGlobal = function getGlobal() {
-		    return typeof window === 'undefined' ? null : window;
-		  };
-
-		  /**
-		   * Creates a no-op policy for internal use only.
-		   * Don't export this function outside this module!
-		   * @param {?TrustedTypePolicyFactory} trustedTypes The policy factory.
-		   * @param {Document} document The document object (to determine policy name suffix)
-		   * @return {?TrustedTypePolicy} The policy created (or null, if Trusted Types
-		   * are not supported).
-		   */
-		  var _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, document) {
-		    if (_typeof(trustedTypes) !== 'object' || typeof trustedTypes.createPolicy !== 'function') {
-		      return null;
-		    }
-
-		    // Allow the callers to control the unique policy name
-		    // by adding a data-tt-policy-suffix to the script element with the DOMPurify.
-		    // Policy creation with duplicate names throws in Trusted Types.
-		    var suffix = null;
-		    var ATTR_NAME = 'data-tt-policy-suffix';
-		    if (document.currentScript && document.currentScript.hasAttribute(ATTR_NAME)) {
-		      suffix = document.currentScript.getAttribute(ATTR_NAME);
-		    }
-		    var policyName = 'dompurify' + (suffix ? '#' + suffix : '');
-		    try {
-		      return trustedTypes.createPolicy(policyName, {
-		        createHTML: function createHTML(html) {
-		          return html;
-		        },
-		        createScriptURL: function createScriptURL(scriptUrl) {
-		          return scriptUrl;
-		        }
-		      });
-		    } catch (_) {
-		      // Policy creation failed (most likely another DOMPurify script has
-		      // already run). Skip creating the policy, as this will only cause errors
-		      // if TT are enforced.
-		      console.warn('TrustedTypes policy ' + policyName + ' could not be created.');
-		      return null;
-		    }
-		  };
-		  function createDOMPurify() {
-		    var window = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : getGlobal();
-		    var DOMPurify = function DOMPurify(root) {
-		      return createDOMPurify(root);
-		    };
-
-		    /**
-		     * Version label, exposed for easier checks
-		     * if DOMPurify is up to date or not
-		     */
-		    DOMPurify.version = '2.5.8';
-
-		    /**
-		     * Array of elements that DOMPurify removed during sanitation.
-		     * Empty if nothing was removed.
-		     */
-		    DOMPurify.removed = [];
-		    if (!window || !window.document || window.document.nodeType !== 9) {
-		      // Not running in a browser, provide a factory function
-		      // so that you can pass your own Window
-		      DOMPurify.isSupported = false;
-		      return DOMPurify;
-		    }
-		    var originalDocument = window.document;
-		    var document = window.document;
-		    var DocumentFragment = window.DocumentFragment,
-		      HTMLTemplateElement = window.HTMLTemplateElement,
-		      Node = window.Node,
-		      Element = window.Element,
-		      NodeFilter = window.NodeFilter,
-		      _window$NamedNodeMap = window.NamedNodeMap,
-		      NamedNodeMap = _window$NamedNodeMap === void 0 ? window.NamedNodeMap || window.MozNamedAttrMap : _window$NamedNodeMap,
-		      HTMLFormElement = window.HTMLFormElement,
-		      DOMParser = window.DOMParser,
-		      trustedTypes = window.trustedTypes;
-		    var ElementPrototype = Element.prototype;
-		    var cloneNode = lookupGetter(ElementPrototype, 'cloneNode');
-		    var getNextSibling = lookupGetter(ElementPrototype, 'nextSibling');
-		    var getChildNodes = lookupGetter(ElementPrototype, 'childNodes');
-		    var getParentNode = lookupGetter(ElementPrototype, 'parentNode');
-
-		    // As per issue #47, the web-components registry is inherited by a
-		    // new document created via createHTMLDocument. As per the spec
-		    // (http://w3c.github.io/webcomponents/spec/custom/#creating-and-passing-registries)
-		    // a new empty registry is used when creating a template contents owner
-		    // document, so we use that as our parent document to ensure nothing
-		    // is inherited.
-		    if (typeof HTMLTemplateElement === 'function') {
-		      var template = document.createElement('template');
-		      if (template.content && template.content.ownerDocument) {
-		        document = template.content.ownerDocument;
-		      }
-		    }
-		    var trustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, originalDocument);
-		    var emptyHTML = trustedTypesPolicy ? trustedTypesPolicy.createHTML('') : '';
-		    var _document = document,
-		      implementation = _document.implementation,
-		      createNodeIterator = _document.createNodeIterator,
-		      createDocumentFragment = _document.createDocumentFragment,
-		      getElementsByTagName = _document.getElementsByTagName;
-		    var importNode = originalDocument.importNode;
-		    var documentMode = {};
-		    try {
-		      documentMode = clone(document).documentMode ? document.documentMode : {};
-		    } catch (_) {}
-		    var hooks = {};
-
-		    /**
-		     * Expose whether this browser supports running the full DOMPurify.
-		     */
-		    DOMPurify.isSupported = typeof getParentNode === 'function' && implementation && implementation.createHTMLDocument !== undefined && documentMode !== 9;
-		    var MUSTACHE_EXPR$1 = MUSTACHE_EXPR,
-		      ERB_EXPR$1 = ERB_EXPR,
-		      TMPLIT_EXPR$1 = TMPLIT_EXPR,
-		      DATA_ATTR$1 = DATA_ATTR,
-		      ARIA_ATTR$1 = ARIA_ATTR,
-		      IS_SCRIPT_OR_DATA$1 = IS_SCRIPT_OR_DATA,
-		      ATTR_WHITESPACE$1 = ATTR_WHITESPACE,
-		      CUSTOM_ELEMENT$1 = CUSTOM_ELEMENT;
-		    var IS_ALLOWED_URI$1 = IS_ALLOWED_URI;
-
-		    /**
-		     * We consider the elements and attributes below to be safe. Ideally
-		     * don't add any new ones but feel free to remove unwanted ones.
-		     */
-
-		    /* allowed element names */
-		    var ALLOWED_TAGS = null;
-		    var DEFAULT_ALLOWED_TAGS = addToSet({}, [].concat(_toConsumableArray(html$1), _toConsumableArray(svg$1), _toConsumableArray(svgFilters), _toConsumableArray(mathMl$1), _toConsumableArray(text)));
-
-		    /* Allowed attribute names */
-		    var ALLOWED_ATTR = null;
-		    var DEFAULT_ALLOWED_ATTR = addToSet({}, [].concat(_toConsumableArray(html), _toConsumableArray(svg), _toConsumableArray(mathMl), _toConsumableArray(xml)));
-
-		    /*
-		     * Configure how DOMPUrify should handle custom elements and their attributes as well as customized built-in elements.
-		     * @property {RegExp|Function|null} tagNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any custom elements)
-		     * @property {RegExp|Function|null} attributeNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any attributes not on the allow list)
-		     * @property {boolean} allowCustomizedBuiltInElements allow custom elements derived from built-ins if they pass CUSTOM_ELEMENT_HANDLING.tagNameCheck. Default: `false`.
-		     */
-		    var CUSTOM_ELEMENT_HANDLING = Object.seal(Object.create(null, {
-		      tagNameCheck: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: null
-		      },
-		      attributeNameCheck: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: null
-		      },
-		      allowCustomizedBuiltInElements: {
-		        writable: true,
-		        configurable: false,
-		        enumerable: true,
-		        value: false
-		      }
-		    }));
-
-		    /* Explicitly forbidden tags (overrides ALLOWED_TAGS/ADD_TAGS) */
-		    var FORBID_TAGS = null;
-
-		    /* Explicitly forbidden attributes (overrides ALLOWED_ATTR/ADD_ATTR) */
-		    var FORBID_ATTR = null;
-
-		    /* Decide if ARIA attributes are okay */
-		    var ALLOW_ARIA_ATTR = true;
-
-		    /* Decide if custom data attributes are okay */
-		    var ALLOW_DATA_ATTR = true;
-
-		    /* Decide if unknown protocols are okay */
-		    var ALLOW_UNKNOWN_PROTOCOLS = false;
-
-		    /* Decide if self-closing tags in attributes are allowed.
-		     * Usually removed due to a mXSS issue in jQuery 3.0 */
-		    var ALLOW_SELF_CLOSE_IN_ATTR = true;
-
-		    /* Output should be safe for common template engines.
-		     * This means, DOMPurify removes data attributes, mustaches and ERB
-		     */
-		    var SAFE_FOR_TEMPLATES = false;
-
-		    /* Output should be safe even for XML used within HTML and alike.
-		     * This means, DOMPurify removes comments when containing risky content.
-		     */
-		    var SAFE_FOR_XML = true;
-
-		    /* Decide if document with <html>... should be returned */
-		    var WHOLE_DOCUMENT = false;
-
-		    /* Track whether config is already set on this instance of DOMPurify. */
-		    var SET_CONFIG = false;
-
-		    /* Decide if all elements (e.g. style, script) must be children of
-		     * document.body. By default, browsers might move them to document.head */
-		    var FORCE_BODY = false;
-
-		    /* Decide if a DOM `HTMLBodyElement` should be returned, instead of a html
-		     * string (or a TrustedHTML object if Trusted Types are supported).
-		     * If `WHOLE_DOCUMENT` is enabled a `HTMLHtmlElement` will be returned instead
-		     */
-		    var RETURN_DOM = false;
-
-		    /* Decide if a DOM `DocumentFragment` should be returned, instead of a html
-		     * string  (or a TrustedHTML object if Trusted Types are supported) */
-		    var RETURN_DOM_FRAGMENT = false;
-
-		    /* Try to return a Trusted Type object instead of a string, return a string in
-		     * case Trusted Types are not supported  */
-		    var RETURN_TRUSTED_TYPE = false;
-
-		    /* Output should be free from DOM clobbering attacks?
-		     * This sanitizes markups named with colliding, clobberable built-in DOM APIs.
-		     */
-		    var SANITIZE_DOM = true;
-
-		    /* Achieve full DOM Clobbering protection by isolating the namespace of named
-		     * properties and JS variables, mitigating attacks that abuse the HTML/DOM spec rules.
-		     *
-		     * HTML/DOM spec rules that enable DOM Clobbering:
-		     *   - Named Access on Window (§7.3.3)
-		     *   - DOM Tree Accessors (§3.1.5)
-		     *   - Form Element Parent-Child Relations (§4.10.3)
-		     *   - Iframe srcdoc / Nested WindowProxies (§4.8.5)
-		     *   - HTMLCollection (§4.2.10.2)
-		     *
-		     * Namespace isolation is implemented by prefixing `id` and `name` attributes
-		     * with a constant string, i.e., `user-content-`
-		     */
-		    var SANITIZE_NAMED_PROPS = false;
-		    var SANITIZE_NAMED_PROPS_PREFIX = 'user-content-';
-
-		    /* Keep element content when removing element? */
-		    var KEEP_CONTENT = true;
-
-		    /* If a `Node` is passed to sanitize(), then performs sanitization in-place instead
-		     * of importing it into a new Document and returning a sanitized copy */
-		    var IN_PLACE = false;
-
-		    /* Allow usage of profiles like html, svg and mathMl */
-		    var USE_PROFILES = {};
-
-		    /* Tags to ignore content of when KEEP_CONTENT is true */
-		    var FORBID_CONTENTS = null;
-		    var DEFAULT_FORBID_CONTENTS = addToSet({}, ['annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head', 'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'svg', 'template', 'thead', 'title', 'video', 'xmp']);
-
-		    /* Tags that are safe for data: URIs */
-		    var DATA_URI_TAGS = null;
-		    var DEFAULT_DATA_URI_TAGS = addToSet({}, ['audio', 'video', 'img', 'source', 'image', 'track']);
-
-		    /* Attributes safe for values like "javascript:" */
-		    var URI_SAFE_ATTRIBUTES = null;
-		    var DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, ['alt', 'class', 'for', 'id', 'label', 'name', 'pattern', 'placeholder', 'role', 'summary', 'title', 'value', 'style', 'xmlns']);
-		    var MATHML_NAMESPACE = 'http://www.w3.org/1998/Math/MathML';
-		    var SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-		    var HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
-		    /* Document namespace */
-		    var NAMESPACE = HTML_NAMESPACE;
-		    var IS_EMPTY_INPUT = false;
-
-		    /* Allowed XHTML+XML namespaces */
-		    var ALLOWED_NAMESPACES = null;
-		    var DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE], stringToString);
-
-		    /* Parsing of strict XHTML documents */
-		    var PARSER_MEDIA_TYPE;
-		    var SUPPORTED_PARSER_MEDIA_TYPES = ['application/xhtml+xml', 'text/html'];
-		    var DEFAULT_PARSER_MEDIA_TYPE = 'text/html';
-		    var transformCaseFunc;
-
-		    /* Keep a reference to config to pass to hooks */
-		    var CONFIG = null;
-
-		    /* Ideally, do not touch anything below this line */
-		    /* ______________________________________________ */
-
-		    var formElement = document.createElement('form');
-		    var isRegexOrFunction = function isRegexOrFunction(testValue) {
-		      return testValue instanceof RegExp || testValue instanceof Function;
-		    };
-
-		    /**
-		     * _parseConfig
-		     *
-		     * @param  {Object} cfg optional config literal
-		     */
-		    // eslint-disable-next-line complexity
-		    var _parseConfig = function _parseConfig(cfg) {
-		      if (CONFIG && CONFIG === cfg) {
-		        return;
-		      }
-
-		      /* Shield configuration object from tampering */
-		      if (!cfg || _typeof(cfg) !== 'object') {
-		        cfg = {};
-		      }
-
-		      /* Shield configuration object from prototype pollution */
-		      cfg = clone(cfg);
-		      PARSER_MEDIA_TYPE =
-		      // eslint-disable-next-line unicorn/prefer-includes
-		      SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? PARSER_MEDIA_TYPE = DEFAULT_PARSER_MEDIA_TYPE : PARSER_MEDIA_TYPE = cfg.PARSER_MEDIA_TYPE;
-
-		      // HTML tags and attributes are not case-sensitive, converting to lowercase. Keeping XHTML as is.
-		      transformCaseFunc = PARSER_MEDIA_TYPE === 'application/xhtml+xml' ? stringToString : stringToLowerCase;
-
-		      /* Set configuration parameters */
-		      ALLOWED_TAGS = 'ALLOWED_TAGS' in cfg ? addToSet({}, cfg.ALLOWED_TAGS, transformCaseFunc) : DEFAULT_ALLOWED_TAGS;
-		      ALLOWED_ATTR = 'ALLOWED_ATTR' in cfg ? addToSet({}, cfg.ALLOWED_ATTR, transformCaseFunc) : DEFAULT_ALLOWED_ATTR;
-		      ALLOWED_NAMESPACES = 'ALLOWED_NAMESPACES' in cfg ? addToSet({}, cfg.ALLOWED_NAMESPACES, stringToString) : DEFAULT_ALLOWED_NAMESPACES;
-		      URI_SAFE_ATTRIBUTES = 'ADD_URI_SAFE_ATTR' in cfg ? addToSet(clone(DEFAULT_URI_SAFE_ATTRIBUTES),
-		      // eslint-disable-line indent
-		      cfg.ADD_URI_SAFE_ATTR,
-		      // eslint-disable-line indent
-		      transformCaseFunc // eslint-disable-line indent
-		      ) // eslint-disable-line indent
-		      : DEFAULT_URI_SAFE_ATTRIBUTES;
-		      DATA_URI_TAGS = 'ADD_DATA_URI_TAGS' in cfg ? addToSet(clone(DEFAULT_DATA_URI_TAGS),
-		      // eslint-disable-line indent
-		      cfg.ADD_DATA_URI_TAGS,
-		      // eslint-disable-line indent
-		      transformCaseFunc // eslint-disable-line indent
-		      ) // eslint-disable-line indent
-		      : DEFAULT_DATA_URI_TAGS;
-		      FORBID_CONTENTS = 'FORBID_CONTENTS' in cfg ? addToSet({}, cfg.FORBID_CONTENTS, transformCaseFunc) : DEFAULT_FORBID_CONTENTS;
-		      FORBID_TAGS = 'FORBID_TAGS' in cfg ? addToSet({}, cfg.FORBID_TAGS, transformCaseFunc) : {};
-		      FORBID_ATTR = 'FORBID_ATTR' in cfg ? addToSet({}, cfg.FORBID_ATTR, transformCaseFunc) : {};
-		      USE_PROFILES = 'USE_PROFILES' in cfg ? cfg.USE_PROFILES : false;
-		      ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false; // Default true
-		      ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false; // Default true
-		      ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false; // Default false
-		      ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false; // Default true
-		      SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false; // Default false
-		      SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false; // Default true
-		      WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false; // Default false
-		      RETURN_DOM = cfg.RETURN_DOM || false; // Default false
-		      RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false; // Default false
-		      RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false; // Default false
-		      FORCE_BODY = cfg.FORCE_BODY || false; // Default false
-		      SANITIZE_DOM = cfg.SANITIZE_DOM !== false; // Default true
-		      SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false; // Default false
-		      KEEP_CONTENT = cfg.KEEP_CONTENT !== false; // Default true
-		      IN_PLACE = cfg.IN_PLACE || false; // Default false
-		      IS_ALLOWED_URI$1 = cfg.ALLOWED_URI_REGEXP || IS_ALLOWED_URI$1;
-		      NAMESPACE = cfg.NAMESPACE || HTML_NAMESPACE;
-		      CUSTOM_ELEMENT_HANDLING = cfg.CUSTOM_ELEMENT_HANDLING || {};
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck)) {
-		        CUSTOM_ELEMENT_HANDLING.tagNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck;
-		      }
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck)) {
-		        CUSTOM_ELEMENT_HANDLING.attributeNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck;
-		      }
-		      if (cfg.CUSTOM_ELEMENT_HANDLING && typeof cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements === 'boolean') {
-		        CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements;
-		      }
-		      if (SAFE_FOR_TEMPLATES) {
-		        ALLOW_DATA_ATTR = false;
-		      }
-		      if (RETURN_DOM_FRAGMENT) {
-		        RETURN_DOM = true;
-		      }
-
-		      /* Parse profile info */
-		      if (USE_PROFILES) {
-		        ALLOWED_TAGS = addToSet({}, _toConsumableArray(text));
-		        ALLOWED_ATTR = [];
-		        if (USE_PROFILES.html === true) {
-		          addToSet(ALLOWED_TAGS, html$1);
-		          addToSet(ALLOWED_ATTR, html);
-		        }
-		        if (USE_PROFILES.svg === true) {
-		          addToSet(ALLOWED_TAGS, svg$1);
-		          addToSet(ALLOWED_ATTR, svg);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		        if (USE_PROFILES.svgFilters === true) {
-		          addToSet(ALLOWED_TAGS, svgFilters);
-		          addToSet(ALLOWED_ATTR, svg);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		        if (USE_PROFILES.mathMl === true) {
-		          addToSet(ALLOWED_TAGS, mathMl$1);
-		          addToSet(ALLOWED_ATTR, mathMl);
-		          addToSet(ALLOWED_ATTR, xml);
-		        }
-		      }
-
-		      /* Merge configuration parameters */
-		      if (cfg.ADD_TAGS) {
-		        if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) {
-		          ALLOWED_TAGS = clone(ALLOWED_TAGS);
-		        }
-		        addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
-		      }
-		      if (cfg.ADD_ATTR) {
-		        if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) {
-		          ALLOWED_ATTR = clone(ALLOWED_ATTR);
-		        }
-		        addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
-		      }
-		      if (cfg.ADD_URI_SAFE_ATTR) {
-		        addToSet(URI_SAFE_ATTRIBUTES, cfg.ADD_URI_SAFE_ATTR, transformCaseFunc);
-		      }
-		      if (cfg.FORBID_CONTENTS) {
-		        if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) {
-		          FORBID_CONTENTS = clone(FORBID_CONTENTS);
-		        }
-		        addToSet(FORBID_CONTENTS, cfg.FORBID_CONTENTS, transformCaseFunc);
-		      }
-
-		      /* Add #text in case KEEP_CONTENT is set to true */
-		      if (KEEP_CONTENT) {
-		        ALLOWED_TAGS['#text'] = true;
-		      }
-
-		      /* Add html, head and body to ALLOWED_TAGS in case WHOLE_DOCUMENT is true */
-		      if (WHOLE_DOCUMENT) {
-		        addToSet(ALLOWED_TAGS, ['html', 'head', 'body']);
-		      }
-
-		      /* Add tbody to ALLOWED_TAGS in case tables are permitted, see #286, #365 */
-		      if (ALLOWED_TAGS.table) {
-		        addToSet(ALLOWED_TAGS, ['tbody']);
-		        delete FORBID_TAGS.tbody;
-		      }
-
-		      // Prevent further manipulation of configuration.
-		      // Not available in IE8, Safari 5, etc.
-		      if (freeze) {
-		        freeze(cfg);
-		      }
-		      CONFIG = cfg;
-		    };
-		    var MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, ['mi', 'mo', 'mn', 'ms', 'mtext']);
-		    var HTML_INTEGRATION_POINTS = addToSet({}, ['annotation-xml']);
-
-		    // Certain elements are allowed in both SVG and HTML
-		    // namespace. We need to specify them explicitly
-		    // so that they don't get erroneously deleted from
-		    // HTML namespace.
-		    var COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, ['title', 'style', 'font', 'a', 'script']);
-
-		    /* Keep track of all possible SVG and MathML tags
-		     * so that we can perform the namespace checks
-		     * correctly. */
-		    var ALL_SVG_TAGS = addToSet({}, svg$1);
-		    addToSet(ALL_SVG_TAGS, svgFilters);
-		    addToSet(ALL_SVG_TAGS, svgDisallowed);
-		    var ALL_MATHML_TAGS = addToSet({}, mathMl$1);
-		    addToSet(ALL_MATHML_TAGS, mathMlDisallowed);
-
-		    /**
-		     *
-		     *
-		     * @param  {Element} element a DOM element whose namespace is being checked
-		     * @returns {boolean} Return false if the element has a
-		     *  namespace that a spec-compliant parser would never
-		     *  return. Return true otherwise.
-		     */
-		    var _checkValidNamespace = function _checkValidNamespace(element) {
-		      var parent = getParentNode(element);
-
-		      // In JSDOM, if we're inside shadow DOM, then parentNode
-		      // can be null. We just simulate parent in this case.
-		      if (!parent || !parent.tagName) {
-		        parent = {
-		          namespaceURI: NAMESPACE,
-		          tagName: 'template'
-		        };
-		      }
-		      var tagName = stringToLowerCase(element.tagName);
-		      var parentTagName = stringToLowerCase(parent.tagName);
-		      if (!ALLOWED_NAMESPACES[element.namespaceURI]) {
-		        return false;
-		      }
-		      if (element.namespaceURI === SVG_NAMESPACE) {
-		        // The only way to switch from HTML namespace to SVG
-		        // is via <svg>. If it happens via any other tag, then
-		        // it should be killed.
-		        if (parent.namespaceURI === HTML_NAMESPACE) {
-		          return tagName === 'svg';
-		        }
-
-		        // The only way to switch from MathML to SVG is via`
-		        // svg if parent is either <annotation-xml> or MathML
-		        // text integration points.
-		        if (parent.namespaceURI === MATHML_NAMESPACE) {
-		          return tagName === 'svg' && (parentTagName === 'annotation-xml' || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
-		        }
-
-		        // We only allow elements that are defined in SVG
-		        // spec. All others are disallowed in SVG namespace.
-		        return Boolean(ALL_SVG_TAGS[tagName]);
-		      }
-		      if (element.namespaceURI === MATHML_NAMESPACE) {
-		        // The only way to switch from HTML namespace to MathML
-		        // is via <math>. If it happens via any other tag, then
-		        // it should be killed.
-		        if (parent.namespaceURI === HTML_NAMESPACE) {
-		          return tagName === 'math';
-		        }
-
-		        // The only way to switch from SVG to MathML is via
-		        // <math> and HTML integration points
-		        if (parent.namespaceURI === SVG_NAMESPACE) {
-		          return tagName === 'math' && HTML_INTEGRATION_POINTS[parentTagName];
-		        }
-
-		        // We only allow elements that are defined in MathML
-		        // spec. All others are disallowed in MathML namespace.
-		        return Boolean(ALL_MATHML_TAGS[tagName]);
-		      }
-		      if (element.namespaceURI === HTML_NAMESPACE) {
-		        // The only way to switch from SVG to HTML is via
-		        // HTML integration points, and from MathML to HTML
-		        // is via MathML text integration points
-		        if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) {
-		          return false;
-		        }
-		        if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) {
-		          return false;
-		        }
-
-		        // We disallow tags that are specific for MathML
-		        // or SVG and should never appear in HTML namespace
-		        return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
-		      }
-
-		      // For XHTML and XML documents that support custom namespaces
-		      if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && ALLOWED_NAMESPACES[element.namespaceURI]) {
-		        return true;
-		      }
-
-		      // The code should never reach this place (this means
-		      // that the element somehow got namespace that is not
-		      // HTML, SVG, MathML or allowed via ALLOWED_NAMESPACES).
-		      // Return false just in case.
-		      return false;
-		    };
-
-		    /**
-		     * _forceRemove
-		     *
-		     * @param  {Node} node a DOM node
-		     */
-		    var _forceRemove = function _forceRemove(node) {
-		      arrayPush(DOMPurify.removed, {
-		        element: node
-		      });
-		      try {
-		        // eslint-disable-next-line unicorn/prefer-dom-node-remove
-		        node.parentNode.removeChild(node);
-		      } catch (_) {
-		        try {
-		          node.outerHTML = emptyHTML;
-		        } catch (_) {
-		          node.remove();
-		        }
-		      }
-		    };
-
-		    /**
-		     * _removeAttribute
-		     *
-		     * @param  {String} name an Attribute name
-		     * @param  {Node} node a DOM node
-		     */
-		    var _removeAttribute = function _removeAttribute(name, node) {
-		      try {
-		        arrayPush(DOMPurify.removed, {
-		          attribute: node.getAttributeNode(name),
-		          from: node
-		        });
-		      } catch (_) {
-		        arrayPush(DOMPurify.removed, {
-		          attribute: null,
-		          from: node
-		        });
-		      }
-		      node.removeAttribute(name);
-
-		      // We void attribute values for unremovable "is"" attributes
-		      if (name === 'is' && !ALLOWED_ATTR[name]) {
-		        if (RETURN_DOM || RETURN_DOM_FRAGMENT) {
-		          try {
-		            _forceRemove(node);
-		          } catch (_) {}
-		        } else {
-		          try {
-		            node.setAttribute(name, '');
-		          } catch (_) {}
-		        }
-		      }
-		    };
-
-		    /**
-		     * _initDocument
-		     *
-		     * @param  {String} dirty a string of dirty markup
-		     * @return {Document} a DOM, filled with the dirty markup
-		     */
-		    var _initDocument = function _initDocument(dirty) {
-		      /* Create a HTML document */
-		      var doc;
-		      var leadingWhitespace;
-		      if (FORCE_BODY) {
-		        dirty = '<remove></remove>' + dirty;
-		      } else {
-		        /* If FORCE_BODY isn't used, leading whitespace needs to be preserved manually */
-		        var matches = stringMatch(dirty, /^[\r\n\t ]+/);
-		        leadingWhitespace = matches && matches[0];
-		      }
-		      if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && NAMESPACE === HTML_NAMESPACE) {
-		        // Root of XHTML doc must contain xmlns declaration (see https://www.w3.org/TR/xhtml1/normative.html#strict)
-		        dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + '</body></html>';
-		      }
-		      var dirtyPayload = trustedTypesPolicy ? trustedTypesPolicy.createHTML(dirty) : dirty;
-		      /*
-		       * Use the DOMParser API by default, fallback later if needs be
-		       * DOMParser not work for svg when has multiple root element.
-		       */
-		      if (NAMESPACE === HTML_NAMESPACE) {
-		        try {
-		          doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
-		        } catch (_) {}
-		      }
-
-		      /* Use createHTMLDocument in case DOMParser is not available */
-		      if (!doc || !doc.documentElement) {
-		        doc = implementation.createDocument(NAMESPACE, 'template', null);
-		        try {
-		          doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
-		        } catch (_) {
-		          // Syntax error if dirtyPayload is invalid xml
-		        }
-		      }
-		      var body = doc.body || doc.documentElement;
-		      if (dirty && leadingWhitespace) {
-		        body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
-		      }
-
-		      /* Work on whole document or just its body */
-		      if (NAMESPACE === HTML_NAMESPACE) {
-		        return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? 'html' : 'body')[0];
-		      }
-		      return WHOLE_DOCUMENT ? doc.documentElement : body;
-		    };
-
-		    /**
-		     * _createIterator
-		     *
-		     * @param  {Document} root document/fragment to create iterator for
-		     * @return {Iterator} iterator instance
-		     */
-		    var _createIterator = function _createIterator(root) {
-		      return createNodeIterator.call(root.ownerDocument || root, root,
-		      // eslint-disable-next-line no-bitwise
-		      NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null, false);
-		    };
-
-		    /**
-		     * _isClobbered
-		     *
-		     * @param  {Node} elm element to check for clobbering attacks
-		     * @return {Boolean} true if clobbered, false if safe
-		     */
-		    var _isClobbered = function _isClobbered(elm) {
-		      return elm instanceof HTMLFormElement && (typeof elm.nodeName !== 'string' || typeof elm.textContent !== 'string' || typeof elm.removeChild !== 'function' || !(elm.attributes instanceof NamedNodeMap) || typeof elm.removeAttribute !== 'function' || typeof elm.setAttribute !== 'function' || typeof elm.namespaceURI !== 'string' || typeof elm.insertBefore !== 'function' || typeof elm.hasChildNodes !== 'function');
-		    };
-
-		    /**
-		     * _isNode
-		     *
-		     * @param  {Node} obj object to check whether it's a DOM node
-		     * @return {Boolean} true is object is a DOM node
-		     */
-		    var _isNode = function _isNode(object) {
-		      return _typeof(Node) === 'object' ? object instanceof Node : object && _typeof(object) === 'object' && typeof object.nodeType === 'number' && typeof object.nodeName === 'string';
-		    };
-
-		    /**
-		     * _executeHook
-		     * Execute user configurable hooks
-		     *
-		     * @param  {String} entryPoint  Name of the hook's entry point
-		     * @param  {Node} currentNode node to work on with the hook
-		     * @param  {Object} data additional hook parameters
-		     */
-		    var _executeHook = function _executeHook(entryPoint, currentNode, data) {
-		      if (!hooks[entryPoint]) {
-		        return;
-		      }
-		      arrayForEach(hooks[entryPoint], function (hook) {
-		        hook.call(DOMPurify, currentNode, data, CONFIG);
-		      });
-		    };
-
-		    /**
-		     * _sanitizeElements
-		     *
-		     * @protect nodeName
-		     * @protect textContent
-		     * @protect removeChild
-		     *
-		     * @param   {Node} currentNode to check for permission to exist
-		     * @return  {Boolean} true if node was killed, false if left alive
-		     */
-		    var _sanitizeElements = function _sanitizeElements(currentNode) {
-		      var content;
-
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeElements', currentNode, null);
-
-		      /* Check if element is clobbered or can clobber */
-		      if (_isClobbered(currentNode)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Check if tagname contains Unicode */
-		      if (regExpTest(/[\u0080-\uFFFF]/, currentNode.nodeName)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Now let's check the element's type and name */
-		      var tagName = transformCaseFunc(currentNode.nodeName);
-
-		      /* Execute a hook if present */
-		      _executeHook('uponSanitizeElement', currentNode, {
-		        tagName: tagName,
-		        allowedTags: ALLOWED_TAGS
-		      });
-
-		      /* Detect mXSS attempts abusing namespace confusion */
-		      if (currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && (!_isNode(currentNode.content) || !_isNode(currentNode.content.firstElementChild)) && regExpTest(/<[/\w]/g, currentNode.innerHTML) && regExpTest(/<[/\w]/g, currentNode.textContent)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Mitigate a problem with templates inside select */
-		      if (tagName === 'select' && regExpTest(/<template/i, currentNode.innerHTML)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove any ocurrence of processing instructions */
-		      if (currentNode.nodeType === 7) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove any kind of possibly harmful comments */
-		      if (SAFE_FOR_XML && currentNode.nodeType === 8 && regExpTest(/<[/\w]/g, currentNode.data)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Remove element if anything forbids its presence */
-		      if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-		        /* Check if we have a custom element to handle */
-		        if (!FORBID_TAGS[tagName] && _basicCustomElementTest(tagName)) {
-		          if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) return false;
-		          if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(tagName)) return false;
-		        }
-
-		        /* Keep content except for bad-listed elements */
-		        if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
-		          var parentNode = getParentNode(currentNode) || currentNode.parentNode;
-		          var childNodes = getChildNodes(currentNode) || currentNode.childNodes;
-		          if (childNodes && parentNode) {
-		            var childCount = childNodes.length;
-		            for (var i = childCount - 1; i >= 0; --i) {
-		              var childClone = cloneNode(childNodes[i], true);
-		              childClone.__removalCount = (currentNode.__removalCount || 0) + 1;
-		              parentNode.insertBefore(childClone, getNextSibling(currentNode));
-		            }
-		          }
-		        }
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Check whether element has a valid namespace */
-		      if (currentNode instanceof Element && !_checkValidNamespace(currentNode)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Make sure that older browsers don't get fallback-tag mXSS */
-		      if ((tagName === 'noscript' || tagName === 'noembed' || tagName === 'noframes') && regExpTest(/<\/no(script|embed|frames)/i, currentNode.innerHTML)) {
-		        _forceRemove(currentNode);
-		        return true;
-		      }
-
-		      /* Sanitize element content to be template-safe */
-		      if (SAFE_FOR_TEMPLATES && currentNode.nodeType === 3) {
-		        /* Get the element's text content */
-		        content = currentNode.textContent;
-		        content = stringReplace(content, MUSTACHE_EXPR$1, ' ');
-		        content = stringReplace(content, ERB_EXPR$1, ' ');
-		        content = stringReplace(content, TMPLIT_EXPR$1, ' ');
-		        if (currentNode.textContent !== content) {
-		          arrayPush(DOMPurify.removed, {
-		            element: currentNode.cloneNode()
-		          });
-		          currentNode.textContent = content;
-		        }
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeElements', currentNode, null);
-		      return false;
-		    };
-
-		    /**
-		     * _isValidAttribute
-		     *
-		     * @param  {string} lcTag Lowercase tag name of containing element.
-		     * @param  {string} lcName Lowercase attribute name.
-		     * @param  {string} value Attribute value.
-		     * @return {Boolean} Returns true if `value` is valid, otherwise false.
-		     */
-		    // eslint-disable-next-line complexity
-		    var _isValidAttribute = function _isValidAttribute(lcTag, lcName, value) {
-		      /* Make sure attribute cannot clobber */
-		      if (SANITIZE_DOM && (lcName === 'id' || lcName === 'name') && (value in document || value in formElement)) {
-		        return false;
-		      }
-
-		      /* Allow valid data-* attributes: At least one character after "-"
-		          (https://html.spec.whatwg.org/multipage/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes)
-		          XML-compatible (https://html.spec.whatwg.org/multipage/infrastructure.html#xml-compatible and http://www.w3.org/TR/xml/#d0e804)
-		          We don't need to check the value; it's always URI safe. */
-		      if (ALLOW_DATA_ATTR && !FORBID_ATTR[lcName] && regExpTest(DATA_ATTR$1, lcName)) ; else if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR$1, lcName)) ; else if (!ALLOWED_ATTR[lcName] || FORBID_ATTR[lcName]) {
-		        if (
-		        // First condition does a very basic check if a) it's basically a valid custom element tagname AND
-		        // b) if the tagName passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
-		        // and c) if the attribute name passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.attributeNameCheck
-		        _basicCustomElementTest(lcTag) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(lcTag)) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName) || CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.attributeNameCheck(lcName)) ||
-		        // Alternative, second condition checks if it's an `is`-attribute, AND
-		        // the value passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
-		        lcName === 'is' && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(value))) ; else {
-		          return false;
-		        }
-		        /* Check value is safe. First, is attr inert? If so, is safe */
-		      } else if (URI_SAFE_ATTRIBUTES[lcName]) ; else if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE$1, ''))) ; else if ((lcName === 'src' || lcName === 'xlink:href' || lcName === 'href') && lcTag !== 'script' && stringIndexOf(value, 'data:') === 0 && DATA_URI_TAGS[lcTag]) ; else if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA$1, stringReplace(value, ATTR_WHITESPACE$1, ''))) ; else if (value) {
-		        return false;
-		      } else ;
-		      return true;
-		    };
-
-		    /**
-		     * _basicCustomElementCheck
-		     * checks if at least one dash is included in tagName, and it's not the first char
-		     * for more sophisticated checking see https://github.com/sindresorhus/validate-element-name
-		     * @param {string} tagName name of the tag of the node to sanitize
-		     */
-		    var _basicCustomElementTest = function _basicCustomElementTest(tagName) {
-		      return tagName !== 'annotation-xml' && stringMatch(tagName, CUSTOM_ELEMENT$1);
-		    };
-
-		    /**
-		     * _sanitizeAttributes
-		     *
-		     * @protect attributes
-		     * @protect nodeName
-		     * @protect removeAttribute
-		     * @protect setAttribute
-		     *
-		     * @param  {Node} currentNode to sanitize
-		     */
-		    var _sanitizeAttributes = function _sanitizeAttributes(currentNode) {
-		      var attr;
-		      var value;
-		      var lcName;
-		      var l;
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeAttributes', currentNode, null);
-		      var attributes = currentNode.attributes;
-
-		      /* Check if we have attributes; if not we might have a text node */
-		      if (!attributes || _isClobbered(currentNode)) {
-		        return;
-		      }
-		      var hookEvent = {
-		        attrName: '',
-		        attrValue: '',
-		        keepAttr: true,
-		        allowedAttributes: ALLOWED_ATTR
-		      };
-		      l = attributes.length;
-
-		      /* Go backwards over all attributes; safely remove bad ones */
-		      while (l--) {
-		        attr = attributes[l];
-		        var _attr = attr,
-		          name = _attr.name,
-		          namespaceURI = _attr.namespaceURI;
-		        value = name === 'value' ? attr.value : stringTrim(attr.value);
-		        lcName = transformCaseFunc(name);
-
-		        /* Execute a hook if present */
-		        hookEvent.attrName = lcName;
-		        hookEvent.attrValue = value;
-		        hookEvent.keepAttr = true;
-		        hookEvent.forceKeepAttr = undefined; // Allows developers to see this is a property they can set
-		        _executeHook('uponSanitizeAttribute', currentNode, hookEvent);
-		        value = hookEvent.attrValue;
-
-		        /* Did the hooks approve of the attribute? */
-		        if (hookEvent.forceKeepAttr) {
-		          continue;
-		        }
-
-		        /* Remove attribute */
-		        _removeAttribute(name, currentNode);
-
-		        /* Did the hooks approve of the attribute? */
-		        if (!hookEvent.keepAttr) {
-		          continue;
-		        }
-
-		        /* Work around a security issue in jQuery 3.0 */
-		        if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(/\/>/i, value)) {
-		          _removeAttribute(name, currentNode);
-		          continue;
-		        }
-
-		        /* Sanitize attribute content to be template-safe */
-		        if (SAFE_FOR_TEMPLATES) {
-		          value = stringReplace(value, MUSTACHE_EXPR$1, ' ');
-		          value = stringReplace(value, ERB_EXPR$1, ' ');
-		          value = stringReplace(value, TMPLIT_EXPR$1, ' ');
-		        }
-
-		        /* Is `value` valid for this attribute? */
-		        var lcTag = transformCaseFunc(currentNode.nodeName);
-		        if (!_isValidAttribute(lcTag, lcName, value)) {
-		          continue;
-		        }
-
-		        /* Full DOM Clobbering protection via namespace isolation,
-		         * Prefix id and name attributes with `user-content-`
-		         */
-		        if (SANITIZE_NAMED_PROPS && (lcName === 'id' || lcName === 'name')) {
-		          // Remove the attribute with this value
-		          _removeAttribute(name, currentNode);
-
-		          // Prefix the value and later re-create the attribute with the sanitized value
-		          value = SANITIZE_NAMED_PROPS_PREFIX + value;
-		        }
-
-		        /* Work around a security issue with comments inside attributes */
-		        if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|title)/i, value)) {
-		          _removeAttribute(name, currentNode);
-		          continue;
-		        }
-
-		        /* Handle attributes that require Trusted Types */
-		        if (trustedTypesPolicy && _typeof(trustedTypes) === 'object' && typeof trustedTypes.getAttributeType === 'function') {
-		          if (namespaceURI) ; else {
-		            switch (trustedTypes.getAttributeType(lcTag, lcName)) {
-		              case 'TrustedHTML':
-		                {
-		                  value = trustedTypesPolicy.createHTML(value);
-		                  break;
-		                }
-		              case 'TrustedScriptURL':
-		                {
-		                  value = trustedTypesPolicy.createScriptURL(value);
-		                  break;
-		                }
-		            }
-		          }
-		        }
-
-		        /* Handle invalid data-* attribute set by try-catching it */
-		        try {
-		          if (namespaceURI) {
-		            currentNode.setAttributeNS(namespaceURI, name, value);
-		          } else {
-		            /* Fallback to setAttribute() for browser-unrecognized namespaces e.g. "x-schema". */
-		            currentNode.setAttribute(name, value);
-		          }
-		          if (_isClobbered(currentNode)) {
-		            _forceRemove(currentNode);
-		          } else {
-		            arrayPop(DOMPurify.removed);
-		          }
-		        } catch (_) {}
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeAttributes', currentNode, null);
-		    };
-
-		    /**
-		     * _sanitizeShadowDOM
-		     *
-		     * @param  {DocumentFragment} fragment to iterate over recursively
-		     */
-		    var _sanitizeShadowDOM = function _sanitizeShadowDOM(fragment) {
-		      var shadowNode;
-		      var shadowIterator = _createIterator(fragment);
-
-		      /* Execute a hook if present */
-		      _executeHook('beforeSanitizeShadowDOM', fragment, null);
-		      while (shadowNode = shadowIterator.nextNode()) {
-		        /* Execute a hook if present */
-		        _executeHook('uponSanitizeShadowNode', shadowNode, null);
-		        /* Sanitize tags and elements */
-		        _sanitizeElements(shadowNode);
-
-		        /* Check attributes next */
-		        _sanitizeAttributes(shadowNode);
-
-		        /* Deep shadow DOM detected */
-		        if (shadowNode.content instanceof DocumentFragment) {
-		          _sanitizeShadowDOM(shadowNode.content);
-		        }
-		      }
-
-		      /* Execute a hook if present */
-		      _executeHook('afterSanitizeShadowDOM', fragment, null);
-		    };
-
-		    /**
-		     * Sanitize
-		     * Public method providing core sanitation functionality
-		     *
-		     * @param {String|Node} dirty string or DOM node
-		     * @param {Object} configuration object
-		     */
-		    // eslint-disable-next-line complexity
-		    DOMPurify.sanitize = function (dirty) {
-		      var cfg = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
-		      var body;
-		      var importedNode;
-		      var currentNode;
-		      var oldNode;
-		      var returnNode;
-		      /* Make sure we have a string to sanitize.
-		        DO NOT return early, as this will return the wrong type if
-		        the user has requested a DOM object rather than a string */
-		      IS_EMPTY_INPUT = !dirty;
-		      if (IS_EMPTY_INPUT) {
-		        dirty = '<!-->';
-		      }
-
-		      /* Stringify, in case dirty is an object */
-		      if (typeof dirty !== 'string' && !_isNode(dirty)) {
-		        if (typeof dirty.toString === 'function') {
-		          dirty = dirty.toString();
-		          if (typeof dirty !== 'string') {
-		            throw typeErrorCreate('dirty is not a string, aborting');
-		          }
-		        } else {
-		          throw typeErrorCreate('toString is not a function');
-		        }
-		      }
-
-		      /* Check we can run. Otherwise fall back or ignore */
-		      if (!DOMPurify.isSupported) {
-		        if (_typeof(window.toStaticHTML) === 'object' || typeof window.toStaticHTML === 'function') {
-		          if (typeof dirty === 'string') {
-		            return window.toStaticHTML(dirty);
-		          }
-		          if (_isNode(dirty)) {
-		            return window.toStaticHTML(dirty.outerHTML);
-		          }
-		        }
-		        return dirty;
-		      }
-
-		      /* Assign config vars */
-		      if (!SET_CONFIG) {
-		        _parseConfig(cfg);
-		      }
-
-		      /* Clean up removed elements */
-		      DOMPurify.removed = [];
-
-		      /* Check if dirty is correctly typed for IN_PLACE */
-		      if (typeof dirty === 'string') {
-		        IN_PLACE = false;
-		      }
-		      if (IN_PLACE) {
-		        /* Do some early pre-sanitization to avoid unsafe root nodes */
-		        if (dirty.nodeName) {
-		          var tagName = transformCaseFunc(dirty.nodeName);
-		          if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
-		            throw typeErrorCreate('root node is forbidden and cannot be sanitized in-place');
-		          }
-		        }
-		      } else if (dirty instanceof Node) {
-		        /* If dirty is a DOM element, append to an empty document to avoid
-		           elements being stripped by the parser */
-		        body = _initDocument('<!---->');
-		        importedNode = body.ownerDocument.importNode(dirty, true);
-		        if (importedNode.nodeType === 1 && importedNode.nodeName === 'BODY') {
-		          /* Node is already a body, use as is */
-		          body = importedNode;
-		        } else if (importedNode.nodeName === 'HTML') {
-		          body = importedNode;
-		        } else {
-		          // eslint-disable-next-line unicorn/prefer-dom-node-append
-		          body.appendChild(importedNode);
-		        }
-		      } else {
-		        /* Exit directly if we have nothing to do */
-		        if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT &&
-		        // eslint-disable-next-line unicorn/prefer-includes
-		        dirty.indexOf('<') === -1) {
-		          return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(dirty) : dirty;
-		        }
-
-		        /* Initialize the document to work on */
-		        body = _initDocument(dirty);
-
-		        /* Check we have a DOM node from the data */
-		        if (!body) {
-		          return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : '';
-		        }
-		      }
-
-		      /* Remove first element node (ours) if FORCE_BODY is set */
-		      if (body && FORCE_BODY) {
-		        _forceRemove(body.firstChild);
-		      }
-
-		      /* Get node iterator */
-		      var nodeIterator = _createIterator(IN_PLACE ? dirty : body);
-
-		      /* Now start iterating over the created document */
-		      while (currentNode = nodeIterator.nextNode()) {
-		        /* Fix IE's strange behavior with manipulated textNodes #89 */
-		        if (currentNode.nodeType === 3 && currentNode === oldNode) {
-		          continue;
-		        }
-
-		        /* Sanitize tags and elements */
-		        _sanitizeElements(currentNode);
-
-		        /* Check attributes next */
-		        _sanitizeAttributes(currentNode);
-
-		        /* Shadow DOM detected, sanitize it */
-		        if (currentNode.content instanceof DocumentFragment) {
-		          _sanitizeShadowDOM(currentNode.content);
-		        }
-		        oldNode = currentNode;
-		      }
-		      oldNode = null;
-
-		      /* If we sanitized `dirty` in-place, return it. */
-		      if (IN_PLACE) {
-		        return dirty;
-		      }
-
-		      /* Return sanitized string or DOM */
-		      if (RETURN_DOM) {
-		        if (RETURN_DOM_FRAGMENT) {
-		          returnNode = createDocumentFragment.call(body.ownerDocument);
-		          while (body.firstChild) {
-		            // eslint-disable-next-line unicorn/prefer-dom-node-append
-		            returnNode.appendChild(body.firstChild);
-		          }
-		        } else {
-		          returnNode = body;
-		        }
-		        if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmod) {
-		          /*
-		            AdoptNode() is not used because internal state is not reset
-		            (e.g. the past names map of a HTMLFormElement), this is safe
-		            in theory but we would rather not risk another attack vector.
-		            The state that is cloned by importNode() is explicitly defined
-		            by the specs.
-		          */
-		          returnNode = importNode.call(originalDocument, returnNode, true);
-		        }
-		        return returnNode;
-		      }
-		      var serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
-
-		      /* Serialize doctype if allowed */
-		      if (WHOLE_DOCUMENT && ALLOWED_TAGS['!doctype'] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) {
-		        serializedHTML = '<!DOCTYPE ' + body.ownerDocument.doctype.name + '>\n' + serializedHTML;
-		      }
-
-		      /* Sanitize final string template-safe */
-		      if (SAFE_FOR_TEMPLATES) {
-		        serializedHTML = stringReplace(serializedHTML, MUSTACHE_EXPR$1, ' ');
-		        serializedHTML = stringReplace(serializedHTML, ERB_EXPR$1, ' ');
-		        serializedHTML = stringReplace(serializedHTML, TMPLIT_EXPR$1, ' ');
-		      }
-		      return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(serializedHTML) : serializedHTML;
-		    };
-
-		    /**
-		     * Public method to set the configuration once
-		     * setConfig
-		     *
-		     * @param {Object} cfg configuration object
-		     */
-		    DOMPurify.setConfig = function (cfg) {
-		      _parseConfig(cfg);
-		      SET_CONFIG = true;
-		    };
-
-		    /**
-		     * Public method to remove the configuration
-		     * clearConfig
-		     *
-		     */
-		    DOMPurify.clearConfig = function () {
-		      CONFIG = null;
-		      SET_CONFIG = false;
-		    };
-
-		    /**
-		     * Public method to check if an attribute value is valid.
-		     * Uses last set config, if any. Otherwise, uses config defaults.
-		     * isValidAttribute
-		     *
-		     * @param  {string} tag Tag name of containing element.
-		     * @param  {string} attr Attribute name.
-		     * @param  {string} value Attribute value.
-		     * @return {Boolean} Returns true if `value` is valid. Otherwise, returns false.
-		     */
-		    DOMPurify.isValidAttribute = function (tag, attr, value) {
-		      /* Initialize shared config vars if necessary. */
-		      if (!CONFIG) {
-		        _parseConfig({});
-		      }
-		      var lcTag = transformCaseFunc(tag);
-		      var lcName = transformCaseFunc(attr);
-		      return _isValidAttribute(lcTag, lcName, value);
-		    };
-
-		    /**
-		     * AddHook
-		     * Public method to add DOMPurify hooks
-		     *
-		     * @param {String} entryPoint entry point for the hook to add
-		     * @param {Function} hookFunction function to execute
-		     */
-		    DOMPurify.addHook = function (entryPoint, hookFunction) {
-		      if (typeof hookFunction !== 'function') {
-		        return;
-		      }
-		      hooks[entryPoint] = hooks[entryPoint] || [];
-		      arrayPush(hooks[entryPoint], hookFunction);
-		    };
-
-		    /**
-		     * RemoveHook
-		     * Public method to remove a DOMPurify hook at a given entryPoint
-		     * (pops it from the stack of hooks if more are present)
-		     *
-		     * @param {String} entryPoint entry point for the hook to remove
-		     * @return {Function} removed(popped) hook
-		     */
-		    DOMPurify.removeHook = function (entryPoint) {
-		      if (hooks[entryPoint]) {
-		        return arrayPop(hooks[entryPoint]);
-		      }
-		    };
-
-		    /**
-		     * RemoveHooks
-		     * Public method to remove all DOMPurify hooks at a given entryPoint
-		     *
-		     * @param  {String} entryPoint entry point for the hooks to remove
-		     */
-		    DOMPurify.removeHooks = function (entryPoint) {
-		      if (hooks[entryPoint]) {
-		        hooks[entryPoint] = [];
-		      }
-		    };
-
-		    /**
-		     * RemoveAllHooks
-		     * Public method to remove all DOMPurify hooks
-		     *
-		     */
-		    DOMPurify.removeAllHooks = function () {
-		      hooks = {};
-		    };
-		    return DOMPurify;
-		  }
-		  var purify = createDOMPurify();
-
-		  return purify;
-
-		}));
-		
-	} (purify$1));
-	return purify$1.exports;
+/*! @license DOMPurify 3.2.6 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.2.6/LICENSE */
+
+const {
+  entries,
+  setPrototypeOf,
+  isFrozen,
+  getPrototypeOf,
+  getOwnPropertyDescriptor
+} = Object;
+let {
+  freeze,
+  seal,
+  create
+} = Object; // eslint-disable-line import/no-mutable-exports
+let {
+  apply,
+  construct
+} = typeof Reflect !== 'undefined' && Reflect;
+if (!freeze) {
+  freeze = function freeze(x) {
+    return x;
+  };
+}
+if (!seal) {
+  seal = function seal(x) {
+    return x;
+  };
+}
+if (!apply) {
+  apply = function apply(fun, thisValue, args) {
+    return fun.apply(thisValue, args);
+  };
+}
+if (!construct) {
+  construct = function construct(Func, args) {
+    return new Func(...args);
+  };
+}
+const arrayForEach = unapply(Array.prototype.forEach);
+const arrayLastIndexOf = unapply(Array.prototype.lastIndexOf);
+const arrayPop = unapply(Array.prototype.pop);
+const arrayPush = unapply(Array.prototype.push);
+const arraySplice = unapply(Array.prototype.splice);
+const stringToLowerCase = unapply(String.prototype.toLowerCase);
+const stringToString = unapply(String.prototype.toString);
+const stringMatch = unapply(String.prototype.match);
+const stringReplace = unapply(String.prototype.replace);
+const stringIndexOf = unapply(String.prototype.indexOf);
+const stringTrim = unapply(String.prototype.trim);
+const objectHasOwnProperty = unapply(Object.prototype.hasOwnProperty);
+const regExpTest = unapply(RegExp.prototype.test);
+const typeErrorCreate = unconstruct(TypeError);
+/**
+ * Creates a new function that calls the given function with a specified thisArg and arguments.
+ *
+ * @param func - The function to be wrapped and called.
+ * @returns A new function that calls the given function with a specified thisArg and arguments.
+ */
+function unapply(func) {
+  return function (thisArg) {
+    if (thisArg instanceof RegExp) {
+      thisArg.lastIndex = 0;
+    }
+    for (var _len = arguments.length, args = new Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
+      args[_key - 1] = arguments[_key];
+    }
+    return apply(func, thisArg, args);
+  };
+}
+/**
+ * Creates a new function that constructs an instance of the given constructor function with the provided arguments.
+ *
+ * @param func - The constructor function to be wrapped and called.
+ * @returns A new function that constructs an instance of the given constructor function with the provided arguments.
+ */
+function unconstruct(func) {
+  return function () {
+    for (var _len2 = arguments.length, args = new Array(_len2), _key2 = 0; _key2 < _len2; _key2++) {
+      args[_key2] = arguments[_key2];
+    }
+    return construct(func, args);
+  };
+}
+/**
+ * Add properties to a lookup table
+ *
+ * @param set - The set to which elements will be added.
+ * @param array - The array containing elements to be added to the set.
+ * @param transformCaseFunc - An optional function to transform the case of each element before adding to the set.
+ * @returns The modified set with added elements.
+ */
+function addToSet(set, array) {
+  let transformCaseFunc = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : stringToLowerCase;
+  if (setPrototypeOf) {
+    // Make 'in' and truthy checks like Boolean(set.constructor)
+    // independent of any properties defined on Object.prototype.
+    // Prevent prototype setters from intercepting set as a this value.
+    setPrototypeOf(set, null);
+  }
+  let l = array.length;
+  while (l--) {
+    let element = array[l];
+    if (typeof element === 'string') {
+      const lcElement = transformCaseFunc(element);
+      if (lcElement !== element) {
+        // Config presets (e.g. tags.js, attrs.js) are immutable.
+        if (!isFrozen(array)) {
+          array[l] = lcElement;
+        }
+        element = lcElement;
+      }
+    }
+    set[element] = true;
+  }
+  return set;
+}
+/**
+ * Clean up an array to harden against CSPP
+ *
+ * @param array - The array to be cleaned.
+ * @returns The cleaned version of the array
+ */
+function cleanArray(array) {
+  for (let index = 0; index < array.length; index++) {
+    const isPropertyExist = objectHasOwnProperty(array, index);
+    if (!isPropertyExist) {
+      array[index] = null;
+    }
+  }
+  return array;
+}
+/**
+ * Shallow clone an object
+ *
+ * @param object - The object to be cloned.
+ * @returns A new object that copies the original.
+ */
+function clone(object) {
+  const newObject = create(null);
+  for (const [property, value] of entries(object)) {
+    const isPropertyExist = objectHasOwnProperty(object, property);
+    if (isPropertyExist) {
+      if (Array.isArray(value)) {
+        newObject[property] = cleanArray(value);
+      } else if (value && typeof value === 'object' && value.constructor === Object) {
+        newObject[property] = clone(value);
+      } else {
+        newObject[property] = value;
+      }
+    }
+  }
+  return newObject;
+}
+/**
+ * This method automatically checks if the prop is function or getter and behaves accordingly.
+ *
+ * @param object - The object to look up the getter function in its prototype chain.
+ * @param prop - The property name for which to find the getter function.
+ * @returns The getter function found in the prototype chain or a fallback function.
+ */
+function lookupGetter(object, prop) {
+  while (object !== null) {
+    const desc = getOwnPropertyDescriptor(object, prop);
+    if (desc) {
+      if (desc.get) {
+        return unapply(desc.get);
+      }
+      if (typeof desc.value === 'function') {
+        return unapply(desc.value);
+      }
+    }
+    object = getPrototypeOf(object);
+  }
+  function fallbackValue() {
+    return null;
+  }
+  return fallbackValue;
 }
 
-var purifyExports = requirePurify();
-var createDOMPurify = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(purifyExports);
+const html$1 = freeze(['a', 'abbr', 'acronym', 'address', 'area', 'article', 'aside', 'audio', 'b', 'bdi', 'bdo', 'big', 'blink', 'blockquote', 'body', 'br', 'button', 'canvas', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'content', 'data', 'datalist', 'dd', 'decorator', 'del', 'details', 'dfn', 'dialog', 'dir', 'div', 'dl', 'dt', 'element', 'em', 'fieldset', 'figcaption', 'figure', 'font', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup', 'hr', 'html', 'i', 'img', 'input', 'ins', 'kbd', 'label', 'legend', 'li', 'main', 'map', 'mark', 'marquee', 'menu', 'menuitem', 'meter', 'nav', 'nobr', 'ol', 'optgroup', 'option', 'output', 'p', 'picture', 'pre', 'progress', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'select', 'shadow', 'small', 'source', 'spacer', 'span', 'strike', 'strong', 'style', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'template', 'textarea', 'tfoot', 'th', 'thead', 'time', 'tr', 'track', 'tt', 'u', 'ul', 'var', 'video', 'wbr']);
+const svg$1 = freeze(['svg', 'a', 'altglyph', 'altglyphdef', 'altglyphitem', 'animatecolor', 'animatemotion', 'animatetransform', 'circle', 'clippath', 'defs', 'desc', 'ellipse', 'filter', 'font', 'g', 'glyph', 'glyphref', 'hkern', 'image', 'line', 'lineargradient', 'marker', 'mask', 'metadata', 'mpath', 'path', 'pattern', 'polygon', 'polyline', 'radialgradient', 'rect', 'stop', 'style', 'switch', 'symbol', 'text', 'textpath', 'title', 'tref', 'tspan', 'view', 'vkern']);
+const svgFilters = freeze(['feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feConvolveMatrix', 'feDiffuseLighting', 'feDisplacementMap', 'feDistantLight', 'feDropShadow', 'feFlood', 'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feImage', 'feMerge', 'feMergeNode', 'feMorphology', 'feOffset', 'fePointLight', 'feSpecularLighting', 'feSpotLight', 'feTile', 'feTurbulence']);
+// List of SVG elements that are disallowed by default.
+// We still need to know them so that we can do namespace
+// checks properly in case one wants to add them to
+// allow-list.
+const svgDisallowed = freeze(['animate', 'color-profile', 'cursor', 'discard', 'font-face', 'font-face-format', 'font-face-name', 'font-face-src', 'font-face-uri', 'foreignobject', 'hatch', 'hatchpath', 'mesh', 'meshgradient', 'meshpatch', 'meshrow', 'missing-glyph', 'script', 'set', 'solidcolor', 'unknown', 'use']);
+const mathMl$1 = freeze(['math', 'menclose', 'merror', 'mfenced', 'mfrac', 'mglyph', 'mi', 'mlabeledtr', 'mmultiscripts', 'mn', 'mo', 'mover', 'mpadded', 'mphantom', 'mroot', 'mrow', 'ms', 'mspace', 'msqrt', 'mstyle', 'msub', 'msup', 'msubsup', 'mtable', 'mtd', 'mtext', 'mtr', 'munder', 'munderover', 'mprescripts']);
+// Similarly to SVG, we want to know all MathML elements,
+// even those that we disallow by default.
+const mathMlDisallowed = freeze(['maction', 'maligngroup', 'malignmark', 'mlongdiv', 'mscarries', 'mscarry', 'msgroup', 'mstack', 'msline', 'msrow', 'semantics', 'annotation', 'annotation-xml', 'mprescripts', 'none']);
+const text = freeze(['#text']);
+
+const html = freeze(['accept', 'action', 'align', 'alt', 'autocapitalize', 'autocomplete', 'autopictureinpicture', 'autoplay', 'background', 'bgcolor', 'border', 'capture', 'cellpadding', 'cellspacing', 'checked', 'cite', 'class', 'clear', 'color', 'cols', 'colspan', 'controls', 'controlslist', 'coords', 'crossorigin', 'datetime', 'decoding', 'default', 'dir', 'disabled', 'disablepictureinpicture', 'disableremoteplayback', 'download', 'draggable', 'enctype', 'enterkeyhint', 'face', 'for', 'headers', 'height', 'hidden', 'high', 'href', 'hreflang', 'id', 'inputmode', 'integrity', 'ismap', 'kind', 'label', 'lang', 'list', 'loading', 'loop', 'low', 'max', 'maxlength', 'media', 'method', 'min', 'minlength', 'multiple', 'muted', 'name', 'nonce', 'noshade', 'novalidate', 'nowrap', 'open', 'optimum', 'pattern', 'placeholder', 'playsinline', 'popover', 'popovertarget', 'popovertargetaction', 'poster', 'preload', 'pubdate', 'radiogroup', 'readonly', 'rel', 'required', 'rev', 'reversed', 'role', 'rows', 'rowspan', 'spellcheck', 'scope', 'selected', 'shape', 'size', 'sizes', 'span', 'srclang', 'start', 'src', 'srcset', 'step', 'style', 'summary', 'tabindex', 'title', 'translate', 'type', 'usemap', 'valign', 'value', 'width', 'wrap', 'xmlns', 'slot']);
+const svg = freeze(['accent-height', 'accumulate', 'additive', 'alignment-baseline', 'amplitude', 'ascent', 'attributename', 'attributetype', 'azimuth', 'basefrequency', 'baseline-shift', 'begin', 'bias', 'by', 'class', 'clip', 'clippathunits', 'clip-path', 'clip-rule', 'color', 'color-interpolation', 'color-interpolation-filters', 'color-profile', 'color-rendering', 'cx', 'cy', 'd', 'dx', 'dy', 'diffuseconstant', 'direction', 'display', 'divisor', 'dur', 'edgemode', 'elevation', 'end', 'exponent', 'fill', 'fill-opacity', 'fill-rule', 'filter', 'filterunits', 'flood-color', 'flood-opacity', 'font-family', 'font-size', 'font-size-adjust', 'font-stretch', 'font-style', 'font-variant', 'font-weight', 'fx', 'fy', 'g1', 'g2', 'glyph-name', 'glyphref', 'gradientunits', 'gradienttransform', 'height', 'href', 'id', 'image-rendering', 'in', 'in2', 'intercept', 'k', 'k1', 'k2', 'k3', 'k4', 'kerning', 'keypoints', 'keysplines', 'keytimes', 'lang', 'lengthadjust', 'letter-spacing', 'kernelmatrix', 'kernelunitlength', 'lighting-color', 'local', 'marker-end', 'marker-mid', 'marker-start', 'markerheight', 'markerunits', 'markerwidth', 'maskcontentunits', 'maskunits', 'max', 'mask', 'media', 'method', 'mode', 'min', 'name', 'numoctaves', 'offset', 'operator', 'opacity', 'order', 'orient', 'orientation', 'origin', 'overflow', 'paint-order', 'path', 'pathlength', 'patterncontentunits', 'patterntransform', 'patternunits', 'points', 'preservealpha', 'preserveaspectratio', 'primitiveunits', 'r', 'rx', 'ry', 'radius', 'refx', 'refy', 'repeatcount', 'repeatdur', 'restart', 'result', 'rotate', 'scale', 'seed', 'shape-rendering', 'slope', 'specularconstant', 'specularexponent', 'spreadmethod', 'startoffset', 'stddeviation', 'stitchtiles', 'stop-color', 'stop-opacity', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-opacity', 'stroke', 'stroke-width', 'style', 'surfacescale', 'systemlanguage', 'tabindex', 'tablevalues', 'targetx', 'targety', 'transform', 'transform-origin', 'text-anchor', 'text-decoration', 'text-rendering', 'textlength', 'type', 'u1', 'u2', 'unicode', 'values', 'viewbox', 'visibility', 'version', 'vert-adv-y', 'vert-origin-x', 'vert-origin-y', 'width', 'word-spacing', 'wrap', 'writing-mode', 'xchannelselector', 'ychannelselector', 'x', 'x1', 'x2', 'xmlns', 'y', 'y1', 'y2', 'z', 'zoomandpan']);
+const mathMl = freeze(['accent', 'accentunder', 'align', 'bevelled', 'close', 'columnsalign', 'columnlines', 'columnspan', 'denomalign', 'depth', 'dir', 'display', 'displaystyle', 'encoding', 'fence', 'frame', 'height', 'href', 'id', 'largeop', 'length', 'linethickness', 'lspace', 'lquote', 'mathbackground', 'mathcolor', 'mathsize', 'mathvariant', 'maxsize', 'minsize', 'movablelimits', 'notation', 'numalign', 'open', 'rowalign', 'rowlines', 'rowspacing', 'rowspan', 'rspace', 'rquote', 'scriptlevel', 'scriptminsize', 'scriptsizemultiplier', 'selection', 'separator', 'separators', 'stretchy', 'subscriptshift', 'supscriptshift', 'symmetric', 'voffset', 'width', 'xmlns']);
+const xml = freeze(['xlink:href', 'xml:id', 'xlink:title', 'xml:space', 'xmlns:xlink']);
+
+// eslint-disable-next-line unicorn/better-regex
+const MUSTACHE_EXPR = seal(/\{\{[\w\W]*|[\w\W]*\}\}/gm); // Specify template detection regex for SAFE_FOR_TEMPLATES mode
+const ERB_EXPR = seal(/<%[\w\W]*|[\w\W]*%>/gm);
+const TMPLIT_EXPR = seal(/\$\{[\w\W]*/gm); // eslint-disable-line unicorn/better-regex
+const DATA_ATTR = seal(/^data-[\-\w.\u00B7-\uFFFF]+$/); // eslint-disable-line no-useless-escape
+const ARIA_ATTR = seal(/^aria-[\-\w]+$/); // eslint-disable-line no-useless-escape
+const IS_ALLOWED_URI = seal(/^(?:(?:(?:f|ht)tps?|mailto|tel|callto|sms|cid|xmpp|matrix):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i // eslint-disable-line no-useless-escape
+);
+const IS_SCRIPT_OR_DATA = seal(/^(?:\w+script|data):/i);
+const ATTR_WHITESPACE = seal(/[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g // eslint-disable-line no-control-regex
+);
+const DOCTYPE_NAME = seal(/^html$/i);
+const CUSTOM_ELEMENT = seal(/^[a-z][.\w]*(-[.\w]+)+$/i);
+
+var EXPRESSIONS = /*#__PURE__*/Object.freeze({
+  __proto__: null,
+  ARIA_ATTR: ARIA_ATTR,
+  ATTR_WHITESPACE: ATTR_WHITESPACE,
+  CUSTOM_ELEMENT: CUSTOM_ELEMENT,
+  DATA_ATTR: DATA_ATTR,
+  DOCTYPE_NAME: DOCTYPE_NAME,
+  ERB_EXPR: ERB_EXPR,
+  IS_ALLOWED_URI: IS_ALLOWED_URI,
+  IS_SCRIPT_OR_DATA: IS_SCRIPT_OR_DATA,
+  MUSTACHE_EXPR: MUSTACHE_EXPR,
+  TMPLIT_EXPR: TMPLIT_EXPR
+});
+
+/* eslint-disable @typescript-eslint/indent */
+// https://developer.mozilla.org/en-US/docs/Web/API/Node/nodeType
+const NODE_TYPE = {
+  element: 1,
+  text: 3,
+  // Deprecated
+  progressingInstruction: 7,
+  comment: 8,
+  document: 9};
+const getGlobal = function getGlobal() {
+  return typeof window === 'undefined' ? null : window;
+};
+/**
+ * Creates a no-op policy for internal use only.
+ * Don't export this function outside this module!
+ * @param trustedTypes The policy factory.
+ * @param purifyHostElement The Script element used to load DOMPurify (to determine policy name suffix).
+ * @return The policy created (or null, if Trusted Types
+ * are not supported or creating the policy failed).
+ */
+const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, purifyHostElement) {
+  if (typeof trustedTypes !== 'object' || typeof trustedTypes.createPolicy !== 'function') {
+    return null;
+  }
+  // Allow the callers to control the unique policy name
+  // by adding a data-tt-policy-suffix to the script element with the DOMPurify.
+  // Policy creation with duplicate names throws in Trusted Types.
+  let suffix = null;
+  const ATTR_NAME = 'data-tt-policy-suffix';
+  if (purifyHostElement && purifyHostElement.hasAttribute(ATTR_NAME)) {
+    suffix = purifyHostElement.getAttribute(ATTR_NAME);
+  }
+  const policyName = 'dompurify' + (suffix ? '#' + suffix : '');
+  try {
+    return trustedTypes.createPolicy(policyName, {
+      createHTML(html) {
+        return html;
+      },
+      createScriptURL(scriptUrl) {
+        return scriptUrl;
+      }
+    });
+  } catch (_) {
+    // Policy creation failed (most likely another DOMPurify script has
+    // already run). Skip creating the policy, as this will only cause errors
+    // if TT are enforced.
+    console.warn('TrustedTypes policy ' + policyName + ' could not be created.');
+    return null;
+  }
+};
+const _createHooksMap = function _createHooksMap() {
+  return {
+    afterSanitizeAttributes: [],
+    afterSanitizeElements: [],
+    afterSanitizeShadowDOM: [],
+    beforeSanitizeAttributes: [],
+    beforeSanitizeElements: [],
+    beforeSanitizeShadowDOM: [],
+    uponSanitizeAttribute: [],
+    uponSanitizeElement: [],
+    uponSanitizeShadowNode: []
+  };
+};
+function createDOMPurify() {
+  let window = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : getGlobal();
+  const DOMPurify = root => createDOMPurify(root);
+  DOMPurify.version = '3.2.6';
+  DOMPurify.removed = [];
+  if (!window || !window.document || window.document.nodeType !== NODE_TYPE.document || !window.Element) {
+    // Not running in a browser, provide a factory function
+    // so that you can pass your own Window
+    DOMPurify.isSupported = false;
+    return DOMPurify;
+  }
+  let {
+    document
+  } = window;
+  const originalDocument = document;
+  const currentScript = originalDocument.currentScript;
+  const {
+    DocumentFragment,
+    HTMLTemplateElement,
+    Node,
+    Element,
+    NodeFilter,
+    NamedNodeMap = window.NamedNodeMap || window.MozNamedAttrMap,
+    HTMLFormElement,
+    DOMParser,
+    trustedTypes
+  } = window;
+  const ElementPrototype = Element.prototype;
+  const cloneNode = lookupGetter(ElementPrototype, 'cloneNode');
+  const remove = lookupGetter(ElementPrototype, 'remove');
+  const getNextSibling = lookupGetter(ElementPrototype, 'nextSibling');
+  const getChildNodes = lookupGetter(ElementPrototype, 'childNodes');
+  const getParentNode = lookupGetter(ElementPrototype, 'parentNode');
+  // As per issue #47, the web-components registry is inherited by a
+  // new document created via createHTMLDocument. As per the spec
+  // (http://w3c.github.io/webcomponents/spec/custom/#creating-and-passing-registries)
+  // a new empty registry is used when creating a template contents owner
+  // document, so we use that as our parent document to ensure nothing
+  // is inherited.
+  if (typeof HTMLTemplateElement === 'function') {
+    const template = document.createElement('template');
+    if (template.content && template.content.ownerDocument) {
+      document = template.content.ownerDocument;
+    }
+  }
+  let trustedTypesPolicy;
+  let emptyHTML = '';
+  const {
+    implementation,
+    createNodeIterator,
+    createDocumentFragment,
+    getElementsByTagName
+  } = document;
+  const {
+    importNode
+  } = originalDocument;
+  let hooks = _createHooksMap();
+  /**
+   * Expose whether this browser supports running the full DOMPurify.
+   */
+  DOMPurify.isSupported = typeof entries === 'function' && typeof getParentNode === 'function' && implementation && implementation.createHTMLDocument !== undefined;
+  const {
+    MUSTACHE_EXPR,
+    ERB_EXPR,
+    TMPLIT_EXPR,
+    DATA_ATTR,
+    ARIA_ATTR,
+    IS_SCRIPT_OR_DATA,
+    ATTR_WHITESPACE,
+    CUSTOM_ELEMENT
+  } = EXPRESSIONS;
+  let {
+    IS_ALLOWED_URI: IS_ALLOWED_URI$1
+  } = EXPRESSIONS;
+  /**
+   * We consider the elements and attributes below to be safe. Ideally
+   * don't add any new ones but feel free to remove unwanted ones.
+   */
+  /* allowed element names */
+  let ALLOWED_TAGS = null;
+  const DEFAULT_ALLOWED_TAGS = addToSet({}, [...html$1, ...svg$1, ...svgFilters, ...mathMl$1, ...text]);
+  /* Allowed attribute names */
+  let ALLOWED_ATTR = null;
+  const DEFAULT_ALLOWED_ATTR = addToSet({}, [...html, ...svg, ...mathMl, ...xml]);
+  /*
+   * Configure how DOMPurify should handle custom elements and their attributes as well as customized built-in elements.
+   * @property {RegExp|Function|null} tagNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any custom elements)
+   * @property {RegExp|Function|null} attributeNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any attributes not on the allow list)
+   * @property {boolean} allowCustomizedBuiltInElements allow custom elements derived from built-ins if they pass CUSTOM_ELEMENT_HANDLING.tagNameCheck. Default: `false`.
+   */
+  let CUSTOM_ELEMENT_HANDLING = Object.seal(create(null, {
+    tagNameCheck: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: null
+    },
+    attributeNameCheck: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: null
+    },
+    allowCustomizedBuiltInElements: {
+      writable: true,
+      configurable: false,
+      enumerable: true,
+      value: false
+    }
+  }));
+  /* Explicitly forbidden tags (overrides ALLOWED_TAGS/ADD_TAGS) */
+  let FORBID_TAGS = null;
+  /* Explicitly forbidden attributes (overrides ALLOWED_ATTR/ADD_ATTR) */
+  let FORBID_ATTR = null;
+  /* Decide if ARIA attributes are okay */
+  let ALLOW_ARIA_ATTR = true;
+  /* Decide if custom data attributes are okay */
+  let ALLOW_DATA_ATTR = true;
+  /* Decide if unknown protocols are okay */
+  let ALLOW_UNKNOWN_PROTOCOLS = false;
+  /* Decide if self-closing tags in attributes are allowed.
+   * Usually removed due to a mXSS issue in jQuery 3.0 */
+  let ALLOW_SELF_CLOSE_IN_ATTR = true;
+  /* Output should be safe for common template engines.
+   * This means, DOMPurify removes data attributes, mustaches and ERB
+   */
+  let SAFE_FOR_TEMPLATES = false;
+  /* Output should be safe even for XML used within HTML and alike.
+   * This means, DOMPurify removes comments when containing risky content.
+   */
+  let SAFE_FOR_XML = true;
+  /* Decide if document with <html>... should be returned */
+  let WHOLE_DOCUMENT = false;
+  /* Track whether config is already set on this instance of DOMPurify. */
+  let SET_CONFIG = false;
+  /* Decide if all elements (e.g. style, script) must be children of
+   * document.body. By default, browsers might move them to document.head */
+  let FORCE_BODY = false;
+  /* Decide if a DOM `HTMLBodyElement` should be returned, instead of a html
+   * string (or a TrustedHTML object if Trusted Types are supported).
+   * If `WHOLE_DOCUMENT` is enabled a `HTMLHtmlElement` will be returned instead
+   */
+  let RETURN_DOM = false;
+  /* Decide if a DOM `DocumentFragment` should be returned, instead of a html
+   * string  (or a TrustedHTML object if Trusted Types are supported) */
+  let RETURN_DOM_FRAGMENT = false;
+  /* Try to return a Trusted Type object instead of a string, return a string in
+   * case Trusted Types are not supported  */
+  let RETURN_TRUSTED_TYPE = false;
+  /* Output should be free from DOM clobbering attacks?
+   * This sanitizes markups named with colliding, clobberable built-in DOM APIs.
+   */
+  let SANITIZE_DOM = true;
+  /* Achieve full DOM Clobbering protection by isolating the namespace of named
+   * properties and JS variables, mitigating attacks that abuse the HTML/DOM spec rules.
+   *
+   * HTML/DOM spec rules that enable DOM Clobbering:
+   *   - Named Access on Window (§7.3.3)
+   *   - DOM Tree Accessors (§3.1.5)
+   *   - Form Element Parent-Child Relations (§4.10.3)
+   *   - Iframe srcdoc / Nested WindowProxies (§4.8.5)
+   *   - HTMLCollection (§4.2.10.2)
+   *
+   * Namespace isolation is implemented by prefixing `id` and `name` attributes
+   * with a constant string, i.e., `user-content-`
+   */
+  let SANITIZE_NAMED_PROPS = false;
+  const SANITIZE_NAMED_PROPS_PREFIX = 'user-content-';
+  /* Keep element content when removing element? */
+  let KEEP_CONTENT = true;
+  /* If a `Node` is passed to sanitize(), then performs sanitization in-place instead
+   * of importing it into a new Document and returning a sanitized copy */
+  let IN_PLACE = false;
+  /* Allow usage of profiles like html, svg and mathMl */
+  let USE_PROFILES = {};
+  /* Tags to ignore content of when KEEP_CONTENT is true */
+  let FORBID_CONTENTS = null;
+  const DEFAULT_FORBID_CONTENTS = addToSet({}, ['annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head', 'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'svg', 'template', 'thead', 'title', 'video', 'xmp']);
+  /* Tags that are safe for data: URIs */
+  let DATA_URI_TAGS = null;
+  const DEFAULT_DATA_URI_TAGS = addToSet({}, ['audio', 'video', 'img', 'source', 'image', 'track']);
+  /* Attributes safe for values like "javascript:" */
+  let URI_SAFE_ATTRIBUTES = null;
+  const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, ['alt', 'class', 'for', 'id', 'label', 'name', 'pattern', 'placeholder', 'role', 'summary', 'title', 'value', 'style', 'xmlns']);
+  const MATHML_NAMESPACE = 'http://www.w3.org/1998/Math/MathML';
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+  const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+  /* Document namespace */
+  let NAMESPACE = HTML_NAMESPACE;
+  let IS_EMPTY_INPUT = false;
+  /* Allowed XHTML+XML namespaces */
+  let ALLOWED_NAMESPACES = null;
+  const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE], stringToString);
+  let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, ['mi', 'mo', 'mn', 'ms', 'mtext']);
+  let HTML_INTEGRATION_POINTS = addToSet({}, ['annotation-xml']);
+  // Certain elements are allowed in both SVG and HTML
+  // namespace. We need to specify them explicitly
+  // so that they don't get erroneously deleted from
+  // HTML namespace.
+  const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, ['title', 'style', 'font', 'a', 'script']);
+  /* Parsing of strict XHTML documents */
+  let PARSER_MEDIA_TYPE = null;
+  const SUPPORTED_PARSER_MEDIA_TYPES = ['application/xhtml+xml', 'text/html'];
+  const DEFAULT_PARSER_MEDIA_TYPE = 'text/html';
+  let transformCaseFunc = null;
+  /* Keep a reference to config to pass to hooks */
+  let CONFIG = null;
+  /* Ideally, do not touch anything below this line */
+  /* ______________________________________________ */
+  const formElement = document.createElement('form');
+  const isRegexOrFunction = function isRegexOrFunction(testValue) {
+    return testValue instanceof RegExp || testValue instanceof Function;
+  };
+  /**
+   * _parseConfig
+   *
+   * @param cfg optional config literal
+   */
+  // eslint-disable-next-line complexity
+  const _parseConfig = function _parseConfig() {
+    let cfg = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+    if (CONFIG && CONFIG === cfg) {
+      return;
+    }
+    /* Shield configuration object from tampering */
+    if (!cfg || typeof cfg !== 'object') {
+      cfg = {};
+    }
+    /* Shield configuration object from prototype pollution */
+    cfg = clone(cfg);
+    PARSER_MEDIA_TYPE =
+    // eslint-disable-next-line unicorn/prefer-includes
+    SUPPORTED_PARSER_MEDIA_TYPES.indexOf(cfg.PARSER_MEDIA_TYPE) === -1 ? DEFAULT_PARSER_MEDIA_TYPE : cfg.PARSER_MEDIA_TYPE;
+    // HTML tags and attributes are not case-sensitive, converting to lowercase. Keeping XHTML as is.
+    transformCaseFunc = PARSER_MEDIA_TYPE === 'application/xhtml+xml' ? stringToString : stringToLowerCase;
+    /* Set configuration parameters */
+    ALLOWED_TAGS = objectHasOwnProperty(cfg, 'ALLOWED_TAGS') ? addToSet({}, cfg.ALLOWED_TAGS, transformCaseFunc) : DEFAULT_ALLOWED_TAGS;
+    ALLOWED_ATTR = objectHasOwnProperty(cfg, 'ALLOWED_ATTR') ? addToSet({}, cfg.ALLOWED_ATTR, transformCaseFunc) : DEFAULT_ALLOWED_ATTR;
+    ALLOWED_NAMESPACES = objectHasOwnProperty(cfg, 'ALLOWED_NAMESPACES') ? addToSet({}, cfg.ALLOWED_NAMESPACES, stringToString) : DEFAULT_ALLOWED_NAMESPACES;
+    URI_SAFE_ATTRIBUTES = objectHasOwnProperty(cfg, 'ADD_URI_SAFE_ATTR') ? addToSet(clone(DEFAULT_URI_SAFE_ATTRIBUTES), cfg.ADD_URI_SAFE_ATTR, transformCaseFunc) : DEFAULT_URI_SAFE_ATTRIBUTES;
+    DATA_URI_TAGS = objectHasOwnProperty(cfg, 'ADD_DATA_URI_TAGS') ? addToSet(clone(DEFAULT_DATA_URI_TAGS), cfg.ADD_DATA_URI_TAGS, transformCaseFunc) : DEFAULT_DATA_URI_TAGS;
+    FORBID_CONTENTS = objectHasOwnProperty(cfg, 'FORBID_CONTENTS') ? addToSet({}, cfg.FORBID_CONTENTS, transformCaseFunc) : DEFAULT_FORBID_CONTENTS;
+    FORBID_TAGS = objectHasOwnProperty(cfg, 'FORBID_TAGS') ? addToSet({}, cfg.FORBID_TAGS, transformCaseFunc) : clone({});
+    FORBID_ATTR = objectHasOwnProperty(cfg, 'FORBID_ATTR') ? addToSet({}, cfg.FORBID_ATTR, transformCaseFunc) : clone({});
+    USE_PROFILES = objectHasOwnProperty(cfg, 'USE_PROFILES') ? cfg.USE_PROFILES : false;
+    ALLOW_ARIA_ATTR = cfg.ALLOW_ARIA_ATTR !== false; // Default true
+    ALLOW_DATA_ATTR = cfg.ALLOW_DATA_ATTR !== false; // Default true
+    ALLOW_UNKNOWN_PROTOCOLS = cfg.ALLOW_UNKNOWN_PROTOCOLS || false; // Default false
+    ALLOW_SELF_CLOSE_IN_ATTR = cfg.ALLOW_SELF_CLOSE_IN_ATTR !== false; // Default true
+    SAFE_FOR_TEMPLATES = cfg.SAFE_FOR_TEMPLATES || false; // Default false
+    SAFE_FOR_XML = cfg.SAFE_FOR_XML !== false; // Default true
+    WHOLE_DOCUMENT = cfg.WHOLE_DOCUMENT || false; // Default false
+    RETURN_DOM = cfg.RETURN_DOM || false; // Default false
+    RETURN_DOM_FRAGMENT = cfg.RETURN_DOM_FRAGMENT || false; // Default false
+    RETURN_TRUSTED_TYPE = cfg.RETURN_TRUSTED_TYPE || false; // Default false
+    FORCE_BODY = cfg.FORCE_BODY || false; // Default false
+    SANITIZE_DOM = cfg.SANITIZE_DOM !== false; // Default true
+    SANITIZE_NAMED_PROPS = cfg.SANITIZE_NAMED_PROPS || false; // Default false
+    KEEP_CONTENT = cfg.KEEP_CONTENT !== false; // Default true
+    IN_PLACE = cfg.IN_PLACE || false; // Default false
+    IS_ALLOWED_URI$1 = cfg.ALLOWED_URI_REGEXP || IS_ALLOWED_URI;
+    NAMESPACE = cfg.NAMESPACE || HTML_NAMESPACE;
+    MATHML_TEXT_INTEGRATION_POINTS = cfg.MATHML_TEXT_INTEGRATION_POINTS || MATHML_TEXT_INTEGRATION_POINTS;
+    HTML_INTEGRATION_POINTS = cfg.HTML_INTEGRATION_POINTS || HTML_INTEGRATION_POINTS;
+    CUSTOM_ELEMENT_HANDLING = cfg.CUSTOM_ELEMENT_HANDLING || {};
+    if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck)) {
+      CUSTOM_ELEMENT_HANDLING.tagNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.tagNameCheck;
+    }
+    if (cfg.CUSTOM_ELEMENT_HANDLING && isRegexOrFunction(cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck)) {
+      CUSTOM_ELEMENT_HANDLING.attributeNameCheck = cfg.CUSTOM_ELEMENT_HANDLING.attributeNameCheck;
+    }
+    if (cfg.CUSTOM_ELEMENT_HANDLING && typeof cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements === 'boolean') {
+      CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = cfg.CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements;
+    }
+    if (SAFE_FOR_TEMPLATES) {
+      ALLOW_DATA_ATTR = false;
+    }
+    if (RETURN_DOM_FRAGMENT) {
+      RETURN_DOM = true;
+    }
+    /* Parse profile info */
+    if (USE_PROFILES) {
+      ALLOWED_TAGS = addToSet({}, text);
+      ALLOWED_ATTR = [];
+      if (USE_PROFILES.html === true) {
+        addToSet(ALLOWED_TAGS, html$1);
+        addToSet(ALLOWED_ATTR, html);
+      }
+      if (USE_PROFILES.svg === true) {
+        addToSet(ALLOWED_TAGS, svg$1);
+        addToSet(ALLOWED_ATTR, svg);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+      if (USE_PROFILES.svgFilters === true) {
+        addToSet(ALLOWED_TAGS, svgFilters);
+        addToSet(ALLOWED_ATTR, svg);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+      if (USE_PROFILES.mathMl === true) {
+        addToSet(ALLOWED_TAGS, mathMl$1);
+        addToSet(ALLOWED_ATTR, mathMl);
+        addToSet(ALLOWED_ATTR, xml);
+      }
+    }
+    /* Merge configuration parameters */
+    if (cfg.ADD_TAGS) {
+      if (ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) {
+        ALLOWED_TAGS = clone(ALLOWED_TAGS);
+      }
+      addToSet(ALLOWED_TAGS, cfg.ADD_TAGS, transformCaseFunc);
+    }
+    if (cfg.ADD_ATTR) {
+      if (ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) {
+        ALLOWED_ATTR = clone(ALLOWED_ATTR);
+      }
+      addToSet(ALLOWED_ATTR, cfg.ADD_ATTR, transformCaseFunc);
+    }
+    if (cfg.ADD_URI_SAFE_ATTR) {
+      addToSet(URI_SAFE_ATTRIBUTES, cfg.ADD_URI_SAFE_ATTR, transformCaseFunc);
+    }
+    if (cfg.FORBID_CONTENTS) {
+      if (FORBID_CONTENTS === DEFAULT_FORBID_CONTENTS) {
+        FORBID_CONTENTS = clone(FORBID_CONTENTS);
+      }
+      addToSet(FORBID_CONTENTS, cfg.FORBID_CONTENTS, transformCaseFunc);
+    }
+    /* Add #text in case KEEP_CONTENT is set to true */
+    if (KEEP_CONTENT) {
+      ALLOWED_TAGS['#text'] = true;
+    }
+    /* Add html, head and body to ALLOWED_TAGS in case WHOLE_DOCUMENT is true */
+    if (WHOLE_DOCUMENT) {
+      addToSet(ALLOWED_TAGS, ['html', 'head', 'body']);
+    }
+    /* Add tbody to ALLOWED_TAGS in case tables are permitted, see #286, #365 */
+    if (ALLOWED_TAGS.table) {
+      addToSet(ALLOWED_TAGS, ['tbody']);
+      delete FORBID_TAGS.tbody;
+    }
+    if (cfg.TRUSTED_TYPES_POLICY) {
+      if (typeof cfg.TRUSTED_TYPES_POLICY.createHTML !== 'function') {
+        throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
+      }
+      if (typeof cfg.TRUSTED_TYPES_POLICY.createScriptURL !== 'function') {
+        throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
+      }
+      // Overwrite existing TrustedTypes policy.
+      trustedTypesPolicy = cfg.TRUSTED_TYPES_POLICY;
+      // Sign local variables required by `sanitize`.
+      emptyHTML = trustedTypesPolicy.createHTML('');
+    } else {
+      // Uninitialized policy, attempt to initialize the internal dompurify policy.
+      if (trustedTypesPolicy === undefined) {
+        trustedTypesPolicy = _createTrustedTypesPolicy(trustedTypes, currentScript);
+      }
+      // If creating the internal policy succeeded sign internal variables.
+      if (trustedTypesPolicy !== null && typeof emptyHTML === 'string') {
+        emptyHTML = trustedTypesPolicy.createHTML('');
+      }
+    }
+    // Prevent further manipulation of configuration.
+    // Not available in IE8, Safari 5, etc.
+    if (freeze) {
+      freeze(cfg);
+    }
+    CONFIG = cfg;
+  };
+  /* Keep track of all possible SVG and MathML tags
+   * so that we can perform the namespace checks
+   * correctly. */
+  const ALL_SVG_TAGS = addToSet({}, [...svg$1, ...svgFilters, ...svgDisallowed]);
+  const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
+  /**
+   * @param element a DOM element whose namespace is being checked
+   * @returns Return false if the element has a
+   *  namespace that a spec-compliant parser would never
+   *  return. Return true otherwise.
+   */
+  const _checkValidNamespace = function _checkValidNamespace(element) {
+    let parent = getParentNode(element);
+    // In JSDOM, if we're inside shadow DOM, then parentNode
+    // can be null. We just simulate parent in this case.
+    if (!parent || !parent.tagName) {
+      parent = {
+        namespaceURI: NAMESPACE,
+        tagName: 'template'
+      };
+    }
+    const tagName = stringToLowerCase(element.tagName);
+    const parentTagName = stringToLowerCase(parent.tagName);
+    if (!ALLOWED_NAMESPACES[element.namespaceURI]) {
+      return false;
+    }
+    if (element.namespaceURI === SVG_NAMESPACE) {
+      // The only way to switch from HTML namespace to SVG
+      // is via <svg>. If it happens via any other tag, then
+      // it should be killed.
+      if (parent.namespaceURI === HTML_NAMESPACE) {
+        return tagName === 'svg';
+      }
+      // The only way to switch from MathML to SVG is via`
+      // svg if parent is either <annotation-xml> or MathML
+      // text integration points.
+      if (parent.namespaceURI === MATHML_NAMESPACE) {
+        return tagName === 'svg' && (parentTagName === 'annotation-xml' || MATHML_TEXT_INTEGRATION_POINTS[parentTagName]);
+      }
+      // We only allow elements that are defined in SVG
+      // spec. All others are disallowed in SVG namespace.
+      return Boolean(ALL_SVG_TAGS[tagName]);
+    }
+    if (element.namespaceURI === MATHML_NAMESPACE) {
+      // The only way to switch from HTML namespace to MathML
+      // is via <math>. If it happens via any other tag, then
+      // it should be killed.
+      if (parent.namespaceURI === HTML_NAMESPACE) {
+        return tagName === 'math';
+      }
+      // The only way to switch from SVG to MathML is via
+      // <math> and HTML integration points
+      if (parent.namespaceURI === SVG_NAMESPACE) {
+        return tagName === 'math' && HTML_INTEGRATION_POINTS[parentTagName];
+      }
+      // We only allow elements that are defined in MathML
+      // spec. All others are disallowed in MathML namespace.
+      return Boolean(ALL_MATHML_TAGS[tagName]);
+    }
+    if (element.namespaceURI === HTML_NAMESPACE) {
+      // The only way to switch from SVG to HTML is via
+      // HTML integration points, and from MathML to HTML
+      // is via MathML text integration points
+      if (parent.namespaceURI === SVG_NAMESPACE && !HTML_INTEGRATION_POINTS[parentTagName]) {
+        return false;
+      }
+      if (parent.namespaceURI === MATHML_NAMESPACE && !MATHML_TEXT_INTEGRATION_POINTS[parentTagName]) {
+        return false;
+      }
+      // We disallow tags that are specific for MathML
+      // or SVG and should never appear in HTML namespace
+      return !ALL_MATHML_TAGS[tagName] && (COMMON_SVG_AND_HTML_ELEMENTS[tagName] || !ALL_SVG_TAGS[tagName]);
+    }
+    // For XHTML and XML documents that support custom namespaces
+    if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && ALLOWED_NAMESPACES[element.namespaceURI]) {
+      return true;
+    }
+    // The code should never reach this place (this means
+    // that the element somehow got namespace that is not
+    // HTML, SVG, MathML or allowed via ALLOWED_NAMESPACES).
+    // Return false just in case.
+    return false;
+  };
+  /**
+   * _forceRemove
+   *
+   * @param node a DOM node
+   */
+  const _forceRemove = function _forceRemove(node) {
+    arrayPush(DOMPurify.removed, {
+      element: node
+    });
+    try {
+      // eslint-disable-next-line unicorn/prefer-dom-node-remove
+      getParentNode(node).removeChild(node);
+    } catch (_) {
+      remove(node);
+    }
+  };
+  /**
+   * _removeAttribute
+   *
+   * @param name an Attribute name
+   * @param element a DOM node
+   */
+  const _removeAttribute = function _removeAttribute(name, element) {
+    try {
+      arrayPush(DOMPurify.removed, {
+        attribute: element.getAttributeNode(name),
+        from: element
+      });
+    } catch (_) {
+      arrayPush(DOMPurify.removed, {
+        attribute: null,
+        from: element
+      });
+    }
+    element.removeAttribute(name);
+    // We void attribute values for unremovable "is" attributes
+    if (name === 'is') {
+      if (RETURN_DOM || RETURN_DOM_FRAGMENT) {
+        try {
+          _forceRemove(element);
+        } catch (_) {}
+      } else {
+        try {
+          element.setAttribute(name, '');
+        } catch (_) {}
+      }
+    }
+  };
+  /**
+   * _initDocument
+   *
+   * @param dirty - a string of dirty markup
+   * @return a DOM, filled with the dirty markup
+   */
+  const _initDocument = function _initDocument(dirty) {
+    /* Create a HTML document */
+    let doc = null;
+    let leadingWhitespace = null;
+    if (FORCE_BODY) {
+      dirty = '<remove></remove>' + dirty;
+    } else {
+      /* If FORCE_BODY isn't used, leading whitespace needs to be preserved manually */
+      const matches = stringMatch(dirty, /^[\r\n\t ]+/);
+      leadingWhitespace = matches && matches[0];
+    }
+    if (PARSER_MEDIA_TYPE === 'application/xhtml+xml' && NAMESPACE === HTML_NAMESPACE) {
+      // Root of XHTML doc must contain xmlns declaration (see https://www.w3.org/TR/xhtml1/normative.html#strict)
+      dirty = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + dirty + '</body></html>';
+    }
+    const dirtyPayload = trustedTypesPolicy ? trustedTypesPolicy.createHTML(dirty) : dirty;
+    /*
+     * Use the DOMParser API by default, fallback later if needs be
+     * DOMParser not work for svg when has multiple root element.
+     */
+    if (NAMESPACE === HTML_NAMESPACE) {
+      try {
+        doc = new DOMParser().parseFromString(dirtyPayload, PARSER_MEDIA_TYPE);
+      } catch (_) {}
+    }
+    /* Use createHTMLDocument in case DOMParser is not available */
+    if (!doc || !doc.documentElement) {
+      doc = implementation.createDocument(NAMESPACE, 'template', null);
+      try {
+        doc.documentElement.innerHTML = IS_EMPTY_INPUT ? emptyHTML : dirtyPayload;
+      } catch (_) {
+        // Syntax error if dirtyPayload is invalid xml
+      }
+    }
+    const body = doc.body || doc.documentElement;
+    if (dirty && leadingWhitespace) {
+      body.insertBefore(document.createTextNode(leadingWhitespace), body.childNodes[0] || null);
+    }
+    /* Work on whole document or just its body */
+    if (NAMESPACE === HTML_NAMESPACE) {
+      return getElementsByTagName.call(doc, WHOLE_DOCUMENT ? 'html' : 'body')[0];
+    }
+    return WHOLE_DOCUMENT ? doc.documentElement : body;
+  };
+  /**
+   * Creates a NodeIterator object that you can use to traverse filtered lists of nodes or elements in a document.
+   *
+   * @param root The root element or node to start traversing on.
+   * @return The created NodeIterator
+   */
+  const _createNodeIterator = function _createNodeIterator(root) {
+    return createNodeIterator.call(root.ownerDocument || root, root,
+    // eslint-disable-next-line no-bitwise
+    NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION, null);
+  };
+  /**
+   * _isClobbered
+   *
+   * @param element element to check for clobbering attacks
+   * @return true if clobbered, false if safe
+   */
+  const _isClobbered = function _isClobbered(element) {
+    return element instanceof HTMLFormElement && (typeof element.nodeName !== 'string' || typeof element.textContent !== 'string' || typeof element.removeChild !== 'function' || !(element.attributes instanceof NamedNodeMap) || typeof element.removeAttribute !== 'function' || typeof element.setAttribute !== 'function' || typeof element.namespaceURI !== 'string' || typeof element.insertBefore !== 'function' || typeof element.hasChildNodes !== 'function');
+  };
+  /**
+   * Checks whether the given object is a DOM node.
+   *
+   * @param value object to check whether it's a DOM node
+   * @return true is object is a DOM node
+   */
+  const _isNode = function _isNode(value) {
+    return typeof Node === 'function' && value instanceof Node;
+  };
+  function _executeHooks(hooks, currentNode, data) {
+    arrayForEach(hooks, hook => {
+      hook.call(DOMPurify, currentNode, data, CONFIG);
+    });
+  }
+  /**
+   * _sanitizeElements
+   *
+   * @protect nodeName
+   * @protect textContent
+   * @protect removeChild
+   * @param currentNode to check for permission to exist
+   * @return true if node was killed, false if left alive
+   */
+  const _sanitizeElements = function _sanitizeElements(currentNode) {
+    let content = null;
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeElements, currentNode, null);
+    /* Check if element is clobbered or can clobber */
+    if (_isClobbered(currentNode)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Now let's check the element's type and name */
+    const tagName = transformCaseFunc(currentNode.nodeName);
+    /* Execute a hook if present */
+    _executeHooks(hooks.uponSanitizeElement, currentNode, {
+      tagName,
+      allowedTags: ALLOWED_TAGS
+    });
+    /* Detect mXSS attempts abusing namespace confusion */
+    if (SAFE_FOR_XML && currentNode.hasChildNodes() && !_isNode(currentNode.firstElementChild) && regExpTest(/<[/\w!]/g, currentNode.innerHTML) && regExpTest(/<[/\w!]/g, currentNode.textContent)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove any occurrence of processing instructions */
+    if (currentNode.nodeType === NODE_TYPE.progressingInstruction) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove any kind of possibly harmful comments */
+    if (SAFE_FOR_XML && currentNode.nodeType === NODE_TYPE.comment && regExpTest(/<[/\w]/g, currentNode.data)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Remove element if anything forbids its presence */
+    if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+      /* Check if we have a custom element to handle */
+      if (!FORBID_TAGS[tagName] && _isBasicCustomElement(tagName)) {
+        if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, tagName)) {
+          return false;
+        }
+        if (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(tagName)) {
+          return false;
+        }
+      }
+      /* Keep content except for bad-listed elements */
+      if (KEEP_CONTENT && !FORBID_CONTENTS[tagName]) {
+        const parentNode = getParentNode(currentNode) || currentNode.parentNode;
+        const childNodes = getChildNodes(currentNode) || currentNode.childNodes;
+        if (childNodes && parentNode) {
+          const childCount = childNodes.length;
+          for (let i = childCount - 1; i >= 0; --i) {
+            const childClone = cloneNode(childNodes[i], true);
+            childClone.__removalCount = (currentNode.__removalCount || 0) + 1;
+            parentNode.insertBefore(childClone, getNextSibling(currentNode));
+          }
+        }
+      }
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Check whether element has a valid namespace */
+    if (currentNode instanceof Element && !_checkValidNamespace(currentNode)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Make sure that older browsers don't get fallback-tag mXSS */
+    if ((tagName === 'noscript' || tagName === 'noembed' || tagName === 'noframes') && regExpTest(/<\/no(script|embed|frames)/i, currentNode.innerHTML)) {
+      _forceRemove(currentNode);
+      return true;
+    }
+    /* Sanitize element content to be template-safe */
+    if (SAFE_FOR_TEMPLATES && currentNode.nodeType === NODE_TYPE.text) {
+      /* Get the element's text content */
+      content = currentNode.textContent;
+      arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+        content = stringReplace(content, expr, ' ');
+      });
+      if (currentNode.textContent !== content) {
+        arrayPush(DOMPurify.removed, {
+          element: currentNode.cloneNode()
+        });
+        currentNode.textContent = content;
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeElements, currentNode, null);
+    return false;
+  };
+  /**
+   * _isValidAttribute
+   *
+   * @param lcTag Lowercase tag name of containing element.
+   * @param lcName Lowercase attribute name.
+   * @param value Attribute value.
+   * @return Returns true if `value` is valid, otherwise false.
+   */
+  // eslint-disable-next-line complexity
+  const _isValidAttribute = function _isValidAttribute(lcTag, lcName, value) {
+    /* Make sure attribute cannot clobber */
+    if (SANITIZE_DOM && (lcName === 'id' || lcName === 'name') && (value in document || value in formElement)) {
+      return false;
+    }
+    /* Allow valid data-* attributes: At least one character after "-"
+        (https://html.spec.whatwg.org/multipage/dom.html#embedding-custom-non-visible-data-with-the-data-*-attributes)
+        XML-compatible (https://html.spec.whatwg.org/multipage/infrastructure.html#xml-compatible and http://www.w3.org/TR/xml/#d0e804)
+        We don't need to check the value; it's always URI safe. */
+    if (ALLOW_DATA_ATTR && !FORBID_ATTR[lcName] && regExpTest(DATA_ATTR, lcName)) ; else if (ALLOW_ARIA_ATTR && regExpTest(ARIA_ATTR, lcName)) ; else if (!ALLOWED_ATTR[lcName] || FORBID_ATTR[lcName]) {
+      if (
+      // First condition does a very basic check if a) it's basically a valid custom element tagname AND
+      // b) if the tagName passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
+      // and c) if the attribute name passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.attributeNameCheck
+      _isBasicCustomElement(lcTag) && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, lcTag) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(lcTag)) && (CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.attributeNameCheck, lcName) || CUSTOM_ELEMENT_HANDLING.attributeNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.attributeNameCheck(lcName)) ||
+      // Alternative, second condition checks if it's an `is`-attribute, AND
+      // the value passes whatever the user has configured for CUSTOM_ELEMENT_HANDLING.tagNameCheck
+      lcName === 'is' && CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements && (CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof RegExp && regExpTest(CUSTOM_ELEMENT_HANDLING.tagNameCheck, value) || CUSTOM_ELEMENT_HANDLING.tagNameCheck instanceof Function && CUSTOM_ELEMENT_HANDLING.tagNameCheck(value))) ; else {
+        return false;
+      }
+      /* Check value is safe. First, is attr inert? If so, is safe */
+    } else if (URI_SAFE_ATTRIBUTES[lcName]) ; else if (regExpTest(IS_ALLOWED_URI$1, stringReplace(value, ATTR_WHITESPACE, ''))) ; else if ((lcName === 'src' || lcName === 'xlink:href' || lcName === 'href') && lcTag !== 'script' && stringIndexOf(value, 'data:') === 0 && DATA_URI_TAGS[lcTag]) ; else if (ALLOW_UNKNOWN_PROTOCOLS && !regExpTest(IS_SCRIPT_OR_DATA, stringReplace(value, ATTR_WHITESPACE, ''))) ; else if (value) {
+      return false;
+    } else ;
+    return true;
+  };
+  /**
+   * _isBasicCustomElement
+   * checks if at least one dash is included in tagName, and it's not the first char
+   * for more sophisticated checking see https://github.com/sindresorhus/validate-element-name
+   *
+   * @param tagName name of the tag of the node to sanitize
+   * @returns Returns true if the tag name meets the basic criteria for a custom element, otherwise false.
+   */
+  const _isBasicCustomElement = function _isBasicCustomElement(tagName) {
+    return tagName !== 'annotation-xml' && stringMatch(tagName, CUSTOM_ELEMENT);
+  };
+  /**
+   * _sanitizeAttributes
+   *
+   * @protect attributes
+   * @protect nodeName
+   * @protect removeAttribute
+   * @protect setAttribute
+   *
+   * @param currentNode to sanitize
+   */
+  const _sanitizeAttributes = function _sanitizeAttributes(currentNode) {
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeAttributes, currentNode, null);
+    const {
+      attributes
+    } = currentNode;
+    /* Check if we have attributes; if not we might have a text node */
+    if (!attributes || _isClobbered(currentNode)) {
+      return;
+    }
+    const hookEvent = {
+      attrName: '',
+      attrValue: '',
+      keepAttr: true,
+      allowedAttributes: ALLOWED_ATTR,
+      forceKeepAttr: undefined
+    };
+    let l = attributes.length;
+    /* Go backwards over all attributes; safely remove bad ones */
+    while (l--) {
+      const attr = attributes[l];
+      const {
+        name,
+        namespaceURI,
+        value: attrValue
+      } = attr;
+      const lcName = transformCaseFunc(name);
+      const initValue = attrValue;
+      let value = name === 'value' ? initValue : stringTrim(initValue);
+      /* Execute a hook if present */
+      hookEvent.attrName = lcName;
+      hookEvent.attrValue = value;
+      hookEvent.keepAttr = true;
+      hookEvent.forceKeepAttr = undefined; // Allows developers to see this is a property they can set
+      _executeHooks(hooks.uponSanitizeAttribute, currentNode, hookEvent);
+      value = hookEvent.attrValue;
+      /* Full DOM Clobbering protection via namespace isolation,
+       * Prefix id and name attributes with `user-content-`
+       */
+      if (SANITIZE_NAMED_PROPS && (lcName === 'id' || lcName === 'name')) {
+        // Remove the attribute with this value
+        _removeAttribute(name, currentNode);
+        // Prefix the value and later re-create the attribute with the sanitized value
+        value = SANITIZE_NAMED_PROPS_PREFIX + value;
+      }
+      /* Work around a security issue with comments inside attributes */
+      if (SAFE_FOR_XML && regExpTest(/((--!?|])>)|<\/(style|title)/i, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Did the hooks approve of the attribute? */
+      if (hookEvent.forceKeepAttr) {
+        continue;
+      }
+      /* Did the hooks approve of the attribute? */
+      if (!hookEvent.keepAttr) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Work around a security issue in jQuery 3.0 */
+      if (!ALLOW_SELF_CLOSE_IN_ATTR && regExpTest(/\/>/i, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Sanitize attribute content to be template-safe */
+      if (SAFE_FOR_TEMPLATES) {
+        arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+          value = stringReplace(value, expr, ' ');
+        });
+      }
+      /* Is `value` valid for this attribute? */
+      const lcTag = transformCaseFunc(currentNode.nodeName);
+      if (!_isValidAttribute(lcTag, lcName, value)) {
+        _removeAttribute(name, currentNode);
+        continue;
+      }
+      /* Handle attributes that require Trusted Types */
+      if (trustedTypesPolicy && typeof trustedTypes === 'object' && typeof trustedTypes.getAttributeType === 'function') {
+        if (namespaceURI) ; else {
+          switch (trustedTypes.getAttributeType(lcTag, lcName)) {
+            case 'TrustedHTML':
+              {
+                value = trustedTypesPolicy.createHTML(value);
+                break;
+              }
+            case 'TrustedScriptURL':
+              {
+                value = trustedTypesPolicy.createScriptURL(value);
+                break;
+              }
+          }
+        }
+      }
+      /* Handle invalid data-* attribute set by try-catching it */
+      if (value !== initValue) {
+        try {
+          if (namespaceURI) {
+            currentNode.setAttributeNS(namespaceURI, name, value);
+          } else {
+            /* Fallback to setAttribute() for browser-unrecognized namespaces e.g. "x-schema". */
+            currentNode.setAttribute(name, value);
+          }
+          if (_isClobbered(currentNode)) {
+            _forceRemove(currentNode);
+          } else {
+            arrayPop(DOMPurify.removed);
+          }
+        } catch (_) {
+          _removeAttribute(name, currentNode);
+        }
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeAttributes, currentNode, null);
+  };
+  /**
+   * _sanitizeShadowDOM
+   *
+   * @param fragment to iterate over recursively
+   */
+  const _sanitizeShadowDOM = function _sanitizeShadowDOM(fragment) {
+    let shadowNode = null;
+    const shadowIterator = _createNodeIterator(fragment);
+    /* Execute a hook if present */
+    _executeHooks(hooks.beforeSanitizeShadowDOM, fragment, null);
+    while (shadowNode = shadowIterator.nextNode()) {
+      /* Execute a hook if present */
+      _executeHooks(hooks.uponSanitizeShadowNode, shadowNode, null);
+      /* Sanitize tags and elements */
+      _sanitizeElements(shadowNode);
+      /* Check attributes next */
+      _sanitizeAttributes(shadowNode);
+      /* Deep shadow DOM detected */
+      if (shadowNode.content instanceof DocumentFragment) {
+        _sanitizeShadowDOM(shadowNode.content);
+      }
+    }
+    /* Execute a hook if present */
+    _executeHooks(hooks.afterSanitizeShadowDOM, fragment, null);
+  };
+  // eslint-disable-next-line complexity
+  DOMPurify.sanitize = function (dirty) {
+    let cfg = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : {};
+    let body = null;
+    let importedNode = null;
+    let currentNode = null;
+    let returnNode = null;
+    /* Make sure we have a string to sanitize.
+      DO NOT return early, as this will return the wrong type if
+      the user has requested a DOM object rather than a string */
+    IS_EMPTY_INPUT = !dirty;
+    if (IS_EMPTY_INPUT) {
+      dirty = '<!-->';
+    }
+    /* Stringify, in case dirty is an object */
+    if (typeof dirty !== 'string' && !_isNode(dirty)) {
+      if (typeof dirty.toString === 'function') {
+        dirty = dirty.toString();
+        if (typeof dirty !== 'string') {
+          throw typeErrorCreate('dirty is not a string, aborting');
+        }
+      } else {
+        throw typeErrorCreate('toString is not a function');
+      }
+    }
+    /* Return dirty HTML if DOMPurify cannot run */
+    if (!DOMPurify.isSupported) {
+      return dirty;
+    }
+    /* Assign config vars */
+    if (!SET_CONFIG) {
+      _parseConfig(cfg);
+    }
+    /* Clean up removed elements */
+    DOMPurify.removed = [];
+    /* Check if dirty is correctly typed for IN_PLACE */
+    if (typeof dirty === 'string') {
+      IN_PLACE = false;
+    }
+    if (IN_PLACE) {
+      /* Do some early pre-sanitization to avoid unsafe root nodes */
+      if (dirty.nodeName) {
+        const tagName = transformCaseFunc(dirty.nodeName);
+        if (!ALLOWED_TAGS[tagName] || FORBID_TAGS[tagName]) {
+          throw typeErrorCreate('root node is forbidden and cannot be sanitized in-place');
+        }
+      }
+    } else if (dirty instanceof Node) {
+      /* If dirty is a DOM element, append to an empty document to avoid
+         elements being stripped by the parser */
+      body = _initDocument('<!---->');
+      importedNode = body.ownerDocument.importNode(dirty, true);
+      if (importedNode.nodeType === NODE_TYPE.element && importedNode.nodeName === 'BODY') {
+        /* Node is already a body, use as is */
+        body = importedNode;
+      } else if (importedNode.nodeName === 'HTML') {
+        body = importedNode;
+      } else {
+        // eslint-disable-next-line unicorn/prefer-dom-node-append
+        body.appendChild(importedNode);
+      }
+    } else {
+      /* Exit directly if we have nothing to do */
+      if (!RETURN_DOM && !SAFE_FOR_TEMPLATES && !WHOLE_DOCUMENT &&
+      // eslint-disable-next-line unicorn/prefer-includes
+      dirty.indexOf('<') === -1) {
+        return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(dirty) : dirty;
+      }
+      /* Initialize the document to work on */
+      body = _initDocument(dirty);
+      /* Check we have a DOM node from the data */
+      if (!body) {
+        return RETURN_DOM ? null : RETURN_TRUSTED_TYPE ? emptyHTML : '';
+      }
+    }
+    /* Remove first element node (ours) if FORCE_BODY is set */
+    if (body && FORCE_BODY) {
+      _forceRemove(body.firstChild);
+    }
+    /* Get node iterator */
+    const nodeIterator = _createNodeIterator(IN_PLACE ? dirty : body);
+    /* Now start iterating over the created document */
+    while (currentNode = nodeIterator.nextNode()) {
+      /* Sanitize tags and elements */
+      _sanitizeElements(currentNode);
+      /* Check attributes next */
+      _sanitizeAttributes(currentNode);
+      /* Shadow DOM detected, sanitize it */
+      if (currentNode.content instanceof DocumentFragment) {
+        _sanitizeShadowDOM(currentNode.content);
+      }
+    }
+    /* If we sanitized `dirty` in-place, return it. */
+    if (IN_PLACE) {
+      return dirty;
+    }
+    /* Return sanitized string or DOM */
+    if (RETURN_DOM) {
+      if (RETURN_DOM_FRAGMENT) {
+        returnNode = createDocumentFragment.call(body.ownerDocument);
+        while (body.firstChild) {
+          // eslint-disable-next-line unicorn/prefer-dom-node-append
+          returnNode.appendChild(body.firstChild);
+        }
+      } else {
+        returnNode = body;
+      }
+      if (ALLOWED_ATTR.shadowroot || ALLOWED_ATTR.shadowrootmode) {
+        /*
+          AdoptNode() is not used because internal state is not reset
+          (e.g. the past names map of a HTMLFormElement), this is safe
+          in theory but we would rather not risk another attack vector.
+          The state that is cloned by importNode() is explicitly defined
+          by the specs.
+        */
+        returnNode = importNode.call(originalDocument, returnNode, true);
+      }
+      return returnNode;
+    }
+    let serializedHTML = WHOLE_DOCUMENT ? body.outerHTML : body.innerHTML;
+    /* Serialize doctype if allowed */
+    if (WHOLE_DOCUMENT && ALLOWED_TAGS['!doctype'] && body.ownerDocument && body.ownerDocument.doctype && body.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, body.ownerDocument.doctype.name)) {
+      serializedHTML = '<!DOCTYPE ' + body.ownerDocument.doctype.name + '>\n' + serializedHTML;
+    }
+    /* Sanitize final string template-safe */
+    if (SAFE_FOR_TEMPLATES) {
+      arrayForEach([MUSTACHE_EXPR, ERB_EXPR, TMPLIT_EXPR], expr => {
+        serializedHTML = stringReplace(serializedHTML, expr, ' ');
+      });
+    }
+    return trustedTypesPolicy && RETURN_TRUSTED_TYPE ? trustedTypesPolicy.createHTML(serializedHTML) : serializedHTML;
+  };
+  DOMPurify.setConfig = function () {
+    let cfg = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
+    _parseConfig(cfg);
+    SET_CONFIG = true;
+  };
+  DOMPurify.clearConfig = function () {
+    CONFIG = null;
+    SET_CONFIG = false;
+  };
+  DOMPurify.isValidAttribute = function (tag, attr, value) {
+    /* Initialize shared config vars if necessary. */
+    if (!CONFIG) {
+      _parseConfig({});
+    }
+    const lcTag = transformCaseFunc(tag);
+    const lcName = transformCaseFunc(attr);
+    return _isValidAttribute(lcTag, lcName, value);
+  };
+  DOMPurify.addHook = function (entryPoint, hookFunction) {
+    if (typeof hookFunction !== 'function') {
+      return;
+    }
+    arrayPush(hooks[entryPoint], hookFunction);
+  };
+  DOMPurify.removeHook = function (entryPoint, hookFunction) {
+    if (hookFunction !== undefined) {
+      const index = arrayLastIndexOf(hooks[entryPoint], hookFunction);
+      return index === -1 ? undefined : arraySplice(hooks[entryPoint], index, 1)[0];
+    }
+    return arrayPop(hooks[entryPoint]);
+  };
+  DOMPurify.removeHooks = function (entryPoint) {
+    hooks[entryPoint] = [];
+  };
+  DOMPurify.removeAllHooks = function () {
+    hooks = _createHooksMap();
+  };
+  return DOMPurify;
+}
+var purify = createDOMPurify();
 
 var defaults = {exports: {}};
 
@@ -7715,2667 +7483,7 @@ function requireTemp () {
 var tempExports = requireTemp();
 var temp = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(tempExports);
 
-var _tmpl$$5 = /*#__PURE__*/web.template(`<div class=github-AtomTextEditor-container>`);
-// Props on the view component that correspond exactly to properties on the
-// `TextEditor` instance. When any of these change, we should automatically
-// update the corresponding property on our `TextEditor`.
-const MODEL_PROPS = ['mini', 'readOnly', 'placeholderText', 'lineNumberGutterVisible', 'autoHeight', 'autoWidth', 'softWrapped'];
-const EMPTY_CLASS = 'github-AtomTextEditor-empty';
-const TextEditorContext = solid.createContext();
-/**
- * Construct an instance of `TextEditor`.
- *
- * To populate it with text content, create a {@link TextBuffer} and set its
- * content to some text.
- *
- * You can specify markers, marker layers, and decorations within the editor
- * by using the {@link Marker}, {@link MarkerLayer}, and {@link Decoration}
- * components as descendants of `AtomTextEditor`.
- */
-function AtomTextEditor(rawProps) {
-  const props = solid.mergeProps({
-    didChangeCursorPosition: EMPTY_FUNCTION,
-    didAddSelection: EMPTY_FUNCTION,
-    didChangeSelectionRange: EMPTY_FUNCTION,
-    didDestroySelection: EMPTY_FUNCTION,
-    hideEmptiness: false,
-    preselect: false,
-    tabIndex: 0
-  }, rawProps);
-  // Split off the props that can be updated directly via `TextEditor#update`.
-  const [modelProps] = solid.splitProps(props, MODEL_PROPS);
-  const subs = new atom$1.CompositeDisposable();
-  let refParent;
-  let refElement;
-  let refModel;
-  const observeSelections = selection => {
-    let selectionSubs = new atom$1.CompositeDisposable(selection.onDidChangeRange(props.didChangeSelectionRange), selection.onDidDestroy(() => {
-      selectionSubs.dispose();
-      subs.remove(selectionSubs);
-      props.didDestroySelection(selection);
-    }));
-    subs.add(selectionSubs);
-    props.didAddSelection(selection);
-  };
-  const observeEmptiness = () => {
-    if (!refModel || !refElement) return;
-    if (refModel.isEmpty() && props.hideEmptiness) {
-      refElement.classList.add(EMPTY_CLASS);
-    } else {
-      refElement.classList.remove(EMPTY_CLASS);
-    }
-  };
-  // const contains = (element) => {
-  //   return elementRef?.contains(element) ?? false;
-  // };
-  //
-  // const focus = () => {
-  //   requestAnimationFrame(() => elementRef?.focus());
-  // };
-  // `buffer` can be specified at construction time, but it cannot be passed
-  // to `TextEditor#update`.
-  refModel = new atom$1.TextEditor({
-    ...modelProps,
-    buffer: props.buffer
-  });
-  if (props.refModel) {
-    assignRef(props.refModel, refModel);
-  }
-  refModel.getElement().tabIndex = props.tabIndex;
-  refElement = refModel.getElement();
-  if (props.ref) {
-    assignRef(props.ref, refElement);
-  }
-  if (props.class) {
-    refElement.classList.add(props.class);
-  }
-  if (props.preselect) {
-    refModel.selectAll();
-  }
-  subs.add(refModel.onDidChangeCursorPosition(props.didChangeCursorPosition), refModel.observeSelections(observeSelections), refModel.onDidChange(observeEmptiness));
-  if (props.hideEmptiness) {
-    if (refModel.isEmpty()) {
-      refElement.classList.add(EMPTY_CLASS);
-    } else {
-      refElement.classList.remove(EMPTY_CLASS);
-    }
-  }
-  solid.onMount(() => {
-    refParent.appendChild(refModel.getElement());
-  });
-  // Update the `TextEditor` instance whenever the model props themselves
-  // change.
-  solid.createEffect(() => refModel.update(modelProps));
-  solid.onCleanup(() => {
-    refModel?.destroy();
-    subs?.dispose();
-  });
-  // We render a container into which we inject the `TextEditor`’s element upon
-  // mount.
-  //
-  // We also render a context provider that all of this component’s children
-  // render into. This allows, e.g., a `Marker` component to describe a marker
-  // for this specific editor without redundantly requiring a separate `editor`
-  // prop.
-  return [(() => {
-    var _el$ = _tmpl$$5();
-    var _ref$ = refParent;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$) : refParent = _el$;
-    return _el$;
-  })(), solid.createComponent(TextEditorContext.Provider, {
-    value: {
-      editor: refModel
-    },
-    get children() {
-      return props.children;
-    }
-  })];
-}
-
-const MARKER_LAYER_PROPS = ['maintainHistory', 'persistent'];
-function BareMarkerLayer(rawProps) {
-  const props = solid.mergeProps({
-    handleID: EMPTY_FUNCTION,
-    handleLayer: EMPTY_FUNCTION
-  }, rawProps);
-  let [markerLayerProps] = solid.splitProps(props, MARKER_LAYER_PROPS);
-  let subs = new atom$1.CompositeDisposable();
-  let layerSub;
-  let layerRef;
-  const createLayer = () => {
-    if (!props.editor) return;
-    // TODO: Support adoption of this layer by a different `TextEditor`. Not
-    // done yet because I'm not sure we need it.
-    if (layerRef) return;
-    if (layerSub) {
-      subs.remove(layerSub);
-      layerSub.dispose();
-    }
-    if (props.external !== undefined) {
-      layerRef = props.editor.getMarkerLayer(Number(props.external.id));
-      if (!layerRef) return null;
-      // @ts-ignore internal property
-      if (layerRef !== props.external && layerRef.bufferMarkerLayer !== props.external) {
-        // Oops, same layer ID on a different TextEditor.
-        return null;
-      }
-      layerSub = new atom$1.Disposable();
-    } else {
-      layerRef = props.editor.addMarkerLayer(markerLayerProps);
-      layerSub = new atom$1.Disposable(() => {
-        layerRef?.destroy();
-        assignRef(props.handleLayer, undefined);
-        props.handleID(undefined);
-      });
-    }
-    assignRef(props.handleLayer, layerRef);
-    props.handleID(Number(layerRef.id));
-    subs.add(layerSub);
-  };
-  // Try creating the layer immediately just in case we have an editor
-  // reference already…
-  createLayer();
-  // …otherwise wait until after initial render.
-  solid.createEffect(() => createLayer());
-  const decorableContextValue = () => ({
-    layerRef,
-    decorateMethod: 'decorateMarkerLayer'
-  });
-  return solid.createComponent(MarkerLayerContext.Provider, {
-    value: layerRef,
-    get children() {
-      return solid.createComponent(DecorableContext.Provider, {
-        get value() {
-          return decorableContextValue();
-        },
-        get children() {
-          return props.children;
-        }
-      });
-    }
-  });
-}
-/**
- * Create a `MarkerLayer` within the nearest `TextEditor` ancestor.
- *
- * This marker layer can be decorated in one fell swoop by including a
- * {@link Decoration} component as a direct child of this component.
- */
-function MarkerLayer(props) {
-  const editorContextValue = solid.useContext(TextEditorContext);
-  if (!editorContextValue) {
-    throw new Error('MarkerLayer must descend from an AtomTextEditor component');
-  }
-  const {
-    editor
-  } = editorContextValue;
-  solid.createEffect(() => {
-    console.log('In MarkerLayer with handleLayer value:', props.handleLayer);
-  });
-  return solid.createComponent(BareMarkerLayer, solid.mergeProps({
-    editor: editor
-  }, props));
-}
-const MarkerLayerContext = solid.createContext();
-
-const MARKER_PROPS = ['exclusive', 'reversed', 'invalidate'];
-const MarkerContext = solid.createContext();
-const DecorableContext = solid.createContext();
-function BareMarker(rawProps) {
-  const props = solid.mergeProps({
-    onDidChange: EMPTY_FUNCTION,
-    handleID: EMPTY_FUNCTION,
-    handleMarker: EMPTY_FUNCTION
-  }, rawProps);
-  console.log('[BareMarker] props:', props);
-  let markerRef;
-  const [marker, setMarker] = solid.createSignal(undefined);
-  let markerSubs = new atom$1.CompositeDisposable();
-  let subs = new atom$1.CompositeDisposable();
-  solid.createEffect(() => {
-    if (!markerRef) return;
-    props.handleMarker(markerRef);
-  });
-  const didChange = event => {
-    let reversed = markerRef?.isReversed() ?? false;
-    let oldBufferStartPosition = reversed ? event.oldHeadBufferPosition : event.oldTailBufferPosition;
-    let oldBufferEndPosition = reversed ? event.oldTailBufferPosition : event.oldHeadBufferPosition;
-    let newBufferStartPosition = reversed ? event.newHeadBufferPosition : event.newTailBufferPosition;
-    let newBufferEndPosition = reversed ? event.newTailBufferPosition : event.newHeadBufferPosition;
-    props.onDidChange({
-      oldRange: new atom$1.Range(oldBufferStartPosition, oldBufferEndPosition),
-      newRange: new atom$1.Range(newBufferStartPosition, newBufferEndPosition),
-      ...event
-    });
-  };
-  const createMarker = () => {
-    if (!props.markable) return;
-    markerSubs?.dispose();
-    markerSubs = new atom$1.CompositeDisposable();
-    subs.add(markerSubs);
-    let [options] = solid.splitProps(props, MARKER_PROPS);
-    let newMarker;
-    if (props.id !== undefined) {
-      // The `id` property references an existing marker. So we'll look it up…
-      newMarker = props.markable.getMarker(props.id);
-      // …but if it doesn't exist, we can't proceed.
-      if (!newMarker) {
-        throw new Error(`Invalid marker ID: ${props.id}`);
-      }
-      newMarker.setProperties(options);
-    } else {
-      if (!props.bufferRange) return;
-      // No `id` property given, so we'll create a new `Marker`.
-      newMarker = props.markable.markBufferRange(props.bufferRange, options);
-      markerSubs.add(new atom$1.Disposable(() => newMarker?.destroy()));
-    }
-    markerSubs.add(newMarker.onDidChange(didChange));
-    markerRef = newMarker;
-    setMarker(newMarker);
-    // @ts-ignore
-    props.handleID(newMarker.id);
-  };
-  if (props.markable) {
-    // We don't need to wait until mount in order to attach this marker.
-    createMarker();
-  }
-  // This will run every time `props.markable` changes on or after mount. We
-  // can use this as another chance to create the marker if `props.markable`
-  // wasn't ready before mount. It's also our chance to recreate the marker if
-  // `props.markable` changes later on.
-  solid.createEffect(() => {
-    if (marker()) return;
-    if (!props.markable) return;
-    createMarker();
-  });
-  solid.onCleanup(() => subs?.dispose());
-  // Keep the marker itself in sync if `props.bufferRange` changes
-  // later.
-  solid.createEffect(() => markerRef?.setBufferRange(props.bufferRange));
-  // createEffect(
-  //   on(
-  //     () => props.bufferRange,
-  //     (current, prev) => {
-  //       if (!prev || !current.isEqual(prev)) {
-  //         markerRef?.setBufferRange(current);
-  //       }
-  //     }
-  //   )
-  // );
-  let decorableContextValue = () => ({
-    markerRef: marker(),
-    decorateMethod: 'decorateMarker'
-  });
-  return solid.createComponent(MarkerContext.Provider, {
-    get value() {
-      return marker();
-    },
-    get children() {
-      return solid.createComponent(DecorableContext.Provider, {
-        get value() {
-          return decorableContextValue();
-        },
-        get children() {
-          return props.children;
-        }
-      });
-    }
-  });
-}
-/**
- * Create a marker within the given context.
- *
- * The marker will attach to the nearest applicable ancestor — either
- * {@link AtomTextEditor} or {@link MarkerLayer}. It is invalid to
- * use this component anywhere it _does not_ eventually descend from
- * one of these two ancestors.
- */
-function Marker(props) {
-  const layer = solid.useContext(MarkerLayerContext);
-  const editorContextValue = solid.useContext(TextEditorContext);
-  if (!editorContextValue) {
-    throw new Error(`Marker must descend from AtomTextEditor component`);
-  }
-  let {
-    editor
-  } = editorContextValue;
-  const markable = () => layer ?? editor;
-  return solid.createComponent(BareMarker, solid.mergeProps(props, {
-    get markable() {
-      return markable();
-    }
-  }));
-}
-
-var _tmpl$$4 = /*#__PURE__*/web.template(`<div class=atom-solidjs-portal-dummy>`);
-const DECORATION_PROPS = ['type', 'class', 'style', 'onlyHead', 'onlyEmpty', 'onlyNonEmpty', 'omitEmptyLastRow', 'position', 'order', 'avoidOverflow', 'gutterName'];
-function buildDecorationOptions(props) {
-  let result = {};
-  for (let prop of DECORATION_PROPS) {
-    result[prop] = props[prop];
-  }
-  return result;
-}
-function markerLayersAreEqual(markerLayer, comparisonLayer) {
-  return markerLayer === comparisonLayer;
-}
-function displayMarkerLayersAreEqual(displayMarkerLayer, comparisonLayer) {
-  if (comparisonLayer.constructor.name !== 'DisplayMarkerLayer') {
-    return markerLayersAreEqual(displayMarkerLayer.bufferMarkerLayer, comparisonLayer);
-  }
-  if (displayMarkerLayer.id !== comparisonLayer.id) return false;
-  if (displayMarkerLayer.displayLayer !== comparisonLayer.displayLayer) return false;
-  return true;
-}
-/**
- * Check whether a `DisplayMarkerLayer` belongs to a `TextEditor`.
- */
-function layerBelongsToEditor(layer, editor) {
-  let comparisonLayer = editor.getMarkerLayer(Number(layer.id));
-  if (!comparisonLayer) return false;
-  return displayMarkerLayersAreEqual(layer, comparisonLayer);
-}
-/**
- * Check whether a `DisplayMarker` belongs to a `DisplayMarkerLayer`.
- */
-function markerBelongsToLayer(marker, layer) {
-  // @ts-ignore TODO: Fix in `@pulsar/types`
-  let comparisonMarker = layer.getMarker(marker.id);
-  if (!comparisonMarker) return false;
-  return comparisonMarker === marker;
-}
-/**
- * Check whether a `DisplayMarker` belongs to a `TextEditor` — either directly
- * or via membership in a layer that belongs to the editor.
- */
-function markerBelongsToEditor(marker, editor, layer) {
-  // @ts-ignore
-  let comparisonMarker = editor.getMarker(marker.id);
-  if (comparisonMarker) {
-    return comparisonMarker === marker;
-  } else if (layer) {
-    return markerBelongsToLayer(marker, layer) && layerBelongsToEditor(layer, editor);
-  }
-  return false;
-}
-function BareDecoration(rawProps) {
-  let props = solid.mergeProps({
-    decorateMethod: 'decorateMarker'
-  }, rawProps);
-  let decoration;
-  let subEditor = new eventKit.eventKitExports.Disposable();
-  let subDecorable = new eventKit.eventKitExports.Disposable();
-  let subGutter = new eventKit.eventKitExports.Disposable();
-  let node;
-  if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
-    node = document.createElement('div');
-    node.className = index.classnames('react-atom-decoration', props.class);
-  }
-  // Some kinds of decorations just apply a class name to an empty element.
-  // Others inject arbitrary content into the editor.
-  const usesItem = () => node !== null;
-  const observeParents = () => {
-    let {
-      editor,
-      marker,
-      layer,
-      decorateMethod
-    } = props;
-    decoration?.destroy();
-    // @ts-ignore
-    let editorIsValid = !(editor?.isDestroyed() ?? true);
-    let decorableIsValid = true;
-    if (layer) {
-      decorableIsValid = !layer.isDestroyed();
-    } else if (marker) {
-      decorableIsValid = !marker.isDestroyed();
-    }
-    // Ensure the `Marker` or `MarkerLayer` corresponds to the context's
-    // `TextEditor`.
-    let decorableMatches = false;
-    if (editor) {
-      // Sanity check: if we've been given a layer or marker (or both), assert
-      // that this is the correct editor.
-      if (layer) {
-        if (layerBelongsToEditor(layer, editor)) {
-          // console.debug('[BareDecoration] Layer belongs to this editor!');
-          decorableMatches = true;
-        }
-      } else if (marker) {
-        if (markerBelongsToEditor(marker, editor, layer)) {
-          // console.debug('[BareDecoration] Marker belongs to this editor!');
-          decorableMatches = true;
-        }
-      }
-    }
-    // If we have a marker, that's what we're decorating. Otherwise we're
-    // decorating all the markers of a given layer.
-    let decorationTarget = marker ?? layer;
-    if (!editorIsValid || !decorableIsValid || !decorableMatches) {
-      return;
-    }
-    // console.warn('[BareDecoration] Proceeding to creation!', decorationTarget);
-    // Delay decoration creation when it's a gutter type; instead wait for the
-    // `Gutter` to be added to the editor first.
-    if (props.type === 'gutter') {
-      if (!props.gutterName) {
-        throw new Error('You are trying to decorate a gutter but did not supply the `gutterName` prop.');
-      }
-      subGutter = editor.observeGutters(gutter => {
-        // @ts-ignore
-        if (gutter.name && gutter.name === props.gutterName) {
-          createDecoration(editor, decorateMethod, decorationTarget);
-        }
-      });
-      return;
-    }
-    createDecoration(editor, decorateMethod, decorationTarget);
-  };
-  const createDecoration = (editor, decorateMethod, target) => {
-    let opts = buildDecorationOptions(props);
-    if (usesItem() && node) opts.item = node;
-    decoration = editor[decorateMethod](target, opts);
-  };
-  solid.onCleanup(() => {
-    decoration?.destroy();
-    subEditor?.dispose();
-    subDecorable?.dispose();
-    subGutter?.dispose();
-  });
-  // Decoration shouldn't happen until an editor is visible.
-  solid.createEffect(() => observeParents());
-  // TODO: Create convenience class around SolidJS’s `Portal` that
-  // automatically wraps the inner content in a `div` with a known class name.
-  //
-  // If we don't do this, SolidJS will wrap the content in its own bare `div`
-  // (for confusing internal reasons), so if we do it ourselves, we can at
-  // least have more control over its styling.
-  //
-  // Such a wrapper `div` would have its own class name that we could target in
-  // the CSS; we'd want it to do `display: contents` cases so we could pretend
-  // the `div` isn't even there.
-  return solid.createComponent(solid.Show, {
-    get when() {
-      return node && usesItem();
-    },
-    get children() {
-      return solid.createComponent(web.Portal, {
-        mount: node,
-        get children() {
-          var _el$ = _tmpl$$4();
-          web.insert(_el$, () => props.children);
-          return _el$;
-        }
-      });
-    }
-  });
-}
-/**
- * Apply decorations to the nearest ancestor {@link DisplayMarker} or
- * {@link DisplayMarkerLayer}.
- *
- * You may also apply a decoration to a pre-existing {@link DisplayMarker} or
- * {@link DisplayMarkerLayer} by passing it as the `decorable` prop.
- */
-function Decoration(props) {
-  const editorContextValue = solid.useContext(TextEditorContext);
-  const decorable = solid.useContext(DecorableContext);
-  const markerLayer = solid.useContext(MarkerLayerContext);
-  const {
-    editor: editorFromContext
-  } = editorContextValue ?? {};
-  let {
-    layerRef,
-    markerRef,
-    decorateMethod: decorateMethodFromContext
-  } = decorable ?? {};
-  let layer = () => markerLayer ?? layerRef;
-  let editor = () => editorFromContext ?? props.editor;
-  let marker = () => {
-    if (isDisplayMarker(props.decorable)) {
-      return props.decorable;
-    } else if (markerRef) {
-      return markerRef;
-    }
-  };
-  if (!editor) {
-    throw new Error('Decoration must designate a TextEditor via either props or context');
-  }
-  const decorateMethod = () => {
-    if (decorateMethodFromContext) {
-      return decorateMethodFromContext;
-    } else if (layer()) {
-      return 'decorateMarkerLayer';
-    } else {
-      return 'decorateMarker';
-    }
-  };
-  return solid.createComponent(BareDecoration, solid.mergeProps(props, {
-    get editor() {
-      return editor();
-    },
-    get layer() {
-      return layer();
-    },
-    get marker() {
-      return marker();
-    },
-    get decorateMethod() {
-      return decorateMethod();
-    }
-  }));
-}
-function isDisplayMarker(decorable) {
-  if (!decorable) return false;
-  return decorable.constructor.name === 'DisplayMarker';
-}
-
-const GUTTER_PROPS = ['name', 'priority', 'visible', 'type', 'labelFn', 'onMouseDown', 'onMouseMove', 'class'];
-function buildGutterOptions(props) {
-  let result = {
-    name: ''
-  };
-  for (let prop of GUTTER_PROPS) {
-    result[prop] = props[prop];
-  }
-  if (typeof result.name !== 'string') {
-    throw new Error('Invalid gutter options!');
-  }
-  if (!('priority' in result) || !('type' in result)) {
-    console.log('[Gutter] RESULT:', result);
-    throw new Error('Missing required properties!');
-  }
-  return result;
-}
-function BareGutter(rawProps) {
-  let props = solid.mergeProps({
-    visible: true,
-    type: 'decorated',
-    labelFn: EMPTY_FUNCTION
-  }, rawProps);
-  console.log('[BareGutter] props:', props);
-  let [gutterProps] = solid.splitProps(props, GUTTER_PROPS);
-  const [gutter, setGutter] = solid.createSignal(null);
-  let sub = new eventKit.eventKitExports.Disposable();
-  solid.onCleanup(() => {
-    try {
-      sub.dispose();
-    } catch (e) {
-      // Gutter already destroyed; disregard.
-    }
-  });
-  // Attach this gutter to the current editor.
-  solid.createEffect(() => {
-    sub.dispose();
-    sub = observeEditor(props.editor);
-  });
-  const observeEditor = editor => {
-    setGutter(prev => {
-      prev?.destroy();
-      let options = buildGutterOptions(gutterProps);
-      return editor.addGutter(options);
-    });
-    return new eventKit.eventKitExports.Disposable(() => gutter()?.destroy());
-  };
-  return null;
-}
-function Gutter(props) {
-  const editorContextValue = solid.useContext(TextEditorContext);
-  if (!editorContextValue) {
-    throw new Error(`Gutter must be a descendant of an AtomTextEditor`);
-  }
-  const {
-    editor
-  } = editorContextValue;
-  return solid.createComponent(BareGutter, solid.mergeProps(props, {
-    editor: editor
-  }));
-}
-
-var _tmpl$$3 = /*#__PURE__*/web.template(`<button class="icon icon-comment">`);
-function CommentGutterDecorationController(rawProps) {
-  let props = solid.mergeProps({
-    extraClasses: []
-  }, rawProps);
-  let range = () => atom$1.Range.fromObject([[props.commentRow, 0], [props.commentRow, Infinity]]);
-  const openReviewThread = async _threadId => {
-    // TODO
-    // const uri = ReviewsItem.buildURI({
-    //   host: props.endpoint.getHost(),
-    //   owner: props.owner,
-    //   repo: props.repo,
-    //   number: props.number,
-    //   workdir: props.workdir
-    // });
-    // const reviewsItem = await props.workspace.open(uri, { searchAllPanes: true });
-    // reviewsItem.jumpToThread(threadId);
-  };
-  return solid.createComponent(Marker, {
-    get editor() {
-      return props.editor;
-    },
-    exclusive: true,
-    invalidate: "surround",
-    get bufferRange() {
-      return range();
-    },
-    get children() {
-      return solid.createComponent(Decoration, {
-        get editor() {
-          return props.editor;
-        },
-        type: "gutter",
-        gutterName: "github-comment-icon",
-        get ["class"]() {
-          return `github-editorCommentGutterIcon ${props.extraClasses.join(' ')}`;
-        },
-        get children() {
-          var _el$ = _tmpl$$3();
-          _el$.$$click = () => openReviewThread(props.threadId);
-          return _el$;
-        }
-      });
-    }
-  });
-}
-web.delegateEvents(["click"]);
-
-var _tmpl$$2 = /*#__PURE__*/web.template(`<span class=github-FilePatchHeaderView-basename>`),
-  _tmpl$2$2 = /*#__PURE__*/web.template(`<span><span class=github-FilePatchHeaderView-basename>`),
-  _tmpl$3$2 = /*#__PURE__*/web.template(`<span><span>→`),
-  _tmpl$4$1 = /*#__PURE__*/web.template(`<button class=github-FilePatchView-collapseButton>`),
-  _tmpl$5$1 = /*#__PURE__*/web.template(`<span>Changes for `),
-  _tmpl$6$1 = /*#__PURE__*/web.template(`<header class=github-FilePatchView-header><span class=github-FilePatchView-title>`);
-function Path(props) {
-  let dirname = () => path.dirname(props.filePath);
-  let basename = () => path.basename(props.filePath);
-  let isDot = () => dirname() === '.';
-  return [solid.createComponent(solid.Show, {
-    get when() {
-      return isDot();
-    },
-    get children() {
-      var _el$ = _tmpl$$2();
-      web.insert(_el$, basename);
-      return _el$;
-    }
-  }), solid.createComponent(solid.Show, {
-    get when() {
-      return !isDot();
-    },
-    get children() {
-      var _el$2 = _tmpl$2$2(),
-        _el$3 = _el$2.firstChild;
-      web.insert(_el$2, dirname, _el$3);
-      web.insert(_el$2, () => path.sep, _el$3);
-      web.insert(_el$3, basename);
-      return _el$2;
-    }
-  })];
-}
-function DisplayPath(props) {
-  let hasTwoPaths = () => props.newPath && props.newPath !== props.relPath;
-  return [solid.createComponent(solid.Show, {
-    get when() {
-      return hasTwoPaths();
-    },
-    get children() {
-      var _el$4 = _tmpl$3$2(),
-        _el$5 = _el$4.firstChild;
-      web.insert(_el$4, solid.createComponent(Path, {
-        get filePath() {
-          return props.relPath;
-        }
-      }), _el$5);
-      web.insert(_el$4, solid.createComponent(Path, {
-        get filePath() {
-          return props.newPath;
-        }
-      }), null);
-      return _el$4;
-    }
-  }), solid.createComponent(solid.Show, {
-    get when() {
-      return !hasTwoPaths();
-    },
-    get children() {
-      return solid.createComponent(Path, {
-        get filePath() {
-          return props.relPath;
-        }
-      });
-    }
-  })];
-}
-function FilePatchHeaderView(props) {
-  const isCommitOrIssueishDetailItem = () => {
-    return ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
-  };
-  const isChangedFileItem = () => props.itemType === 'ChangedFileItem';
-  const hasUnstagedChangedFileItem = () => {
-    return props.itemType === 'ChangedFileItem' && props.stagingStatus === 'unstaged';
-  };
-  const togglePatchCollapse = () => {
-    if (props.isCollapsed) {
-      props.triggerExpand();
-    } else {
-      props.triggerCollapse();
-    }
-  };
-  return (() => {
-    var _el$6 = _tmpl$6$1(),
-      _el$8 = _el$6.firstChild;
-    web.insert(_el$6, solid.createComponent(solid.Show, {
-      get when() {
-        return !isChangedFileItem();
-      },
-      get children() {
-        var _el$7 = _tmpl$4$1();
-        _el$7.$$click = togglePatchCollapse;
-        web.insert(_el$7, solid.createComponent(lib_atom_octicon, {
-          "class": "github-FilePatchView-collapseButtonIcon",
-          get icon() {
-            return props.isCollapsed ? 'chevron-right' : 'chevron-down';
-          }
-        }));
-        return _el$7;
-      }
-    }), _el$8);
-    web.insert(_el$8, solid.createComponent(solid.Show, {
-      get when() {
-        return isChangedFileItem();
-      },
-      get children() {
-        var _el$9 = _tmpl$5$1(),
-          _el$0 = _el$9.firstChild;
-        web.insert(_el$9, () => titleize(props.stagingStatus), _el$0);
-        web.insert(_el$9, solid.createComponent(DisplayPath, {
-          get relPath() {
-            return props.relPath;
-          },
-          get newPath() {
-            return props.newPath;
-          }
-        }), null);
-        return _el$9;
-      }
-    }), null);
-    web.insert(_el$8, solid.createComponent(solid.Show, {
-      get when() {
-        return !isChangedFileItem();
-      },
-      get children() {
-        return solid.createComponent(DisplayPath, {
-          get relPath() {
-            return props.relPath;
-          },
-          get newPath() {
-            return props.newPath;
-          }
-        });
-      }
-    }), null);
-    web.insert(_el$6, solid.createComponent(solid.Show, {
-      get when() {
-        return !isCommitOrIssueishDetailItem();
-      },
-      get children() {
-        return solid.createComponent(lib_atom_button.ButtonGroup, {
-          get children() {
-            return [solid.createComponent(solid.Show, {
-              get when() {
-                return hasUnstagedChangedFileItem();
-              },
-              get children() {
-                return solid.createComponent(lib_atom_button.default, {
-                  icon: "history",
-                  get onClick() {
-                    return props.undoLastDiscard;
-                  },
-                  children: "Undo Discard"
-                });
-              }
-            }), solid.createComponent(solid.Show, {
-              get when() {
-                return props.isPartiallyStaged;
-              },
-              get children() {
-                return solid.createComponent(lib_atom_button.default, {
-                  get icon() {
-                    return props.stagingStatus === 'unstaged' ? 'tasklist' : 'list-unordered';
-                  },
-                  get onClick() {
-                    return props.diveIntoMirrorPatch;
-                  },
-                  get children() {
-                    return props.stagingStatus === 'unstaged' ? 'View Staged' : 'View Unstaged';
-                  }
-                });
-              }
-            }), solid.createComponent(lib_atom_button.default, {
-              "class": "github-FilePatchHeaderView-jumpToFileButton",
-              icon: "code",
-              get ["on:click"]() {
-                return props.openFile;
-              },
-              get children() {
-                return pluralizeWord(props.hasMultipleFileSelections ? 0 : 1, 'Jump To File', 'Jump To Files');
-              }
-            }), solid.createComponent(lib_atom_button.default, {
-              get icon() {
-                return props.stagingStatus === 'unstaged' ? 'move-down' : 'move-up';
-              },
-              get onClick() {
-                return props.toggleFile;
-              },
-              get children() {
-                return props.stagingStatus === 'unstaged' ? 'Stage File' : 'Unstage File';
-              }
-            })];
-          }
-        });
-      }
-    }), null);
-    return _el$6;
-  })();
-}
-web.delegateEvents(["click"]);
-
-const VERBATIM_OPTION_PROPS = ['title', 'html', 'placement', 'trigger', 'keyBindingCommand', 'keyBindingTarget'];
-function Tooltip(rawProps) {
-  let props = solid.mergeProps({
-    getItemComponent: EMPTY_FUNCTION
-  }, rawProps);
-  console.log('[Tooltip] props:', props);
-  let tipSub = new atom$1.Disposable();
-  let node = document.createElement('div');
-  node.classList.add('react-atom-tooltip');
-  const setupTooltip = () => {
-    if (!props.target) return new atom$1.Disposable();
-    const [verbatimOptionProps] = solid.splitProps(props, VERBATIM_OPTION_PROPS);
-    let options = verbatimOptionProps;
-    if (props.class !== undefined) {
-      options.class = props.class;
-    }
-    if (props.showDelay !== undefined || props.hideDelay !== undefined) {
-      const delayDefaults = props.trigger === 'hover' || props.trigger === undefined ? {
-        show: 1000,
-        hide: 100
-      } : {
-        show: 0,
-        hide: 0
-      };
-      options.delay = {
-        show: props.showDelay ?? delayDefaults.show,
-        hide: props.hideDelay ?? delayDefaults.hide
-      };
-    }
-    if (props.children) {
-      options.item = node;
-    }
-    return props.manager.add(props.target, options);
-  };
-  solid.createEffect(() => {
-    tipSub.dispose();
-    if (props.target === null) return;
-    tipSub = setupTooltip();
-  });
-  solid.onCleanup(() => tipSub.dispose());
-  return solid.createComponent(solid.Show, {
-    get when() {
-      return !!props.children;
-    },
-    get children() {
-      return solid.createComponent(web.Portal, {
-        mount: node,
-        get children() {
-          return props.children;
-        }
-      });
-    }
-  });
-}
-
-var _tmpl$$1 = /*#__PURE__*/web.template(`<button class=github-HunkHeaderView-stageButton>`),
-  _tmpl$2$1 = /*#__PURE__*/web.template(`<button class="icon-trashcan github-HunkHeaderView-discardButton">`),
-  _tmpl$3$1 = /*#__PURE__*/web.template(`<div><span class=github-HunkHeaderView-title> `);
-function stopPropagation(e) {
-  e.stopPropagation();
-}
-function HunkHeaderView(props) {
-  let rootClassNames = index.classnames('github-HunkHeaderView', {
-    'github-HunkHeaderView--isSelected': props.isSelected,
-    'github-HunkHeaderView--isHunkMode': props.selectionMode === 'hunk'
-  });
-  console.log('[HunkHeaderView] props:', props, props.refTarget);
-  const isCommitOrIssueishDetailItem = () => {
-    return ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
-  };
-  const didMouseDown = event => props.mouseDown(event, props.hunk);
-  let refDiscardButton;
-  return (() => {
-    var _el$ = _tmpl$3$1(),
-      _el$2 = _el$.firstChild,
-      _el$3 = _el$2.firstChild;
-    _el$.$$mousedown = didMouseDown;
-    web.className(_el$, rootClassNames);
-    web.insert(_el$2, () => props.hunk.getHeader().trim(), _el$3);
-    web.insert(_el$2, () => props.hunk.getSectionHeading().trim(), null);
-    web.insert(_el$, solid.createComponent(solid.Show, {
-      get when() {
-        return !isCommitOrIssueishDetailItem();
-      },
-      get children() {
-        return [(() => {
-          var _el$4 = _tmpl$$1();
-          _el$4.$$mousedown = stopPropagation;
-          web.addEventListener(_el$4, "click", props.toggleSelection, true);
-          web.insert(_el$4, solid.createComponent(lib_atom_keystroke, {
-            get keymaps() {
-              return props.keymaps;
-            },
-            command: "core:confirm",
-            get target() {
-              return props.refTarget;
-            }
-          }), null);
-          web.insert(_el$4, () => props.toggleSelectionLabel, null);
-          return _el$4;
-        })(), solid.createComponent(solid.Show, {
-          get when() {
-            return props.stagingStatus === 'unstaged';
-          },
-          get children() {
-            return [(() => {
-              var _el$5 = _tmpl$2$1();
-              _el$5.$$mousedown = stopPropagation;
-              web.addEventListener(_el$5, "click", props.discardSelection, true);
-              var _ref$ = refDiscardButton;
-              typeof _ref$ === "function" ? web.use(_ref$, _el$5) : refDiscardButton = _el$5;
-              return _el$5;
-            })(), solid.createComponent(Tooltip, {
-              get manager() {
-                return props.tooltips;
-              },
-              target: refDiscardButton,
-              get title() {
-                return props.discardSelectionLabel;
-              }
-            })];
-          }
-        })];
-      }
-    }), null);
-    return _el$;
-  })();
-}
-web.delegateEvents(["mousedown", "click"]);
-
-var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">No changes to display`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<div><main class=github-FilePatchView-container>`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<span>from <code>`),
-  _tmpl$4 = /*#__PURE__*/web.template(`<span>to <code>`),
-  _tmpl$5 = /*#__PURE__*/web.template(`<span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">to <code>`),
-  _tmpl$6 = /*#__PURE__*/web.template(`<span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">to <code>`),
-  _tmpl$7 = /*#__PURE__*/web.template(`<span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">from <!> <code>`),
-  _tmpl$8 = /*#__PURE__*/web.template(`<span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">to <!> <code>`),
-  _tmpl$9 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">Large diffs are collapsed by default for performance reasons.<br><button class=github-FilePatchView-showDiffButton> Load Diff`),
-  _tmpl$0 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-warning">This diff is too large to load at all. Use the command line to view it.`);
-const IS_WINDOWS = process.platform === 'win32';
-const DEBUG = true;
-const CONSOLE = new lib_utils_console('[MultiFilePatchView]', {
-  enabled: DEBUG
-});
-const executableText = {
-  [lib_models_patch_file.default.modes.NORMAL]: 'non executable',
-  [lib_models_patch_file.default.modes.EXECUTABLE]: 'executable'
-};
-const EMPTY_RANGE_AT_START_OF_BUFFER = new atom$1.Range([0, 0], [0, 0]).freeze();
-function DecorationsForLayer(props) {
-  let [{
-    layer
-  }, others] = solid.splitProps(props, ['layer']);
-  if (layer.getMarkerCount() === 0) return null;
-  return solid.createComponent(MarkerLayer, {
-    external: layer,
-    get children() {
-      return solid.createComponent(MiscellaneousDecorations, others);
-    }
-  });
-}
-function MiscellaneousDecorations(props) {
-  return [solid.createComponent(solid.Show, {
-    get when() {
-      return props.line;
-    },
-    get children() {
-      return solid.createComponent(Decoration, {
-        type: "line",
-        get ["class"]() {
-          return props.class;
-        },
-        omitEmptyLastRow: false
-      });
-    }
-  }), solid.createComponent(solid.Show, {
-    get when() {
-      return props.gutter;
-    },
-    get children() {
-      return [solid.createComponent(Decoration, {
-        type: "line-number",
-        gutterName: "old-line-numbers",
-        get ["class"]() {
-          return props.class;
-        },
-        omitEmptyLastRow: false
-      }), solid.createComponent(Decoration, {
-        type: "line-number",
-        gutterName: "new-line-numbers",
-        get ["class"]() {
-          return props.class;
-        },
-        omitEmptyLastRow: false
-      }), solid.createComponent(Decoration, {
-        type: "gutter",
-        gutterName: "github-comment-icon",
-        get ["class"]() {
-          return `github-editorCommentGutterIcon empty ${props.class}`;
-        },
-        omitEmptyLastRow: false
-      })];
-    }
-  }), solid.createComponent(solid.Show, {
-    get when() {
-      return props.icon;
-    },
-    get children() {
-      return solid.createComponent(Decoration, {
-        type: "line-number",
-        gutterName: "diff-icons",
-        get ["class"]() {
-          return props.class;
-        },
-        omitEmptyLastRow: false
-      });
-    }
-  })];
-}
-const ISSUISH_DETAIL_ITEM_REQUIRED_PROPS = ['endpoint', 'owner', 'repo', 'number', 'workdirPath'];
-function isMultiFilePatchViewPropsForIssueishDetailItem(props) {
-  return ISSUISH_DETAIL_ITEM_REQUIRED_PROPS.every(propName => {
-    return props[propName] !== undefined;
-  });
-}
-function MultiFilePatchView(rawProps) {
-  const props = solid.mergeProps({
-    onWillUpdatePatch: () => new eventKit.eventKitExports.Disposable(),
-    onDidUpdatePatch: () => new eventKit.eventKitExports.Disposable(),
-    reviewCommentsLoading: false,
-    reviewCommentThreads: []
-  }, rawProps);
-  const hasRequiredPropsForIssueishDetailItem = () => {
-    return isMultiFilePatchViewPropsForIssueishDetailItem(props);
-  };
-  let [showDiffIconGutter, setShowDiffIconGutter] = solid.createSignal(false);
-  // let [editor, setEditor] = createSignal<TextEditor>();
-  // The root `div` of this component.
-  let refRoot;
-  const [refEditor, setRefEditor] = solid.createSignal();
-  // let refEditor: TextEditor | undefined;
-  let subs = new eventKit.eventKitExports.CompositeDisposable();
-  let mouseSelectionInProgress = false;
-  let lastMouseMoveLine = null;
-  let nextSelectionMode = null;
-  // Synchronously maintain the editor's scroll position and logical selection
-  // across buffer updates.
-  let suppressChanges = false;
-  let lastScrollTop = null;
-  let lastScrollLeft = null;
-  let lastSelectionIndex = null;
-  solid.onMount(() => {
-    window.addEventListener('mouseup', didMouseUp);
-    let [firstPatch] = props.multiFilePatch.getFilePatches();
-    let [firstHunk] = firstPatch.getHunks();
-    if (!firstHunk) return null;
-    nextSelectionMode = 'hunk';
-    let editor = refEditor();
-    editor?.setSelectedBufferRange(firstHunk.getRange());
-    subs.add(props.config.onDidChange('github.showDiffIconGutter', ({
-      newValue
-    }) => setShowDiffIconGutter(newValue)));
-    if (props.initChangedFilePath && (props.initChangedFilePosition ?? 0) >= 0) {
-      scrollToFile({
-        changedFilePath: props.initChangedFilePath,
-        changedFilePosition: props.initChangedFilePosition ?? 0
-      });
-    }
-    if (props.onOpenFilesTab) {
-      subs.add(props.onOpenFilesTab(scrollToFile));
-    }
-    if (props.refEditor && !!editor) {
-      assignRef(props.refEditor, editor);
-    }
-  });
-  solid.onCleanup(() => {
-    window.removeEventListener('mouseup', didMouseUp);
-    subs.dispose();
-    performance.clearMarks();
-    performance.clearMeasures();
-  });
-  // TODO: The React version had the ability to assign a marker layer to a
-  // `RefHolder`. I don't see where this was actually used. So I might take
-  // this out if I can't figure out a purpose for it.
-  const [_lineDecorationsLayer, setLineDecorationsLayer] = solid.createSignal();
-  solid.createEffect(solid.on(() => props.multiFilePatch, (prev, curr) => {
-    if (prev !== curr) nextSelectionMode = null;
-  }));
-  subs.add(props.onWillUpdatePatch(() => {
-    if (!refEditor) return;
-    suppressChanges = true;
-    lastSelectionIndex = props.multiFilePatch.getMaxSelectionIndex(props.selectedRows);
-    // @ts-ignore
-    lastScrollTop = refEditor().getElement().getScrollTop();
-    // @ts-ignore
-    lastScrollLeft = refEditor().getElement().getScrollLeft();
-  }), props.onDidUpdatePatch(nextPatch => {
-    let editor = refEditor();
-    if (!editor) return;
-    if (lastSelectionIndex !== null) {
-      const nextSelectionRange = nextPatch.getSelectionRangeForIndex(lastSelectionIndex);
-      if (props.selectionMode === 'line') {
-        nextSelectionMode = 'line';
-        editor.setSelectedBufferRange(nextSelectionRange);
-      } else {
-        let nextHunks = new Set(atom$1.Range.fromObject(nextSelectionRange).getRows().map(row => nextPatch.getHunkAt(row)).filter(item => item !== undefined));
-        let nextRanges = nextHunks.size > 0 ? Array.from(nextHunks, hunk => hunk.getRange()) : [EMPTY_RANGE_AT_START_OF_BUFFER];
-        nextSelectionMode = 'hunk';
-        editor.setSelectedBufferRanges(nextRanges);
-      }
-    }
-    if (lastScrollTop !== null) {
-      // @ts-ignore
-      refEditor().getElement().setScrollTop(lastScrollTop);
-    }
-    if (lastScrollLeft !== null) {
-      // @ts-ignore
-      refEditor().getElement().setScrollLeft(lastScrollLeft);
-    }
-    suppressChanges = false;
-    didChangeSelectedRows();
-  }));
-  const rootClassNames = () => index.classnames('github-FilePatchView', {
-    [`github-FilePatchView--${props.stagingStatus}`]: props.stagingStatus,
-    'github-FilePatchView--blank': !props.multiFilePatch.anyPresent(),
-    'github-FilePatchView--hunkMode': props.selectionMode === 'hunk'
-  });
-  const titleForFilePatchSymlinkView = filePatch => {
-    let oldSymlink = filePatch.getOldSymlink();
-    let newSymlink = filePatch.getNewSymlink();
-    if (oldSymlink && newSymlink) {
-      return 'Symlink changed';
-    } else if (oldSymlink && !newSymlink) {
-      return 'Symlink deleted';
-    } else {
-      return 'Symlink created';
-    }
-  };
-  let stageModeCommand = () => {
-    if (!props.multiFilePatch.didAnyChangeExecutableMode()) {
-      return null;
-    }
-    const command = props.stagingStatus === 'unstaged' ? 'github:stage-file-mode-change' : 'github:unstage-file-mode-change';
-    return solid.createComponent(lib_atom_commands.Command, {
-      command: command,
-      callback: didToggleModeChange
-    });
-  };
-  let stageSymlinkCommand = () => {
-    if (!props.multiFilePatch.anyHaveTypechange()) {
-      return null;
-    }
-    const command = props.stagingStatus === 'unstaged' ? 'github:stage-symlink-change' : 'github:unstage-symlink-change';
-    return solid.createComponent(lib_atom_commands.Command, {
-      command: command,
-      callback: didToggleSymlinkChange
-    });
-  };
-  let devModeCommands = () => {
-    if (!atom.inDevMode) return null;
-    return [solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-patch",
-      callback: () => {
-        // eslint-disable-next-line no-console
-        console.log(props.multiFilePatch.getPatchBuffer().inspect({
-          layerNames: ['patch', 'hunk']
-        }));
-      }
-    }), solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-regions",
-      callback: () => {
-        // eslint-disable-next-line no-console
-        console.log(props.multiFilePatch.getPatchBuffer().inspect({
-          layerNames: ['unchanged', 'deletion', 'addition', 'nonewline']
-        }));
-      }
-    }), solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-mfp",
-      callback: () => {
-        // eslint-disable-next-line no-console
-        console.log(props.multiFilePatch.inspect());
-      }
-    })];
-  };
-  let isCommitOrIssueishDetailItem = () => ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
-  let lineDecorationRanges = () => {
-    return Array.from(props.selectedRows, row => atom$1.Range.fromObject([[row, 0], [row, Infinity]]));
-  };
-  const undoLastDiscardFromCoreUndo = () => {
-    if (!props.hasUndoHistory) return;
-    let selectedFilePatches = Array.from(getSelectedFilePatches());
-    if (props.itemType === 'ChangedFileItem') {
-      props.undoLastDiscard?.(selectedFilePatches[0]);
-    }
-  };
-  const undoLastDiscardFromButton = filePatch => props.undoLastDiscard?.(filePatch);
-  const discardSelectionFromCommand = () => {
-    return props.discardRows?.(props.selectedRows, props.selectionMode);
-  };
-  const toggleHunkSelection = (hunk, containsSelection) => {
-    if (containsSelection) {
-      return props.toggleRows?.(props.selectedRows, props.selectionMode);
-    } else {
-      let changeRows = new Set(hunk.getChanges().reduce((rows, change) => {
-        rows.push(...change.getBufferRows());
-        return rows;
-      }, []));
-      return props.toggleRows?.(changeRows, 'hunk');
-    }
-  };
-  const discardHunkSelection = (hunk, containsSelection) => {
-    if (containsSelection) {
-      return props.discardRows?.(props.selectedRows, props.selectionMode);
-    } else {
-      let changeRows = new Set(hunk.getChanges().reduce((rows, change) => {
-        rows.push(...change.getBufferRows());
-        return rows;
-      }, []));
-      return props.discardRows?.(changeRows, 'hunk');
-    }
-  };
-  const didMouseDownOnHeader = (event, hunk) => {
-    nextSelectionMode = 'hunk';
-    handleSelectionEvent(event, hunk.getRange());
-  };
-  const didMouseDownOnLineNumber = event => {
-    let line = event.bufferRow;
-    if (line === undefined || isNaN(line)) return;
-    nextSelectionMode = 'line';
-    if (handleSelectionEvent(event.domEvent, [[line, 0], [line, Infinity]])) {
-      mouseSelectionInProgress = true;
-    }
-  };
-  const didMouseMoveOnLineNumber = event => {
-    if (!mouseSelectionInProgress) return;
-    let line = event.bufferRow;
-    if (lastMouseMoveLine === line || line === undefined || isNaN(line)) return;
-    lastMouseMoveLine = line;
-    nextSelectionMode = 'line';
-    handleSelectionEvent(event.domEvent, [[line, 0], [line, Infinity]], {
-      add: true
-    });
-  };
-  const didMouseUp = () => mouseSelectionInProgress = false;
-  const handleSelectionEvent = (event, rangeLike, opts = {}) => {
-    if (event.button !== 0) return false;
-    if (event.ctrlKey && !IS_WINDOWS) {
-      // Allow the context menu to open.
-      return false;
-    }
-    let editor = refEditor();
-    let options = {
-      add: false,
-      ...opts
-    };
-    // Normalize the target selection range.
-    let converted = atom$1.Range.fromObject(rangeLike);
-    let range = editor ? editor.clipBufferRange(converted) : converted;
-    if ((event.metaKey || event.ctrlKey && IS_WINDOWS) && editor) {
-      let intersects = false;
-      let without = null;
-      for (let selection of editor.getSelections()) {
-        if (!selection.intersectsBufferRange(range)) continue;
-        // Remove range from this selection by truncating it to the "near
-        // edge" of the range and creating a new selection from the "far
-        // edge" to the previous end. Omit either side if it is empty.
-        intersects = true;
-        const selectionRange = selection.getBufferRange();
-        const newRanges = [];
-        if (!range.start.isEqual(selectionRange.start)) {
-          // Include the bit from the selection's previous start to the range's
-          // start.
-          let nudged = range.start;
-          if (range.start.column === 0) {
-            const lastColumn = editor.getBuffer().lineLengthForRow(range.start.row - 1);
-            nudged = [range.start.row - 1, lastColumn];
-          }
-          // @ts-ignore
-          newRanges.push([selectionRange.start, nudged]);
-        }
-        if (!range.end.isEqual(selectionRange.end)) {
-          // Include the bit from the range's end to the selection's end.
-          let nudged = range.end;
-          const lastColumn = editor.getBuffer().lineLengthForRow(range.end.row);
-          if (range.end.column === lastColumn) {
-            nudged = [range.end.row + 1, 0];
-          }
-          // @ts-ignore
-          newRanges.push([nudged, selectionRange.end]);
-        }
-        if (newRanges.length !== 2) {
-          throw new Error('Invalid!');
-        }
-        if (newRanges.length > 0) {
-          selection.setBufferRange(newRanges[0]);
-          for (const newRange of newRanges.slice(1)) {
-            editor.addSelectionForBufferRange(newRange, {
-              reversed: selection.isReversed()
-            });
-          }
-        } else {
-          without = selection;
-        }
-      }
-      if (without !== null) {
-        const replacementRanges = editor.getSelections().filter(each => each !== without).map(each => each.getBufferRange());
-        if (replacementRanges.length > 0) {
-          editor.setSelectedBufferRanges(replacementRanges);
-        }
-      }
-      if (!intersects) {
-        // Add this range as a new, distinct selection.
-        editor.addSelectionForBufferRange(range);
-      }
-    } else if ((options.add || event.shiftKey) && editor) {
-      const lastSelection = editor.getLastSelection();
-      const lastSelectionRange = lastSelection.getBufferRange();
-      // You are now entering the wall of ternery operators. This is your last exit before the tollbooth
-      const isBefore = range.start.isLessThan(lastSelectionRange.start);
-      const farEdge = isBefore ? range.start : range.end;
-      const newRange = isBefore ? [farEdge, lastSelectionRange.end] : [lastSelectionRange.start, farEdge];
-      lastSelection.setBufferRange(newRange, {
-        reversed: isBefore
-      });
-    } else if (editor) {
-      editor.setSelectedBufferRange(range);
-    } else {
-      console.error('[MultiFilePatchView] No editor reference!');
-    }
-    return true;
-  };
-  const didConfirm = () => {
-    props.toggleRows?.(props.selectedRows, props.selectionMode);
-  };
-  const didToggleSelectionMode = () => {
-    let editor = refEditor();
-    let selectedHunks = getSelectedHunks();
-    withSelectionMode({
-      line() {
-        let hunkRanges = selectedHunks.map(hunk => hunk.getRange());
-        nextSelectionMode = 'hunk';
-        editor?.setSelectedBufferRanges(hunkRanges);
-      },
-      hunk() {
-        let firstChangeRow = Infinity;
-        for (let hunk of selectedHunks) {
-          let [firstChange] = hunk.getChanges();
-          if (firstChange && (!firstChangeRow || firstChange.getStartBufferRow() < firstChangeRow)) {
-            firstChangeRow = firstChange.getStartBufferRow();
-          }
-        }
-        nextSelectionMode = 'line';
-        editor?.setSelectedBufferRanges([[[firstChangeRow, 0], [firstChangeRow, Infinity]]]);
-      }
-    });
-  };
-  const didToggleModeChange = async () => {
-    let patchesThatChangedExecutableMode = Array.from(getSelectedFilePatches()).reduce((acc, fp) => {
-      if (fp.didChangeExecutableMode()) {
-        acc.push(fp);
-      }
-      return acc;
-    }, []);
-    let promises = patchesThatChangedExecutableMode.map(fp => props.toggleModeChange?.(fp));
-    await Promise.all(promises);
-  };
-  const didToggleSymlinkChange = async () => {
-    let promises = Array.from(getSelectedFilePatches()).filter(fp => fp.hasTypechange()).map(fp => props.toggleSymlinkChange?.(fp));
-    await Promise.all(promises);
-  };
-  const selectNextHunk = () => {
-    let editor = refEditor();
-    if (!editor) return;
-    let nextHunks = new Set(withSelectedHunks(hunk => getHunkAfter(hunk) ?? hunk));
-    let nextRanges = Array.from(nextHunks, hunk => hunk.getRange());
-    nextSelectionMode = 'hunk';
-    editor.setSelectedBufferRanges(nextRanges);
-  };
-  const selectPreviousHunk = () => {
-    let editor = refEditor();
-    if (!editor) return;
-    const nextHunks = new Set(withSelectedHunks(hunk => getHunkBefore(hunk) ?? hunk));
-    const nextRanges = Array.from(nextHunks, hunk => hunk.getRange());
-    nextSelectionMode = 'hunk';
-    editor.setSelectedBufferRanges(nextRanges);
-  };
-  const didOpenFile = selectedFilePatch => {
-    CONSOLE.warn('Did open file:', selectedFilePatch, refEditor);
-    let editor = refEditor();
-    if (!editor) return;
-    let cursorsByFilePatch = new Map();
-    let placedRows = new Set();
-    for (let cursor of editor.getCursors()) {
-      let cursorRow = cursor.getBufferPosition().row;
-      const hunk = props.multiFilePatch.getHunkAt(cursorRow);
-      const filePatch = props.multiFilePatch.getFilePatchAt(cursorRow);
-      if (!hunk) continue;
-      let newRow = hunk.getNewRowAt(cursorRow);
-      let newColumn = cursor.getBufferPosition().column;
-      if (newRow === null) {
-        let nearestRow = hunk.getNewStartRow();
-        for (const region of hunk.getRegions()) {
-          if (!region.includesBufferRow(cursorRow)) {
-            region.when({
-              unchanged: () => {
-                nearestRow += region.bufferRowCount();
-              },
-              addition: () => {
-                nearestRow += region.bufferRowCount();
-              },
-              default: () => {
-                // No-op
-              }
-            });
-          } else {
-            break;
-          }
-        }
-        if (!placedRows.has(nearestRow)) {
-          newRow = nearestRow;
-          newColumn = 0;
-          placedRows.add(nearestRow);
-        }
-      }
-      if (newRow !== null) {
-        // Why is this needed? I _think_ everything is in terms of buffer
-        // position so there shouldn't be an off-by-one issue.
-        newRow -= 1;
-        const cursors = cursorsByFilePatch.get(filePatch);
-        if (!cursors) {
-          cursorsByFilePatch.set(filePatch, [[newRow, newColumn]]);
-        } else {
-          cursors.push([newRow, newColumn]);
-        }
-      }
-    }
-    const filePatchesWithCursors = new Set(cursorsByFilePatch.keys());
-    if (selectedFilePatch && !filePatchesWithCursors.has(selectedFilePatch)) {
-      const [firstHunk] = selectedFilePatch.getHunks();
-      const cursorRow = firstHunk ? firstHunk.getNewStartRow() - 1 : 0;
-      return props.openFile?.(selectedFilePatch, [[cursorRow, 0]], true);
-    } else {
-      const pending = cursorsByFilePatch.size === 1;
-      return Promise.all(Array.from(cursorsByFilePatch, value => {
-        const [filePatch, cursors] = value;
-        return props.openFile?.(filePatch, cursors, pending);
-      }));
-    }
-  };
-  const getSelectedRows = () => {
-    let editor = refEditor();
-    if (!editor) return new Set();
-    let selections = editor.getSelections().map(s => s.getBufferRange()).reduce((acc, range) => {
-      for (let row of range.getRows()) {
-        if (isChangeRow(row)) acc.push(row);
-      }
-      return acc;
-    }, []);
-    return new Set(selections);
-  };
-  const didAddSelection = () => didChangeSelectedRows();
-  const didDestroySelection = () => didChangeSelectedRows();
-  const didChangeSelectionRange = event => {
-    if (!event || event.oldBufferRange.start.row !== event.newBufferRange.start.row || event.oldBufferRange.end.row !== event.newBufferRange.end.row) {
-      return didChangeSelectedRows();
-    }
-  };
-  const didChangeSelectedRows = () => {
-    let editor = refEditor();
-    if (suppressChanges) return;
-    let nextCursorRows = editor?.getCursorBufferPositions().map(p => p.row) ?? [];
-    let hasMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(nextCursorRows);
-    props.selectedRowsChanged(getSelectedRows(), nextSelectionMode || 'line', hasMultipleFileSelections);
-  };
-  const oldLineNumberLabel = ({
-    bufferRow,
-    softWrapped
-  }) => {
-    const hunk = props.multiFilePatch.getHunkAt(bufferRow);
-    if (hunk === undefined) {
-      return pad('');
-    }
-    const oldRow = hunk.getOldRowAt(bufferRow);
-    if (softWrapped) {
-      return pad(oldRow === null ? '' : '•');
-    }
-    return pad(oldRow);
-  };
-  const newLineNumberLabel = ({
-    bufferRow,
-    softWrapped
-  }) => {
-    const hunk = props.multiFilePatch.getHunkAt(bufferRow);
-    if (hunk === undefined) {
-      return pad('');
-    }
-    const newRow = hunk.getNewRowAt(bufferRow);
-    if (softWrapped) {
-      return pad(newRow === null ? '' : '•');
-    }
-    return pad(newRow);
-  };
-  // Return a `Set` of the hunks that include at least one editor selection.
-  // The selection need not contain an actual change row.
-  const getSelectedHunks = () => withSelectedHunks(each => each);
-  const withSelectedHunks = callback => {
-    let editor = refEditor();
-    if (!editor) return [];
-    let seen = new Set();
-    return editor.getSelectedBufferRanges().reduce((acc, range) => {
-      for (let row of range.getRows()) {
-        let hunk = props.multiFilePatch.getHunkAt(row);
-        if (!hunk || seen.has(hunk)) continue;
-        seen.add(hunk);
-        acc.push(callback(hunk));
-      }
-      return acc;
-    }, []);
-  };
-  const getSelectedFilePatches = () => {
-    let editor = refEditor();
-    if (!editor) return new Set();
-    let patches = new Set();
-    for (let range of editor.getSelectedBufferRanges()) {
-      for (let row of range.getRows()) {
-        let patch = props.multiFilePatch.getFilePatchAt(row);
-        if (!patch) continue;
-        patches.add(patch);
-      }
-    }
-    return patches;
-  };
-  const getHunkBefore = hunk => {
-    let prevRow = hunk.getRange().start.row - 1;
-    return props.multiFilePatch.getHunkAt(prevRow);
-  };
-  const getHunkAfter = hunk => {
-    let nextRow = hunk.getRange().start.row + 1;
-    return props.multiFilePatch.getHunkAt(nextRow);
-  };
-  const isChangeRow = bufferRow => {
-    const changeLayers = [props.multiFilePatch.getAdditionLayer(), props.multiFilePatch.getDeletionLayer()];
-    return changeLayers.some(layer => layer.findMarkers({
-      intersectsRow: bufferRow
-    }).length > 0);
-  };
-  const withSelectionMode = callbacks => {
-    let callback = callbacks[props.selectionMode];
-    if (!callback) {
-      throw new Error(`Unknown selection mode: ${props.selectionMode}`);
-    }
-    return callback();
-  };
-  const pad = num => {
-    const maxDigits = props.multiFilePatch.getMaxLineNumberWidth();
-    if (num === null) {
-      return NBSP_CHARACTER.repeat(maxDigits);
-    } else {
-      return NBSP_CHARACTER.repeat(maxDigits - num.toString().length) + num.toString();
-    }
-  };
-  const scrollToFile = ({
-    changedFilePath,
-    changedFilePosition
-  }) => {
-    let editor = refEditor();
-    if (!editor) return;
-    let row = props.multiFilePatch.getBufferRowForDiffPosition(changedFilePath, changedFilePosition);
-    if (row === null) return null;
-    editor.scrollToBufferPosition({
-      row,
-      column: 0
-    }, {
-      center: true
-    });
-    editor.setCursorBufferPosition({
-      row,
-      column: 0
-    });
-  };
-  // const measurePerformance = (action) => {
-  //   // if (
-  //   //   action !== 'update' && action !== 'mount'
-  //   //   && performance.getEntriesByName(`MultiFilePatchView-${action}-start`).length === 0
-  //   // ) return;
-  //   //
-  //   // performance.mark(`MultiFilePatchView-${action}-end`);
-  //   // performance.measure(
-  //   //   `MultiFilePatchView-${action}`,
-  //   //   `MultiFilePatchView-${action}-start`,
-  //   //   `MultiFilePatchView-${action}-end`
-  //   // );
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-start`);
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-end`);
-  //   // performance.clearMeasures(`MultiFilePatchView-${action}`);
-  // };
-  return (() => {
-    var _el$ = _tmpl$2(),
-      _el$2 = _el$.firstChild;
-    var _ref$ = refRoot;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
-    web.insert(_el$, solid.createComponent(solid.Show, {
-      get when() {
-        return isCommitOrIssueishDetailItem() && refRoot;
-      },
-      get children() {
-        return solid.createComponent(lib_atom_commands.default, {
-          get registry() {
-            return props.commands;
-          },
-          target: refRoot,
-          get children() {
-            return [solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-next-hunk",
-              callback: selectNextHunk
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-previous-hunk",
-              callback: selectPreviousHunk
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:toggle-patch-selection-mode",
-              callback: didToggleSelectionMode
-            })];
-          }
-        });
-      }
-    }), _el$2);
-    web.insert(_el$, solid.createComponent(solid.Show, {
-      get when() {
-        return !isCommitOrIssueishDetailItem();
-      },
-      get children() {
-        return solid.createComponent(lib_atom_commands.default, {
-          get registry() {
-            return props.commands;
-          },
-          target: refRoot,
-          get children() {
-            return [solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-next-hunk",
-              callback: selectNextHunk
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-previous-hunk",
-              callback: selectPreviousHunk
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "core:confirm",
-              callback: didConfirm
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "core:undo",
-              callback: undoLastDiscardFromCoreUndo
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:discard-selected-lines",
-              callback: discardSelectionFromCommand
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:jump-to-file",
-              callback: () => void didOpenFile()
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:surface",
-              callback: () => void props.surface?.()
-            }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:toggle-patch-selection-mode",
-              callback: didToggleSelectionMode
-            }), web.memo(() => stageModeCommand()), web.memo(() => stageSymlinkCommand()), web.memo(() => devModeCommands())];
-          }
-        });
-      }
-    }), _el$2);
-    web.insert(_el$2, solid.createComponent(solid.Show, {
-      get when() {
-        return props.multiFilePatch.anyPresent();
-      },
-      get children() {
-        return solid.createComponent(AtomTextEditor, {
-          refModel: setRefEditor,
-          get workspace() {
-            return props.workspace;
-          },
-          get buffer() {
-            return props.multiFilePatch.getBuffer();
-          },
-          lineNumberGutterVisible: false,
-          autoWidth: false,
-          autoHeight: false,
-          readOnly: true,
-          softWrapped: true,
-          didAddSelection: didAddSelection,
-          didChangeSelectionRange: didChangeSelectionRange,
-          didDestroySelection: didDestroySelection,
-          hideEmptiness: true,
-          get children() {
-            return [solid.createComponent(Gutter, {
-              name: "old-line-numbers",
-              priority: 1,
-              "class": "old",
-              type: "line-number",
-              labelFn: oldLineNumberLabel,
-              onMouseDown: didMouseDownOnLineNumber,
-              onMouseMove: didMouseMoveOnLineNumber
-            }), solid.createComponent(Gutter, {
-              name: "new-line-numbers",
-              priority: 2,
-              "class": "new",
-              type: "line-number",
-              labelFn: newLineNumberLabel,
-              onMouseDown: didMouseDownOnLineNumber,
-              onMouseMove: didMouseMoveOnLineNumber
-            }), solid.createComponent(Gutter, {
-              name: "github-comment-icon",
-              priority: 3,
-              "class": "comment",
-              type: "decorated"
-            }), solid.createComponent(solid.Show, {
-              get when() {
-                return showDiffIconGutter();
-              },
-              get children() {
-                return solid.createComponent(Gutter, {
-                  name: "diff-icons",
-                  priority: 4,
-                  type: "line-number",
-                  "class": "icons",
-                  labelFn: blankLabel,
-                  onMouseDown: didMouseDownOnLineNumber,
-                  onMouseMove: didMouseMoveOnLineNumber
-                });
-              }
-            }), solid.createComponent(solid.Show, {
-              get when() {
-                return web.memo(() => !!(props.itemType === 'IssueishDetailItem' && !props.reviewCommentsLoading))() && hasRequiredPropsForIssueishDetailItem();
-              },
-              get children() {
-                return solid.createComponent(solid.For, {
-                  get each() {
-                    return props.reviewCommentThreads;
-                  },
-                  children: ({
-                    comments,
-                    thread
-                  }) => {
-                    let {
-                      path,
-                      position
-                    } = comments[0];
-                    if (props.multiFilePatch.getPatchForPath(path)) {
-                      return null;
-                    }
-                    let row = props.multiFilePatch.getBufferRowForDiffPosition(path, position);
-                    if (row === null) return null;
-                    let isRowSelected = props.selectedRows.has(row);
-                    return solid.createComponent(CommentGutterDecorationController, {
-                      commentRow: row,
-                      get threadId() {
-                        return thread.id;
-                      },
-                      get workspace() {
-                        return props.workspace;
-                      },
-                      get endpoint() {
-                        return props.endpoint;
-                      },
-                      get owner() {
-                        return props.owner;
-                      },
-                      get repo() {
-                        return props.repo;
-                      },
-                      get number() {
-                        return props.number;
-                      },
-                      get workdir() {
-                        return props.workdirPath;
-                      },
-                      extraClasses: isRowSelected ? ['github-FilePatchView-line--selected'] : []
-                    });
-                  }
-                });
-              }
-            }), solid.createComponent(solid.For, {
-              get each() {
-                return props.multiFilePatch.getFilePatches();
-              },
-              children: (filePatch, orderOffset) => {
-                let rs = filePatch.getRenderStatus();
-                let isCollapsed = !rs.isVisible();
-                let isExpandable = rs.isExpandable();
-                let isUnavailable = isCollapsed && !isExpandable;
-                let isEmpty = filePatch.getMarker().getRange().isEmpty();
-                let atEnd = filePatch.getStartRange().start.isEqual(props.multiFilePatch.getBuffer().getEndPosition());
-                let position = isEmpty && atEnd ? 'after' : 'before';
-                let symlinkRemovedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
-                let symlinkAddedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
-                const toggleVerb = props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
-                let selectedHunks = new Set(Array.from(props.selectedRows, row => props.multiFilePatch.getHunkAt(row)));
-                const showDiff = () => props.multiFilePatch.expandFilePatch(filePatch);
-                const oldSymlink = () => filePatch.getOldSymlink();
-                const newSymlink = () => filePatch.getNewSymlink();
-                return [solid.createComponent(Marker, {
-                  invalidate: "never",
-                  get bufferRange() {
-                    return filePatch.getStartRange();
-                  },
-                  get children() {
-                    return solid.createComponent(Decoration, {
-                      type: "block",
-                      position: position,
-                      get order() {
-                        return orderOffset();
-                      },
-                      "class": "github-FilePatchView-controlBlock",
-                      get children() {
-                        return [solid.createComponent(FilePatchHeaderView, {
-                          get itemType() {
-                            return props.itemType;
-                          },
-                          get relPath() {
-                            return filePatch.getPath();
-                          },
-                          get newPath() {
-                            return web.memo(() => filePatch.getStatus() === 'renamed')() ? filePatch.getNewPath() ?? undefined : undefined;
-                          },
-                          get stagingStatus() {
-                            return props.stagingStatus;
-                          },
-                          get isPartiallyStaged() {
-                            return props.isPartiallyStaged;
-                          },
-                          get hasUndoHistory() {
-                            return props.hasUndoHistory;
-                          },
-                          get hasMultipleFileSelections() {
-                            return props.hasMultipleFileSelections;
-                          },
-                          get tooltips() {
-                            return props.tooltips;
-                          },
-                          undoLastDiscard: () => undoLastDiscardFromButton(filePatch),
-                          diveIntoMirrorPatch: () => props.diveIntoMirrorPatch?.(filePatch),
-                          openFile: event => {
-                            event.stopImmediatePropagation();
-                            didOpenFile(filePatch);
-                          },
-                          toggleFile: () => props.toggleFile?.(filePatch),
-                          isCollapsed: isCollapsed,
-                          triggerCollapse: () => props.multiFilePatch.collapseFilePatch(filePatch),
-                          triggerExpand: () => props.multiFilePatch.expandFilePatch(filePatch)
-                        }), solid.createComponent(solid.Show, {
-                          get when() {
-                            return filePatch.hasSymlink();
-                          },
-                          get children() {
-                            return solid.createComponent(lib_views_filePatchMetaView, {
-                              get title() {
-                                return titleForFilePatchSymlinkView(filePatch);
-                              },
-                              get actionIcon() {
-                                return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
-                              },
-                              get actionText() {
-                                return props.stagingStatus === 'unstaged' ? 'Stage Symlink Change' : 'Unstage Symlink Change';
-                              },
-                              get itemType() {
-                                return props.itemType;
-                              },
-                              action: () => props.toggleSymlinkChange?.(filePatch),
-                              get children() {
-                                return [solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!oldSymlink())() && newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink changed", (() => {
-                                      var _el$4 = _tmpl$3(),
-                                        _el$5 = _el$4.firstChild,
-                                        _el$6 = _el$5.nextSibling;
-                                      web.className(_el$4, symlinkRemovedClassNames);
-                                      web.insert(_el$6, oldSymlink);
-                                      return _el$4;
-                                    })(), (() => {
-                                      var _el$7 = _tmpl$4(),
-                                        _el$8 = _el$7.firstChild,
-                                        _el$9 = _el$8.nextSibling;
-                                      web.className(_el$7, symlinkAddedClassNames);
-                                      web.insert(_el$9, newSymlink);
-                                      return _el$7;
-                                    })(), "."];
-                                  }
-                                }), solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!oldSymlink())() && !newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink", (() => {
-                                      var _el$0 = _tmpl$5(),
-                                        _el$1 = _el$0.firstChild,
-                                        _el$10 = _el$1.nextSibling;
-                                      web.insert(_el$10, oldSymlink);
-                                      return _el$0;
-                                    })(), "deleted."];
-                                  }
-                                }), solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!!oldSymlink())() && newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink", (() => {
-                                      var _el$11 = _tmpl$6(),
-                                        _el$12 = _el$11.firstChild,
-                                        _el$13 = _el$12.nextSibling;
-                                      web.insert(_el$13, newSymlink);
-                                      return _el$11;
-                                    })(), "created."];
-                                  }
-                                })];
-                              }
-                            });
-                          }
-                        }), solid.createComponent(solid.Show, {
-                          get when() {
-                            return filePatch.didChangeExecutableMode();
-                          },
-                          get children() {
-                            return solid.createComponent(lib_views_filePatchMetaView, {
-                              title: "Mode change",
-                              get actionIcon() {
-                                return props.stagingStatus === 'unstaged' ? 'icom-move-down' : 'icon-move-up';
-                              },
-                              get actionText() {
-                                return props.stagingStatus === 'unstaged' ? 'Stage Mode Change' : 'Unstage Mode Change';
-                              },
-                              get itemType() {
-                                return props.itemType;
-                              },
-                              action: () => props.toggleModeChange?.(filePatch),
-                              get children() {
-                                return ["File changed mode", (() => {
-                                  var _el$14 = _tmpl$7(),
-                                    _el$15 = _el$14.firstChild,
-                                    _el$18 = _el$15.nextSibling,
-                                    _el$16 = _el$18.nextSibling,
-                                    _el$17 = _el$16.nextSibling;
-                                  web.insert(_el$14, () => executableText[filePatch.getOldMode()], _el$18);
-                                  web.insert(_el$17, () => filePatch.getOldMode());
-                                  return _el$14;
-                                })(), (() => {
-                                  var _el$19 = _tmpl$8(),
-                                    _el$20 = _el$19.firstChild,
-                                    _el$23 = _el$20.nextSibling,
-                                    _el$21 = _el$23.nextSibling,
-                                    _el$22 = _el$21.nextSibling;
-                                  web.insert(_el$19, () => executableText[filePatch.getNewMode()], _el$23);
-                                  web.insert(_el$22, () => filePatch.getNewMode());
-                                  return _el$19;
-                                })()];
-                              }
-                            });
-                          }
-                        })];
-                      }
-                    });
-                  }
-                }), solid.createComponent(solid.Show, {
-                  when: isExpandable,
-                  get children() {
-                    return solid.createComponent(Marker, {
-                      invalidate: "never",
-                      get bufferRange() {
-                        return filePatch.getStartRange();
-                      },
-                      get children() {
-                        return solid.createComponent(Decoration, {
-                          type: "block",
-                          get order() {
-                            return orderOffset() + 0.1;
-                          },
-                          position: position,
-                          "class": "github-FilePatchView-controlBlock",
-                          get children() {
-                            var _el$24 = _tmpl$9(),
-                              _el$25 = _el$24.firstChild,
-                              _el$26 = _el$25.nextSibling,
-                              _el$27 = _el$26.nextSibling;
-                            _el$27.$$click = showDiff;
-                            return _el$24;
-                          }
-                        });
-                      }
-                    });
-                  }
-                }), solid.createComponent(solid.Show, {
-                  when: isUnavailable,
-                  get children() {
-                    return solid.createComponent(Marker, {
-                      invalidate: "never",
-                      get bufferRange() {
-                        return filePatch.getStartRange();
-                      },
-                      get children() {
-                        return solid.createComponent(Decoration, {
-                          type: "block",
-                          get order() {
-                            return orderOffset() + 0.1;
-                          },
-                          position: position,
-                          "class": "github-FilePatchView-controlBlock",
-                          get children() {
-                            return _tmpl$0();
-                          }
-                        });
-                      }
-                    });
-                  }
-                }), solid.createComponent(MarkerLayer, {
-                  get children() {
-                    return solid.createComponent(solid.For, {
-                      get each() {
-                        return filePatch.getHunks();
-                      },
-                      children: (hunk, index) => {
-                        let containsSelection = props.selectionMode === 'line' && selectedHunks.has(hunk);
-                        let isSelected = props.selectionMode === 'hunk' && selectedHunks.has(hunk);
-                        let buttonSuffix = '';
-                        if (containsSelection) {
-                          buttonSuffix = pluralizeWord(props.selectedRows.size, 'Selected Line', 'Selected Lines');
-                        } else {
-                          // When there are zero selections, we want the
-                          // button to say "Stage Hunk" rather than "Stage
-                          // Hunks" — so we pretend zero and one are the
-                          // same.
-                          buttonSuffix = pluralizeWord(selectedHunks.size || 1, 'Hunk', 'Hunks');
-                        }
-                        let toggleSelectionLabel = `${toggleVerb} ${buttonSuffix}`;
-                        let discardSelectionLabel = `Discard ${buttonSuffix}`;
-                        let startPoint = hunk.getRange().start;
-                        let startRange = new atom$1.Range(startPoint, startPoint);
-                        return solid.createComponent(Marker, {
-                          get ["data-key"]() {
-                            return `hunkHeader-${index()}`;
-                          },
-                          bufferRange: startRange,
-                          invalidate: "never",
-                          get children() {
-                            return solid.createComponent(Decoration, {
-                              type: "block",
-                              get order() {
-                                return orderOffset() + 0.2;
-                              },
-                              "class": "github-FilePatchView-controlBlock github-FilePatchView-controlBlockHunk",
-                              get children() {
-                                return solid.createComponent(HunkHeaderView, {
-                                  get refTarget() {
-                                    return refEditor()?.getElement();
-                                  },
-                                  hunk: hunk,
-                                  isSelected: isSelected,
-                                  get stagingStatus() {
-                                    return props.stagingStatus;
-                                  },
-                                  selectionMode: "line",
-                                  toggleSelectionLabel: toggleSelectionLabel,
-                                  discardSelectionLabel: discardSelectionLabel,
-                                  get tooltips() {
-                                    return props.tooltips;
-                                  },
-                                  get keymaps() {
-                                    return props.keymaps;
-                                  },
-                                  toggleSelection: () => toggleHunkSelection(hunk, containsSelection),
-                                  discardSelection: () => discardHunkSelection(hunk, containsSelection),
-                                  mouseDown: didMouseDownOnHeader,
-                                  get itemType() {
-                                    return props.itemType;
-                                  }
-                                });
-                              }
-                            });
-                          }
-                        });
-                      }
-                    });
-                  }
-                })];
-              }
-            }), solid.createComponent(solid.Show, {
-              get when() {
-                return lineDecorationRanges().length > 0;
-              },
-              get children() {
-                return solid.createComponent(MarkerLayer, {
-                  handleLayer: setLineDecorationsLayer,
-                  get children() {
-                    return [solid.createComponent(solid.For, {
-                      get each() {
-                        return lineDecorationRanges();
-                      },
-                      children: range => solid.createComponent(Marker, {
-                        bufferRange: range,
-                        invalidate: "never"
-                      })
-                    }), solid.createComponent(MiscellaneousDecorations, {
-                      "class": "github-FilePatchView-line--selected",
-                      line: true,
-                      gutter: true,
-                      icon: true
-                    })];
-                  }
-                });
-              }
-            }), solid.createComponent(DecorationsForLayer, {
-              get layer() {
-                return /** @type {import('atom').MarkerLayer} */props.multiFilePatch.getAdditionLayer();
-              },
-              "class": "github-FilePatchView-line--added",
-              icon: true,
-              line: true
-            }), solid.createComponent(DecorationsForLayer, {
-              get layer() {
-                return props.multiFilePatch.getDeletionLayer();
-              },
-              "class": "github-FilePatchView-line--deleted",
-              icon: true,
-              line: true
-            }), solid.createComponent(DecorationsForLayer, {
-              get layer() {
-                return props.multiFilePatch.getNoNewlineLayer();
-              },
-              "class": "github-FilePatchView-line--nonewline",
-              icon: true,
-              line: true
-            })];
-          }
-        });
-      }
-    }), null);
-    web.insert(_el$2, solid.createComponent(solid.Show, {
-      get when() {
-        return !props.multiFilePatch.anyPresent();
-      },
-      get children() {
-        return [_tmpl$(), ";"];
-      }
-    }), null);
-    solid.createRenderEffect(() => web.className(_el$, rootClassNames()));
-    return _el$;
-  })();
-}
-web.delegateEvents(["click"]);
-
-function MultiFilePatchController(props) {
-  const [selectionMode, setSelectionMode] = solid.createSignal('hunk');
-  const [selectedRows, setSelectedRows] = solid.createSignal(new Set());
-  const [hasMultipleFileSelections, setHasMultipleFileSelections] = solid.createSignal(false);
-  let stagingOperationInProgress = false;
-  let patchChangePromise = new Promise(r => r);
-  const undoLastDiscard = filePatch => {
-    return props.undoLastDiscard?.(filePatch.getPath(), props.repository);
-  };
-  const diveIntoMirrorPatch = filePatch => {
-    const mirrorStatus = withStagingStatus({
-      staged: 'unstaged',
-      unstaged: 'staged'
-    });
-    const workingDirectory = props.repository.getWorkingDirectoryPath();
-    const uri = ChangedFileItemObj.buildURI(filePatch.getPath() ?? '', workingDirectory ?? '', mirrorStatus);
-    props.destroy?.();
-    return props.workspace.open(uri);
-  };
-  const openFile = async (filePatch, positions, pending) => {
-    let workdir = props.repository.getWorkingDirectoryPath();
-    if (!workdir) {
-      throw new Error('No workdir for repository');
-    }
-    let filePath = filePatch.getPath();
-    if (!filePath) {
-      throw new Error('File has no path');
-    }
-    const absolutePath = path.join(workdir, filePath);
-    const editor = await props.workspace.open(absolutePath, {
-      pending
-    });
-    if (!isTextEditor(editor)) {
-      throw new Error(`Could not open text editor for path: ${absolutePath}`);
-    }
-    if (positions.length > 0) {
-      editor.setCursorBufferPosition(positions[0], {
-        autoscroll: false
-      });
-      for (const position of positions.slice(1)) {
-        editor.addCursorAtBufferPosition(position);
-      }
-      editor.scrollToBufferPosition(positions[positions.length - 1], {
-        center: true
-      });
-    }
-    return editor;
-  };
-  const toggleFile = filePatch => {
-    return stagingOperation(() => {
-      let filePath = filePatch.getPath();
-      if (!filePath) throw new Error('Invalid file path');
-      let paths = [filePath];
-      const methodName = withStagingStatus({
-        staged: 'unstageFiles',
-        unstaged: 'stageFiles'
-      });
-      if (methodName === 'unstageFiles') {
-        return props.repository.unstageFiles(paths);
-      } else {
-        return props.repository.stageFiles(paths);
-      }
-    });
-  };
-  const toggleRows = (rowSet, nextSelectionMode) => {
-    let chosenRows = rowSet;
-    if (chosenRows) {
-      let nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
-      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
-    } else {
-      chosenRows = selectedRows();
-    }
-    if (chosenRows.size === 0) return Promise.resolve();
-    return stagingOperation(() => {
-      let mfp = props.multiFilePatch;
-      const patch = withStagingStatus({
-        staged: () => mfp.getUnstagePatchForLines(chosenRows),
-        unstaged: () => mfp.getStagePatchForLines(chosenRows)
-      });
-      return props.repository.applyPatchToIndex(patch);
-    });
-  };
-  const toggleModeChange = filePatch => {
-    let filePatchPath = filePatch.getPath();
-    if (!filePatchPath) {
-      throw new Error('File patch must have path');
-    }
-    return stagingOperation(() => {
-      let targetMode = withStagingStatus({
-        unstaged: filePatch.getNewMode(),
-        staged: filePatch.getOldMode()
-      });
-      return props.repository.stageFileModeChange(filePatchPath, targetMode);
-    });
-  };
-  const toggleSymlinkChange = filePatch => {
-    return stagingOperation(() => {
-      let relPath = filePatch.getPath();
-      if (!relPath) {
-        throw new Error('File patch must have path');
-      }
-      let repo = props.repository;
-      return withStagingStatus({
-        unstaged() {
-          if (filePatch.hasTypechange() && filePatch.getStatus() === 'added') {
-            return repo.stageFileSymlinkChange(relPath);
-          }
-          return repo.stageFiles([relPath]);
-        },
-        staged() {
-          if (filePatch.hasTypechange() && filePatch.getStatus() === 'deleted') {
-            return repo.stageFileSymlinkChange(relPath);
-          }
-          return repo.unstageFiles([relPath]);
-        }
-      });
-    });
-  };
-  const discardRows = async (rowSet, nextSelectionMode) => {
-    // (kuychaco) For now we only support discarding rows for
-    // `MultiFilePatches` that contain a single file patch.
-    //
-    // The only way to access this method from the UI is to be in a
-    // `ChangedFileItem`, which only has a single file patch. This check is
-    // duplicated in `RootController#discardLines`. We also want it here to
-    // prevent us from sending metrics unnecessarily.
-    if (props.multiFilePatch.getFilePatches().length !== 1) {
-      return Promise.resolve(null);
-    }
-    let chosenRows = rowSet;
-    if (chosenRows) {
-      const nextMultipleFileSelections = props.multiFilePatch.spansMultipleFiles(chosenRows);
-      selectedRowsChanged(chosenRows, nextSelectionMode, nextMultipleFileSelections);
-    } else {
-      chosenRows = selectedRows();
-    }
-    return props.discardLines?.(props.multiFilePatch, chosenRows, props.repository);
-  };
-  const selectedRowsChanged = (rows, nextSelectionMode, nextMultipleFileSelections) => {
-    if (equalSets(selectedRows(), rows) && selectionMode() === nextSelectionMode && hasMultipleFileSelections() === nextMultipleFileSelections) {
-      return;
-    }
-    setSelectedRows(rows);
-    setSelectionMode(nextSelectionMode);
-    setHasMultipleFileSelections(nextMultipleFileSelections);
-  };
-  const withStagingStatus = callbacks => {
-    if (!props.stagingStatus) {
-      throw new Error('No staging status present');
-    }
-    let callback = callbacks[props.stagingStatus];
-    if (!callback) {
-      throw new Error(`Unknown staging status: ${props.stagingStatus}`);
-    }
-    return isStagingStatusCallback(callback) ? callback() : callback;
-  };
-  const stagingOperation = fn => {
-    if (stagingOperationInProgress) return null;
-    stagingOperationInProgress = true;
-    props.multiFilePatch.toString();
-    let operationPromise = fn();
-    operationPromise.then(() => patchChangePromise).then(() => {
-      stagingOperationInProgress = false;
-    });
-    return operationPromise;
-  };
-  return solid.createComponent(MultiFilePatchView, solid.mergeProps(props, {
-    get selectedRows() {
-      return selectedRows();
-    },
-    get selectionMode() {
-      return selectionMode();
-    },
-    get hasMultipleFileSelections() {
-      return hasMultipleFileSelections();
-    },
-    selectedRowsChanged: selectedRowsChanged,
-    diveIntoMirrorPatch: diveIntoMirrorPatch,
-    openFile: openFile,
-    toggleFile: toggleFile,
-    toggleRows: toggleRows,
-    toggleModeChange: toggleModeChange,
-    toggleSymlinkChange: toggleSymlinkChange,
-    undoLastDiscard: undoLastDiscard,
-    discardRows: discardRows,
-    get switchToIssueish() {
-      return props.switchToIssueish;
-    }
-  }));
-}
-
-function ChangedFileController(props) {
-  console.log('[ChangedFileController] props:', props);
-  const surface = () => {
-    props.surfaceFileAtPath(props.relPath, props.stagingStatus);
-  };
-  return (// Wait until the patch exists so that we don't have to pass the optional
-    // nature of `multiFilePatch` any further down the line.
-    solid.createComponent(solid.Show, {
-      get when() {
-        return props.multiFilePatch;
-      },
-      get children() {
-        return solid.createComponent(MultiFilePatchController, solid.mergeProps({
-          surface: surface
-        }, props));
-      }
-    })
-  );
-}
-
-function ChangedFileContainer(props) {
-  const [renderStatusOverride, setRenderStatusOverride] = solid.createSignal(null);
-  const [data, setData] = solid.createSignal(null);
-  let sub = new eventKit.eventKitExports.CompositeDisposable();
-  const patchBuffer = new lib_models_patch_patchBuffer();
-  console.log('[ChangedFileContainer] props:', props);
-  solid.createEffect(solid.on(
-  // When the data changes…
-  () => data(), (current, prev) => {
-    // …keep this component's `renderStatusOverride` synchronized with the
-    // `FilePatch` we're rendering.
-    if (current?.multiFilePatch !== prev?.multiFilePatch) {
-      sub?.dispose();
-      if (current?.multiFilePatch) {
-        let disposables = current.multiFilePatch.getFilePatches().map(fp => {
-          return fp.onDidChangeRenderStatus(() => setRenderStatusOverride(fp.getRenderStatus()));
-        });
-        sub = new eventKit.eventKitExports.CompositeDisposable(...disposables);
-      }
-    }
-  }));
-  const emitter = new eventKit.eventKitExports.Emitter();
-  solid.onCleanup(() => emitter.dispose());
-  const fetchData = async () => {
-    console.log('[ChangedFileContainer] fetchData:', props.repository);
-    let repo = props.repository;
-    let staged = props.stagingStatus === 'staged';
-    let builderOpts = {};
-    let override = renderStatusOverride();
-    if (override !== null) {
-      builderOpts.renderStatusOverrides = {
-        [props.relPath]: override
-      };
-    }
-    if (props.largeDiffThreshold !== undefined) {
-      builderOpts.largeDiffThreshold = props.largeDiffThreshold;
-    }
-    const before = () => emitter.emit('will-update-patch');
-    const after = patch => emitter.emit('did-update-patch', patch);
-    return await index$1.pProps({
-      multiFilePatch: repo.getFilePatchForPath(props.relPath, {
-        staged,
-        patchBuffer: patchBuffer,
-        builder: builderOpts,
-        before,
-        after
-      }),
-      isPartiallyStaged: repo.isPartiallyStaged(props.relPath),
-      hasUndoHistory: repo.hasDiscardHistory(props.relPath)
-    });
-  };
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    console.log('[ChangedFileContainer] didUpdate:', newData);
-    setData(newData);
-  };
-  // Update the `ModelObserver` when the model changes.
-  const observer = new lib_models_modelObserver({
-    fetchData,
-    didUpdate
-  });
-  observer.setActiveModel(props.repository);
-  solid.createEffect(() => {
-    console.log('setActiveModel:', props.repository);
-    observer.setActiveModel(props.repository);
-  });
-  const onWillUpdatePatch = cb => {
-    return emitter.on('will-update-patch', cb);
-  };
-  const onDidUpdatePatch = cb => {
-    return emitter.on('did-update-patch', cb);
-  };
-  return solid.createComponent(solid.Switch, {
-    get fallback() {
-      return solid.createComponent(lib_views_loadingView, {});
-    },
-    get children() {
-      return solid.createComponent(solid.Match, {
-        get when() {
-          return !!data();
-        },
-        get children() {
-          return solid.createComponent(ChangedFileController, solid.mergeProps({
-            onWillUpdatePatch: onWillUpdatePatch,
-            onDidUpdatePatch: onDidUpdatePatch
-          }, data, props));
-        }
-      });
-    }
-  });
-}
-
-function ChangedFileItemView(props) {
-  const paneItemContextValue = solid.useContext(lib_atom_paneItem.PaneItemContext);
-  if (paneItemContextValue === undefined) {
-    throw new Error('Must have PaneItem component as ancestor');
-  }
-  const subs = new atom$1.CompositeDisposable();
-  const {
-    openItem,
-    item: _item,
-    params
-  } = paneItemContextValue;
-  let [item, setItem] = solid.createSignal(_item);
-  subs.add(openItem.onDidChangePaneItem(newItem => {
-    setItem(newItem);
-  }));
-  solid.createEffect(() => {
-    let paneItem = item();
-    if (!paneItem) return;
-    paneItem.setTitle(getTitle());
-    paneItem.buildURI = buildURI;
-  });
-  const relPath = () => path__namespace.join(...params.relPath);
-  const buildURI = () => {
-    return ChangedFileItemObj.buildURI(params.relPath, params.workingDirectory, params.stagingStatus);
-  };
-  const getTitle = () => {
-    let adjective = params.stagingStatus === 'staged' ? 'Staged' : 'Unstaged';
-    return `${adjective} Changes: ${relPath()}`;
-  };
-  // @ts-ignore
-  // item.setSerializer(() => {
-  //   return {
-  //     deserializer: 'github-solidjs:FilePatchControlView',
-  //     uri: buildURI()
-  //   }
-  // });
-  const repository = () => {
-    let context = props.workdirContextPool.getContext(params.workingDirectory);
-    return context.getRepository();
-  };
-  const destroy = () => {
-    item()?.destroy();
-  };
-  const [embeddedEditor, setEmbeddedEditor] = solid.createSignal(null);
-  const refEditor = editor => {
-    setEmbeddedEditor(editor);
-    item()?.didEmbedTextEditor(editor);
-  };
-  solid.createEffect(solid.on(item, current => {
-    if (embeddedEditor()) {
-      current?.didEmbedTextEditor(embeddedEditor());
-    }
-  }));
-  return solid.createComponent(ChangedFileContainer, solid.mergeProps({
-    itemType: 'ChangedFileItem',
-    get repository() {
-      return repository();
-    },
-    destroy: destroy,
-    refEditor: refEditor,
-    get relPath() {
-      return relPath();
-    },
-    get workingDirectory() {
-      return params.workingDirectory;
-    },
-    get stagingStatus() {
-      return toStagingStatus(params.stagingStatus);
-    }
-  }, props));
-}
-const ChangedFileItemObj = {
-  is(item) {
-    // TODO: How do we detect whether an arbitrary pane item matches this? We
-    // should consider extending a base class instead of building a static
-    // object here.
-    if (typeof item !== 'object' || item == null) return false;
-    return 'isChangedFileItem' in item && item.isChangedFileItem;
-  },
-  URI_PATTERN: 'atomx-github-solidjs://file-patch/{relPath...}?workdir={workingDirectory}&stagingStatus={stagingStatus}',
-  buildURI(relPath, workingDirectory, stagingStatus) {
-    return 'atomx-github-solidjs://file-patch/' + encodeURIComponent(relPath) + `?workdir=${encodeURIComponent(workingDirectory)}` + `&stagingStatus=${encodeURIComponent(stagingStatus)}`;
-  },
-  OVERRIDES: item => {
-    return {
-      isChangedFileItem: true,
-      isFilePatchItem() {
-        return true;
-      },
-      embeddedEditor: null,
-      isDestroyed: false,
-      hasTerminatedPendingState: false,
-      terminatePendingState() {
-        if (!this.hasTerminatedPendingState) {
-          this.hasTerminatedPendingState = true;
-        }
-      },
-      onDidTerminatePendingState(callback) {
-        return item.emitter.on('did-terminate-pending-state', callback);
-      },
-      destroy() {
-        if (item.destroyed) return;
-        item.emitter.emit('did-destroy');
-        item.destroyed = true;
-      },
-      onDidDestroy(callback) {
-        return item.emitter.on('did-destroy', callback);
-      },
-      didEmbedTextEditor(textEditor) {
-        console.log('[!!??!?] in didEmbedTextEditor:', textEditor);
-        item.embeddedEditor = textEditor;
-        item.emitter.emit('did-change-embedded-text-editor', textEditor);
-      },
-      observeEmbeddedTextEditor(callback) {
-        if (item.embeddedEditor) {
-          callback(item.embeddedEditor);
-        }
-        // @ts-ignore
-        return this.emitter.on('did-change-embedded-text-editor', callback);
-      },
-      setSerializer(serializer) {
-        item.serializer = serializer;
-      },
-      // TODO
-      serialize() {
-        return item.serializer?.();
-      }
-    };
-  },
-  View: ChangedFileItemView
-};
-function isStagingStatus(str) {
-  return str === 'staged' || str === 'unstaged';
-}
-function assertIsStagingStatus(str) {
-  if (!isStagingStatus(str)) {
-    throw new Error(`Expected value of 'staged' or 'unstaged'; got '${str}'`);
-  }
-}
-function toStagingStatus(str) {
-  assertIsStagingStatus(str);
-  return str;
-}
-
-const domPurify = createDOMPurify();
+const domPurify = purify();
 marked.setOptions({
   silent: true,
   sanitize: true,
@@ -10608,14 +7716,14 @@ function getTempDir(options = {}) {
       if (options.symlinkOk) {
         resolve(folder);
       } else {
-        index$2.libExports.realpath(folder, (realError, rpath) => realError ? reject(realError) : resolve(rpath));
+        index.libExports.realpath(folder, (realError, rpath) => realError ? reject(realError) : resolve(rpath));
       }
     });
   });
 }
 async function fileExists(absoluteFilePath) {
   try {
-    await index$2.libExports.access(absoluteFilePath);
+    await index.libExports.access(absoluteFilePath);
     return true;
   } catch (e) {
     if (!isErrorWithCode(e)) throw e;
@@ -10626,11 +7734,11 @@ async function fileExists(absoluteFilePath) {
   }
 }
 async function isFileExecutable(absoluteFilePath) {
-  const stat = await index$2.libExports.stat(absoluteFilePath);
-  return stat.mode & index$2.libExports.constants.S_IXUSR; // eslint-disable-line no-bitwise
+  const stat = await index.libExports.stat(absoluteFilePath);
+  return stat.mode & index.libExports.constants.S_IXUSR; // eslint-disable-line no-bitwise
 }
 async function isFileSymlink(absoluteFilePath) {
-  const stat = await index$2.libExports.lstat(absoluteFilePath);
+  const stat = await index.libExports.lstat(absoluteFilePath);
   return stat.isSymbolicLink();
 }
 function shortenSha(sha) {
@@ -10728,16 +7836,10 @@ function getFilePatchPaneItems({
   onlyStaged,
   empty
 } = {}, workspace) {
-  return workspace.getPaneItems().filter(item => {
-    // TEMP
-    const isFilePatchItem = ChangedFileItemObj.is(item);
-    if (onlyStaged) {
-      return isFilePatchItem && item.stagingStatus === 'staged';
-    } else if (empty) {
-      return isFilePatchItem ? item.isEmpty() : false;
-    } else {
-      return isFilePatchItem;
-    }
+  return workspace.getPaneItems().filter(item => item instanceof lib_items_changedFileItem).filter(item => {
+    if (onlyStaged) return item.getStagingStatus() === 'staged';
+    if (empty) return item.isEmpty();
+    return true;
   });
 }
 function destroyFilePatchPaneItems({
@@ -10820,6 +7922,15 @@ function assignRef(ref, value) {
     ref = value;
   }
 }
+/**
+ * Combines several ref callbacks into one, for elements that need more than
+ * one ref (e.g., a local variable and a `focusStop`).
+ */
+function mergeRefs(...refs) {
+  return value => {
+    for (let ref of refs) ref?.(value);
+  };
+}
 function debounce(fn, waitMs) {
   let timeout;
   return (...args) => {
@@ -10831,35 +7942,41 @@ function debounce(fn, waitMs) {
     });
   };
 }
+function eventHasElementTarget(item) {
+  if (!item.target) return false;
+  return item.target instanceof HTMLElement;
+}
+function eventHasTargetValue(item) {
+  if (!eventHasElementTarget(item)) return false;
+  if (!(item.target instanceof HTMLInputElement)) return false;
+  return true;
+}
+function last(items) {
+  if (items.length === 0) return undefined;
+  return items[items.length - 1];
+}
+function isDisposable(item) {
+  if (typeof item !== 'object' || item == null) return false;
+  return typeof item.dispose === 'function';
+}
+function narrow(accessor, guard) {
+  const val = accessor();
+  if (guard(val)) {
+    return val;
+  }
+  return null;
+}
 
-exports.AtomTextEditor = AtomTextEditor;
 exports.CHECK_RUN_PAGE_SIZE = CHECK_RUN_PAGE_SIZE;
 exports.CHECK_SUITE_PAGE_SIZE = CHECK_SUITE_PAGE_SIZE;
 exports.CO_AUTHOR_REGEX = CO_AUTHOR_REGEX;
-exports.ChangedFileContainer = ChangedFileContainer;
-exports.ChangedFileController = ChangedFileController;
-exports.ChangedFileItemObj = ChangedFileItemObj;
-exports.CommentGutterDecorationController = CommentGutterDecorationController;
-exports.DecorableContext = DecorableContext;
-exports.Decoration = Decoration;
 exports.EMPTY_FUNCTION = EMPTY_FUNCTION;
-exports.FilePatchHeaderView = FilePatchHeaderView;
 exports.GHOST_USER = GHOST_USER;
-exports.Gutter = Gutter;
-exports.HunkHeaderView = HunkHeaderView;
 exports.LINE_ENDING_REGEX = LINE_ENDING_REGEX;
-exports.Marker = Marker;
-exports.MarkerContext = MarkerContext;
-exports.MarkerLayer = MarkerLayer;
-exports.MarkerLayerContext = MarkerLayerContext;
-exports.MultiFilePatchController = MultiFilePatchController;
-exports.MultiFilePatchView = MultiFilePatchView;
 exports.NBSP_CHARACTER = NBSP_CHARACTER;
 exports.PAGE_SIZE = PAGE_SIZE;
 exports.PAGINATION_WAIT_TIME_MS = PAGINATION_WAIT_TIME_MS;
 exports.RefHolder = RefHolder;
-exports.TextEditorContext = TextEditorContext;
-exports.Tooltip = Tooltip;
 exports.assignRef = assignRef;
 exports.autobind = autobind;
 exports.blankLabel = blankLabel;
@@ -10868,6 +7985,8 @@ exports.debounce = debounce;
 exports.destroyEmptyFilePatchPaneItems = destroyEmptyFilePatchPaneItems;
 exports.destroyFilePatchPaneItems = destroyFilePatchPaneItems;
 exports.equalSets = equalSets;
+exports.eventHasElementTarget = eventHasElementTarget;
+exports.eventHasTargetValue = eventHasTargetValue;
 exports.extractCoAuthorsAndRawCommitMessage = extractCoAuthorsAndRawCommitMessage;
 exports.fileExists = fileExists;
 exports.filePathEndsWith = filePathEndsWith;
@@ -10883,18 +8002,21 @@ exports.getPackageRoot = getPackageRoot;
 exports.getSharedModulePath = getSharedModulePath;
 exports.getTempDir = getTempDir;
 exports.isBinary = isBinary;
+exports.isDisposable = isDisposable;
 exports.isErrorWithCode = isErrorWithCode;
 exports.isFileExecutable = isFileExecutable;
 exports.isFileSymlink = isFileSymlink;
 exports.isTextEditor = isTextEditor;
 exports.isValidWorkdir = isValidWorkdir;
+exports.last = last;
+exports.mergeRefs = mergeRefs;
+exports.narrow = narrow;
 exports.normalizeGitHelperPath = normalizeGitHelperPath;
 exports.pluralize = pluralize;
 exports.pluralizeWord = pluralizeWord;
 exports.pushAtKey = pushAtKey;
 exports.reactionTypeToEmoji = reactionTypeToEmoji;
 exports.renderMarkdown = renderMarkdown;
-exports.requireMkdirp = requireMkdirp;
 exports.shortenSha = shortenSha;
 exports.temp = temp;
 exports.titleize = titleize;

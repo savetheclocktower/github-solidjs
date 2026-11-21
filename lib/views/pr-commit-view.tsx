@@ -1,9 +1,8 @@
-import { Commit } from '@octokit/graphql-schema';
 import moment from 'moment';
 import { emojify } from 'node-emoji';
 import { Show, createSignal } from 'solid-js';
 
-import { graphql } from '../graphql/index';
+import { ResultOf, graphql } from '../graphql/index';
 
 const AVATAR_ALT_TEXT = 'committer avatar';
 
@@ -21,11 +20,10 @@ export const PR_COMMIT_VIEW_ITEM = graphql(`
     url
   }
 `);
+export type PullRequestCommit = ResultOf<typeof PR_COMMIT_VIEW_ITEM>;
+
 interface PullRequestCommitViewProps {
-  item: Commit & {
-    shortSha: Commit['abbreviatedOid'];
-    sha: Commit['oid'];
-  };
+  item: PullRequestCommit;
   onBranch: boolean;
   openCommit(item: { sha: string }): void;
 }
@@ -37,7 +35,8 @@ export default function PullRequestCommitView(
 
   const toggleShowMessageBody = () => setShowMessageBody((prev) => !prev);
 
-  const humanizeTimeSince = (date: Date) => moment(date).fromNow();
+  const humanizeTimeSince = (date: string | null) =>
+    date ? moment(date).fromNow() : '';
 
   const openCommitDetailItem = () => props.openCommit({ sha: props.item.sha });
 

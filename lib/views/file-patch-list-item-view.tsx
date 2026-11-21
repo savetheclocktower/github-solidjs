@@ -36,43 +36,50 @@ export default function FilePatchListItemView(
     rawProps
   );
 
-  let [{ filePatch, selected }, others] = splitProps(props, [
+  // Don't destructure `local`; reading its properties lazily keeps them
+  // reactive.
+  let [local, others] = splitProps(props, [
     'filePatch',
     'selected',
     'registerItemElement'
   ]);
 
-  const [itemRef, setItemRef] = createSignal(null);
+  const [itemRef, setItemRef] = createSignal<HTMLDivElement | null>(null);
 
   let sub: CompositeDisposable;
   createEffect(() => {
-    if (!itemRef) return;
+    let element = itemRef();
+    if (!element) return;
     sub?.dispose();
-    CONSOLE.log('Registering element', itemRef(), 'for item', props.filePatch);
+    CONSOLE.log('Registering element', element, 'for item', local.filePatch);
     sub = new CompositeDisposable(
-      props.registerItemElement(props.filePatch, itemRef())
+      local.registerItemElement(local.filePatch, element)
     );
   });
 
   onCleanup(() => sub?.dispose());
 
-  const status = () => getClassNameForStatus(filePatch.status);
+  const status = () => getClassNameForStatus(local.filePatch.status);
 
-  let rootClassNames = cx('github-FilePatchListView-item', `is-${status()}`, {
-    'is-selected': selected
-  });
+  const rootClassNames = () =>
+    cx('github-FilePatchListView-item', `is-${status()}`, {
+      'is-selected': local.selected
+    });
 
-  let iconClassNames = cx(
-    'github-FilePatchListView-icon',
-    'icon',
-    `icon-diff-${status()}`,
-    `status-${status()}`
-  );
+  const iconClassNames = () =>
+    cx(
+      'github-FilePatchListView-icon',
+      'icon',
+      `icon-diff-${status()}`,
+      `status-${status()}`
+    );
 
   return (
-    <div ref={setItemRef} {...others} class={rootClassNames}>
-      <span class={iconClassNames} />
-      <span class="github-FilePatchListView-path">{filePatch.filePath}</span>
+    <div ref={setItemRef} {...others} class={rootClassNames()}>
+      <span class={iconClassNames()} />
+      <span class="github-FilePatchListView-path">
+        {local.filePatch.filePath}
+      </span>
     </div>
   );
 }

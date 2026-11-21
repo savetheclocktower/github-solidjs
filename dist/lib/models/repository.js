@@ -2,10 +2,11 @@
 
 var eventKit = require('../../event-kit.js');
 var index = require('../../index.js');
-var index$1 = require('../../index2.js');
+var index$1 = require('../../index4.js');
 var path = require('path');
 var lib_actionPipeline = require('../action-pipeline.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_helpers = require('../../helpers.js');
 var lib_models_author = require('./author.js');
 var lib_models_branch = require('./branch.js');
 var lib_models_repositoryStates_loading = require('./repository-states/loading.js');
@@ -24,43 +25,48 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('atom');
-require('electron');
-require('querystring');
-require('os');
-require('events');
-require('../../solid.js');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('./model-observer.js');
-require('./patch/patch-buffer.js');
-require('../../index3.js');
+require('../../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
+require('../git-prompt-server.js');
 require('net');
+require('../git-temp-dir.js');
 require('./patch/file.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('atom');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('./branch-set.js');
+require('./commit.js');
+require('./patch/builder.js');
 require('../../console.js');
+require('./patch/file-patch.js');
 require('./patch/patch.js');
 require('./patch/hunk.js');
 require('./patch/region.js');
 require('./patch/multi-file-patch.js');
+require('./patch/patch-buffer.js');
 require('./operation-states.js');
+require('./remote-set.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('./discard-history.js');
 require('./discard-history-stores.js');
 require('./workspace-change-observer.js');
@@ -76,7 +82,7 @@ class Repository {
     console.log('[Repository] new:', workingDirectoryPath, gitStrategy, options);
     this.id = uid++;
     this.workingDirectoryPath = workingDirectoryPath;
-    this.git = gitStrategy || lib_gitPromptServer.CompositeGitStrategy.create(workingDirectoryPath);
+    this.git = gitStrategy || lib_compositeGitStrategy.CompositeGitStrategy.create(workingDirectoryPath);
     this.loadPromise = new Promise(resolve => {
       const sub = this.onDidChangeState(() => {
         if (!this.isLoading()) {
@@ -198,7 +204,7 @@ class Repository {
       });
       return MERGE_MARKER_REGEX.test(contents);
     } catch (error) {
-      if (!lib_gitPromptServer.isErrorWithCode(error)) return;
+      if (!lib_helpers.isErrorWithCode(error)) return;
       // EISDIR implies this is a submodule
       if (error.code === 'ENOENT' || error.code === 'EISDIR') {
         return false;

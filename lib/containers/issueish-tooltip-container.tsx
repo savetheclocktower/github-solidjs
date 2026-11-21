@@ -1,5 +1,5 @@
-import { Issue, PullRequest } from '@octokit/graphql-schema';
 import cx from 'classnames';
+import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -8,10 +8,12 @@ import { QueryResult as IssueishTooltipItemQueryResult } from '../items/issueish
 
 type IssueishTooltipContainerProps = IssueishTooltipItemQueryResult;
 
+type Resource = NonNullable<IssueishTooltipItemQueryResult['resource']>;
+type IssueishResource = Extract<Resource, { __typename: 'Issue' | 'PullRequest' }>;
+
 const typeAndStateToIcon: Record<
-  | Exclude<Issue['__typename'], undefined>
-  | Exclude<PullRequest['__typename'], undefined>,
-  { OPEN: string; CLOSED: string; MERGED?: string }
+  IssueishResource['__typename'],
+  Partial<Record<string, string>>
 > = {
   Issue: {
     OPEN: 'issue-opened',
@@ -24,35 +26,55 @@ const typeAndStateToIcon: Record<
   }
 };
 
+function isIssueish(resource: Resource | null): resource is IssueishResource {
+  return (
+    resource?.__typename === 'Issue' || resource?.__typename === 'PullRequest'
+  );
+}
+
 export default function IssueishTooltipContainer(
   props: IssueishTooltipContainerProps
 ) {
-  let author = props.resource.author || GHOST_USER;
-
-  let { repository, state, number, title, __typename } = props.resource;
-  let icons = typeAndStateToIcon[__typename!];
-  const icon = icons[state] ?? '';
+  // A URL can point at many kinds of resource; this tooltip only describes
+  // issues and pull requests.
+  const issueish = () => (isIssueish(props.resource) ? props.resource : null);
 
   return (
-    <div class="github-IssueishTooltip">
-      <div class="issueish-avatar-and-title">
-        <img
-          class="author-avatar"
-          src={author.avatarUrl}
-          title={author.login}
-          alt={author.login}
-        />
-        <h3 class="issueish-title">{title}</h3>
-      </div>
-      <div class="issueish-badge-and-link">
-        <span class={cx('issueish-badge', 'badge', state.toLowerCase())}>
-          <Octicon icon={icon} />
-          {state.toLowerCase()}
-        </span>
-        <span class="issueish-link">
-          {repository.owner.login}/{repository.name}#{number}
-        </span>
-      </div>
-    </div>
+    <Show when={issueish()}>
+      {(resource) => {
+        // The query aliases `state`, since its type differs between the two.
+        const state = () => {
+          let r = resource();
+          return r.__typename === 'Issue' ? r.issueState : r.prState;
+        };
+        const author = () => resource().author ?? GHOST_USER;
+        const icon = () =>
+          typeAndStateToIcon[resource().__typename][state()] ?? '';
+
+        return (
+          <div class="github-IssueishTooltip">
+            <div class="issueish-avatar-and-title">
+              <img
+                class="author-avatar"
+                src={author().avatarUrl}
+                title={author().login}
+                alt={author().login}
+              />
+              <h3 class="issueish-title">{resource().title}</h3>
+            </div>
+            <div class="issueish-badge-and-link">
+              <span class={cx('issueish-badge', 'badge', state().toLowerCase())}>
+                <Octicon icon={icon()} />
+                {state().toLowerCase()}
+              </span>
+              <span class="issueish-link">
+                {resource().repository.owner.login}/{resource().repository.name}#
+                {resource().number}
+              </span>
+            </div>
+          </div>
+        );
+      }}
+    </Show>
   );
 }

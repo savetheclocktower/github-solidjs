@@ -1,46 +1,47 @@
-import { CommandRegistry, Config, Disposable, GrammarRegistry, NotificationManager, Project, TooltipManager, Workspace } from 'atom';
-import ResolutionProgress from '../models/conflicts/resolution-progress';
-import GitHubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import RepositoryState from '../models/repository-states/state';
-import { DidChangeContextEvent } from '../models/workdir-context-pool';
-import { RootControllerProps } from '../controllers/root-controller';
-export interface GitTabItemViewProps {
-    workspace: Workspace;
-    commands: CommandRegistry;
-    notifications: NotificationManager;
-    tooltips: TooltipManager;
-    grammars: GrammarRegistry;
-    project: Project;
-    confirm: typeof atom.confirm;
-    config: Config;
-    repository: Repository;
-    repositoryState: RepositoryState;
-    loginModel: GitHubLoginModel;
-    contextLocked: boolean;
-    resolutionProgress: ResolutionProgress;
-    changeWorkingDirectory: RootControllerProps['changeWorkingDirectory'];
-    setContextLock: RootControllerProps['setContextLock'];
-    openInitializeDialog: (dirPath: string | undefined) => Promise<void>;
-    ensureGitTab: () => Promise<boolean>;
-    openFiles: (filePaths: string[], repository?: Repository) => Promise<object[]>;
-    discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
-    undoLastDiscard: (partialDiscardFilePath?: string | null, repository?: Repository) => Promise<void>;
-    refreshResolutionProgress: (fullPath: string) => Promise<void>;
-    currentWorkDir: RootControllerProps['currentWorkDir'];
-    getCurrentWorkDirs: () => Iterable<string> | Promise<Iterable<string>>;
-    onDidChangeWorkDirs: (callback: (event: DidChangeContextEvent) => unknown) => Disposable;
+import { Disposable } from 'event-kit';
+import BasePaneItem from '../atom/base-pane-item';
+import { FocusableGroup } from '../focusable-group';
+type StagingStatus = 'staged' | 'unstaged';
+/** What the staging view exposes to its {@link GitTabItem}. */
+export interface StagingViewHandle {
+    /**
+     * Selects the given file without opening its diff. Returns whether the
+     * file was found.
+     */
+    quietlySelectItem(filePath: string, stagingStatus: StagingStatus): boolean;
 }
-declare function GitTabItemView(props: GitTabItemViewProps): import("solid-js").JSX.Element;
-declare const GitTabPaneItem: {
-    URI_PATTERN: string;
-    buildURI(): string;
-    OVERRIDES: {
-        getTitle(): string;
-        getIconName(): string;
-        getDefaultLocation(): string;
-        getPreferredWidth(): number;
+/** The Git dock item. Its view is `GitTabItemView`. */
+export default class GitTabItem extends BasePaneItem {
+    static URI: string;
+    static buildURI(): string;
+    static matches(uri: string): boolean;
+    /**
+     * Keyboard focus moves among the staging view, commit view, and recent
+     * commits list. Reaching either end does not wrap.
+     */
+    readonly focusGroup: FocusableGroup;
+    private workingDirectory;
+    private stagingView;
+    constructor(uri?: string);
+    getTitle(): string;
+    getIconName(): string;
+    getDefaultLocation(): string;
+    getPreferredWidth(): number;
+    serialize(): {
+        deserializer: string;
+        uri: string;
     };
-    View: typeof GitTabItemView;
-};
-export default GitTabPaneItem;
+    copy(): GitTabItem;
+    focus(): Promise<boolean>;
+    protected didFocusElement(): void;
+    getWorkingDirectory(): string | null;
+    setWorkingDirectory(workingDirectory: string | null): void;
+    restoreFocus(): Promise<boolean>;
+    focusAndSelectCommitPreviewButton(): Promise<boolean>;
+    focusAndSelectRecentCommit(): Promise<boolean>;
+    focusAndSelectStagingItem(filePath: string, stagingStatus: StagingStatus): Promise<boolean>;
+    registerStagingView(handle: StagingViewHandle): Disposable;
+    /** Called by `RootController`. Does nothing if the view isn't rendered. */
+    quietlySelectItem(filePath: string, stagingStatus: StagingStatus): boolean;
+}
+export {};

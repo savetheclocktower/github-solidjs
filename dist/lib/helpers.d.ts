@@ -1,7 +1,7 @@
 import { ReactionContent } from '@octokit/graphql-schema';
 import { TextEditor, Workspace } from 'atom';
 import { Accessor, Ref } from 'solid-js';
-import { AbstractPaneItem } from './atom/pane-item';
+import ChangedFileItem from './items/changed-file-item';
 import { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
 export declare class RefHolder {
@@ -90,7 +90,7 @@ export declare function getCommitMessageEditors(repository: Repository, workspac
 export declare function getFilePatchPaneItems({ onlyStaged, empty }: {
     onlyStaged?: boolean;
     empty?: boolean;
-} | undefined, workspace: Workspace): AbstractPaneItem[];
+} | undefined, workspace: Workspace): ChangedFileItem[];
 export declare function destroyFilePatchPaneItems({ onlyStaged }: {
     onlyStaged?: boolean;
 } | undefined, workspace: Workspace): void;
@@ -111,6 +111,11 @@ export type ErrorWithCode = Error & {
 export declare function isErrorWithCode(item: unknown): item is ErrorWithCode;
 export declare function isTextEditor(item: any): item is TextEditor;
 export declare function assignRef<T extends Exclude<unknown, Function>>(ref: Ref<T>, value: T): void;
+/**
+ * Combines several ref callbacks into one, for elements that need more than
+ * one ref (e.g., a local variable and a `focusStop`).
+ */
+export declare function mergeRefs<T>(...refs: Array<((value: T) => void) | undefined>): (value: T) => void;
 export declare function debounce<TReturnType extends unknown, TParameters extends unknown[]>(fn: (...args: TParameters) => TReturnType, waitMs: number): (...args: Parameters<typeof fn>) => Promise<TReturnType>;
 export declare function eventHasElementTarget(item: Event): item is Event & {
     target: EventTarget & HTMLElement;

@@ -1,13 +1,12 @@
 'use strict';
 
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_models_patch_builder = require('../../lib/models/patch/builder.js');
 var lib_models_patch_file = require('../../lib/models/patch/file.js');
 var lib_models_patch_patch = require('../../lib/models/patch/patch.js');
+require('../../console.js');
+require('../../lib/models/patch/file-patch.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -15,41 +14,20 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../../solid.js');
-require('../../lib/atom/pane-item.js');
-require('../../web.js');
-require('../../lib/items/stub-item.js');
+require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../../lib/models/model-observer.js');
-require('../../lib/models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../../lib/async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../../lib/models/author.js');
-require('../../lib/models/branch.js');
-require('../../console.js');
 require('../../lib/models/patch/hunk.js');
-require('../../lib/models/patch/multi-file-patch.js');
 require('../../lib/models/patch/region.js');
-require('../../lib/models/operation-states.js');
-require('../../lib/models/remote.js');
-require('../../lib/models/endpoint.js');
-require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/atom/octicon.js');
-require('../../index4.js');
-require('../../lib/atom/commands.js');
-require('../../lib/atom/button.js');
-require('../../lib/views/file-patch-meta-view.js');
-require('../../lib/atom/keystroke.js');
-require('../../lib/views/loading-view.js');
+require('../../lib/models/patch/multi-file-patch.js');
+require('../../lib/models/patch/patch-buffer.js');
 
 const UNSET = Symbol('unset');
 class MultiFilePatchBuilder {
@@ -70,7 +48,7 @@ class MultiFilePatchBuilder {
   }
   build(opts = {}) {
     const raw = this.rawFilePatches;
-    const multiFilePatch = lib_gitPromptServer.buildMultiFilePatch(raw, {
+    const multiFilePatch = lib_models_patch_builder.buildMultiFilePatch(raw, {
       renderStatusOverrides: this.renderStatusOverrides,
       ...opts
     });
@@ -184,7 +162,7 @@ class FilePatchBuilder {
       ...rawPatch,
       binary: false
     };
-    const mfp = lib_gitPromptServer.buildMultiFilePatch([raw], option);
+    const mfp = lib_models_patch_builder.buildMultiFilePatch([raw], option);
     const [filePatch] = mfp.getFilePatches();
     return {
       raw,
@@ -272,7 +250,7 @@ class PatchBuilder {
       hunks: this.rawHunks,
       renderStatus: this._renderStatus
     };
-    const mfp = lib_gitPromptServer.buildMultiFilePatch([{
+    const mfp = lib_models_patch_builder.buildMultiFilePatch([{
       oldPath: 'file',
       oldMode: lib_models_patch_file.default.modes.NORMAL,
       newPath: 'file',
@@ -353,7 +331,7 @@ class HunkBuilder {
       heading: this.sectionHeading,
       lines: this.lines
     };
-    const mfp = lib_gitPromptServer.buildMultiFilePatch([{
+    const mfp = lib_models_patch_builder.buildMultiFilePatch([{
       oldPath: 'file',
       oldMode: lib_models_patch_file.default.modes.NORMAL,
       newPath: 'file',

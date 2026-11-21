@@ -1,5 +1,131 @@
 {
   "atom-workspace": {
-    "ctrl-alt-o": "github-solidjs:toggle"
+    "ctrl-alt-o": "github-solidjs:toggle",
+    "ctrl-8": "github-solidjs:toggle-github-tab-focus",
+    "ctrl-shift-8": "github-solidjs:toggle-github-tab",
+    "ctrl-9": "github-solidjs:toggle-git-tab-focus",
+    "ctrl-shift-9": "github-solidjs:toggle-git-tab",
+    "alt-g enter": "github-solidjs:commit",
+    "alt-g f": "github-solidjs:fetch",
+    "alt-g shift-f": "github-solidjs:pull",
+    "alt-g p": "github-solidjs:push",
+    "alt-g shift-p": "github-solidjs:force-oush",
+    "alt-g =": "github-solidjs:clone",
+    "alt-g r": "github-solidjs:open-reviews-tab"
+  },
+  "atom-text-editor": {
+    "alt-m 1": "github-solidjs:resolve-as-ours",
+    "alt-m 2": "github-solidjs:resolve-as-theirs",
+    "alt-m 3": "github-solidjs:resolve-as-base",
+    "alt-m enter": "github-solidjs:resolve-as-current",
+    "alt-m r": "github-solidjs:revert-current"
+  },
+  ".platform-darwin .github-Git": {
+    "cmd-enter": "github-solidjs:commit"
+  },
+  ".platform-win32 .github-Git, .platform-linux .github-Git": {
+    "ctrl-enter": "github-solidjs:commit"
+  },
+
+  ".github-StagingView": {
+    "tab": "core:focus-next",
+    "shift-tab": "core:focus-previous",
+    "o": "github-solidjs:jump-to-file",
+    "left": "core:move-left"
+  },
+  ".github-StagingView": {
+    "cmdorctrl-left": "core:move-left"
+  },
+
+  ".github-CommitView button": {
+    "tab": "core:focus-next",
+    "shift-tab": "core:focus-previous"
+  },
+
+  ".github-StagingView.unstaged-changes-focused": {
+    "cmdorctrl-backspace": "github-solidjs:discard-changes-in-selected-files"
+  },
+
+  ".github-CommitView-editor atom-text-editor:not([mini])": {
+    "tab": "core:focus-next",
+    "shift-tab": "core:focus-previous",
+    "cmdorctrl-enter": "github-solidjs:commit"
+  },
+
+  ".github-CommitView-commitPreview": {
+    "left": "github-solidjs:dive",
+    "enter": "native!",
+    "cmdorctrl-left": "github-solidjs:dive"
+  },
+
+  ".github-RecentCommits": {
+    "left": "github-solidjs:dive",
+    "enter": "github-solidjs:dive",
+    "tab": "core:focus-next",
+    "shift-tab": "core:focus-previous",
+    "cmdorctrl-left": "github-solidjs:dive"
+  },
+
+  ".github-FilePatchView atom-text-editor:not([mini])": {
+    "/": "github-solidjs:toggle-patch-selection-mode",
+    "backspace": "github-solidjs:discard-selected-lines",
+    "enter": "core:confirm",
+    "right": "github-solidjs:surface",
+    "o": "github-solidjs:jump-to-file",
+    "cmdorctrl-/": "github-solidjs:toggle-patch-selection-mode",
+    "cmdorctrl-backspace": "github-solidjs:discard-selected-lines",
+    "cmdorctrl-enter": "core:confirm",
+    "cmdorctrl-right": "github-solidjs:surface",
+    "cmdorctrl-o": "github-solidjs:jump-to-file"
+  },
+
+  ".github-FilePatchView--hunkMode atom-text-editor:not([mini])": {
+    "up": "github-solidjs:select-previous-hunk",
+    "down": "github-solidjs:select-next-hunk"
+  },
+
+  ".github-Prompt-input": {
+    "enter": "core:confirm",
+    "esc": "tool-panel:unfocus"
+  },
+
+  ".github-Dialog": {
+    "tab": "core:focus-next",
+    "shift-tab": "core:focus-previous"
+  },
+
+  ".github-Dialog input": {
+    "enter": "core:confirm"
+  },
+
+  ".github-CoAuthorForm input": {
+    "enter": "core:confirm"
+  },
+
+  "body .github-TabbableWrapper": {
+    "down": "github-solidjs:selectbox-down",
+    "up": "github-solidjs:selectbox-up",
+    "enter": "github-solidjs:selectbox-enter",
+    "tab": "github-solidjs:selectbox-tab",
+    "backspace": "github-solidjs:selectbox-backspace",
+    "pageup": "github-solidjs:selectbox-pageup",
+    "pagedown": "github-solidjs:selectbox-pagedown",
+    "end": "github-solidjs:selectbox-end",
+    "home": "github-solidjs:selectbox-home",
+    "delete": "github-solidjs:selectbox-delete",
+    "escape": "github-solidjs:selectbox-escape"
+  },
+
+  "body .github-CommitView-coAuthorEditor": {
+    "shift-backspace": "github-solidjs:co-author-exclude"
+  },
+
+  ".github-Reviews": {
+    "cmdorctrl-=": "github-solidjs:more-context",
+    "cmdorctrl--": "github-solidjs:less-context"
+  },
+
+  ".github-Reviews atom-text-editor": {
+    "cmdorctrl-enter": "github-solidjs:submit-comment"
   }
 }

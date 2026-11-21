@@ -1,5 +1,4 @@
 // aggregated-reviews-container
-import { PullRequest } from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import { Emitter } from 'atom';
 import { Accessor, Match, Switch, createEffect } from 'solid-js';
@@ -81,10 +80,6 @@ interface _QueryParams {
   commentCount: number;
   commentCursor?: string | null;
   [key: string]: unknown;
-}
-
-interface _QueryResult {
-  pullRequest: PullRequest;
 }
 
 export interface AggregatedReviewsContainerProps {

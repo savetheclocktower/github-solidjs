@@ -4,7 +4,7 @@ var index = require('../../index.js');
 var path = require('path');
 var fs = require('fs');
 var os = require('os');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_helpers = require('../../helpers.js');
 var lib_models_discardHistoryStores = require('./discard-history-stores.js');
 require('../../_commonjsHelpers.js');
 require('constants');
@@ -12,45 +12,14 @@ require('stream');
 require('util');
 require('assert');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('querystring');
 require('events');
-require('../../solid.js');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('./model-observer.js');
-require('./patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('./author.js');
-require('./patch/file.js');
-require('./branch.js');
-require('../../console.js');
-require('./patch/patch.js');
-require('./patch/hunk.js');
-require('./patch/region.js');
-require('./patch/multi-file-patch.js');
-require('./operation-states.js');
-require('./remote.js');
-require('./endpoint.js');
-require('./repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 
 const optsArg = (opts) => {
     if (!opts) {
@@ -419,7 +388,7 @@ class DiscardHistory {
     return await this.mergeFiles(tempFolderPaths);
   }
   async expandBlobsToFilesInTempFolder(snapshots) {
-    const tempFolderPath = await lib_gitPromptServer.getTempDir({
+    const tempFolderPath = await lib_helpers.getTempDir({
       prefix: 'github-discard-history-'
     });
     const pathPromises = snapshots.map(async ({
@@ -489,7 +458,7 @@ class DiscardHistory {
         }
       } else if (theirsPath && !commonBasePath) {
         // added file
-        const fileDoesExist = await lib_gitPromptServer.fileExists(path.join(this.workdirPath, filePath));
+        const fileDoesExist = await lib_helpers.fileExists(path.join(this.workdirPath, filePath));
         if (!fileDoesExist) {
           await index.fs.copy(theirsPath, resultPath);
           mergeResult = {

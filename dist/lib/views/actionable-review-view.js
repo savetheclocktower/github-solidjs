@@ -1,62 +1,37 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index3.js');
+var remote = require('@electron/remote');
 var atom = require('atom');
-var index$1 = require('../../index4.js');
+var index = require('../../index2.js');
 var solid = require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 require('../../_commonjsHelpers.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><footer class=github-Review-editable-footer><button class="github-Review-editableCancelButton btn btn-sm"title="Cancel editing comment">Cancel</button><button class="github-Review-updateCommentButton btn btn-sm btn-primary"title="Update comment">Update comment`);
 const {
   Menu,
   MenuItem,
   getCurrentWindow
-} = index.remote;
+} = remote;
 const FUNC_EMPTY = () => {};
 function ActionableReviewView(rawProps) {
   const props = solid.mergeProps({
@@ -93,10 +68,10 @@ function ActionableReviewView(rawProps) {
   };
   const reportAbuse = async (commentUrl, author) => {
     const url = `https://github.com/contact/report-content?report=${encodeURIComponent(author)}&content_url=${encodeURIComponent(commentUrl)}`;
-    await index.rendererExports.shell.openExternal(url);
+    await remote.shell.openExternal(url);
   };
   const openOnGitHub = async url => {
-    await index.rendererExports.shell.openExternal(url);
+    await remote.shell.openExternal(url);
   };
   const showActionsMenu = (event, content, author) => {
     event.preventDefault();
@@ -132,7 +107,7 @@ function ActionableReviewView(rawProps) {
       // TODO: Ref editor?
     }
   }, editing());
-  const editorClassName = index$1.classnames('github-Review-editable', {
+  const editorClassName = index.classnames('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting
   });
   const commandsContent = solid.createComponent(lib_atom_commands.default, {
@@ -159,7 +134,7 @@ function ActionableReviewView(rawProps) {
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.className(_el$, editorClassName);
     web.insert(_el$, commandsContent, _el$2);
-    web.insert(_el$, solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
+    web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.default, {
       buffer: buffer,
       lineNumberGutterVisible: false,
       softWrapped: true,

@@ -1,100 +1,63 @@
-// import { Emitter } from 'event-kit';
-// import { WorkdirContextPoolPropType } from '../prop-types';
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  TooltipManager,
-  Workspace
-} from 'atom';
-import { useContext } from 'solid-js';
+import URIPattern from '../atom/uri-pattern';
 
-import { PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
+import FilePatchPaneItem from './file-patch-pane-item';
 
-import WorkdirContextPool from '../models/workdir-context-pool';
+const URI_PATTERN = new URIPattern(
+  'atomx-github-solidjs://commit-detail?workdir={workingDirectory}&sha={sha}'
+);
 
-import CommitDetailContainer from '../containers/commit-detail-container';
-
-export interface CommitDetailItemViewParams {
-  workingDirectory: string;
-  sha: string;
-}
-
-export interface CommitDetailItemViewProps {
-  workdirContextPool: WorkdirContextPool;
-
-  // Atom environment
-  config: Config;
-  commands: CommandRegistry;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
-  surfaceCommit(): unknown;
-}
-
-function CommitDetailItemView(props: CommitDetailItemViewProps) {
-  // TODO: Somehow, somewhere, an embedded TextEditor is created or assigned. I
-  // hate this.
-  const paneItemContextValue = useContext(PaneItemContext);
-  if (!paneItemContextValue) {
-    throw new Error('Must descend from PaneItem');
-  }
-  const { params } = paneItemContextValue;
-
-  const workingDirectory = () => params.workingDirectory;
-  const sha = () => params.sha;
-
-  const repository = () => {
-    return props.workdirContextPool
-      .getContext(params.workingDirectory)
-      .getRepository();
-  };
-
-  useOverridePaneItem({
-    ...CommitDetailItem.OVERRIDES,
-
-    getWorkingDirectory() {
-      return workingDirectory();
-    }
-
-    // TODO
-    // serialize () {
-    //   return {
-    //     deserializer: 'github-solidjs:CommitPreviewItemView',
-    //     uri: this.getURI()
-    //   };
-    // }
-  });
-  // let shouldFocus = true;
-
-  // TODO: Destroy? Event emitter? I think this is all overkill.
-
-  return (
-    <CommitDetailContainer
-      {...props}
-      itemType="CommitDetailItem"
-      repository={repository()}
-      workingDirectory={workingDirectory()}
-      sha={sha()}
-    />
-  );
-}
-
-const CommitDetailItem = {
-  URI_PATTERN:
-    'atomx-github-solidjs://commit-detail?workdir={workingDirectory}&sha={sha}',
-  buildURI(workingDirectory: string, sha: string) {
+/**
+ * The details and diff of a single commit. Its view is
+ * `CommitDetailItemView`.
+ */
+export default class CommitDetailItem extends FilePatchPaneItem {
+  static buildURI(workingDirectory: string, sha: string) {
     return `atomx-github-solidjs://commit-detail?workdir=${encodeURIComponent(
       workingDirectory
     )}&sha=${encodeURIComponent(sha)}`;
-  },
-  OVERRIDES: {
-    getTitle() {
-      return '';
-    }
-  },
-  View: CommitDetailItemView
-};
+  }
 
-export default CommitDetailItem;
+  static matches(uri: string) {
+    return URI_PATTERN.matches(uri).ok();
+  }
+
+  readonly workingDirectory: string;
+  readonly sha: string;
+
+  constructor(uri: string) {
+    super(uri);
+    let match = URI_PATTERN.matches(uri);
+    if (!match.ok()) {
+      throw new Error(`Invalid CommitDetailItem URI: ${uri}`);
+    }
+    let { workingDirectory, sha } = match.getParams();
+    this.workingDirectory = [workingDirectory].flat().join('');
+    this.sha = [sha].flat().join('');
+    this.element.classList.add('github-CommitDetail-root');
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    return `Commit: ${this.sha}`;
+  }
+
+  getIconName() {
+    return 'git-commit';
+  }
+
+  copy() {
+    return new CommitDetailItem(this.uri);
+  }
+
+  // Not yet restored across reloads; see `ChangedFileItem`.
+
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+
+  getSha() {
+    return this.sha;
+  }
+}

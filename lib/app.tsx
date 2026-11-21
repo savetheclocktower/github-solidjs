@@ -31,6 +31,7 @@ import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
 import Switchboard from './switchboard';
 import Console from './utils/console';
+import { PACKAGE_NAME } from './package-config';
 import Yardstick from './yardstick';
 
 export type ConfirmOptions = {
@@ -113,7 +114,7 @@ export default function App(props: AppProps) {
   });
 
   const configDirPath = () => props.configDirPath;
-  const configPath = () => path.join(configDirPath(), 'github.cson');
+  const configPath = () => path.join(configDirPath(), `${PACKAGE_NAME}.cson`);
 
   const activeContextQueue = new AsyncQueue();
 

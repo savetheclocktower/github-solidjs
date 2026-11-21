@@ -1,9 +1,4 @@
 import {
-  PullRequest,
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
-import {
   InfiniteData,
   QueryKey,
   useInfiniteQuery
@@ -65,8 +60,15 @@ export const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST = graphql(
   [REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD]
 );
 
-export type RCAReviewThread = ResultOf<
-  typeof REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD
+// A review thread as this accumulator fetches it: its own fields (e.g.,
+// `viewerCanResolve`) plus everything from the comments accumulator's
+// fragment, which it spreads.
+export type RCAReviewThread = NonNullable<
+  NonNullableList<
+    ResultOf<
+      typeof REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST
+    >['reviewThreads']['edges']
+  >[number]['node']
 >;
 export type RCAReviewComment = NonNullable<
   NonNullableList<RCAReviewThread['comments']['edges']>[number]['node']
@@ -240,17 +242,13 @@ export default function ReviewThreadsAccumulator(
             loading
           });
         }
-        let maskedThreads = threads.map((thread) =>
-          readFragment(REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, thread)
-        );
-
         return renderReviewThread(
           {
             errors: [],
             commentsByThread: new Map<RCAReviewThread, RCAReviewComment[]>(),
             loading
           },
-          maskedThreads
+          threads
         );
       }}
     </Accumulator>

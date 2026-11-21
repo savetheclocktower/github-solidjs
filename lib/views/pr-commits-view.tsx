@@ -1,36 +1,21 @@
 import {
-  Commit,
-  PullRequest,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
-import {
   InfiniteData,
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-// 
 import { For, createMemo } from 'solid-js';
 
-import {
-  FragmentOf,
-  ResultOf,
-  VariablesOf,
-  graphql,
-  readFragment
-} from '../graphql/index';
+import { ResultOf, VariablesOf, graphql } from '../graphql/index';
 import { PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 
-import PullRequestCommitView, { PR_COMMIT_VIEW_ITEM } from './pr-commit-view';
+import PullRequestCommitView, {
+  PR_COMMIT_VIEW_ITEM,
+  PullRequestCommit
+} from './pr-commit-view';
 import { QueryError } from './query-error-view';
 
-// Just for syntax highlighting.
-function gql(strings: TemplateStringsArray) {
-  return strings.join('');
-}
-
-// ${PR_COMMIT_VIEW_ITEM}
 export const PR_COMMITS_VIEW_PULL_REQUEST = graphql(
   `
     fragment prCommitsView_pullRequest on PullRequest {
@@ -55,7 +40,6 @@ export const PR_COMMITS_VIEW_PULL_REQUEST = graphql(
   [PR_COMMIT_VIEW_ITEM]
 );
 
-// ${PR_COMMITS_VIEW_PULL_REQUEST}
 const QUERY = graphql(
   `
     query prCommitsViewQuery(
@@ -77,14 +61,11 @@ const QUERY = graphql(
 type QueryParams = VariablesOf<typeof QUERY>;
 type QueryResult = ResultOf<typeof QUERY>;
 
-interface _QueryParams {
-  commitCount: number;
-  commitCursor?: string | null;
-  url: string;
-}
-
-interface _QueryResult {
-  node: PullRequestReviewThread;
+// `resource(url:)` can return any kind of resource; only a pull request has
+// commits.
+function commitsOf(page: QueryResult) {
+  let resource = page.resource;
+  return resource && 'commits' in resource ? resource.commits : null;
 }
 
 function usePullRequestCommitsViewInfiniteQuery(url: string) {
@@ -104,13 +85,7 @@ function usePullRequestCommitsViewInfiniteQuery(url: string) {
       },
       initialPageParam: initialPageParam(),
       getNextPageParam(lastPage) {
-        if (lastPage.resource?.__typename !== 'PullRequest') {
-          return undefined;
-        }
-        let fragment: FragmentOf<typeof PR_COMMITS_VIEW_PULL_REQUEST> =
-          readFragment(PR_COMMITS_VIEW_PULL_REQUEST, lastPage.resource);
-        // let { pageInfo } = readFragment(lastPage.resource).comments ?? {};
-        let pageInfo = fragment.comments.pageInfo;
+        let pageInfo = commitsOf(lastPage)?.pageInfo;
         if (!pageInfo?.hasNextPage) return undefined;
         if (!pageInfo?.endCursor) return undefined;
         return {
@@ -123,22 +98,13 @@ function usePullRequestCommitsViewInfiniteQuery(url: string) {
 }
 
 interface PullRequestCommitsViewProps {
-  pullRequest: PullRequest & {
-    recentCommits: PullRequest['commits'];
-    countedCommits?: {
-      totalCount: number;
-    };
-  };
+  // Only its URL is used; this view fetches the commits itself.
+  pullRequest: { url: string };
   onBranch: boolean;
 
   // Action
   openCommit(item: { sha: string }): void;
 }
-
-type AugmentedCommit = Commit & {
-  shortSha: Commit['abbreviatedOid'];
-  sha: Commit['oid'];
-};
 
 export default function PullRequestCommitsView(
   props: PullRequestCommitsViewProps
@@ -146,15 +112,13 @@ export default function PullRequestCommitsView(
   const $query = usePullRequestCommitsViewInfiniteQuery(props.pullRequest.url);
 
   let flatCommitList = createMemo(() => {
-    let results: AugmentedCommit[] = [];
+    let results: PullRequestCommit[] = [];
     if (!$query.isSuccess) return results;
     for (let page of $query.data?.pages ?? []) {
-      let commits = (page.node.pullRequest.commits.edges ?? [])
-        .map((edge) => {
-          return edge?.node?.commit;
-        })
-        .filter((edge) => !!edge);
-      results.push(...(commits as AugmentedCommit[]));
+      let commits = (commitsOf(page)?.edges ?? [])
+        .map((edge) => edge?.node?.commit)
+        .filter((commit) => !!commit);
+      results.push(...commits);
     }
     return results;
   });

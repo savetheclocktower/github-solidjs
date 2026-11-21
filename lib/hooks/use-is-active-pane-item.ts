@@ -1,61 +1,34 @@
-import { AbstractPaneItem, Workspace } from 'atom';
-import { createSignal, onCleanup } from 'solid-js';
+import { Workspace } from 'atom';
+import { createMemo, createSignal, onCleanup } from 'solid-js';
 
-import URIPattern from '../atom/uri-pattern';
-
-// const previewWatcher = watchWorkspaceItem(
-//   props.workspace,
-//   CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()),
-//
-//   'commitPreviewActive'
-// );
-
+/**
+ * Returns an accessor for whether any pane's active item satisfies
+ * `predicate`:
+ *
+ *   const isPreviewActive = useIsActivePaneItem(props.workspace, (item) =>
+ *     item instanceof CommitPreviewItem &&
+ *     item.getWorkingDirectory() === props.workingDirectory
+ *   );
+ *
+ * Updates when the active pane item changes, and when any signal or prop the
+ * predicate reads changes.
+ */
 export default function useIsActivePaneItem(
   workspace: Workspace,
-  pattern: URIPattern | string
+  predicate: (item: unknown) => boolean
 ) {
-  const uriPattern = () => {
-    return pattern instanceof URIPattern ? pattern : new URIPattern(pattern);
-  };
+  // Pulsar's active items aren't reactive; bump this when they change.
+  const [activeItemsChanged, setActiveItemsChanged] = createSignal(0, {
+    equals: false
+  });
 
-  // const findItem = () => {
-  //   for (let pane of workspace.getPanes()) {
-  //     for (let item of pane.getItems()) {
-  //       if (item.element?.contains(viewRef)) {
-  //         return item;
-  //       }
-  //     }
-  //   }
-  //   return null;
-  // };
+  const subscription = workspace
+    .getCenter()
+    .onDidChangeActivePaneItem(() => setActiveItemsChanged(0));
+  onCleanup(() => subscription.dispose());
 
-  const itemMatches = (item: AbstractPaneItem | HTMLElement) => {
-    if (item instanceof HTMLElement) return false;
-    let uri = item?.getURI?.();
-    if (!uri) return false;
-    return uriPattern().matches(uri).ok();
-  };
-
-  const isActiveItem = () => {
-    for (let pane of workspace.getPanes()) {
-      if (itemMatches(pane.getActiveItem())) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  const [isActivePaneItem, setIsActivePaneItem] = createSignal<boolean>(
-    isActiveItem()
-  );
-
-  const updateActiveState = () => {
-    setIsActivePaneItem(isActiveItem());
-  };
-
-  let sub = workspace.getCenter().onDidChangeActivePaneItem(updateActiveState);
-
-  onCleanup(() => sub?.dispose());
-
-  return isActivePaneItem;
+  return createMemo(() => {
+    activeItemsChanged();
+    return workspace.getPanes().some((pane) => predicate(pane.getActiveItem()));
+  });
 }

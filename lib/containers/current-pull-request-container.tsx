@@ -1,8 +1,3 @@
-import {
-  Repository as GithubRepository,
-  PullRequest,
-  PullRequestConnection
-} from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import { Workspace } from 'atom';
 import { Accessor, Match, Switch, createMemo, mergeProps } from 'solid-js';

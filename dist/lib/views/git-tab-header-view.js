@@ -4,7 +4,7 @@ var web = require('../../web.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<header class=github-Project><button class=github-Project-avatarBtn><img class=github-Project-avatar></button><select class="github-Project-path input-select"></select><button class="github-Project-lock btn btn-small">`),

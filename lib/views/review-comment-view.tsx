@@ -1,7 +1,4 @@
-import {
-  CommentAuthorAssociation,
-  PullRequestReviewComment
-} from '@octokit/graphql-schema';
+import { CommentAuthorAssociation } from '@octokit/graphql-schema';
 import { CommandRegistry, TooltipManager } from 'atom';
 import cx from 'classnames';
 import { JSX } from 'solid-js/jsx-runtime';

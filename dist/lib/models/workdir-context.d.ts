@@ -89,7 +89,7 @@ export default class WorkdirContext {
     getObserverStartedPromise(): Promise<void>;
     getWorkingDirectory(): string | null;
     getRepository(): Repository;
-    getChangeObserver(): FileSystemChangeObserver | WorkspaceChangeObserver;
+    getChangeObserver(): WorkspaceChangeObserver | FileSystemChangeObserver;
     getResolutionProgress(): ResolutionProgress;
     /**
      * Cleanly destroy any models that need to be cleaned, including stopping the

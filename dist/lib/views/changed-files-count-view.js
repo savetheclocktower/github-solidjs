@@ -3,7 +3,7 @@
 var web = require('../../web.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button type=button class="github-ChangedFilesCount inline-block">Git (<!>)`);

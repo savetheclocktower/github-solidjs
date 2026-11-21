@@ -1,4 +1,3 @@
-import { PullRequest } from '@octokit/graphql-schema';
 
 import { JSX, createSignal } from 'solid-js';
 

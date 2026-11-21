@@ -1,219 +1,107 @@
-import {
-  CommandRegistry,
-  CompositeDisposable,
-  Config,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
 import * as path from 'path';
-import { createEffect, createSignal, on, useContext } from 'solid-js';
 
-import { AbstractPaneItem, OpenItem, PaneItemContext } from '../atom/pane-item';
+import URIPattern from '../atom/uri-pattern';
 
 import MultiFilePatch from '../models/patch/multi-file-patch';
-import Repository from '../models/repository';
-import WorkdirContextPool from '../models/workdir-context-pool';
 
-import ChangedFileContainer from '../containers/changed-file-container';
+import FilePatchPaneItem from './file-patch-pane-item';
 
-export type ChangedFileItem = AbstractPaneItem;
+export type StagingStatus = 'staged' | 'unstaged';
 
-// interface AbstractChangedFileItem {
-//   getWorkingDirectory(): string;
-// }
+const URI_PATTERN = new URIPattern(
+  'atomx-github-solidjs://file-patch/{relPath...}?workdir={workingDirectory}&stagingStatus={stagingStatus}'
+);
 
-export interface ChangedFileItemViewProps {
-  workdirContextPool: WorkdirContextPool;
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
-  discardLines(
-    patch: MultiFilePatch,
-    chosenRows: Set<number>,
-    repository: Repository
-  ): unknown;
-  undoLastDiscard(filePath: string, repository: Repository): void;
-  surfaceFileAtPath(
-    filePath: string,
-    stagingStatus: 'staged' | 'unstaged'
-  ): void;
+function isStagingStatus(value: unknown): value is StagingStatus {
+  return value === 'staged' || value === 'unstaged';
 }
 
-function ChangedFileItemView(props: ChangedFileItemViewProps) {
-  const paneItemContextValue = useContext(PaneItemContext);
-  if (paneItemContextValue === undefined) {
-    throw new Error('Must have PaneItem component as ancestor');
-  }
-
-  const subs = new CompositeDisposable();
-  const { openItem, item: _item, params } = paneItemContextValue;
-
-  let [item, setItem] = createSignal<AbstractPaneItem | null>(_item);
-
-  subs.add(
-    openItem.onDidChangePaneItem((newItem) => {
-      setItem(newItem);
-    })
-  );
-
-  createEffect(() => {
-    let paneItem = item();
-    if (!paneItem) return;
-    paneItem.setTitle(getTitle());
-    paneItem.buildURI = buildURI;
-  });
-
-  const relPath = () => path.join(...params.relPath);
-
-  const buildURI = () => {
-    return ChangedFileItemObj.buildURI(
-      params.relPath,
-      params.workingDirectory,
-      params.stagingStatus
-    );
-  };
-
-  const getTitle = () => {
-    let adjective = params.stagingStatus === 'staged' ? 'Staged' : 'Unstaged';
-    return `${adjective} Changes: ${relPath()}`;
-  };
-
-  // @ts-ignore
-  // item.setSerializer(() => {
-  //   return {
-  //     deserializer: 'github-solidjs:FilePatchControlView',
-  //     uri: buildURI()
-  //   }
-  // });
-
-  const repository = () => {
-    let context = props.workdirContextPool.getContext(params.workingDirectory);
-    return context.getRepository();
-  };
-
-  const destroy = () => {
-    item()?.destroy();
-  };
-
-  const [embeddedEditor, setEmbeddedEditor] = createSignal<TextEditor | null>(
-    null
-  );
-
-  const refEditor = (editor: TextEditor) => {
-    setEmbeddedEditor(editor);
-    item()?.didEmbedTextEditor(editor);
-  };
-
-  createEffect(
-    on(item, (current) => {
-      if (embeddedEditor()) {
-        current?.didEmbedTextEditor(embeddedEditor());
-      }
-    })
-  );
-
-  return (
-    <ChangedFileContainer
-      itemType={'ChangedFileItem'}
-      repository={repository()}
-      destroy={destroy}
-      refEditor={refEditor}
-      relPath={relPath()}
-      workingDirectory={params.workingDirectory}
-      stagingStatus={toStagingStatus(params.stagingStatus)}
-      {...props}
-    />
-  );
-}
-
-const ChangedFileItemObj = {
-  is(item: any): item is ChangedFileItem {
-    // TODO: How do we detect whether an arbitrary pane item matches this? We
-    // should consider extending a base class instead of building a static
-    // object here.
-    if (typeof item !== 'object' || item == null) return false;
-    return 'isChangedFileItem' in item && item.isChangedFileItem;
-  },
-  URI_PATTERN:
-    'atomx-github-solidjs://file-patch/{relPath...}?workdir={workingDirectory}&stagingStatus={stagingStatus}',
-  buildURI(relPath: string, workingDirectory: string, stagingStatus: string) {
+/**
+ * A diff of one changed file in a working directory, either staged or
+ * unstaged. Its view is `ChangedFileItemView`.
+ */
+export default class ChangedFileItem extends FilePatchPaneItem {
+  static buildURI(
+    relPath: string,
+    workingDirectory: string,
+    stagingStatus: string
+  ) {
     return (
       'atomx-github-solidjs://file-patch/' +
       encodeURIComponent(relPath) +
       `?workdir=${encodeURIComponent(workingDirectory)}` +
       `&stagingStatus=${encodeURIComponent(stagingStatus)}`
     );
-  },
-  OVERRIDES: (item: OpenItem) => {
-    return {
-      isChangedFileItem: true,
-      isFilePatchItem() {
-        return true;
-      },
-      embeddedEditor: null,
-      isDestroyed: false,
-      hasTerminatedPendingState: false,
-      terminatePendingState() {
-        if (!this.hasTerminatedPendingState) {
-          this.hasTerminatedPendingState = true;
-        }
-      },
-      onDidTerminatePendingState(callback: () => unknown) {
-        return item.emitter.on('did-terminate-pending-state', callback);
-      },
-      destroy() {
-        if (item.destroyed) return;
-        item.emitter.emit('did-destroy');
-        item.destroyed = true;
-      },
-      onDidDestroy(callback: () => unknown) {
-        return item.emitter.on('did-destroy', callback);
-      },
-      didEmbedTextEditor(textEditor: TextEditor) {
-        console.log('[!!??!?] in didEmbedTextEditor:', textEditor);
-        item.embeddedEditor = textEditor;
-        item.emitter.emit('did-change-embedded-text-editor', textEditor);
-      },
-      observeEmbeddedTextEditor(callback: (editor: TextEditor) => unknown) {
-        if (item.embeddedEditor) {
-          callback(item.embeddedEditor);
-        }
-        // @ts-ignore
-        return this.emitter.on('did-change-embedded-text-editor', callback);
-      },
+  }
 
-      setSerializer(serializer: () => Record<string, unknown>) {
-        item.serializer = serializer;
-      },
-      // TODO
-      serialize() {
-        return item.serializer?.();
-      }
-    };
-  },
-  View: ChangedFileItemView
-};
+  static matches(uri: string) {
+    let match = URI_PATTERN.matches(uri);
+    return match.ok() && isStagingStatus(match.getParams().stagingStatus);
+  }
 
-function isStagingStatus(str: string): str is 'staged' | 'unstaged' {
-  return str === 'staged' || str === 'unstaged';
-}
+  readonly relPath: string;
+  readonly workingDirectory: string;
+  readonly stagingStatus: StagingStatus;
 
-function assertIsStagingStatus(
-  str: string
-): asserts str is 'staged' | 'unstaged' {
-  if (!isStagingStatus(str)) {
-    throw new Error(`Expected value of 'staged' or 'unstaged'; got '${str}'`);
+  private multiFilePatch: MultiFilePatch | null = null;
+
+  constructor(uri: string) {
+    super(uri);
+    let match = URI_PATTERN.matches(uri);
+    let { relPath, workingDirectory, stagingStatus } = match.getParams();
+    if (!match.ok() || !isStagingStatus(stagingStatus)) {
+      throw new Error(`Invalid ChangedFileItem URI: ${uri}`);
+    }
+    this.relPath = path.join(...[relPath].flat());
+    this.workingDirectory = [workingDirectory].flat().join('');
+    this.stagingStatus = stagingStatus;
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    let adjective = this.stagingStatus === 'staged' ? 'Staged' : 'Unstaged';
+    return `${adjective} Changes: ${this.relPath}`;
+  }
+
+  copy() {
+    return new ChangedFileItem(this.uri);
+  }
+
+  // Diff views are not yet restored across reloads, so there is no `serialize`
+  // method. Restoring one needs the view to cope with a repository that the
+  // package hasn't yet discovered at startup.
+
+  // FILE PATCH INFO
+  // ===============
+
+  isFilePatchItem() {
+    return true;
+  }
+
+  getFilePath() {
+    return this.relPath;
+  }
+
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+
+  getStagingStatus() {
+    return this.stagingStatus;
+  }
+
+  /**
+   * Whether the diff has no changes left to show. `false` until the patch
+   * has loaded.
+   */
+  isEmpty() {
+    return this.multiFilePatch ? !this.multiFilePatch.anyPresent() : false;
+  }
+
+  /** Called by the view whenever a new version of the patch has loaded. */
+  didLoadPatch(multiFilePatch: MultiFilePatch) {
+    this.multiFilePatch = multiFilePatch;
   }
 }
-
-function toStagingStatus(str: string): 'staged' | 'unstaged' {
-  assertIsStagingStatus(str);
-  return str;
-}
-
-export default ChangedFileItemObj;

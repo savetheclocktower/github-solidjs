@@ -3,14 +3,32 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index = require('../../index4.js');
+var index$1 = require('../../index2.js');
 var moment = require('../../moment.js');
-var index$1 = require('../../index6.js');
+var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_focusableGroup = require('../focusable-group.js');
+var lib_helpers = require('../../helpers.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
 require('atom');
+require('../../index.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
+require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn github-RecentCommit-undoButton">Undo`),
   _tmpl$2 = /*#__PURE__*/web.template(`<li><span class=github-RecentCommit-authors></span><span class=github-RecentCommit-message>`),
@@ -20,49 +38,11 @@ var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn github-RecentCommit-u
   _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-RecentCommits tabindex=-1>`);
 const {
   emojify
-} = index$1.Emoji;
-const focus = {
-  states: {
-    RECENT_COMMIT: Symbol('recent_commit')
-  }
-};
+} = index.Emoji;
+/** The focus stop for the recent commits list. */
+const RECENT_COMMIT = 'recent-commit';
 function RecentCommitView(props) {
   let refRoot;
-  // const setFocus = (focus) => {
-  //   if (focus === focus.RECENT_COMMIT) {
-  //     return refRoot;
-  //   }
-  //   return false;
-  // };
-  //
-  // const getFocus = (element) => {
-  //   if (!refRoot) return false;
-  //   return refRoot.contains(element) ?
-  //     focus.states.RECENT_COMMIT :
-  //     false;
-  // };
-  //
-  // const advanceFocusFrom = (currentFocus) => {
-  //   if (currentFocus === focus.states.RECENT_COMMIT) {
-  //     return focus.states.RECENT_COMMIT;
-  //   }
-  //   return null;
-  // };
-  //
-  // const retreatFocusFrom = (currentFocus) => {
-  //   if (currentFocus === focus.RECENT_COMMIT) {
-  //     return commitViewFocus.lastFocus;
-  //   }
-  //   return null;
-  // };
-  //
-  // let focusManager = new FocusManager(refRoot);
-  // focusManager.setOverrides({
-  //   setFocus,
-  //   getFocus,
-  //   advanceFocusFrom,
-  //   retreatFocusFrom
-  // });
   solid.createEffect(wasSelected => {
     if (props.isSelected && !wasSelected) {
       // @ts-ignore Proprietary!
@@ -70,7 +50,7 @@ function RecentCommitView(props) {
     }
     return props.isSelected;
   }, false);
-  let classNames = index.classnames('github-RecentCommit', {
+  let classNames = () => index$1.classnames('github-RecentCommit', {
     'most-recent': props.isMostRecent,
     'is-selected': props.isSelected
   });
@@ -97,7 +77,6 @@ function RecentCommitView(props) {
     _el$.$$clickData = props.commit;
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
-    web.className(_el$, classNames);
     web.insert(_el$, solid.createComponent(lib_atom_commands.default, {
       get registry() {
         return props.commands;
@@ -120,12 +99,12 @@ function RecentCommitView(props) {
       children: author => (() => {
         var _el$5 = _tmpl$3();
         solid.createRenderEffect(_p$ => {
-          var _v$ = author.getAvatarUrl(),
-            _v$2 = author.getEmail() ?? undefined,
-            _v$3 = `${author.getEmail()}’s avatar`;
-          _v$ !== _p$.e && web.setAttribute(_el$5, "src", _p$.e = _v$);
-          _v$2 !== _p$.t && web.setAttribute(_el$5, "title", _p$.t = _v$2);
-          _v$3 !== _p$.a && web.setAttribute(_el$5, "alt", _p$.a = _v$3);
+          var _v$3 = author.getAvatarUrl(),
+            _v$4 = author.getEmail() ?? undefined,
+            _v$5 = `${author.getEmail()}’s avatar`;
+          _v$3 !== _p$.e && web.setAttribute(_el$5, "src", _p$.e = _v$3);
+          _v$4 !== _p$.t && web.setAttribute(_el$5, "title", _p$.t = _v$4);
+          _v$5 !== _p$.a && web.setAttribute(_el$5, "alt", _p$.a = _v$5);
           return _p$;
         }, {
           e: undefined,
@@ -157,41 +136,21 @@ function RecentCommitView(props) {
         return authorMoment().format('MMM Do, YYYY');
       }
     }), null);
-    solid.createRenderEffect(() => web.setAttribute(_el$3, "title", emojify(props.commit.getFullMessage())));
+    solid.createRenderEffect(_p$ => {
+      var _v$ = classNames(),
+        _v$2 = emojify(props.commit.getFullMessage());
+      _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
+      _v$2 !== _p$.t && web.setAttribute(_el$3, "title", _p$.t = _v$2);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     return _el$;
   })();
 }
 function RecentCommitsView(props) {
   let refRoot;
-  // const setFocus = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     refRoot?.focus();
-  //     return true;
-  //   }
-  //   return false;
-  // };
-  //
-  // const getFocus = (element) => {
-  //   if (refRoot?.contains(element) ?? false) {
-  //     return RecentCommitsView.focus.RECENT_COMMIT;
-  //   }
-  //   return null;
-  // };
-  //
-  // const advanceFocusFrom = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     return Promise.resolve(focus);
-  //   }
-  //
-  //   return Promise.resolve(null);
-  // };
-  //
-  // const retreatFocusFrom = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     return Promise.resolve(CommitView.lastFocus);
-  //   }
-  //   return Promise.resolve(null);
-  // };
   const openSelectedCommit = () => {
     return props.openCommit({
       sha: props.selectedCommitSha,
@@ -207,8 +166,8 @@ function RecentCommitsView(props) {
   };
   return (() => {
     var _el$6 = _tmpl$6();
-    var _ref$2 = refRoot;
-    typeof _ref$2 === "function" ? web.use(_ref$2, _el$6) : refRoot = _el$6;
+    var _ref$2 = lib_helpers.mergeRefs(el => refRoot = el, lib_focusableGroup.focusStop(RECENT_COMMIT));
+    typeof _ref$2 === "function" && web.use(_ref$2, _el$6);
     web.insert(_el$6, solid.createComponent(lib_atom_commands.default, {
       get registry() {
         return props.commands;
@@ -280,12 +239,7 @@ function RecentCommitsView(props) {
     return _el$6;
   })();
 }
-RecentCommitsView.focus = {
-  RECENT_COMMIT: Symbol('recent_commit')
-};
-RecentCommitsView.firstFocus = RecentCommitsView.focus.RECENT_COMMIT;
-RecentCommitsView.lastFocus = RecentCommitsView.focus.RECENT_COMMIT;
 web.delegateEvents(["click"]);
 
+exports.RECENT_COMMIT = RECENT_COMMIT;
 exports.default = RecentCommitsView;
-exports.focus = focus;

@@ -1,24 +1,24 @@
 'use strict';
 
 var web = require('./web.js');
-var index$2 = require('./index5.js');
+var index$2 = require('./index3.js');
 var atom$1 = require('atom');
 var solid = require('./solid.js');
 var lib_graphql_index = require('./lib/graphql/index.js');
-var lib_gitPromptServer = require('./worker-manager.js');
+var lib_helpers = require('./helpers.js');
 var lib_hooks_useGithubClient = require('./lib/hooks/use-github-client.js');
 var lib_queries_keys = require('./lib/queries/keys.js');
 var lib_atom_octicon = require('./lib/atom/octicon.js');
 var lib_models_buildStatus = require('./lib/models/build-status.js');
-var index = require('./index4.js');
+var index = require('./index2.js');
 var lib_items_issueishTooltipItem = require('./lib/items/issueish-tooltip-item.js');
 var lib_items_userMentionTooltipItem = require('./lib/items/user-mention-tooltip-item.js');
-var require$$0 = require('electron');
+var electron = require('electron');
 var url = require('url');
 var lib_atom_paneItem = require('./lib/atom/pane-item.js');
 var lib_models_endpoint = require('./lib/models/endpoint.js');
 var lib_models_repository = require('./lib/models/repository.js');
-var index$1 = require('./index2.js');
+var index$1 = require('./index4.js');
 var lib_items_commitDetailItem = require('./lib/items/commit-detail-item.js');
 var lib_models_modelObserver = require('./lib/models/model-observer.js');
 var path = require('path');
@@ -182,7 +182,7 @@ function ReviewsView(props) {
       comments
     } = props.commentThreads.find(each => each.thread.id === threadID);
     let replyEditor = replyEditors.get(threadID);
-    return submitReply(replyEditor, thread, lib_gitPromptServer.last(comments));
+    return submitReply(replyEditor, thread, lib_helpers.last(comments));
   };
   solid.onMount(() => {
     if (props.scrollToThreadID) {
@@ -201,7 +201,7 @@ function ReviewsView(props) {
       if (sub) subs.remove(sub);
       setIsRefreshing(false);
     });
-    if (lib_gitPromptServer.isDisposable(result)) {
+    if (lib_helpers.isDisposable(result)) {
       sub = result;
       subs.add(sub);
     }
@@ -330,7 +330,7 @@ function ReviewsView(props) {
                 if (review.state === 'PENDING' || review.state === 'COMMENTED' && review.bodyHTML === '') {
                   return null;
                 }
-                const author = review.author || lib_gitPromptServer.GHOST_USER;
+                const author = review.author || lib_helpers.GHOST_USER;
                 return (() => {
                   var _el$56 = _tmpl$14();
                   web.insert(_el$56, solid.createComponent(lib_views_actionableReviewView, {
@@ -772,9 +772,9 @@ function useReviewsContainerQuery({
     repoOwner: owner,
     repoName: repo,
     prNumber: number,
-    reviewCount: lib_gitPromptServer.PAGE_SIZE,
-    threadCount: lib_gitPromptServer.PAGE_SIZE,
-    commentCount: lib_gitPromptServer.PAGE_SIZE
+    reviewCount: lib_helpers.PAGE_SIZE,
+    threadCount: lib_helpers.PAGE_SIZE,
+    commentCount: lib_helpers.PAGE_SIZE
   });
   const client = lib_hooks_useGithubClient.useGithubClient();
   return index$2.useQuery(() => ({
@@ -3127,8 +3127,8 @@ function usePullRequestStatusesViewQuery(id) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const initialParams = () => ({
     id,
-    checkSuiteCount: lib_gitPromptServer.PAGE_SIZE,
-    checkRunCount: lib_gitPromptServer.PAGE_SIZE
+    checkSuiteCount: lib_helpers.PAGE_SIZE,
+    checkRunCount: lib_helpers.PAGE_SIZE
   });
   // This view handles the initial request; the accumulators have the infinite
   // queries because they're responsible for loading more pages.
@@ -3323,7 +3323,7 @@ function PullRequestStatusesView(rawProps) {
       if (success > 0) {
         parts.push(`${success} successful`);
       }
-      return lib_gitPromptServer.toSentence(parts) + ` ${noun}`;
+      return lib_helpers.toSentence(parts) + ` ${noun}`;
     }
   };
   const onDidRefetch = callback => {
@@ -3433,11 +3433,11 @@ function usePrDetailViewQuery(_repo, _pr) {
     issueishId: pr.id,
     // timelineCount: PAGE_SIZE,
     // timelineCursor: null,
-    commitCount: lib_gitPromptServer.PAGE_SIZE,
+    commitCount: lib_helpers.PAGE_SIZE,
     commitCursor: null,
-    checkSuiteCount: lib_gitPromptServer.PAGE_SIZE,
+    checkSuiteCount: lib_helpers.PAGE_SIZE,
     checkSuiteCursor: null,
-    checkRunCount: lib_gitPromptServer.PAGE_SIZE,
+    checkRunCount: lib_helpers.PAGE_SIZE,
     checkRunCursor: null
   });
   return index$2.useQuery(() => ({
@@ -3465,7 +3465,7 @@ function PullRequestDetailView(props) {
     }
     return frag;
   };
-  const author = () => pr().author || lib_gitPromptServer.GHOST_USER;
+  const author = () => pr().author || lib_helpers.GHOST_USER;
   const onBranch = () => props.checkoutOperation.why() === lib_controllers_prCheckoutController.CHECKOUT_STATES.CURRENT;
   let refresher;
   solid.onMount(() => {
@@ -3992,19 +3992,19 @@ function useIssueishDetailContainerQuery(token, params) {
       repoOwner: owner,
       repoName: repo,
       issueishNumber,
-      timelineCount: lib_gitPromptServer.PAGE_SIZE,
+      timelineCount: lib_helpers.PAGE_SIZE,
       timelineCursor: null,
-      commitCount: lib_gitPromptServer.PAGE_SIZE,
+      commitCount: lib_helpers.PAGE_SIZE,
       commitCursor: null,
-      reviewCount: lib_gitPromptServer.PAGE_SIZE,
+      reviewCount: lib_helpers.PAGE_SIZE,
       reviewCursor: null,
-      threadCount: lib_gitPromptServer.PAGE_SIZE,
+      threadCount: lib_helpers.PAGE_SIZE,
       threadCursor: null,
-      commentCount: lib_gitPromptServer.PAGE_SIZE,
+      commentCount: lib_helpers.PAGE_SIZE,
       commentCursor: null,
-      checkSuiteCount: lib_gitPromptServer.CHECK_SUITE_PAGE_SIZE,
+      checkSuiteCount: lib_helpers.CHECK_SUITE_PAGE_SIZE,
       checkSuiteCursor: null,
-      checkRunCount: lib_gitPromptServer.CHECK_RUN_PAGE_SIZE,
+      checkRunCount: lib_helpers.CHECK_RUN_PAGE_SIZE,
       checkRunCursor: null
     };
   };
@@ -4739,7 +4739,7 @@ function openInNewTab(uri, {
   });
 }
 async function openLinkInBrowser(uri) {
-  await require$$0.shell.openExternal(uri);
+  await electron.shell.openExternal(uri);
 }
 function getAtomUriForGithubUrl(githubUrl) {
   return getUriForData(getDataFromGithubUrl(githubUrl));
@@ -4786,7 +4786,7 @@ function GithubDotcomMarkdown(rawProps) {
     openIssueishLinkInNewTab,
     openLinkInBrowser: openLinkInBrowser
   }, rawProps);
-  let html = solid.createMemo(() => lib_gitPromptServer.renderMarkdown(props.markdown));
+  let html = solid.createMemo(() => lib_helpers.renderMarkdown(props.markdown));
   let rootClassNames = () => index.classnames('github-DotComMarkdownHtml', 'native-key-bindings', props.class);
   let commandsSub;
   let clickSub;
@@ -4842,7 +4842,7 @@ function GithubDotcomMarkdown(rawProps) {
     tooltipSubs?.dispose();
   });
   const handleClick = event => {
-    if (!lib_gitPromptServer.eventHasElementTarget(event)) return;
+    if (!lib_helpers.eventHasElementTarget(event)) return;
     if (event.target.dataset.url) {
       return props.handleClickEvent?.(event, event.target.dataset.url);
     } else {
@@ -4850,13 +4850,13 @@ function GithubDotcomMarkdown(rawProps) {
     }
   };
   const openLinkInNewTab = event => {
-    if (!lib_gitPromptServer.eventHasElementTarget(event) || !event.target.dataset.url) {
+    if (!lib_helpers.eventHasElementTarget(event) || !event.target.dataset.url) {
       throw new Error('Impossible');
     }
     return props.openIssueishLinkInNewTab?.(event.target.dataset.url, {});
   };
   const openLinkInThisTab = event => {
-    if (!lib_gitPromptServer.eventHasElementTarget(event)) return;
+    if (!lib_helpers.eventHasElementTarget(event)) return;
     if (!event.target.dataset.url) return;
     const {
       repoOwner,
@@ -5012,7 +5012,7 @@ function createCheckRunsInfiniteQuery(checkSuite) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const initialParams = () => ({
     id: checkSuite.id,
-    checkRunCount: lib_gitPromptServer.PAGE_SIZE
+    checkRunCount: lib_helpers.PAGE_SIZE
   });
   return index$2.useInfiniteQuery(() => ({
     queryKey: lib_queries_keys.KEYS.checkRuns(checkSuite.id),
@@ -5059,7 +5059,7 @@ function CheckRunsAccumulator(props) {
     get onDidRefetch() {
       return props.onDidRefetch;
     },
-    waitTimeMs: lib_gitPromptServer.PAGINATION_WAIT_TIME_MS,
+    waitTimeMs: lib_helpers.PAGINATION_WAIT_TIME_MS,
     children: (error, checkRuns, loading) => {
       return props.children({
         error,
@@ -5118,8 +5118,8 @@ function useCheckSuitesAccumulatorInfiniteQuery(_commit) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const initialParams = () => ({
     id: commit.id,
-    checkSuiteCount: lib_gitPromptServer.PAGE_SIZE,
-    checkRunCount: lib_gitPromptServer.PAGE_SIZE
+    checkSuiteCount: lib_helpers.PAGE_SIZE,
+    checkRunCount: lib_helpers.PAGE_SIZE
   });
   return index$2.useInfiniteQuery(() => {
     return {
@@ -5203,7 +5203,7 @@ function CheckSuitesAccumulator(rawProps) {
           return solid.createComponent(lib_accumulators_accumulator, {
             query: $query,
             locator: locator,
-            waitTimeMs: lib_gitPromptServer.PAGINATION_WAIT_TIME_MS,
+            waitTimeMs: lib_helpers.PAGINATION_WAIT_TIME_MS,
             get onDidRefetch() {
               return props.onDidRefetch;
             },

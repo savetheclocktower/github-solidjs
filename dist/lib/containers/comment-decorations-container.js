@@ -1,7 +1,7 @@
 'use strict';
 
 var eventKit = require('../../event-kit.js');
-var index = require('../../index2.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 
 // import { QueryRenderer, graphql } from 'react-relay';

@@ -1,4 +1,3 @@
-import { PullRequest } from '@octokit/graphql-schema';
 import {
   InfiniteData,
   QueryKey,
@@ -10,7 +9,7 @@ import { JSX } from 'solid-js/jsx-runtime';
 
 import { EMOJI_REACTIONS_CONTROLLER_REACTABLE } from '../controllers/emoji-reactions-controller';
 
-import { FragmentOf, ResultOf, graphql } from '../graphql/index';
+import { FragmentOf, ResultOf, VariablesOf, graphql } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
@@ -94,14 +93,13 @@ const QUERY = graphql(
   [REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST]
 );
 
-interface QueryParams {
-  reviewCount: number;
-  reviewCursor?: string | null;
-  [key: string]: unknown;
-}
+type QueryParams = VariablesOf<typeof QUERY>;
+type QueryResult = ResultOf<typeof QUERY>;
 
-interface QueryResult {
-  pullRequest: Pick<PullRequest, 'reviews'>;
+// `node(id:)` can return any kind of node; only a pull request has reviews.
+function reviewsOf(page: QueryResult) {
+  let node = page.pullRequest;
+  return node && 'reviews' in node ? node.reviews : null;
 }
 
 function useReviewSummariesAccumulatorQuery(prId: string) {
@@ -127,7 +125,7 @@ function useReviewSummariesAccumulatorQuery(prId: string) {
       initialPageParam: initialParams(),
       getNextPageParam(lastPage) {
         let { hasNextPage, endCursor } =
-          lastPage.pullRequest.reviews?.pageInfo ?? {};
+          reviewsOf(lastPage)?.pageInfo ?? {};
         if (!hasNextPage) return undefined;
         return { ...initialParams(), reviewCursor: endCursor };
       }
@@ -141,7 +139,7 @@ export default function ReviewSummariesAccumulator(
   CONSOLE.log('Props:', { ...props });
   const $query = useReviewSummariesAccumulatorQuery(props.prId);
   let locator = (page: InfiniteData<QueryResult>['pages'][0]) => {
-    let results = (page.pullRequest.reviews?.edges ?? [])
+    let results = (reviewsOf(page)?.edges ?? [])
       .map((edge) => edge?.node)
       .filter((edge) => !!edge);
     return results;

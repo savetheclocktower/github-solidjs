@@ -1,4 +1,3 @@
-// import { CheckRun } from '@octokit/graphql-schema';
 import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';

@@ -23,7 +23,8 @@ import App from './app';
 import AsyncQueue from './async-queue';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
 import { EMPTY_FUNCTION, autobind } from './helpers';
-import StubItem from './items/stub-item';
+import GitTabItem from './items/git-tab-item';
+import GithubTabItem from './items/github-tab-item';
 import GitHubLoginModel from './models/github-login-model';
 import GithubLoginModel from './models/github-login-model';
 import StyleCalculator from './models/style-calculator';
@@ -31,7 +32,7 @@ import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
 import Switchboard from './switchboard';
-import GitTimingsView from './views/git-timings-view';
+import { PACKAGE_NAME } from './package-config';
 import WorkerManager from './worker-manager';
 
 export class PackageDelegate {
@@ -188,8 +189,8 @@ export default class GithubPackage {
   element?: HTMLDivElement;
   statusBar?: StatusBar;
 
-  gitTabStubItem?: StubItem | null;
-  githubTabStubItem?: StubItem | null;
+  gitTabItem?: GitTabItem | null;
+  githubTabItem?: GithubTabItem | null;
 
   /** Whether to start with the Git and GitHub pane items already open. */
   startOpen = false;
@@ -222,10 +223,7 @@ export default class GithubPackage {
     autobind(
       this,
       'consumeStatusBar',
-      'createGitTimingsView',
-      'createIssueishPaneItemStub',
       'createDockItemStub',
-      'createFilePatchControllerStub',
       'destroyGitTabItem',
       'destroyGithubTabItem'
       // 'getRepositoryForWorkdir',
@@ -242,7 +240,7 @@ export default class GithubPackage {
     this.styles = styles;
     this.grammars = grammars;
     this.keymaps = keymaps;
-    this.configPath = path.join(configDirPath, 'github.cson');
+    this.configPath = path.join(configDirPath, `${PACKAGE_NAME}.cson`);
     this.currentWindow = currentWindow;
 
     this.styleCalculator = new StyleCalculator(this.styles, this.config);
@@ -391,6 +389,11 @@ export default class GithubPackage {
   async activate(state = {}) {
     this.delegate.willActivate(state);
     this.activated = true;
+    // Render now rather than waiting for a service (e.g., the status bar) to
+    // show up. Pulsar connects consumed services only after `activate`, so
+    // this also guarantees that `App` is subscribed to the delegate before
+    // `consumeStatusBar` emits.
+    this.rerender();
   }
 
   // handleActivePaneItemChange = () => {
@@ -488,113 +491,42 @@ export default class GithubPackage {
     this.rerender();
   }
 
-  /** Deserializer. */
-  createGitTimingsView() {
-    return StubItem.create(
-      'git-timings-view',
-      { title: 'GitHub Package Timings View' },
-      GitTimingsView.buildURI()
-    );
-  }
-
-  /** Deserializer. */
-  createIssueishPaneItemStub({
-    uri,
-    selectedTab
-  }: {
-    uri: string;
-    // TODO: Not sure this is the right prop value.
-    selectedTab: boolean;
-  }) {
-    return StubItem.create(
-      'issueish-detail-item',
-      { title: 'Issueish', initSelectedTab: selectedTab },
-      uri
-    );
-  }
-
-  /** Deserializer. */
+  /**
+   * Deserializer for both dock items (see `deserializers` in `package.json`).
+   *
+   * Runs at startup, before the package activates. Returns a real item; once
+   * `RootController` mounts, its `PaneItemHost` adopts the item and renders
+   * its view.
+   *
+   * Other pane items don't serialize, so they need no deserializers.
+   */
   createDockItemStub({ uri }: { uri: string }) {
-    let item;
-    switch (uri) {
-      // Always return an empty stub, but only set it as the active item for a
-      // tab type if it doesn't already exist.
-      case 'atomx-github-solidjs://dock-item/git':
-        console.error('CREATING STUB??? (git)');
-        item = this.createGitStub(uri);
-        this.gitTabStubItem ??= item;
-        break;
-      case 'atomx-github-solidjs://dock-item/github':
-        console.error('CREATING STUB??? (github)');
-        item = this.createGitHubStub(uri);
-        this.githubTabStubItem ??= item;
-        break;
-      default:
-        throw new Error(`Invalid DockItem stub URI: ${uri}`);
+    // Only remember the first item of each type.
+    if (GitTabItem.matches(uri)) {
+      let item = new GitTabItem(uri);
+      this.gitTabItem ??= item;
+      return item;
     }
 
-    // if (this.controller) this.rerender();
-    return item;
-  }
+    if (GithubTabItem.matches(uri)) {
+      let item = new GithubTabItem(uri);
+      this.githubTabItem ??= item;
+      return item;
+    }
 
-  /** Deserializer. */
-  createGitStub(uri: string) {
-    return StubItem.create('git', { title: 'Git' }, uri);
-  }
-
-  /** Deserializer. */
-  createGitHubStub(uri: string) {
-    return StubItem.create('github', { title: 'GitHub' }, uri);
-  }
-
-  /** Deserializer. */
-  createFilePatchControllerStub({ uri }: { uri: string }) {
-    let item = StubItem.create(
-      'git-file-patch-controller',
-      { title: 'Diff' },
-      uri
-    );
-    // if (this.controller) this.rerender();
-    return item;
-  }
-
-  /** Deserializer. */
-  createCommitPreviewStub({ uri }: { uri: string }) {
-    let item = StubItem.create(
-      'git-commit-preview',
-      { title: 'Commit preview' },
-      uri
-    );
-    // if (this.controller) this.rerender();
-    return item;
-  }
-
-  /** Deserializer. */
-  createCommitDetailStub({ uri }: { uri: string }) {
-    const item = StubItem.create('git-commit-detail', { title: 'Commit' }, uri);
-    // if (this.controller) this.rerender();
-    return item;
-  }
-
-  /** Deserializer. */
-  createReviewsStub({ uri }: { uri: string }) {
-    const item = StubItem.create('github-review', { title: 'Reviews' }, uri);
-    // if (this.controller) this.rerender();
-    return item;
+    throw new Error(`Invalid dock item URI: ${uri}`);
   }
 
   destroyGitTabItem() {
-    if (!this.gitTabStubItem) return;
-    this.gitTabStubItem.destroy();
-    this.gitTabStubItem = null;
-    // if (this.controller) this.rerender();
+    if (!this.gitTabItem) return;
+    this.gitTabItem.destroy();
+    this.gitTabItem = null;
   }
 
   destroyGithubTabItem() {
-    if (!this.githubTabStubItem) return;
-    this.githubTabStubItem.destroy();
-    this.githubTabStubItem = null;
-    // if (this.controller) this.rerender();
+    if (!this.githubTabItem) return;
+    this.githubTabItem.destroy();
+    this.githubTabItem = null;
   }
 
   // initialize = async (projectPath: string) => {

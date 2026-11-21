@@ -2,17 +2,20 @@
 
 var web = require('../../web.js');
 var moment = require('../../moment.js');
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
 var lib_utils_console = require('../../console.js');
 require('../../_commonjsHelpers.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
 require('path');
-require('querystring');
+require('../../git-shell-out-strategy.js');
+require('../../package-config.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('../../event-kit.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -20,38 +23,54 @@ require('stream');
 require('util');
 require('assert');
 require('os');
-require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
+require('../git-prompt-server.js');
 require('net');
+require('../../helpers.js');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../models/author.js');
+require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('./git-timings-view.js');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('../models/branch-set.js');
 require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
+require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
+require('./multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../controllers/comment-gutter-decoration-controller.js');
+require('./file-patch-header-view.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
+require('./hunk-header-view.js');
 require('../atom/keystroke.js');
-require('./loading-view.js');
+require('../atom/tooltip.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<span>`),
@@ -66,7 +85,7 @@ new lib_utils_console.Console('[CommitDetailView]', {
 });
 function CommitDetailView(props) {
   let refRoot;
-  let [multiFilePatchControllerProps] = solid.splitProps(props, ['repository', 'itemType', 'commands', 'config', 'keymaps', 'tooltips', 'workspace']);
+  let [multiFilePatchControllerProps] = solid.splitProps(props, ['repository', 'itemType', 'refEditor', 'commands', 'config', 'keymaps', 'tooltips', 'workspace']);
   const emojifiedCommitSubject = () => {
     return index.emojify(props.commit.getMessageSubject());
   };
@@ -164,7 +183,7 @@ function CommitDetailView(props) {
     web.insert(_el$10, dotComLink);
     web.insert(_el$7, showMoreButton, null);
     web.insert(_el$7, commitMessageBody, null);
-    web.insert(_el$5, solid.createComponent(lib_gitPromptServer.MultiFilePatchController, solid.mergeProps({
+    web.insert(_el$5, solid.createComponent(lib_controllers_multiFilePatchController, solid.mergeProps({
       get multiFilePatch() {
         return props.commit.getMultiFileDiff();
       },

@@ -449,11 +449,7 @@ class GitTimingsView {
   static lastMarkerTime: number | null = null;
   static updateTimer: ReturnType<typeof setTimeout> | null = null;
 
-  static URI_PATTERN = 'atomx-github-solidjs://debug/timings';
-
-  static buildURI() {
-    return this.URI_PATTERN;
-  }
+  // The pane item that shows this data is `GitTimingsItem`.
 
   static generateMarker(label: string) {
     let marker = new Marker(label);

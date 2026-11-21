@@ -1,12 +1,4 @@
-import {
-  CommentAuthorAssociation,
-  Repository as GithubRepository,
-  PullRequest,
-  PullRequestReview,
-  PullRequestReviewComment,
-  PullRequestReviewState,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
+import { CommentAuthorAssociation, PullRequestReviewState } from '@octokit/graphql-schema';
 import {
   CommandRegistry,
   Config,

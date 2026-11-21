@@ -1,12 +1,11 @@
 'use strict';
 
-require('../../event-kit.js');
-require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var eventKit = require('../../event-kit.js');
+var solid = require('../../solid.js');
+var lib_atom_atomTextEditor = require('./atom-text-editor.js');
+require('../../web.js');
 require('atom');
-require('electron');
-require('path');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -14,43 +13,74 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('./pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('./octicon.js');
-require('../../index4.js');
-require('./commands.js');
-require('./button.js');
-require('../views/file-patch-meta-view.js');
-require('./keystroke.js');
-require('../views/loading-view.js');
 
+const GUTTER_PROPS = ['name', 'priority', 'visible', 'type', 'labelFn', 'onMouseDown', 'onMouseMove', 'class'];
+function buildGutterOptions(props) {
+  let result = {
+    name: '',
+    ...props
+  };
+  if (typeof result.name !== 'string') {
+    throw new Error('Invalid gutter options!');
+  }
+  if (!('priority' in result) || !('type' in result)) {
+    console.log('[Gutter] RESULT:', result);
+    throw new Error('Missing required properties!');
+  }
+  return result;
+}
+function BareGutter(rawProps) {
+  let props = solid.mergeProps({
+    visible: true,
+    type: 'decorated',
+    labelFn: _ld => ''
+  }, rawProps);
+  console.log('[BareGutter] props:', props);
+  let [gutterProps] = solid.splitProps(props, GUTTER_PROPS);
+  const [gutter, setGutter] = solid.createSignal(null);
+  let sub = new eventKit.eventKitExports.Disposable();
+  solid.onCleanup(() => {
+    try {
+      sub.dispose();
+    } catch (e) {
+      // Gutter already destroyed; disregard.
+    }
+  });
+  // Attach this gutter to the current editor.
+  solid.createEffect(() => {
+    sub.dispose();
+    sub = observeEditor(props.editor);
+  });
+  const observeEditor = editor => {
+    setGutter(prev => {
+      prev?.destroy();
+      let options = buildGutterOptions(gutterProps);
+      return editor.addGutter(options);
+    });
+    return new eventKit.eventKitExports.Disposable(() => gutter()?.destroy());
+  };
+  return null;
+}
+function Gutter(props) {
+  const editorContextValue = solid.useContext(lib_atom_atomTextEditor.TextEditorContext);
+  if (!editorContextValue) {
+    throw new Error(`Gutter must be a descendant of an AtomTextEditor`);
+  }
+  const {
+    editor
+  } = editorContextValue;
+  return solid.createComponent(BareGutter, solid.mergeProps(props, {
+    editor: editor
+  }));
+}
 
-
-module.exports = lib_gitPromptServer.Gutter;
+module.exports = Gutter;

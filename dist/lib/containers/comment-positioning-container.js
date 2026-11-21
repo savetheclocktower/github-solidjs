@@ -1,17 +1,13 @@
 'use strict';
 
 var crypto = require('crypto');
-var index = require('../../index2.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var whatsMyLine = require('whats-my-line');
 var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_models_patch_file = require('../models/patch/file.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_helpers = require('../../helpers.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -19,45 +15,22 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 
 function CommentPositioningContainer(rawProps) {
   const props = solid.mergeProps({
     translateLinesGivenDiff: whatsMyLine.translateLinesGivenDiff,
     diffPositionToFilePosition: whatsMyLine.diffPositionToFilePosition,
-    didTranslate: lib_gitPromptServer.EMPTY_FUNCTION
+    didTranslate: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
   let [commentTranslationsByFile, setCommentTranslationsByFile] = solid.createSignal(new Map());
   let translationsByFile = new Map();
@@ -66,13 +39,13 @@ function CommentPositioningContainer(rawProps) {
     let previousPaths = new Set(translationsByFile.keys());
     for (let thread of commentThreads) {
       let relPath = thread.comments[0].path;
-      lib_gitPromptServer.toNativePathSep(relPath);
+      lib_helpers.toNativePathSep(relPath);
       for (let comment of thread.comments) {}
     }
     let changed = false;
     for (let thread of commentThreads) {
       let relPath = thread.comments[0].path;
-      let commentPath = lib_gitPromptServer.toNativePathSep(relPath);
+      let commentPath = lib_helpers.toNativePathSep(relPath);
       let existing = translationsByFile.get(commentPath);
       if (!existing) {
         existing = new FileTranslation(relPath);
@@ -141,7 +114,7 @@ class FileTranslation {
       diffs: null
     };
     this.relPath = relPath;
-    this.nativeRelPath = lib_gitPromptServer.toNativePathSep(relPath);
+    this.nativeRelPath = lib_helpers.toNativePathSep(relPath);
   }
   addCommentThread(thread) {
     if (thread.comments.length === 0) {

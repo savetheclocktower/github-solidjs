@@ -1,5 +1,3 @@
-// import { FocusManager } from '../hooks/use-focus-management';
-// import { focus as commitViewFocus } from './commit-view';
 import { Clipboard, CommandEvent, CommandRegistry } from 'atom';
 import cx from 'classnames';
 import moment from 'moment';
@@ -10,18 +8,15 @@ import Commands, { Command } from '../atom/commands';
 
 import { AbstractCommit } from '../models/commit';
 
+import { focusStop } from '../focusable-group';
+import { mergeRefs } from '../helpers';
+
 import TimeAgo from './time-ago';
 
 const { emojify } = Emoji;
 
-export const focus = {
-  states: {
-    RECENT_COMMIT: Symbol('recent_commit')
-  }
-};
-
-// focus.firstFocus = focus.states.RECENT_COMMIT;
-// focus.lastFocus = focus.states.RECENT_COMMIT;
+/** The focus stop for the recent commits list. */
+export const RECENT_COMMIT = 'recent-commit';
 
 interface RecentCommitViewProps {
   clipboard: Clipboard;
@@ -39,42 +34,6 @@ interface RecentCommitViewProps {
 function RecentCommitView(props: RecentCommitViewProps) {
   let refRoot: HTMLLIElement | undefined;
 
-  // const setFocus = (focus) => {
-  //   if (focus === focus.RECENT_COMMIT) {
-  //     return refRoot;
-  //   }
-  //   return false;
-  // };
-  //
-  // const getFocus = (element) => {
-  //   if (!refRoot) return false;
-  //   return refRoot.contains(element) ?
-  //     focus.states.RECENT_COMMIT :
-  //     false;
-  // };
-  //
-  // const advanceFocusFrom = (currentFocus) => {
-  //   if (currentFocus === focus.states.RECENT_COMMIT) {
-  //     return focus.states.RECENT_COMMIT;
-  //   }
-  //   return null;
-  // };
-  //
-  // const retreatFocusFrom = (currentFocus) => {
-  //   if (currentFocus === focus.RECENT_COMMIT) {
-  //     return commitViewFocus.lastFocus;
-  //   }
-  //   return null;
-  // };
-  //
-  // let focusManager = new FocusManager(refRoot);
-  // focusManager.setOverrides({
-  //   setFocus,
-  //   getFocus,
-  //   advanceFocusFrom,
-  //   retreatFocusFrom
-  // });
-
   createEffect((wasSelected) => {
     if (props.isSelected && !wasSelected) {
       // @ts-ignore Proprietary!
@@ -83,10 +42,12 @@ function RecentCommitView(props: RecentCommitViewProps) {
     return props.isSelected;
   }, false);
 
-  let classNames = cx('github-RecentCommit', {
+  let classNames = () => (
+    cx('github-RecentCommit', {
     'most-recent': props.isMostRecent,
     'is-selected': props.isSelected
-  });
+    })
+  );
 
   const undoLastCommit = (event: MouseEvent) => {
     event.stopPropagation();
@@ -111,7 +72,7 @@ function RecentCommitView(props: RecentCommitViewProps) {
   return (
     <li
       ref={refRoot}
-      class={classNames}
+      class={classNames()}
       onClick={[props.openCommit, props.commit]}
     >
       <Commands registry={props.commands} target={refRoot}>
@@ -182,36 +143,6 @@ interface RecentCommitsViewProps {
 export default function RecentCommitsView(props: RecentCommitsViewProps) {
   let refRoot: HTMLDivElement | undefined;
 
-  // const setFocus = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     refRoot?.focus();
-  //     return true;
-  //   }
-  //   return false;
-  // };
-  //
-  // const getFocus = (element) => {
-  //   if (refRoot?.contains(element) ?? false) {
-  //     return RecentCommitsView.focus.RECENT_COMMIT;
-  //   }
-  //   return null;
-  // };
-  //
-  // const advanceFocusFrom = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     return Promise.resolve(focus);
-  //   }
-  //
-  //   return Promise.resolve(null);
-  // };
-  //
-  // const retreatFocusFrom = (focus) => {
-  //   if (focus === RecentCommitsView.focus.RECENT_COMMIT) {
-  //     return Promise.resolve(CommitView.lastFocus);
-  //   }
-  //   return Promise.resolve(null);
-  // };
-
   const openSelectedCommit = () => {
     return props.openCommit({
       sha: props.selectedCommitSha,
@@ -228,7 +159,14 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
   };
 
   return (
-    <div class="github-RecentCommits" tabIndex="-1" ref={refRoot}>
+    <div
+      class="github-RecentCommits"
+      tabIndex="-1"
+      ref={mergeRefs(
+        (el: HTMLDivElement) => (refRoot = el),
+        focusStop(RECENT_COMMIT)
+      )}
+    >
       <Commands registry={props.commands} target={refRoot}>
         <Command command="core:move-down" callback={props.selectNextCommit} />
         <Command command="core:move-up" callback={props.selectPreviousCommit} />
@@ -261,10 +199,3 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
     </div>
   );
 }
-
-RecentCommitsView.focus = {
-  RECENT_COMMIT: Symbol('recent_commit')
-};
-
-RecentCommitsView.firstFocus = RecentCommitsView.focus.RECENT_COMMIT;
-RecentCommitsView.lastFocus = RecentCommitsView.focus.RECENT_COMMIT;

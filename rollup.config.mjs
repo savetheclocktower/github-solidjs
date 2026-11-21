@@ -47,7 +47,7 @@ export default {
     chunkFileNames: '[name].js'
   },
   external: [
-    '@electron-remote',
+    '@electron/remote',
     'atom',
     'dugite',
     'electron',

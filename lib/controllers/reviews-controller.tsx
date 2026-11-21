@@ -1,11 +1,4 @@
 import {
-  Repository as GithubRepository,
-  PullRequest,
-  PullRequestReview,
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
-import {
   CommandRegistry,
   Config,
   Disposable,
@@ -24,7 +17,10 @@ import Repository from '../models/repository';
 import WorkdirContextPool from '../models/workdir-context-pool';
 
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
-import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
+import {
+  RCAGroupedCommentsByThread,
+  RCAReviewThread
+} from '../accumulators/review-threads-accumulator';
 import { Confirm } from '../app';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import IssueishDetailItem from '../items/issueish-detail-item';
@@ -179,8 +175,8 @@ export default function ReviewsController(props: ReviewsControllerProps) {
 
   const openDiff = async (filePath: string, lineNumber: number) => {
     let item = await openPRDetailItem();
-    // @ts-ignore TODO
-    (item as any).openFilesTab({
+    if (!(item instanceof IssueishDetailItem)) return;
+    item.openFilesTab({
       changedFilePath: filePath,
       changedFilePosition: lineNumber
     });
@@ -264,7 +260,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     }, FLASH_DELAY);
   };
 
-  const resolveThread = async (thread: PullRequestReviewThread) => {
+  const resolveThread = async (thread: RCAReviewThread) => {
     if (!thread.viewerCanResolve) return;
     // Optimistically hide the thread to avoid jankiness; if the operation
     // fails, the `onError` callback will revert it.
@@ -282,7 +278,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     }
   };
 
-  const unresolveThread = async (thread: PullRequestReviewThread) => {
+  const unresolveThread = async (thread: RCAReviewThread) => {
     if (!thread.viewerCanUnresolve) return;
 
     try {
@@ -315,7 +311,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
         pullRequestId: pr().id
         // viewerID: props.viewer.id
       });
-      const reviewID = reviewResult.reviewEdge?.node?.id;
+      const reviewID = reviewResult.addPullRequestReview?.reviewEdge?.node?.id;
       pendingReviewID = reviewID;
 
       const commentPromise = addReviewComment.mutateAsync({

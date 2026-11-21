@@ -1,5 +1,6 @@
 'use strict';
 
+var packageConfig = require('../package-config.js');
 var index = require('../index.js');
 var path = require('path');
 require('../_commonjsHelpers.js');
@@ -47,22 +48,22 @@ class DurationSet {
     this.markCount = 0;
     this.name = name;
     this.startTimestamp = performance.now();
-    if (atom.config.get('github.performanceToConsole')) {
+    if (atom.config.get(packageConfig.configKey('performanceToConsole'))) {
       // eslint-disable-next-line no-console
       console.log('%cbegin %c%s:begin', 'font-weight: bold', 'font-weight: normal; font-style: italic; color: blue', this.name);
     }
-    if (atom.config.get('github.performanceToProfile')) {
+    if (atom.config.get(packageConfig.configKey('performanceToProfile'))) {
       // eslint-disable-next-line no-console
       console.profile(this.name);
     }
   }
   mark(eventName) {
     const duration = performance.now() - this.startTimestamp;
-    if (atom.config.get('github.performanceToConsole')) {
+    if (atom.config.get(packageConfig.configKey('performanceToConsole'))) {
       // eslint-disable-next-line no-console
       console.log('%cmark %c%s:%s %c%dms', 'font-weight: bold', 'font-weight: normal; font-style: italic; color: blue', this.name, eventName, 'font-style: normal; color: black', duration);
     }
-    if (atom.config.get('github.performanceToDirectory') !== '') {
+    if (atom.config.get(packageConfig.configKey('performanceToDirectory')) !== '') {
       this.marks.push({
         eventName,
         duration
@@ -75,7 +76,7 @@ class DurationSet {
   }
   finish() {
     this.mark('finish');
-    if (atom.config.get('github.performanceToProfile')) {
+    if (atom.config.get(packageConfig.configKey('performanceToProfile'))) {
       // eslint-disable-next-line no-console
       console.profileEnd(this.name);
     }
@@ -95,13 +96,13 @@ let durationSets = [];
 const ACTIVE_SETS = new Map();
 function shouldCapture(seriesName, eventName) {
   const anyActive = ['Console', 'Directory', 'Profile'].some(kind => {
-    const value = atom.config.get(`github.performanceTo${kind}`);
+    const value = atom.config.get(packageConfig.configKey(`performanceTo${kind}`));
     return value !== '' && value !== false;
   });
   if (!anyActive) {
     return false;
   }
-  const mask = new RegExp(atom.config.get('github.performanceMask'));
+  const mask = new RegExp(atom.config.get(packageConfig.configKey('performanceMask')));
   if (!mask.test(`${seriesName}:${eventName}`)) {
     return false;
   }
@@ -109,7 +110,7 @@ function shouldCapture(seriesName, eventName) {
 }
 const Yardstick = {
   async save() {
-    const destDir = atom.config.get('github.performanceToDirectory');
+    const destDir = atom.config.get(packageConfig.configKey('performanceToDirectory'));
     if (destDir === '' || destDir === undefined || destDir === null) {
       return;
     }
@@ -121,7 +122,7 @@ const Yardstick = {
     await index.libExports.writeFile(fileName, payload, {
       encoding: 'utf8'
     });
-    if (atom.config.get('github.performanceToConsole')) {
+    if (atom.config.get(packageConfig.configKey('performanceToConsole'))) {
       // eslint-disable-next-line no-console
       console.log('%csaved %c%d series to %s', 'font-weight: bold', 'font-weight: normal; color: black', durationSets.length, fileName);
     }

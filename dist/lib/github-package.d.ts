@@ -5,7 +5,8 @@ import { JSX } from 'solid-js/jsx-runtime';
 import ActionPipelineManager from './action-pipeline';
 import AsyncQueue from './async-queue';
 import { EMPTY_FUNCTION } from './helpers';
-import StubItem from './items/stub-item';
+import GitTabItem from './items/git-tab-item';
+import GithubTabItem from './items/github-tab-item';
 import GithubLoginModel from './models/github-login-model';
 import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
@@ -110,8 +111,8 @@ export default class GithubPackage {
     contextPool: WorkdirContextPool;
     element?: HTMLDivElement;
     statusBar?: StatusBar;
-    gitTabStubItem?: StubItem | null;
-    githubTabStubItem?: StubItem | null;
+    gitTabItem?: GitTabItem | null;
+    githubTabItem?: GithubTabItem | null;
     /** Whether to start with the Git and GitHub pane items already open. */
     startOpen: boolean;
     activated: boolean;
@@ -127,37 +128,18 @@ export default class GithubPackage {
     deactivate(): Promise<void>;
     /** Service consumer method. */
     consumeStatusBar(statusBar: StatusBar): void;
-    /** Deserializer. */
-    createGitTimingsView(): StubItem;
-    /** Deserializer. */
-    createIssueishPaneItemStub({ uri, selectedTab }: {
-        uri: string;
-        selectedTab: boolean;
-    }): StubItem;
-    /** Deserializer. */
+    /**
+     * Deserializer for both dock items (see `deserializers` in `package.json`).
+     *
+     * Runs at startup, before the package activates. Returns a real item; once
+     * `RootController` mounts, its `PaneItemHost` adopts the item and renders
+     * its view.
+     *
+     * Other pane items don't serialize, so they need no deserializers.
+     */
     createDockItemStub({ uri }: {
         uri: string;
-    }): StubItem;
-    /** Deserializer. */
-    createGitStub(uri: string): StubItem;
-    /** Deserializer. */
-    createGitHubStub(uri: string): StubItem;
-    /** Deserializer. */
-    createFilePatchControllerStub({ uri }: {
-        uri: string;
-    }): StubItem;
-    /** Deserializer. */
-    createCommitPreviewStub({ uri }: {
-        uri: string;
-    }): StubItem;
-    /** Deserializer. */
-    createCommitDetailStub({ uri }: {
-        uri: string;
-    }): StubItem;
-    /** Deserializer. */
-    createReviewsStub({ uri }: {
-        uri: string;
-    }): StubItem;
+    }): GitTabItem | GithubTabItem;
     destroyGitTabItem(): void;
     destroyGithubTabItem(): void;
 }

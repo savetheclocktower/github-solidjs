@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import {
   CommandRegistry,
   CompositeDisposable,
@@ -184,9 +185,13 @@ export default function CommitController(props: CommitControllerProps) {
 
   let refCommitView;
 
+  // Whether this repository's commit preview is showing.
   const isActivePaneItem = useIsActivePaneItem(
     props.workspace,
-    CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath())
+    (item) =>
+      item instanceof CommitPreviewItem &&
+      item.getWorkingDirectory() ===
+        (props.repository.getWorkingDirectoryPath() ?? '')
   );
 
   createEffect((prevRepository) => {
@@ -215,7 +220,7 @@ export default function CommitController(props: CommitControllerProps) {
       verbatim = false;
     } else {
       let wrapMessage = props.config.get(
-        'github.automaticCommitMessageWrapping'
+        configKey('automaticCommitMessageWrapping')
       );
       msg = wrapMessage ? wrapCommitMessage(message) : message;
       verbatim = true;

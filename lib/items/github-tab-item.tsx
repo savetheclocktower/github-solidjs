@@ -1,66 +1,72 @@
-import { CommandRegistry, Disposable, Workspace } from 'atom';
+import BasePaneItem from '../atom/base-pane-item';
 
-import GithubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import { DidChangeContextEvent } from '../models/workdir-context-pool';
+/** The GitHub dock item. Its view is `GithubTabItemView`. */
+export default class GithubTabItem extends BasePaneItem {
+  static URI = 'atomx-github-solidjs://dock-item/github';
 
-import GithubTabContainer from '../containers/github-tab-container';
+  static buildURI() {
+    return GithubTabItem.URI;
+  }
 
-export interface GithubTabItemViewProps {
-  repository: Repository;
-  loginModel: GithubLoginModel;
-  currentWorkDir: string;
-  contextLocked: boolean;
-  setContextLock: (
-    workDir: string,
-    lock: boolean | null | undefined
-  ) => Promise<void>;
+  static matches(uri: string) {
+    return uri === GithubTabItem.URI;
+  }
 
-  // Atom environment
-  commands: CommandRegistry;
-  workspace: Workspace;
+  private workingDirectory: string | null = null;
 
-  // Actions
-  changeWorkingDirectory(workDir: string): Promise<void>;
-  onDidChangeWorkDirs(
-    callback: (event: DidChangeContextEvent) => unknown
-  ): Disposable;
-  getCurrentWorkDirs(): Iterable<string>;
-  openCreateDialog(): unknown;
-  openPublishDialog(repository: Repository): void;
-  openCloneDialog(): unknown;
-  openGitTab(): unknown;
+  constructor(uri: string = GithubTabItem.URI) {
+    super(uri);
+    this.element.classList.add('github-GitHub-root');
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    return 'GitHub';
+  }
+
+  getIconName() {
+    return 'octoface';
+  }
+
+  getDefaultLocation() {
+    return 'right';
+  }
+
+  getPreferredWidth() {
+    return 400;
+  }
+
+  serialize() {
+    return { deserializer: 'github-solidjs:GithubDockItem', uri: this.uri };
+  }
+
+  copy() {
+    return new GithubTabItem(this.uri);
+  }
+
+  // WORKING DIRECTORY
+  // =================
+  //
+  // When this item is active, the package asks it which repository it's
+  // showing (see `pathForPaneItem` in `app.tsx`). Only the view knows, so it
+  // reports it here.
+
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+
+  setWorkingDirectory(workingDirectory: string | null) {
+    this.workingDirectory = workingDirectory;
+  }
+
+  // FOCUS
+  // =====
+
+  /**
+   * Called by `RootController` (via `TabTracker`). The original package did
+   * nothing here, either.
+   */
+  restoreFocus() {}
 }
-
-function GithubTabItemView(props: GithubTabItemViewProps) {
-  return <GithubTabContainer {...props} />;
-}
-
-const GithubTabItem = {
-  URI_PATTERN: 'atomx-github-solidjs://dock-item/github',
-  buildURI() {
-    return this.URI_PATTERN;
-  },
-
-  OVERRIDES: {
-    getIconName() {
-      return 'octoface';
-    },
-
-    getDefaultLocation() {
-      return 'right';
-    },
-
-    getTitle() {
-      return 'GitHub';
-    },
-
-    getPreferredWidth() {
-      return 400;
-    }
-  },
-
-  View: GithubTabItemView
-};
-
-export default GithubTabItem;

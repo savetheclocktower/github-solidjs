@@ -5,8 +5,9 @@ var index = require('../index.js');
 var _commonjsHelpers = require('../_commonjsHelpers.js');
 var eventKit = require('../event-kit.js');
 var path = require('path');
-var lib_gitPromptServer = require('../worker-manager.js');
+var lib_helpers = require('../helpers.js');
 var lib_getRepoPipelineManager = require('../lib/get-repo-pipeline-manager.js');
+var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
 var lib_models_fileSystemChangeObserver = require('../lib/models/file-system-change-observer.js');
 var lib_models_repository = require('../lib/models/repository.js');
 var spec_utils = require('./utils.js');
@@ -15,47 +16,52 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('electron');
-require('querystring');
 require('os');
 require('events');
-require('../solid.js');
-require('../lib/atom/pane-item.js');
-require('../web.js');
-require('../lib/items/stub-item.js');
+require('../lib/items/changed-file-item.js');
 require('../lib/atom/uri-pattern.js');
 require('url');
-require('../index2.js');
-require('../lib/models/model-observer.js');
-require('../lib/models/patch/patch-buffer.js');
-require('../index3.js');
+require('../file-patch-pane-item.js');
+require('../base-pane-item.js');
+require('../lib/models/author.js');
+require('../lib/action-pipeline.js');
+require('../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
 require('../lib/async-queue.js');
+require('../lib/git-prompt-server.js');
 require('net');
-require('../lib/models/author.js');
+require('../lib/git-temp-dir.js');
 require('../lib/models/patch/file.js');
+require('../lib/views/git-timings-view.js');
+require('../web.js');
+require('../solid.js');
+require('../lib/atom/octicon.js');
+require('../index2.js');
+require('../lib/worker-manager.js');
+require('electron');
+require('querystring');
+require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
+require('../lib/models/commit.js');
+require('../lib/models/patch/builder.js');
 require('../console.js');
+require('../lib/models/patch/file-patch.js');
 require('../lib/models/patch/patch.js');
 require('../lib/models/patch/hunk.js');
 require('../lib/models/patch/region.js');
 require('../lib/models/patch/multi-file-patch.js');
+require('../lib/models/patch/patch-buffer.js');
 require('../lib/models/operation-states.js');
+require('../lib/models/remote-set.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
-require('../lib/atom/octicon.js');
-require('../index4.js');
-require('../lib/atom/commands.js');
-require('../lib/atom/button.js');
-require('../lib/views/file-patch-meta-view.js');
-require('../lib/atom/keystroke.js');
-require('../lib/views/loading-view.js');
-require('../lib/action-pipeline.js');
 require('../lib/models/event-logger.js');
+require('../index4.js');
 require('../lib/models/repository-states/loading.js');
 require('../lib/models/repository-states/loading-guess.js');
 require('../lib/models/repository-states/absent.js');
@@ -426,7 +432,7 @@ function assertEqualSortedArraysByKey(arr1, arr2, key) {
 // 2-3x faster on macOS and 5-10x faster on Windows
 const cachedClonedRepos = {};
 async function copyCachedRepo(repoName) {
-  const workingDirPath = lib_gitPromptServer.temp.mkdirSync('git-fixture-');
+  const workingDirPath = lib_helpers.temp.mkdirSync('git-fixture-');
   await index.fs.copy(cachedClonedRepos[repoName], workingDirPath);
   return index.fs.realpath(workingDirPath);
 }
@@ -441,8 +447,8 @@ while (path.basename(initialPath) !== 'dist') {
 let specFixturePath = path.resolve(initialPath, '..', 'spec', 'fixtures');
 async function cloneRepository(repoName = 'three-files') {
   if (!cachedClonedRepos[repoName]) {
-    const cachedPath = lib_gitPromptServer.temp.mkdirSync('git-fixture-cache-');
-    const git = new lib_gitPromptServer.GitShellOutStrategy(cachedPath);
+    const cachedPath = lib_helpers.temp.mkdirSync('git-fixture-cache-');
+    const git = new lib_compositeGitStrategy.GitShellOutStrategy(cachedPath);
     await git.clone(path.join(specFixturePath, `repo-${repoName}`, 'dot-git'), {
       noLocal: true
     });
@@ -457,7 +463,7 @@ async function cloneRepository(repoName = 'three-files') {
   return copyCachedRepo(repoName);
 }
 async function sha(directory) {
-  const git = new lib_gitPromptServer.GitShellOutStrategy(directory);
+  const git = new lib_compositeGitStrategy.GitShellOutStrategy(directory);
   const head = await git.getHeadCommit();
   return head.sha;
 }
@@ -465,8 +471,8 @@ async function sha(directory) {
  * Initialize an empty repository at a temporary path.
  */
 async function initRepository() {
-  const workingDirPath = lib_gitPromptServer.temp.mkdirSync('git-fixture-');
-  const git = new lib_gitPromptServer.GitShellOutStrategy(workingDirPath);
+  const workingDirPath = lib_helpers.temp.mkdirSync('git-fixture-');
+  const git = new lib_compositeGitStrategy.GitShellOutStrategy(workingDirPath);
   await git.exec(['init']);
   await git.exec(['config', '--local', 'user.email', FAKE_USER.email]);
   await git.exec(['config', '--local', 'user.name', FAKE_USER.name]);
@@ -480,10 +486,10 @@ async function setUpLocalAndRemoteRepositories(repoName = 'multiple-commits', op
     repoName = 'multiple-commits';
   }
   const baseRepoPath = await cloneRepository(repoName);
-  const baseGit = new lib_gitPromptServer.GitShellOutStrategy(baseRepoPath);
+  const baseGit = new lib_compositeGitStrategy.GitShellOutStrategy(baseRepoPath);
   // create remote bare repo with all commits
-  const remoteRepoPath = lib_gitPromptServer.temp.mkdirSync('git-remote-fixture-');
-  const remoteGit = new lib_gitPromptServer.GitShellOutStrategy(remoteRepoPath);
+  const remoteRepoPath = lib_helpers.temp.mkdirSync('git-remote-fixture-');
+  const remoteGit = new lib_compositeGitStrategy.GitShellOutStrategy(remoteRepoPath);
   await remoteGit.clone(baseRepoPath, {
     noLocal: true,
     bare: true
@@ -492,8 +498,8 @@ async function setUpLocalAndRemoteRepositories(repoName = 'multiple-commits', op
   if (options.remoteAhead) {
     await baseGit.exec(['reset', 'HEAD~']);
   }
-  const localRepoPath = lib_gitPromptServer.temp.mkdirSync('git-local-fixture-');
-  const localGit = new lib_gitPromptServer.GitShellOutStrategy(localRepoPath);
+  const localRepoPath = lib_helpers.temp.mkdirSync('git-local-fixture-');
+  const localGit = new lib_compositeGitStrategy.GitShellOutStrategy(localRepoPath);
   await localGit.clone(baseRepoPath, {
     noLocal: true
   });
@@ -509,8 +515,8 @@ async function setUpLocalAndRemoteRepositories(repoName = 'multiple-commits', op
   };
 }
 async function getHeadCommitOnRemote(remotePath) {
-  const workingDirPath = lib_gitPromptServer.temp.mkdirSync('git-fixture-');
-  const git = new lib_gitPromptServer.GitShellOutStrategy(workingDirPath);
+  const workingDirPath = lib_helpers.temp.mkdirSync('git-fixture-');
+  const git = new lib_compositeGitStrategy.GitShellOutStrategy(workingDirPath);
   await git.clone(remotePath, {
     noLocal: true
   });

@@ -1,7 +1,3 @@
-import {
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
 import crypto from 'crypto';
 import pProps from 'p-props';
 import {
@@ -189,10 +185,7 @@ class FileTranslation {
     this.nativeRelPath = toNativePathSep(relPath);
   }
 
-  addCommentThread(thread: {
-    thread: PullRequestReviewThread;
-    comments: PullRequestReviewComment[];
-  }) {
+  addCommentThread(thread: RCAGroupedCommentsByThread[number]) {
     if (thread.comments.length === 0) {
       throw new Error('No comments for thread');
     }

@@ -1,6 +1,6 @@
-import gql from "gql-dedup";;
+import { graphql } from '../../graphql/index';
 
-export const COMMIT_COMMENT_VIEW_ITEM = gql`
+export const COMMIT_COMMENT_VIEW_ITEM = graphql(`
   fragment commitCommentView_item on CommitComment {
     author {
       login
@@ -14,4 +14,4 @@ export const COMMIT_COMMENT_VIEW_ITEM = gql`
     path
     position
   }
-`;
+`);

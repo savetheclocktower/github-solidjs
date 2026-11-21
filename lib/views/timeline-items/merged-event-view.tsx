@@ -1,6 +1,6 @@
-import gql from "gql-dedup";;
+import { graphql } from '../../graphql/index';
 
-export const MERGED_EVENT_VIEW_ITEM = gql`
+export const MERGED_EVENT_VIEW_ITEM = graphql(`
   fragment mergedEventView_item on MergedEvent {
     actor {
       avatarUrl
@@ -12,4 +12,4 @@ export const MERGED_EVENT_VIEW_ITEM = gql`
     mergeRefName
     createdAt
   }
-`;
+`);

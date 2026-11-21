@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import { FilesystemChange, FilesystemChangeEvent } from 'atom';
 // @ts-ignore
 import remote from '@electron/remote';
@@ -80,7 +81,7 @@ export default class EventLogger {
   isEnabled() {
     return (
       process.env.ATOM_GITHUB_FS_EVENT_LOG ||
-      atom.config.get('github.filesystemEventDiagnostics')
+      atom.config.get(configKey('filesystemEventDiagnostics'))
     );
   }
 

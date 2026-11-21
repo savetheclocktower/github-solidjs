@@ -1,15 +1,12 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index7.js');
+var index = require('../../index6.js');
 var solid = require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -17,40 +14,16 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
 
 function TabbableWrapper(rawProps) {
   const props = solid.mergeProps({
@@ -121,7 +94,7 @@ function TabbableWrapper(rawProps) {
 }
 function TabbableTextEditor(props) {
   return solid.createComponent(TabbableWrapper, solid.mergeProps({
-    component: lib_gitPromptServer.AtomTextEditor
+    component: lib_atom_atomTextEditor.default
   }, props));
 }
 function TabbableInput(props) {

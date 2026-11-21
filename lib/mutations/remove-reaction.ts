@@ -20,6 +20,8 @@ const MUTATION = graphql(`
 `);
 
 type MutationParams = VariablesOf<typeof MUTATION>;
+/** The mutation's `input`. The hook wraps it for you. */
+type MutationInput = MutationParams['input'];
 type MutationResult = ResultOf<typeof MUTATION>;
 
 /**
@@ -28,11 +30,11 @@ type MutationResult = ResultOf<typeof MUTATION>;
 export default function useRemoveReactionMutation() {
   const client = useGithubClient();
   return useMutation(() => ({
-    async mutationFn(params: MutationParams) {
-      return await gqlQuery<MutationResult, { input: MutationParams }>(
+    async mutationFn(input: MutationInput) {
+      return await gqlQuery<MutationResult, MutationParams>(
         client(),
         MUTATION,
-        { input: params }
+        { input }
       );
     }
   }));

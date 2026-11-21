@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import { CommandRegistry, Config, Workspace } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
@@ -82,7 +83,7 @@ export default function RepositoryConflictController(
     subs.add(
       props.workspace.observeTextEditors(updateState),
       props.workspace.onDidDestroyPaneItem(updateState),
-      props.config.observe('github.graphicalConflictResolution', () =>
+      props.config.observe(configKey('graphicalConflictResolution'), () =>
         forceUpdate()
       )
     );
@@ -96,7 +97,7 @@ export default function RepositoryConflictController(
     if (
       repoData.mergeConflictPaths.length === 0 ||
       openEditors().length === 0 ||
-      !props.config.get('github.graphicalConflictResolution')
+      !props.config.get(configKey('graphicalConflictResolution'))
     ) {
       return [];
     }

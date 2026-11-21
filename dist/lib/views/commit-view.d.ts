@@ -3,16 +3,11 @@ import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
 import UserStore from '../models/user-store';
-export declare const focus: {
-    states: {
-        COMMIT_PREVIEW_BUTTON: symbol;
-        EDITOR: symbol;
-        COAUTHOR_INPUT: symbol;
-        ABORT_MERGE_BUTTON: symbol;
-        COMMIT_BUTTON: symbol;
-        LAST_FOCUS: symbol;
-    };
-};
+export declare const COMMIT_PREVIEW_BUTTON = "commit-preview-button";
+export declare const COMMIT_EDITOR = "commit-editor";
+export declare const COAUTHOR_INPUT = "coauthor-input";
+export declare const ABORT_MERGE_BUTTON = "abort-merge-button";
+export declare const COMMIT_BUTTON = "commit-button";
 interface CommitViewProps {
     commands: CommandRegistry;
     config: Config;

@@ -1,4 +1,4 @@
-import { Reactable, ReactionContent } from '@octokit/graphql-schema';
+import { ReactionContent } from '@octokit/graphql-schema';
 import { TooltipManager } from 'atom';
 
 import { FragmentOf, graphql, readFragment } from '../graphql/index';

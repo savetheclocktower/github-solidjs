@@ -1,4 +1,3 @@
-import { Organization, RepositoryOwner, User } from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import { Match, Show, Switch, render } from 'solid-js/web';
 
@@ -6,7 +5,7 @@ import Octicon from '../atom/octicon';
 
 import { USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER } from '../containers/user-mention-tooltip-container';
 
-import { graphql } from '../graphql/index';
+import { ResultOf, graphql } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 
@@ -21,15 +20,7 @@ const QUERY = graphql(
   [USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER]
 );
 
-interface QueryResult {
-  repositoryOwner: {
-    login: RepositoryOwner['login'];
-    avatarUrl: RepositoryOwner['avatarUrl'];
-    repositories: RepositoryOwner['repositories'];
-    company?: User['company'];
-    membersWithRole?: Organization['membersWithRole'];
-  };
-}
+type QueryResult = ResultOf<typeof QUERY>;
 
 export default class UserMentionTooltipItem {
   username: string;
@@ -78,15 +69,26 @@ interface UserMentionTooltipItemViewProps {
 function UserMentionTooltipItemView(props: UserMentionTooltipItemViewProps) {
   const $query = createUserMentionTooltipItemQuery(props.username);
 
-  const owner = () => {
-    if (!$query.data) return null;
-    return $query.data.repositoryOwner;
+  const owner = () => $query.data?.repositoryOwner ?? null;
+
+  // A repository owner is either a user (who may have a company) or an
+  // organization (which has members).
+  const company = () => {
+    let o = owner();
+    return o && 'company' in o ? o.company : null;
+  };
+  const memberCount = () => {
+    let o = owner();
+    return o && 'membersWithRole' in o ? o.membersWithRole.totalCount : null;
   };
 
   return (
     <Switch>
       <Match when={$query.isError}>
         <div>Could not load information</div>
+      </Match>
+      <Match when={$query.isSuccess && !owner()}>
+        <div>No such user or organization</div>
       </Match>
       <Match when={$query.isSuccess}>
         <div class="github-UserMentionTooltip">
@@ -98,16 +100,16 @@ function UserMentionTooltipItemView(props: UserMentionTooltipItemViewProps) {
               <Octicon icon="mention" />
               <strong>{owner()!.login}</strong>
             </div>
-            <Show when={owner()?.company}>
+            <Show when={company()}>
               <div>
                 <Octicon icon="briefcase" />
-                <span>{owner()!.company}</span>
+                <span>{company()}</span>
               </div>
             </Show>
-            <Show when={owner()?.membersWithRole}>
+            <Show when={memberCount() !== null}>
               <div>
                 <Octicon icon="organization" />
-                <span>{owner()!.membersWithRole!.totalCount} members</span>
+                <span>{memberCount()} members</span>
               </div>
             </Show>
 

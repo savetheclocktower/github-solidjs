@@ -1,7 +1,7 @@
 'use strict';
 
 var index = require('../../../index.js');
-var lib_gitPromptServer = require('../../../worker-manager.js');
+var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
 require('../../../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -9,52 +9,57 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('atom');
-require('electron');
-require('../../../event-kit.js');
-require('querystring');
-require('os');
-require('events');
-require('../../../solid.js');
-require('../../atom/pane-item.js');
-require('../../../web.js');
-require('../../items/stub-item.js');
-require('../../atom/uri-pattern.js');
-require('url');
-require('../../../index2.js');
-require('../model-observer.js');
-require('../patch/patch-buffer.js');
-require('../../../index3.js');
+require('../../../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
+require('../../../event-kit.js');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('../../async-queue.js');
+require('../../git-prompt-server.js');
 require('net');
+require('../../../helpers.js');
+require('atom');
+require('events');
+require('../../items/changed-file-item.js');
+require('../../atom/uri-pattern.js');
+require('url');
+require('../../../file-patch-pane-item.js');
+require('../../../base-pane-item.js');
 require('../author.js');
+require('../../git-temp-dir.js');
 require('../patch/file.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
+require('../../worker-manager.js');
+require('electron');
+require('querystring');
+require('../branch-set.js');
 require('../branch.js');
+require('../commit.js');
+require('../patch/builder.js');
 require('../../../console.js');
+require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');
 require('../patch/region.js');
 require('../patch/multi-file-patch.js');
+require('../patch/patch-buffer.js');
 require('../operation-states.js');
+require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
-require('../../atom/octicon.js');
-require('../../../index4.js');
-require('../../atom/commands.js');
-require('../../atom/button.js');
-require('../../views/file-patch-meta-view.js');
-require('../../atom/keystroke.js');
-require('../../views/loading-view.js');
 
 /**
  * Git is asynchronously cloning a repository into this working directory.
  */
-class Cloning extends lib_gitPromptServer.State {
+class Cloning extends lib_compositeGitStrategy.State {
   constructor(repository, remoteUrl, sourceRemoteName) {
     super(repository);
     this.remoteUrl = remoteUrl;
@@ -75,6 +80,6 @@ class Cloning extends lib_gitPromptServer.State {
     return this.git().clone(remoteUrl, options);
   }
 }
-lib_gitPromptServer.State.register(Cloning);
+lib_compositeGitStrategy.State.register(Cloning);
 
 module.exports = Cloning;

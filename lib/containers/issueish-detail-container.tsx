@@ -1,12 +1,3 @@
-import {
-  Issue,
-  IssueOrPullRequest,
-  PullRequest,
-  PullRequestReview,
-  PullRequestReviewComment,
-  PullRequestReviewThread,
-  Repository
-} from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import {
   CommandRegistry,
@@ -39,6 +30,7 @@ import IssueishDetailController, {
 } from '../controllers/issueish-detail-controller';
 
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
+import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import {
   FragmentOf,
   ResultOf,
@@ -192,10 +184,7 @@ interface IssueishDetailContainerProps {
 type AggregatedReviews = {
   errors: QueryError[] | null;
   summaries: RSAPullRequestReview[];
-  commentThreads: Array<{
-    thread: PullRequestReviewThread;
-    comments: PullRequestReviewComment[];
-  }>;
+  commentThreads: RCAGroupedCommentsByThread;
   loading: boolean;
 };
 

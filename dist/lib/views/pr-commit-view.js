@@ -4,7 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var moment = require('../../moment.js');
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_graphql_index = require('../graphql/index.js');
 require('../../_commonjsHelpers.js');

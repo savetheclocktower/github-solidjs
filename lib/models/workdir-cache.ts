@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import fs from 'fs-extra';
 import path from 'path';
 
@@ -67,7 +68,7 @@ export default class WorkdirCache {
       ]);
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
-      if (atom.config.get('github.reportCannotLocateWorkspaceError')) {
+      if (atom.config.get(configKey('reportCannotLocateWorkspaceError'))) {
         // eslint-disable-next-line no-console
         console.error(
           `Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`,

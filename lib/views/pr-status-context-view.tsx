@@ -1,4 +1,3 @@
-import { StatusContext } from '@octokit/graphql-schema';
 
 import { Show } from 'solid-js';
 

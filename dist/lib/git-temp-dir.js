@@ -2,10 +2,10 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('../index.js');
-require('os');
-require('path');
-var lib_gitPromptServer = require('../worker-manager.js');
+var index = require('../index.js');
+var os = require('os');
+var path = require('path');
+var lib_helpers = require('../helpers.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -13,47 +13,107 @@ require('stream');
 require('util');
 require('assert');
 require('atom');
-require('electron');
-require('../event-kit.js');
-require('querystring');
 require('events');
-require('../solid.js');
-require('./atom/pane-item.js');
-require('../web.js');
-require('./items/stub-item.js');
+require('./items/changed-file-item.js');
 require('./atom/uri-pattern.js');
 require('url');
-require('../index2.js');
-require('./models/model-observer.js');
-require('./models/patch/patch-buffer.js');
-require('../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('./async-queue.js');
-require('net');
+require('../file-patch-pane-item.js');
+require('../base-pane-item.js');
+require('../event-kit.js');
 require('./models/author.js');
-require('./models/patch/file.js');
-require('./models/branch.js');
-require('../console.js');
-require('./models/patch/patch.js');
-require('./models/patch/hunk.js');
-require('./models/patch/region.js');
-require('./models/patch/multi-file-patch.js');
-require('./models/operation-states.js');
-require('./models/remote.js');
-require('./models/endpoint.js');
-require('./models/repository-states/cache/keys.js');
-require('./atom/octicon.js');
-require('../index4.js');
-require('./atom/commands.js');
-require('./atom/button.js');
-require('./views/file-patch-meta-view.js');
-require('./atom/keystroke.js');
-require('./views/loading-view.js');
 
+function _interopNamespaceDefault(e) {
+    var n = Object.create(null);
+    if (e) {
+        Object.keys(e).forEach(function (k) {
+            if (k !== 'default') {
+                var d = Object.getOwnPropertyDescriptor(e, k);
+                Object.defineProperty(n, k, d.get ? d : {
+                    enumerable: true,
+                    get: function () { return e[k]; }
+                });
+            }
+        });
+    }
+    n.default = e;
+    return Object.freeze(n);
+}
 
+var os__namespace = /*#__PURE__*/_interopNamespaceDefault(os);
+var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-exports.BIN_SCRIPTS = lib_gitPromptServer.BIN_SCRIPTS;
-exports.default = lib_gitPromptServer.GitTempDir;
+const BIN_SCRIPTS = {
+  getCredentialHelperJs: 'git-credential-atom.js',
+  getCredentialHelperSh: 'git-credential-atom.sh',
+  getAskPassJs: 'git-askpass-atom.js',
+  getAskPassSh: 'git-askpass-atom.sh',
+  getSshWrapperSh: 'linux-ssh-wrapper.sh',
+  getGpgWrapperSh: 'gpg-wrapper.sh'
+};
+class GitTempDir {
+  constructor() {
+    this.created = false;
+  }
+  async ensure() {
+    if (this.created) {
+      return;
+    }
+    this.root = await lib_helpers.getTempDir({
+      dir: process.platform === 'win32' ? os__namespace.tmpdir() : '/tmp',
+      prefix: 'github-',
+      symlinkOk: true
+    });
+    await Promise.all(Object.values(BIN_SCRIPTS).map(async filename => {
+      await index.libExports.copy(path__namespace.resolve(lib_helpers.getPackageRoot(), 'bin', filename), path__namespace.join(this.root, filename));
+      if (path__namespace.extname(filename) === '.sh') {
+        await index.libExports.chmod(path__namespace.join(this.root, filename), 0o700);
+      }
+    }));
+    this.created = true;
+  }
+  getRootPath() {
+    return this.root;
+  }
+  getScriptPath(filename) {
+    if (!this.created) {
+      throw new Error(`Attempt to access filename ${filename} in uninitialized GitTempDir`);
+    }
+    return path__namespace.join(this.root, filename);
+  }
+  getSocketOptions() {
+    if (process.platform === 'win32') {
+      return {
+        port: 0,
+        host: 'localhost'
+      };
+    } else {
+      return {
+        path: this.getScriptPath('helper.sock')
+      };
+    }
+  }
+  dispose() {
+    if (this.root) index.libExports.remove(this.root);
+  }
+  getCredentialHelperJs() {
+    return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperJs']);
+  }
+  getCredentialHelperSh() {
+    return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperSh']);
+  }
+  getAskPassJs() {
+    return this.getScriptPath(BIN_SCRIPTS['getAskPassJs']);
+  }
+  getAskPassSh() {
+    return this.getScriptPath(BIN_SCRIPTS['getAskPassSh']);
+  }
+  getSshWrapperSh() {
+    return this.getScriptPath(BIN_SCRIPTS['getSshWrapperSh']);
+  }
+  getGpgWrapperSh() {
+    return this.getScriptPath(BIN_SCRIPTS['getGpgWrapperSh']);
+  }
+}
+
+exports.BIN_SCRIPTS = BIN_SCRIPTS;
+exports.default = GitTempDir;

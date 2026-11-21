@@ -1,96 +1,34 @@
-import { CommandRegistry, Config, TooltipManager, Workspace } from 'atom';
-import { createEffect, createSignal, useContext } from 'solid-js';
+import { createSignal } from 'solid-js';
 
-import { PaneItemContext } from '../atom/pane-item';
+import BasePaneItem from '../atom/base-pane-item';
+import URIPattern from '../atom/uri-pattern';
 
-import { getEndpoint } from '../models/endpoint';
-import GithubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import WorkdirContextPool from '../models/workdir-context-pool';
+const URI_PATTERN = new URIPattern(
+  'atomx-github-solidjs://reviews/{host}/{owner}/{repo}/{number}?workdir={workdir}'
+);
 
-import ReviewsContainer from '../containers/reviews-container';
+const param = (value: string | string[] | undefined) =>
+  [value ?? ''].flat().join('');
 
-interface ReviewsItemViewProps {
-  // Package models
-  workdirContextPool: WorkdirContextPool;
-  loginModel: GithubLoginModel;
-
-  // Atom environment
-  workspace: Workspace;
-  config: Config;
-  commands: CommandRegistry;
-  tooltips: TooltipManager;
-  confirm: typeof atom.confirm;
-
-  // Action methods
-  // TODO
-}
-
-interface ReviewsItemViewParams {
-  host: string;
-  owner: string;
-  repo: string;
-  number: number;
-  workdir: string;
-}
-
-function ReviewsItemView(props: ReviewsItemViewProps) {
-  const paneItemContextValue = useContext(PaneItemContext);
-  if (!paneItemContextValue) {
-    throw new Error('Must exist beneath a PaneItem component');
-  }
-  const { params, item } = paneItemContextValue;
-
-  let derivedParams = (): ReviewsItemViewParams => {
-    return {
-      host: params.host,
-      owner: params.owner,
-      repo: params.repo,
-      workdir: params.workdir,
-      number: parseInt(params.number, 10)
-    };
-  };
-
-  const title = () => `Reviews #${params.number}`;
-  createEffect(() => {
-    item?.setTitle(title());
-  });
-
-  const [initThreadId, setInitThreadId] = createSignal<string | null>(null);
-
-  if (item) {
-    item.jumpToThread = (id: string) => {
-      if (initThreadId() === id) {
-        setInitThreadId(null);
-      }
-      setInitThreadId(id);
-    };
-  }
-
-  const repository = () => {
-    if (params.workdir.length === 0) return Repository.absent();
-    return props.workdirContextPool.add(params.workdir).getRepository();
-  };
-
-  const endpoint = () => getEndpoint(params.host);
-
-  return (
-    <ReviewsContainer
-      endpoint={endpoint()}
-      repository={repository()}
-      initThreadID={initThreadId() ?? undefined}
-      {...derivedParams()}
-      {...props}
-    />
-  );
-}
-
-const ReviewsItem = {
-  URI_PATTERN:
-    'atom-github://reviews/{host}/{owner}/{repo}/{number}?workdir={workdir}',
-  buildURI({ host, owner, repo, number, workdir }: Record<string, string>) {
+/**
+ * The review comments on a pull request. Its view is `ReviewsItemView`.
+ */
+export default class ReviewsItem extends BasePaneItem {
+  static buildURI({
+    host,
+    owner,
+    repo,
+    number,
+    workdir
+  }: {
+    host: string;
+    owner: string;
+    repo: string;
+    number: string | number;
+    workdir?: string | null;
+  }) {
     return (
-      'atom-github://reviews/' +
+      'atomx-github-solidjs://reviews/' +
       encodeURIComponent(host) +
       '/' +
       encodeURIComponent(owner) +
@@ -101,16 +39,75 @@ const ReviewsItem = {
       '?workdir=' +
       encodeURIComponent(workdir || '')
     );
-  },
-  OVERRIDES: {
-    getDefaultLocation() {
-      return 'right';
-    },
-    getPreferredWidth() {
-      return 400;
-    }
-  },
-  View: ReviewsItemView
-};
+  }
 
-export default ReviewsItem;
+  static matches(uri: string) {
+    return URI_PATTERN.matches(uri).ok();
+  }
+
+  readonly host: string;
+  readonly owner: string;
+  readonly repo: string;
+  readonly number: number;
+  /** May be empty if the pull request isn't associated with a local repo. */
+  readonly workdir: string;
+
+  // The review thread to scroll to, if any. A signal so that the view can
+  // react to `jumpToThread`.
+  private threadIdSignal = createSignal<string | null>(null);
+
+  constructor(uri: string) {
+    super(uri);
+    let match = URI_PATTERN.matches(uri);
+    if (!match.ok()) {
+      throw new Error(`Invalid ReviewsItem URI: ${uri}`);
+    }
+    let params = match.getParams();
+    this.host = param(params.host);
+    this.owner = param(params.owner);
+    this.repo = param(params.repo);
+    this.number = parseInt(param(params.number), 10);
+    this.workdir = param(params.workdir);
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    return `Reviews #${this.number}`;
+  }
+
+  getDefaultLocation() {
+    return 'right';
+  }
+
+  getPreferredWidth() {
+    return 400;
+  }
+
+  copy() {
+    return new ReviewsItem(this.uri);
+  }
+
+  // Not yet restored across reloads; see `ChangedFileItem`.
+
+  getWorkingDirectory() {
+    return this.workdir;
+  }
+
+  // NAVIGATION
+  // ==========
+
+  /** Scrolls the view to the given review thread. */
+  jumpToThread(id: string) {
+    let [threadId, setThreadId] = this.threadIdSignal;
+    // Jumping to the same thread twice should still scroll, so clear first.
+    if (threadId() === id) setThreadId(null);
+    setThreadId(id);
+  }
+
+  /** For the view: the thread to scroll to, if any. */
+  getInitialThreadId() {
+    return this.threadIdSignal[0]();
+  }
+}

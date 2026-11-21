@@ -1,56 +1,77 @@
 'use strict';
 
-require('../../web.js');
-require('atom');
-require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
-require('../../index.js');
+var web = require('../../web.js');
+var atom = require('atom');
+var solid = require('../../solid.js');
+var lib_atom_decoration = require('../atom/decoration.js');
+var lib_atom_markerLayer = require('../../marker.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
+require('../atom/atom-text-editor.js');
+require('../../helpers.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 
+var _tmpl$ = /*#__PURE__*/web.template(`<button class="icon icon-comment">`);
+function CommentGutterDecorationController(rawProps) {
+  let props = solid.mergeProps({
+    extraClasses: []
+  }, rawProps);
+  let range = () => atom.Range.fromObject([[props.commentRow, 0], [props.commentRow, Infinity]]);
+  const openReviewThread = async _threadId => {
+    // TODO
+    // const uri = ReviewsItem.buildURI({
+    //   host: props.endpoint.getHost(),
+    //   owner: props.owner,
+    //   repo: props.repo,
+    //   number: props.number,
+    //   workdir: props.workdir
+    // });
+    // const reviewsItem = await props.workspace.open(uri, { searchAllPanes: true });
+    // reviewsItem.jumpToThread(threadId);
+  };
+  return solid.createComponent(lib_atom_markerLayer.Marker, {
+    get editor() {
+      return props.editor;
+    },
+    exclusive: true,
+    invalidate: "surround",
+    get bufferRange() {
+      return range();
+    },
+    get children() {
+      return solid.createComponent(lib_atom_decoration, {
+        get editor() {
+          return props.editor;
+        },
+        type: "gutter",
+        gutterName: "github-comment-icon",
+        get ["class"]() {
+          return `github-editorCommentGutterIcon ${props.extraClasses.join(' ')}`;
+        },
+        get children() {
+          var _el$ = _tmpl$();
+          _el$.$$click = () => openReviewThread(props.threadId);
+          return _el$;
+        }
+      });
+    }
+  });
+}
+web.delegateEvents(["click"]);
 
-
-module.exports = lib_gitPromptServer.CommentGutterDecorationController;
+module.exports = CommentGutterDecorationController;

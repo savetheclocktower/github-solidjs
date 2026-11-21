@@ -1,33 +1,25 @@
-import { CommandRegistry, Disposable, Workspace } from 'atom';
-import GithubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import { DidChangeContextEvent } from '../models/workdir-context-pool';
-export interface GithubTabItemViewProps {
-    repository: Repository;
-    loginModel: GithubLoginModel;
-    currentWorkDir: string;
-    contextLocked: boolean;
-    setContextLock: (workDir: string, lock: boolean | null | undefined) => Promise<void>;
-    commands: CommandRegistry;
-    workspace: Workspace;
-    changeWorkingDirectory(workDir: string): Promise<void>;
-    onDidChangeWorkDirs(callback: (event: DidChangeContextEvent) => unknown): Disposable;
-    getCurrentWorkDirs(): Iterable<string>;
-    openCreateDialog(): unknown;
-    openPublishDialog(repository: Repository): void;
-    openCloneDialog(): unknown;
-    openGitTab(): unknown;
-}
-declare function GithubTabItemView(props: GithubTabItemViewProps): import("solid-js").JSX.Element;
-declare const GithubTabItem: {
-    URI_PATTERN: string;
-    buildURI(): string;
-    OVERRIDES: {
-        getIconName(): string;
-        getDefaultLocation(): string;
-        getTitle(): string;
-        getPreferredWidth(): number;
+import BasePaneItem from '../atom/base-pane-item';
+/** The GitHub dock item. Its view is `GithubTabItemView`. */
+export default class GithubTabItem extends BasePaneItem {
+    static URI: string;
+    static buildURI(): string;
+    static matches(uri: string): boolean;
+    private workingDirectory;
+    constructor(uri?: string);
+    getTitle(): string;
+    getIconName(): string;
+    getDefaultLocation(): string;
+    getPreferredWidth(): number;
+    serialize(): {
+        deserializer: string;
+        uri: string;
     };
-    View: typeof GithubTabItemView;
-};
-export default GithubTabItem;
+    copy(): GithubTabItem;
+    getWorkingDirectory(): string | null;
+    setWorkingDirectory(workingDirectory: string | null): void;
+    /**
+     * Called by `RootController` (via `TabTracker`). The original package did
+     * nothing here, either.
+     */
+    restoreFocus(): void;
+}

@@ -5,7 +5,7 @@ var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_models_buildStatus = require('../models/build-status.js');
 var lib_graphql_index = require('../graphql/index.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../../graphql.web.js');
 

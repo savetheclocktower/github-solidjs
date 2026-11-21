@@ -1,6 +1,6 @@
-import gql from "gql-dedup";;
+import { graphql } from '../../graphql/index';
 
-export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM = gql`
+export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM = graphql(`
   fragment headRefForcePushedEventView_item on HeadRefForcePushedEvent {
     actor {
       avatarUrl
@@ -14,9 +14,9 @@ export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM = gql`
     }
     createdAt
   }
-`;
+`);
 
-export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH = gql`
+export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH = graphql(`
   fragment headRefForcePushedEventView_issueish on PullRequest {
     headRefName
     headRepositoryOwner {
@@ -28,4 +28,4 @@ export const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH = gql`
       }
     }
   }
-`;
+`);

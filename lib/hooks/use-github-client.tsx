@@ -1,5 +1,3 @@
-// import { graphql } from '@octokit/graphql';
-import { GraphQlResponse, RequestParameters } from '@octokit/graphql/types';
 import {
   AnyVariables,
   type Client,
@@ -24,18 +22,10 @@ import { Token } from '../models/github-login-model';
 import Console from '../utils/console';
 import { QueryError, UnknownQueryError } from '../views/query-error-view';
 
-// 
-
-// // Use DocumentNodes directly
-// const query = gql`...`;
-// const result = await client.query(query, variables).toPromise();
-
 const DEBUG = true;
 const CONSOLE = new Console('[useGithubClient]', { enabled: DEBUG });
 
-// type GraphQLClient = ReturnType<typeof graphql.defaults>;
 type GraphQLClient = Client;
-type GraphQLDocumentNode = ReturnType<typeof gql>;
 
 type GithubClientContextValue = {
   client: Accessor<GraphQLClient>;
@@ -46,19 +36,6 @@ export const GithubClientContext = createContext<GithubClientContextValue>({
   client: () => makeClientWithToken(null),
   token: () => null
 });
-
-// function makeRequestWithClient<ResponseData>(
-//   client: GraphQLClient,
-//   query: string | GraphQLDocumentNode,
-//   parameters?: RequestParameters
-// ): GraphQlResponse<ResponseData> {
-//   let gqlString = typeof query === 'string' ? query : query.toString();
-//   if (gqlString === '[object Object]') {
-//     console.error('WHOOPS! Bad conversion of item:', query, gqlString);
-//     throw new Error('Bad GQL!');
-//   }
-//   return client.query<ResponseData>(gqlString, parameters);
-// }
 
 function makeClientWithToken(token: string | null) {
   if (token === null) {
@@ -87,21 +64,6 @@ function makeClientWithToken(token: string | null) {
     exchanges: [fetchExchange]
   });
   return client;
-  //
-  // // let defaults = token
-  // //   ? {
-  // //       headers: {
-  // //         authorization: `token ${token}`
-  // //       }
-  // //     }
-  // //   : {};
-  // // let client = graphql.defaults(defaults);
-  // return <ResponseData,>(
-  //   query: string | GraphQLDocumentNode,
-  //   parameters?: RequestParameters
-  // ) => {
-  //   return makeRequestWithClient<ResponseData>(client, query, parameters);
-  // };
 }
 
 interface GithubClientProviderProps {
@@ -127,13 +89,6 @@ export async function gqlQuery<QR, QP extends AnyVariables = AnyVariables>(
   }
   return result.data;
 }
-
-// interface SimpleGraphQLClient {
-//   <ResponseData>(
-//     query: string | GraphQLDocumentNode,
-//     parameters?: RequestParameters
-//   ): GraphQlResponse<ResponseData>;
-// }
 
 export function GithubClientProvider(props: GithubClientProviderProps) {
   const [client, setClient] = createSignal<Client>(makeClientWithToken(null));

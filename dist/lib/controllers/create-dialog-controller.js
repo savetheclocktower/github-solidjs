@@ -1,5 +1,6 @@
 'use strict';
 
+var packageConfig = require('../../package-config.js');
 var atom = require('atom');
 var eventKit = require('../../event-kit.js');
 var path = require('path');
@@ -8,15 +9,13 @@ var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_views_createDialogView = require('../views/create-dialog-view.js');
 require('../../web.js');
 require('../atom/octicon.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../../tab-group.js');
 require('../views/dialog-view.js');
 require('../atom/commands.js');
 require('../atom/panel.js');
-require('../../worker-manager.js');
-require('electron');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -25,49 +24,29 @@ require('util');
 require('assert');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('../views/tabbable.js');
-require('../../index7.js');
+require('../../index6.js');
+require('../atom/atom-text-editor.js');
 require('../views/directory-select.js');
+require('@electron/remote');
 require('../views/remote-configuration-view.js');
 require('../views/repository-home-selection-view.js');
-require('../../index5.js');
+require('../../index3.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
+require('child_process');
 require('../queries/keys.js');
 
 function CreateDialogController(props) {
@@ -80,14 +59,14 @@ function CreateDialogController(props) {
     text: params().localDir ?? projectHome()
   });
   const sourceRemoteName = new atom.TextBuffer({
-    text: props.config.get('github.sourceRemoteName')
+    text: props.config.get(packageConfig.configKey('sourceRemoteName'))
   });
   const acceptIsEnabled = () => {
     return !repoName.isEmpty() && !localPath.isEmpty() && !sourceRemoteName.isEmpty() && props.user !== null;
   };
   const [acceptEnabled, setAcceptEnabled] = solid.createSignal(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] = solid.createSignal('PUBLIC');
-  const [selectedProtocol, setSelectedProtocol] = solid.createSignal(props.config.get('github.remoteFetchProtocol'));
+  const [selectedProtocol, setSelectedProtocol] = solid.createSignal(props.config.get(packageConfig.configKey('remoteFetchProtocol')));
   const [selectedOwnerID, setSelectedOwnerID] = solid.createSignal(props.user?.id ?? '');
   solid.createEffect(solid.on(() => props.request, req => setParams(req.getParams())));
   const modified = {
@@ -137,8 +116,8 @@ function CreateDialogController(props) {
     }
   };
   const writeSourceRemoteNameSetting = () => {
-    if (props.config.get('github.sourceRemoteName') !== sourceRemoteName.getText()) {
-      props.config.set('github.sourceRemoteName', sourceRemoteName.getText());
+    if (props.config.get(packageConfig.configKey('sourceRemoteName')) !== sourceRemoteName.getText()) {
+      props.config.set(packageConfig.configKey('sourceRemoteName'), sourceRemoteName.getText());
     }
   };
   const readRemoteFetchProtocolSetting = ({
@@ -149,8 +128,8 @@ function CreateDialogController(props) {
     }
   };
   const writeRemoteFetchProtocolSetting = protocol => {
-    if (props.config.get('github.remoteFetchProtocol') !== protocol) {
-      props.config.set('github.remoteFetchProtocol', protocol);
+    if (props.config.get(packageConfig.configKey('remoteFetchProtocol')) !== protocol) {
+      props.config.set(packageConfig.configKey('remoteFetchProtocol'), protocol);
     }
   };
   const recheckAcceptEnablement = () => {
@@ -172,7 +151,7 @@ function CreateDialogController(props) {
       sourceRemoteName: sourceRemoteName.getText()
     });
   };
-  let subs = new eventKit.eventKitExports.CompositeDisposable(repoName.onDidChange(didChangeRepoName), localPath.onDidChange(didChangeLocalPath), sourceRemoteName.onDidChange(didChangeSourceRemoteName), props.config.onDidChange('github.sourceRemoteName', readSourceRemoteNameSetting), props.config.onDidChange('github.remoteFetchProtocol', readRemoteFetchProtocolSetting));
+  let subs = new eventKit.eventKitExports.CompositeDisposable(repoName.onDidChange(didChangeRepoName), localPath.onDidChange(didChangeLocalPath), sourceRemoteName.onDidChange(didChangeSourceRemoteName), props.config.onDidChange(packageConfig.configKey('sourceRemoteName'), readSourceRemoteNameSetting), props.config.onDidChange(packageConfig.configKey('remoteFetchProtocol'), readRemoteFetchProtocolSetting));
   solid.onCleanup(() => subs?.dispose());
   return solid.createComponent(lib_views_createDialogView, solid.mergeProps({
     get selectedOwnerID() {

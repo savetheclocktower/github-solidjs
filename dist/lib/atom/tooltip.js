@@ -1,13 +1,9 @@
 'use strict';
 
-require('../../web.js');
-require('atom');
-require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+var web = require('../../web.js');
+var atom = require('atom');
+var solid = require('../../solid.js');
+var lib_helpers = require('../../helpers.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -15,42 +11,73 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('./pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('./octicon.js');
-require('../../index4.js');
-require('./commands.js');
-require('./button.js');
-require('../views/file-patch-meta-view.js');
-require('./keystroke.js');
-require('../views/loading-view.js');
 
+const VERBATIM_OPTION_PROPS = ['title', 'html', 'placement', 'trigger', 'keyBindingCommand', 'keyBindingTarget'];
+function Tooltip(rawProps) {
+  let props = solid.mergeProps({
+    getItemComponent: lib_helpers.EMPTY_FUNCTION
+  }, rawProps);
+  console.log('[Tooltip] props:', props);
+  let tipSub = new atom.Disposable();
+  let node = document.createElement('div');
+  node.classList.add('react-atom-tooltip');
+  const setupTooltip = () => {
+    if (!props.target) return new atom.Disposable();
+    const [verbatimOptionProps] = solid.splitProps(props, VERBATIM_OPTION_PROPS);
+    let options = verbatimOptionProps;
+    if (props.class !== undefined) {
+      options.class = props.class;
+    }
+    if (props.showDelay !== undefined || props.hideDelay !== undefined) {
+      const delayDefaults = props.trigger === 'hover' || props.trigger === undefined ? {
+        show: 1000,
+        hide: 100
+      } : {
+        show: 0,
+        hide: 0
+      };
+      options.delay = {
+        show: props.showDelay ?? delayDefaults.show,
+        hide: props.hideDelay ?? delayDefaults.hide
+      };
+    }
+    if (props.children) {
+      options.item = node;
+    }
+    return props.manager.add(props.target, options);
+  };
+  solid.createEffect(() => {
+    tipSub.dispose();
+    if (props.target === null) return;
+    tipSub = setupTooltip();
+    if (props.ref) {
+      lib_helpers.assignRef(props.ref, tipSub);
+    }
+  });
+  solid.onCleanup(() => tipSub.dispose());
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return !!props.children;
+    },
+    get children() {
+      return solid.createComponent(web.Portal, {
+        mount: node,
+        get children() {
+          return props.children;
+        }
+      });
+    }
+  });
+}
 
-
-module.exports = lib_gitPromptServer.Tooltip;
+module.exports = Tooltip;

@@ -1,11 +1,9 @@
 'use strict';
 
-var index = require('../../index3.js');
+var packageConfig = require('../../package-config.js');
+var remote = require('@electron/remote');
 var path = require('path');
-require('../../_commonjsHelpers.js');
-require('electron');
 
-// @ts-ignore
 let headless = null;
 class EventLogger {
   constructor(kind) {
@@ -13,7 +11,7 @@ class EventLogger {
     this.shortDirectory = '<unknown>';
     this.kind = kind;
     if (headless === null) {
-      headless = !index.remote.getCurrentWindow().isVisible();
+      headless = !remote.getCurrentWindow().isVisible();
     }
   }
   showStarted(directory, implementation) {
@@ -60,7 +58,7 @@ class EventLogger {
     this.shortLog('stopped');
   }
   isEnabled() {
-    return process.env.ATOM_GITHUB_FS_EVENT_LOG || atom.config.get('github.filesystemEventDiagnostics');
+    return process.env.ATOM_GITHUB_FS_EVENT_LOG || atom.config.get(packageConfig.configKey('filesystemEventDiagnostics'));
   }
   getShortName() {
     return `${this.kind} @ ${this.shortDirectory}`;

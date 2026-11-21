@@ -1,8 +1,3 @@
-import {
-  Repository as GithubRepository,
-  PullRequest
-} from '@octokit/graphql-schema';
-import { GraphQLClientQuery, gql } from '@solid-primitives/graphql';
 import { UseQueryOptions, useQuery } from '@tanstack/solid-query';
 import { CommandRegistry, Config, TooltipManager, Workspace } from 'atom';
 import pProps from 'p-props';

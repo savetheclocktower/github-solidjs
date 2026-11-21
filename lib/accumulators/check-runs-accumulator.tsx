@@ -1,9 +1,4 @@
 import {
-  CheckRun,
-  CheckRunConnection,
-  CheckSuite
-} from '@octokit/graphql-schema';
-import {
   InfiniteData,
   QueryKey,
   useInfiniteQuery,
@@ -31,6 +26,9 @@ import { QueryError } from '../views/query-error-view';
 import Accumulator from './accumulator';
 
 // ${}
+/** A check suite, as far as this accumulator is concerned. */
+type CheckSuite = ResultOf<typeof CHECK_RUNS_ACCUMULATOR_CHECK_SUITE>;
+
 export const CHECK_RUNS_ACCUMULATOR_CHECK_SUITE = graphql(
   `
     fragment checkRunsAccumulator_checkSuite on CheckSuite {
@@ -117,8 +115,7 @@ interface CheckRunsAccumulatorProps {
   checkSuite: CheckSuite;
   children(bundle: {
     error?: Error;
-    // TODO: How do I type this?
-    checkRuns: Array<FragmentOf<typeof CHECK_RUN_VIEW_CHECK_RUN>>;
+    checkRuns: Array<ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>>;
     loading: boolean;
   }): JSX.Element;
   onDidRefetch(callback: () => unknown): Disposable;

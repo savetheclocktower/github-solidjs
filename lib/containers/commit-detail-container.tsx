@@ -1,7 +1,9 @@
+import { TextEditor } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import {
   Match,
+  Ref,
   Switch,
   createEffect,
   createSignal,
@@ -17,10 +19,10 @@ import Repository from '../models/repository';
 
 import CommitDetailController from '../controllers/commit-detail-controller';
 
-import {
+import type {
   CommitDetailItemViewParams,
   CommitDetailItemViewProps
-} from '../items/commit-detail-item';
+} from '../items/commit-detail-item-view';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 
@@ -30,6 +32,8 @@ export type CommitDetailContainerProps = CommitDetailItemViewProps &
     sha: string;
     itemType: ItemType;
     workingDirectory: string;
+    /** Receives the diff's text editor once it renders. */
+    refEditor?: Ref<TextEditor>;
   };
 
 export interface CommitDetailContainerData {

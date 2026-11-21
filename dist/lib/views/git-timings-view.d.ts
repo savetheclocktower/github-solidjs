@@ -46,8 +46,6 @@ declare class GitTimingsView {
     }, {}>;
     static lastMarkerTime: number | null;
     static updateTimer: ReturnType<typeof setTimeout> | null;
-    static URI_PATTERN: string;
-    static buildURI(): string;
     static generateMarker(label: string): Marker;
     static restoreGroup(group: Marker[]): void;
     static scheduleUpdate(immediate?: boolean): void;

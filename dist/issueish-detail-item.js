@@ -6,22 +6,20 @@ var lib_atom_paneItem = require('./lib/atom/pane-item.js');
 var lib_models_endpoint = require('./lib/models/endpoint.js');
 var lib_models_repository = require('./lib/models/repository.js');
 var web = require('./web.js');
-var index$4 = require('./index5.js');
-var index$1 = require('./index8.js');
-var index$3 = require('./index2.js');
+var index$2 = require('./index4.js');
+var index$1 = require('./index2.js');
+var lib_graphql_index = require('./lib/graphql/index.js');
 var lib_items_commitDetailItem = require('./lib/items/commit-detail-item.js');
-var index$2 = require('./index9.js');
 var lib_models_modelObserver = require('./lib/models/model-observer.js');
 var path = require('path');
-var lib_utils_console = require('./lib/utils/console.js');
+var lib_utils_console = require('./console.js');
 var lib_mutations_addPrReview = require('./lib/mutations/add-pr-review.js');
 var lib_mutations_addPrReviewComment = require('./lib/mutations/add-pr-review-comment.js');
 var lib_mutations_resolveReviewThread = require('./lib/mutations/resolve-review-thread.js');
 var lib_mutations_submitPrReview = require('./lib/mutations/submit-pr-review.js');
 var lib_mutations_unresolveReviewThread = require('./lib/mutations/unresolve-review-thread.js');
-var lib_queries_reviewsContainer = require('./lib/queries/reviews-container.js');
 var lib_views_queryErrorView = require('./lib/views/query-error-view.js');
-var index = require('./index4.js');
+var index = require('./index3.js');
 var eventKit = require('./event-kit.js');
 var lib_gitPromptServer = require('./worker-manager.js');
 var lib_atom_commands = require('./lib/atom/commands.js');
@@ -31,12 +29,11 @@ var lib_views_actionableReviewView = require('./lib/views/actionable-review-view
 var lib_views_checkoutButton = require('./lib/views/checkout-button.js');
 var lib_items_issueishTooltipItem = require('./lib/items/issueish-tooltip-item.js');
 var lib_items_userMentionTooltipItem = require('./lib/items/user-mention-tooltip-item.js');
-var require$$0 = require('electron');
+var electron = require('electron');
 var url = require('url');
 var lib_views_timeAgo = require('./lib/views/time-ago.js');
 var lib_hooks_useGithubClient = require('./lib/hooks/use-github-client.js');
 var lib_hooks_useGithubLogin = require('./lib/hooks/use-github-login.js');
-var lib_queries_currentPullRequest = require('./lib/queries/current-pull-request.js');
 var lib_queries_keys = require('./lib/queries/keys.js');
 var lib_shared_keytarStrategy = require('./lib/shared/keytar-strategy.js');
 var lib_views_errorView = require('./lib/views/error-view.js');
@@ -51,7 +48,7 @@ var lib_periodicRefresher = require('./lib/periodic-refresher.js');
 var lib_views_issueishBadge = require('./lib/views/issueish-badge.js');
 var lib_views_prCommitsView = require('./lib/views/pr-commits-view.js');
 var lib_models_buildStatus = require('./lib/models/build-status.js');
-var lib_accumulators_checkSuitesAccumulator = require('./lib/accumulators/check-suites-accumulator.js');
+var lib_accumulators_accumulator = require('./lib/accumulators/accumulator.js');
 var lib_views_prStatusContextView = require('./lib/views/pr-status-context-view.js');
 var lib_views_statusDonutChart = require('./lib/views/status-donut-chart.js');
 var lib_views_reviewsFooterView = require('./lib/views/reviews-footer-view.js');
@@ -75,12 +72,12 @@ function _interopNamespaceDefault(e) {
 
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-var _tmpl$$9 = /*#__PURE__*/web.template(`<a>`);
+var _tmpl$$a = /*#__PURE__*/web.template(`<a>`);
 function IssueishLink(props) {
   const handleClick = event => handleClickEvent(event, props.url);
   const [_, rest] = solid.splitProps(props, ['url', 'children']);
   return (() => {
-    var _el$ = _tmpl$$9();
+    var _el$ = _tmpl$$a();
     web.spread(_el$, solid.mergeProps(rest, {
       "onClick": handleClick
     }), false, true);
@@ -117,7 +114,7 @@ function openInNewTab(uri, {
   });
 }
 async function openLinkInBrowser(uri) {
-  await require$$0.shell.openExternal(uri);
+  await electron.shell.openExternal(uri);
 }
 function getAtomUriForGithubUrl(githubUrl) {
   return getUriForData(getDataFromGithubUrl(githubUrl));
@@ -156,7 +153,7 @@ function getUriForData({
   }
 }
 
-var _tmpl$$8 = /*#__PURE__*/web.template(`<div tabindex=-1>`);
+var _tmpl$$9 = /*#__PURE__*/web.template(`<div tabindex=-1>`);
 function GithubDotcomMarkdown(rawProps) {
   let props = solid.mergeProps({
     class: '',
@@ -251,7 +248,7 @@ function GithubDotcomMarkdown(rawProps) {
   };
   let refRoot;
   return (() => {
-    var _el$ = _tmpl$$8();
+    var _el$ = _tmpl$$9();
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     solid.createRenderEffect(_p$ => {
@@ -268,7 +265,7 @@ function GithubDotcomMarkdown(rawProps) {
   })();
 }
 
-var _tmpl$$7 = /*#__PURE__*/web.template(`<span class="github-Review-authorAssociationBadge badge">`),
+var _tmpl$$8 = /*#__PURE__*/web.template(`<span class="github-Review-authorAssociationBadge badge">`),
   _tmpl$7 = /*#__PURE__*/web.template(`<span class=github-Review-edited>&nbsp;•&nbsp;<a class=github-Review-edited>edited`),
   _tmpl$11 = /*#__PURE__*/web.template(`<div class=github-Reviews-emptyState><img src=atom://github/img/mona.svg alt="Mona the octocat in spaaaccee"class=github-Reviews-emptyImg><div class=github-Reviews-emptyText>pull request has no reviews</div><button class="github-Reviews-emptyCallToActionButton btn"><a>Start a new review`),
   _tmpl$12 = /*#__PURE__*/web.template(`<details class="github-Reviews-section summaries"><summary class=github-Reviews-header><span class=github-Reviews-title>Summaries</span></summary><main class=github-Reviews-container>`),
@@ -315,7 +312,7 @@ function ReviewsView(props) {
     let text = authorAssociationText[entity.authorAssociation];
     if (!text) return null;
     return (() => {
-      var _el$ = _tmpl$$7();
+      var _el$ = _tmpl$$8();
       web.insert(_el$, text);
       return _el$;
     })();
@@ -556,7 +553,7 @@ function ReviewsView(props) {
                         web.insert(_el$57, solid.createComponent(lib_views_timeAgo, {
                           "class": "github-ReviewSummary-timeAgo",
                           get time() {
-                            return review.submittedAt;
+                            return review.submittedAt ?? '';
                           },
                           displayStyle: "short"
                         }), null);
@@ -611,26 +608,24 @@ web.delegateEvents(["click"]);
 
 // Milliseconds to update highlightedThreadIDs
 const FLASH_DELAY = 1500;
-const REVIEWS_CONTROLLER_REPOSITORY = index$1.gql`
-  ${lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY}
-  fragment reviewsController_repository on Repository {
-    ...prCheckoutController_repository
-  }
-`;
-const REVIEWS_CONTROLLER_VIEWER = index$1.gql`
+const REVIEWS_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
+    fragment reviewsController_repository on Repository {
+      ...prCheckoutController_repository
+    }
+  `, [lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY]);
+const REVIEWS_CONTROLLER_VIEWER = lib_graphql_index.graphql(`
   fragment reviewsController_viewer on User {
     id
     login
     avatarUrl
   }
-`;
-const REVIEWS_CONTROLLER_PULL_REQUEST = index$1.gql`
-  ${lib_queries_reviewsContainer.PR_CHECKOUT_CONTROLLER_PULL_REQUEST}
-  fragment reviewsController_pullRequest on PullRequest {
-    id
-    ...prCheckoutController_pullRequest
-  }
-`;
+`);
+const REVIEWS_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
+    fragment reviewsController_pullRequest on PullRequest {
+      id
+      ...prCheckoutController_pullRequest
+    }
+  `, [lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST]);
 const ImmutableSet = {
   copy(existing) {
     return new Set(Array.from(existing));
@@ -659,6 +654,8 @@ function ReviewsController(props) {
   const [commentSectionOpen, setCommentSectionOpen] = solid.createSignal(true);
   const [threadIDsOpen, setThreadIDsOpen] = solid.createSignal(new Set(props.initThreadID ? [props.initThreadID] : []));
   const [highlightedThreadIDs, setHighlightedThreadIDs] = solid.createSignal(new Set());
+  const pr = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_PULL_REQUEST, props.pullRequest);
+  const repo = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_REPOSITORY, props.repository);
   const openFile = async (filePath, lineNumber) => {
     await props.workspace.open(path__namespace.join(props.workdir, filePath), {
       initialLine: lineNumber - 1,
@@ -767,7 +764,7 @@ function ReviewsController(props) {
       // Starts a review. (A review isn't submitted until one includes the
       // `event` parameter to add a status.)
       const reviewResult = await addReview.mutateAsync({
-        pullRequestId: props.pullRequest.id
+        pullRequestId: pr().id
         // viewerID: props.viewer.id
       });
       const reviewID = reviewResult.reviewEdge?.node?.id;
@@ -855,10 +852,10 @@ function ReviewsController(props) {
   }));
   return solid.createComponent(lib_controllers_prCheckoutController.default, {
     get repository() {
-      return props.repository;
+      return repo();
     },
     get pullRequest() {
-      return props.pullRequest;
+      return pr();
     },
     get localRepository() {
       return props.localRepository;
@@ -930,39 +927,35 @@ function ReviewsController(props) {
   });
 }
 
-var _tmpl$$6 = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
-  _tmpl$2$5 = /*#__PURE__*/web.template(`<p>Your token is longer valid for unknown reasons. Please re-authenticate and generate a new one`);
-index$2.gql`
-  ${lib_queries_reviewsContainer.REVIEWS_CONTROLLER_REPOSITORY}
-  ${lib_queries_reviewsContainer.REVIEWS_CONTROLLER_PULL_REQUEST}
-  ${lib_queries_reviewsContainer.REVIEWS_CONTROLLER_VIEWER}
-  ${lib_queries_currentPullRequest.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST}
+var _tmpl$$7 = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
+  _tmpl$2$6 = /*#__PURE__*/web.template(`<p>Your token is longer valid for unknown reasons. Please re-authenticate and generate a new one`);
+const QUERY$5 = lib_graphql_index.graphql(`
+    query reviewsContainerQuery(
+      $repoOwner: String!
+      $repoName: String!
+      $prNumber: Int!
+      $reviewCount: Int!
+      $reviewCursor: String
+      $threadCount: Int!
+      $threadCursor: String
+      $commentCount: Int!
+      $commentCursor: String
+    ) {
+      repository(owner: $repoOwner, name: $repoName) {
+        ...reviewsController_repository
+        pullRequest(number: $prNumber) {
+          id
+          headRefOid
+          ...aggregatedReviewsContainer_pullRequest
+          ...reviewsController_pullRequest
+        }
+      }
 
-  query reviewsContainerQuery(
-    $repoOwner: String!
-    $repoName: String!
-    $prNumber: Int!
-    $reviewCount: Int!
-    $reviewCursor: String
-    $threadCount: Int!
-    $threadCursor: String
-    $commentCount: Int!
-    $commentCursor: String
-  ) {
-    repository(owner: $repoOwner, name: $repoName) {
-      ...reviewsController_repository
-      pullRequest(number: $prNumber) {
-        headRefOid
-        ...aggregatedReviewsContainer_pullRequest
-        ...reviewsController_pullRequest
+      viewer {
+        ...reviewsController_viewer
       }
     }
-
-    viewer {
-      ...reviewsController_viewer
-    }
-  }
-`;
+  `, [REVIEWS_CONTROLLER_REPOSITORY, REVIEWS_CONTROLLER_PULL_REQUEST, REVIEWS_CONTROLLER_VIEWER, lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST]);
 function useReviewsContainerQuery({
   owner,
   repo,
@@ -977,10 +970,10 @@ function useReviewsContainerQuery({
     commentCount: lib_gitPromptServer.PAGE_SIZE
   });
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index$4.useQuery(() => ({
+  return index$2.useQuery(() => ({
     queryKey: lib_queries_keys.KEYS.reviewsContainerQuery(owner, repo, number),
     async queryFn() {
-      return await lib_hooks_useGithubClient.gqlQuery(client(), lib_queries_reviewsContainer.REVIEWS_CONTAINER_QUERY, params());
+      return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY$5, params());
     },
     ...queryOptions()
   }));
@@ -1037,14 +1030,14 @@ function ReviewsContainer(props) {
           return solid.createComponent(lib_views_githubLoginView, {
             onLogin: handleLogin,
             get children() {
-              return _tmpl$$6();
+              return _tmpl$$7();
             }
           });
         }
       }), solid.createComponent(solid.Match, {
         when: !tokenIsValid,
         get children() {
-          return _tmpl$2$5();
+          return _tmpl$2$6();
         }
       }), solid.createComponent(solid.Match, {
         get when() {
@@ -1086,7 +1079,7 @@ function ReviewsContainerWithValidToken(props) {
     refetch: refetchPatch
   }] = solid.createResource(() => patchFetcher.fetch());
   const fetchRepositoryData = repository => {
-    return index$3.pProps({
+    return index$1.pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
       isAbsent: repository.isAbsent(),
@@ -1161,12 +1154,12 @@ function ReviewsContainerWithValidToken(props) {
           return $query.isSuccess;
         },
         get children() {
-          return solid.createComponent(lib_containers_aggregatedReviewsContainer, {
+          return solid.createComponent(lib_containers_aggregatedReviewsContainer.default, {
             get prId() {
-              return data().repository.pullRequest.id;
+              return data().repository?.pullRequest?.id;
             },
             get pullRequest() {
-              return data().repository.pullRequest;
+              return data().repository?.pullRequest;
             },
             children: ({
               errors,
@@ -1204,7 +1197,7 @@ function ReviewsContainerWithValidToken(props) {
                           return patch();
                         },
                         get prCommitSha() {
-                          return data().repository.pullRequest.headRefOid;
+                          return data().repository?.pullRequest?.headRefOid;
                         },
                         get localRepository() {
                           return props.repository;
@@ -1223,7 +1216,7 @@ function ReviewsContainerWithValidToken(props) {
                               return data().repository;
                             },
                             get pullRequest() {
-                              return data().repository.pullRequest;
+                              return data().repository?.pullRequest;
                             },
                             get viewer() {
                               return data().viewer;
@@ -3189,37 +3182,50 @@ __export(tabs_exports, {
   Trigger: () => TabTrigger
 });
 
-var _tmpl$$5 = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-title>`),
-  _tmpl$2$4 = /*#__PURE__*/web.template(`<a class=github-PrStatuses-list-item-details-link>Details`),
+var _tmpl$$6 = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-title>`),
+  _tmpl$2$5 = /*#__PURE__*/web.template(`<a class=github-PrStatuses-list-item-details-link>Details`),
   _tmpl$3$3 = /*#__PURE__*/web.template(`<li class="github-PrStatuses-list-item github-PrStatuses-list-item--checkRun"><span class=github-PrStatuses-list-item-icon></span><a class=github-PrStatuses--list-item-name></a><div class=github-PrStatuses-list-item-context>`);
-function BareCheckRunView(props) {
-  const {
-    icon,
-    classSuffix
-  } = lib_models_buildStatus.buildStatusFromCheckResult(props.checkRun);
+const CHECK_RUN_VIEW_CHECK_RUN = lib_graphql_index.graphql(`
+  fragment checkRunView_checkRun on CheckRun {
+    name
+    status
+    conclusion
+    title
+    summary
+    permalink
+    detailsUrl
+  }
+`);
+function CheckRunView(props) {
+  let checkRun = () => lib_graphql_index.readFragment(CHECK_RUN_VIEW_CHECK_RUN, props.checkRun);
+  let sb = () => lib_models_buildStatus.buildStatusFromCheckResult(checkRun());
   return (() => {
     var _el$ = _tmpl$3$3(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.nextSibling,
       _el$4 = _el$3.nextSibling;
     web.insert(_el$2, solid.createComponent(lib_atom_octicon, {
-      icon: icon,
-      "class": `github-PrStatuses--${classSuffix}`
+      get icon() {
+        return sb().icon;
+      },
+      get ["class"]() {
+        return `github-PrStatuses--${sb().classSuffix}`;
+      }
     }));
-    web.insert(_el$3, () => props.checkRun.name);
+    web.insert(_el$3, () => checkRun().name);
     web.insert(_el$4, solid.createComponent(solid.Show, {
       get when() {
-        return props.checkRun.title;
+        return checkRun().title;
       },
       get children() {
-        var _el$5 = _tmpl$$5();
-        web.insert(_el$5, () => props.checkRun.title);
+        var _el$5 = _tmpl$$6();
+        web.insert(_el$5, () => checkRun().title);
         return _el$5;
       }
     }), null);
     web.insert(_el$4, solid.createComponent(solid.Show, {
       get when() {
-        return props.checkRun.summary;
+        return checkRun().summary;
       },
       get children() {
         return solid.createComponent(GithubDotcomMarkdown, {
@@ -3228,31 +3234,29 @@ function BareCheckRunView(props) {
             return props.switchToIssueish;
           },
           get markdown() {
-            return props.checkRun.summary ?? '';
+            return checkRun().summary ?? '';
           }
         });
       }
     }), null);
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
-        return props.checkRun.detailsUrl;
+        return checkRun().detailsUrl;
       },
       get children() {
-        var _el$6 = _tmpl$2$4();
-        solid.createRenderEffect(() => web.setAttribute(_el$6, "href", props.checkRun.detailsUrl));
+        var _el$6 = _tmpl$2$5();
+        solid.createRenderEffect(() => web.setAttribute(_el$6, "href", checkRun().detailsUrl));
         return _el$6;
       }
     }), null);
-    solid.createRenderEffect(() => web.setAttribute(_el$3, "href", props.checkRun.permalink));
+    solid.createRenderEffect(() => web.setAttribute(_el$3, "href", checkRun().permalink));
     return _el$;
   })();
 }
 
-var _tmpl$$4 = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-context><strong>`),
-  _tmpl$2$3 = /*#__PURE__*/web.template(`<li class=github-PrStatuses-list-item><span class=github-PrStatuses-list-item-icon>`);
-
+var _tmpl$$5 = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-context><strong>`),
+  _tmpl$2$4 = /*#__PURE__*/web.template(`<li class=github-PrStatuses-list-item><span class=github-PrStatuses-list-item-icon>`);
 // import BuildStatus from '../models/build-status';
-
 // RELAY
 // checkSuite: {
 //   app?: {
@@ -3264,30 +3268,39 @@ var _tmpl$$4 = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-ite
 // checkRuns: Array<{
 //   id: string
 // }>
-
 // ACTIONS
 // switchToIssueish: function
-
-function BareCheckSuiteView(props) {
-  const {
-    icon,
-    classSuffix
-  } = lib_models_buildStatus.buildStatusFromCheckResult(props.checkSuite);
+const CHECK_SUITE_VIEW_CHECK_SUITE = lib_graphql_index.graphql(`
+  fragment checkSuiteView_checkSuite on CheckSuite {
+    app {
+      name
+    }
+    status
+    conclusion
+  }
+`);
+function CheckSuiteView(props) {
+  const checkSuite = () => lib_graphql_index.readFragment(CHECK_SUITE_VIEW_CHECK_SUITE, props.checkSuite);
+  const sb = () => lib_models_buildStatus.buildStatusFromCheckResult(checkSuite());
   return (() => {
-    var _el$ = _tmpl$2$3(),
+    var _el$ = _tmpl$2$4(),
       _el$2 = _el$.firstChild;
     web.insert(_el$2, solid.createComponent(lib_atom_octicon, {
-      icon: icon,
-      "class": `github-PrStatuses--${classSuffix}`
+      get icon() {
+        return sb().icon;
+      },
+      get ["class"]() {
+        return `github-PrStatuses--${sb().classSuffix}`;
+      }
     }));
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
-        return props.checkSuite.app;
+        return checkSuite().app;
       },
       get children() {
-        var _el$3 = _tmpl$$4(),
+        var _el$3 = _tmpl$$5(),
           _el$4 = _el$3.firstChild;
-        web.insert(_el$4, () => props.checkSuite.app.name);
+        web.insert(_el$4, () => checkSuite().app.name);
         return _el$3;
       }
     }), null);
@@ -3296,10 +3309,7 @@ function BareCheckSuiteView(props) {
         return props.checkRuns;
       },
       children: run => {
-        return solid.createComponent(BareCheckRunView, {
-          get key() {
-            return run.id;
-          },
+        return solid.createComponent(CheckRunView, {
           checkRun: run,
           get switchToIssueish() {
             return props.switchToIssueish;
@@ -3310,9 +3320,7 @@ function BareCheckSuiteView(props) {
     return _el$;
   })();
 }
-
 // TODO: Wire it up to the graphql query below:
-
 // graphql`
 //     fragment checkSuiteView_checkSuite on CheckSuite {
 //       app {
@@ -3323,51 +3331,332 @@ function BareCheckSuiteView(props) {
 //     }
 //   `,
 
+// ${}
+const CHECK_RUNS_ACCUMULATOR_CHECK_SUITE = lib_graphql_index.graphql(`
+    fragment checkRunsAccumulator_checkSuite on CheckSuite {
+      id
+      checkRuns(first: $checkRunCount, after: $checkRunCursor) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+
+        edges {
+          cursor
+          node {
+            id
+            status
+            conclusion
+
+            ...checkRunView_checkRun
+          }
+        }
+      }
+    }
+  `, [CHECK_RUN_VIEW_CHECK_RUN]);
+const QUERY$4 = lib_graphql_index.graphql(`
+    query checkRunsAccumulatorQuery(
+      $id: ID!
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      node(id: $id) {
+        ... on CheckSuite {
+          ...checkRunsAccumulator_checkSuite
+        }
+      }
+    }
+  `, [CHECK_RUNS_ACCUMULATOR_CHECK_SUITE]);
+// interface QueryParams {
+//   id: string;
+//   checkRunCount: number;
+//   checkRunCursor?: string | null;
+//   [key: string]: unknown;
+// }
+//
+// interface QueryResult {
+//   node: CheckSuite;
+// }
+function createCheckRunsInfiniteQuery(checkSuite) {
+  const client = lib_hooks_useGithubClient.useGithubClient();
+  const initialParams = () => ({
+    id: checkSuite.id,
+    checkRunCount: lib_gitPromptServer.PAGE_SIZE
+  });
+  return index$2.useInfiniteQuery(() => ({
+    queryKey: lib_queries_keys.KEYS.checkRuns(checkSuite.id),
+    async queryFn({
+      pageParam
+    }) {
+      let result = await lib_hooks_useGithubClient.gqlQuery(client(), QUERY$4, pageParam);
+      return result;
+    },
+    initialPageParam: initialParams(),
+    getNextPageParam(lastPage) {
+      let {
+        hasNextPage,
+        endCursor
+      } = lastPage.checkRuns?.pageInfo ?? {};
+      if (!hasNextPage) {
+        return undefined;
+      }
+      return {
+        ...initialParams(),
+        checkRunCursor: endCursor
+      };
+    }
+  }));
+}
+function CheckRunsAccumulator(props) {
+  const $query = createCheckRunsInfiniteQuery(props.checkSuite);
+  // let flatRunsList = (): CheckRun[] => {
+  //   let result: CheckRun[] = [];
+  //   for (let page of $query.data?.pages ?? []) {
+  //     let runs = (page.node.checkRuns?.nodes ?? []).filter((s) => s !== null);
+  //     result.push(...runs);
+  //   }
+  //   return result;
+  // };
+  //
+  // createEffect(() => {
+  //   props.runsBySuite.set(props.checkSuite, flatRunsList());
+  // });
+  let locator = page => (page.checkRuns?.edges ?? []).map(edge => edge?.node).filter(node => !!node);
+  return solid.createComponent(lib_accumulators_accumulator, {
+    query: $query,
+    locator: locator,
+    get onDidRefetch() {
+      return props.onDidRefetch;
+    },
+    waitTimeMs: lib_gitPromptServer.PAGINATION_WAIT_TIME_MS,
+    children: (error, checkRuns, loading) => {
+      return props.children({
+        error,
+        checkRuns,
+        loading
+      });
+    }
+  });
+}
+
+var _tmpl$$4 = /*#__PURE__*/web.template(`<p>Error! (TODO)`),
+  _tmpl$2$3 = /*#__PURE__*/web.template(`<p>Loading… (TODO)`);
+const CHECK_SUITES_ACCUMULATOR_COMMIT = lib_graphql_index.graphql(`
+    fragment checkSuitesAccumulator_commit on Commit {
+      id
+      checkSuites(first: $checkSuiteCount, after: $checkSuiteCursor) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+
+        edges {
+          cursor
+          node {
+            id
+            status
+            conclusion
+
+            ...checkSuiteView_checkSuite
+            ...checkRunsAccumulator_checkSuite
+          }
+        }
+      }
+    }
+  `, [CHECK_SUITE_VIEW_CHECK_SUITE, CHECK_RUNS_ACCUMULATOR_CHECK_SUITE]);
+const QUERY$3 = lib_graphql_index.graphql(`
+    query checkSuitesAccumulatorQuery(
+      $id: ID!
+      $checkSuiteCount: Int!
+      $checkSuiteCursor: String
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      node(id: $id) {
+        ... on Commit {
+          ...checkSuitesAccumulator_commit
+        }
+      }
+    }
+  `, [CHECK_SUITES_ACCUMULATOR_COMMIT]);
+// interface QueryResult {
+//   node: Commit;
+// }
+function useCheckSuitesAccumulatorInfiniteQuery(_commit) {
+  const commit = lib_graphql_index.readFragment(CHECK_SUITES_ACCUMULATOR_COMMIT, _commit);
+  const client = lib_hooks_useGithubClient.useGithubClient();
+  const initialParams = () => ({
+    id: commit.id,
+    checkSuiteCount: lib_gitPromptServer.PAGE_SIZE,
+    checkRunCount: lib_gitPromptServer.PAGE_SIZE
+  });
+  return index$2.useInfiniteQuery(() => {
+    return {
+      queryKey: lib_queries_keys.KEYS.checkSuitesAccumulator(commit.id),
+      async queryFn() {
+        return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY$3);
+      },
+      initialPageParam: initialParams(),
+      getNextPageParam(lastPage) {
+        let {
+          hasNextPage,
+          endCursor
+        } = lastPage.checkSuites?.pageInfo ?? {};
+        if (!hasNextPage) return undefined;
+        return {
+          ...initialParams(),
+          checkSuiteCursor: endCursor
+        };
+      }
+    };
+  });
+}
+function CheckSuitesAccumulator(rawProps) {
+  const props = solid.mergeProps({
+    onDidRefetch: () => new atom$1.Disposable()
+  }, rawProps);
+  const $query = useCheckSuitesAccumulatorInfiniteQuery(props.commit);
+  const locator = page => {
+    let nodes = (page.checkSuites?.edges ?? []).map(e => e?.node).filter(n => !!n);
+    if (!nodes) return [];
+    return nodes.filter(n => n !== null);
+  };
+  const renderCheckSuite = (payload, suites) => {
+    if (suites.length === 0) {
+      // No more suites to render! We've visited each suite with the crucial
+      // `Map` payload and can now return that association to the user.
+      return props.children(payload);
+    }
+    let [suite] = suites;
+    return solid.createComponent(CheckRunsAccumulator, {
+      get onDidRefetch() {
+        return props.onDidRefetch;
+      },
+      checkSuite: suite,
+      children: ({
+        error,
+        checkRuns,
+        loading: runsLoading
+      }) => {
+        if (error) {
+          payload.errors.push(error);
+        }
+        let maskedCheckRuns = checkRuns.map(cr => lib_graphql_index.readFragment(CHECK_RUN_VIEW_CHECK_RUN, cr)).filter(cr => !!cr);
+        payload.runsBySuite.set(suite, maskedCheckRuns);
+        payload.loading || (payload.loading = runsLoading);
+        return renderCheckSuite(payload, suites.slice(1));
+      }
+    });
+  };
+  return solid.createComponent(solid.Switch, {
+    get children() {
+      return [solid.createComponent(solid.Match, {
+        get when() {
+          return $query.isError;
+        },
+        get children() {
+          return _tmpl$$4();
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return $query.isLoading;
+        },
+        get children() {
+          return _tmpl$2$3();
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return !!$query.data;
+        },
+        get children() {
+          return solid.createComponent(lib_accumulators_accumulator, {
+            query: $query,
+            locator: locator,
+            waitTimeMs: lib_gitPromptServer.PAGINATION_WAIT_TIME_MS,
+            get onDidRefetch() {
+              return props.onDidRefetch;
+            },
+            children: (error, suites, loading) => {
+              if (error) {
+                return props.children({
+                  errors: [error],
+                  suites,
+                  runsBySuite: new Map(),
+                  loading
+                });
+              }
+              let payload = {
+                errors: [],
+                suites,
+                runsBySuite: new Map(),
+                loading
+              };
+              return renderCheckSuite(payload, suites);
+            }
+          });
+        }
+      })];
+    }
+  });
+}
+
 var _tmpl$$3 = /*#__PURE__*/web.template(`<div class=github-PrStatuses><div class=github-PrStatuses-header><div class=github-PrStatuses-donut-chart></div><div class=github-PrStatuses-summary></div></div><ul class=github-PrStatuses-list>`);
 // const LAST_REFRESH_PER_PR = new Map<PullRequest, number>();
 const COMPLETED_REFRESH_TIMEOUT = 3 * 60 * 1000;
 const PENDING_REFRESH_TIMEOUT = 30 * 1000;
 const MINIMUM_REFRESH_INTERVAL = 15 * 1000;
-const PR_STATUSES_VIEW_PULL_REQUEST = index$1.gql`
-  ${lib_views_prStatusContextView.PR_STATUS_CONTEXT_VIEW_CONTEXT}
-  ${lib_queries_currentPullRequest.CHECK_SUITES_ACCUMULATOR_COMMIT}
-  fragment prStatusesView_pullRequest on PullRequest {
-    id
-    recentCommits: commits(last: 1) {
-      edges {
-        node {
-          commit {
-            status {
-              state
-              contexts {
-                id
+const PR_STATUSES_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
+    fragment prStatusesView_pullRequest on PullRequest {
+      id
+      recentCommits: commits(last: 1) {
+        edges {
+          node {
+            commit {
+              status {
                 state
-                ...prStatusContextView_context
+                contexts {
+                  id
+                  state
+                  ...prStatusContextView_context
+                }
               }
-            }
 
-            ...checkSuitesAccumulator_commit
+              # ...checkSuitesAccumulator_commit
+            }
           }
         }
       }
     }
-  }
-`;
-const QUERY$2 = index$1.gql`
-  query prStatusesViewRefetchQuery(
-    $id: ID!
-    $checkSuiteCount: Int!
-    $checkSuiteCursor: String
-    $checkRunCount: Int!
-    $checkRunCursor: String
-  ) {
-    node(id: $id) {
-      ... on PullRequest {
-        ...prStatusesView_pullRequest
+  `, [lib_views_prStatusContextView.PR_STATUS_CONTEXT_VIEW_CONTEXT /* CHECK_SUITES_ACCUMULATOR_COMMIT */]);
+const QUERY$2 = lib_graphql_index.graphql(`
+    query prStatusesViewRefetchQuery(
+      $id: ID!
+      $checkSuiteCount: Int!
+      $checkSuiteCursor: String
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      node(id: $id) {
+        ... on PullRequest {
+          ...prStatusesView_pullRequest
+        }
       }
     }
-  }
-`;
+  `, [PR_STATUSES_VIEW_PULL_REQUEST]);
+// interface QueryParams {
+//   id: string;
+//   checkSuiteCount: number;
+//   checkSuiteCursor?: string;
+//   checkRunCount: number;
+//   checkRunCursor?: string;
+//   [key: string]: unknown;
+// }
+//
+// interface QueryResult {
+//   node: PullRequest & {
+//     recentCommits: PullRequest['commits'];
+//   };
+// }
 function usePullRequestStatusesViewQuery(id) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const initialParams = () => ({
@@ -3377,7 +3666,7 @@ function usePullRequestStatusesViewQuery(id) {
   });
   // This view handles the initial request; the accumulators have the infinite
   // queries because they're responsible for loading more pages.
-  return index$4.useQuery(() => {
+  return index$2.useQuery(() => {
     let params = initialParams();
     return {
       queryKey: lib_queries_keys.KEYS.pullRequestStatuses(id),
@@ -3393,14 +3682,15 @@ function PullRequestStatusesView(rawProps) {
   const props = solid.mergeProps({
     displayType: 'full'
   }, rawProps);
-  const $query = usePullRequestStatusesViewQuery(props.pullRequest.id);
+  const pr = () => lib_graphql_index.readFragment(PR_STATUSES_VIEW_PULL_REQUEST, props.pullRequest);
+  const $query = usePullRequestStatusesViewQuery(pr().id);
   const emitter = new atom$1.Emitter();
   let refresher;
   const refresh = () => $query.refetch();
   const headCommit = () => {
-    return props.pullRequest.recentCommits.edges[0].node.commit;
+    return pr().recentCommits.edges[0].node.commit;
   };
-  // TODO: Revisit after writing `CheckSuitesAccumulator`
+  // TODO: Revisit after writing `CheckSuitesAccumulator`.
   const createIntervalCallback = runs => {
     return () => {
       let statuses = [lib_models_buildStatus.buildStatusFromStatusContext(headCommit().status ?? {
@@ -3422,15 +3712,15 @@ function PullRequestStatusesView(rawProps) {
   };
   const refresherOptions = {
     interval: createIntervalCallback([]),
-    getCurrentId: () => props.pullRequest.id,
+    getCurrentId: () => pr().id,
     refresh,
     minimumIntervalPerId: MINIMUM_REFRESH_INTERVAL
   };
   solid.onMount(() => {
-    let data = $query.data?.node.recentCommits;
+    let data = $query.data?.node?.recentCommits;
     let suites = data.edges?.[0]?.node?.commit.checkSuites?.nodes?.filter(s => !!s);
     refresherOptions.interval = createIntervalCallback(suites ?? []);
-    refresher = new lib_periodicRefresher('PullRequestStatusesView', refresherOptions);
+    refresher = new lib_periodicRefresher(PullRequestStatusesView, refresherOptions);
   });
   solid.onCleanup(() => refresher?.destroy());
   const getSummaryBuildStatus = runsBySuite => {
@@ -3510,7 +3800,7 @@ function PullRequestStatusesView(rawProps) {
       }), null);
       web.insert(_el$5, solid.createComponent(solid.For, {
         each: suites,
-        children: suite => solid.createComponent(BareCheckSuiteView, {
+        children: suite => solid.createComponent(CheckSuiteView, {
           get key() {
             return suite.id;
           },
@@ -3573,7 +3863,7 @@ function PullRequestStatusesView(rawProps) {
   const onDidRefetch = callback => {
     return emitter.on('did-refetch', callback);
   };
-  return solid.createComponent(lib_accumulators_checkSuitesAccumulator.CheckSuitesAccumulator, {
+  return solid.createComponent(CheckSuitesAccumulator, {
     onDidRefetch: onDidRefetch,
     get commit() {
       return headCommit();
@@ -3586,78 +3876,97 @@ var _tmpl$$2 = /*#__PURE__*/web.template(`<span class=github-tab-count>`),
   _tmpl$2$2 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-overview>`),
   _tmpl$3$2 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-buildStatus>`),
   _tmpl$4$1 = /*#__PURE__*/web.template(`<div class="github-IssueishDetailView native-key-bindings"><div class=github-IssueishDetailView-container><header class=github-IssueishDetailView-header><div class=github-IssueishDetailView-headerColumn><a class=github-IssueishDetailView-avatar><img class=github-IssueishDetailView-avatarImage></a></div><div class="github-IssueishDetailView-headerColumn is-flexible"><div class="github-IssueishDetailView-headerRow is-fullwidth"><a class=github-IssueishDetailView-title></a></div><div class=github-IssueishDetailView-headerRow><a class=github-IssueishDetailView-headerLink title="open on GitHub.com">/<!>#</a><span class=github-IssueishDetailView-headerStatus></span></div><div class=github-IssueishDetailView-headerRow><span class=github-IssueishDetailView-meta><code class=github-IssueishDetailView-baseRefName></code> ‹ <code class=github-IssueishDetailView-headRefName></code></span></div></div><div class=github-IssueishDetailView-headerColumn>`);
-const PR_DETAIL_VIEW_REPOSITORY = index$1.gql`
+const PR_DETAIL_VIEW_REPOSITORY = lib_graphql_index.graphql(`
   fragment prDetailView_repository on Repository {
+    __typename
     id
     name
     owner {
       login
     }
   }
-`;
-//   ${PR_TIMELINE_CONTROLLER_PULL_REQUEST}
-const PR_DETAIL_VIEW_PULL_REQUEST = index$1.gql`
-  ${lib_views_prCommitsView.PR_COMMITS_VIEW_PULL_REQUEST}
-  ${PR_STATUSES_VIEW_PULL_REQUEST}
-  ${lib_queries_currentPullRequest.EMOJI_REACTIONS_CONTROLLER_REACTABLE}
-  fragment prDetailView_pullRequest on PullRequest {
-    id
-    __typename
-    url
-    isCrossRepository
-    changedFiles
-    state
-    number
-    title
-    bodyHTML
-    baseRefName
-    headRefName
-    countedCommits: commits {
-      totalCount
-    }
-    author {
-      login
-      avatarUrl
+`);
+const PR_DETAIL_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
+    fragment prDetailView_pullRequest on PullRequest {
+      id
+      __typename
       url
-    }
+      isCrossRepository
+      changedFiles
+      state
+      number
+      title
+      bodyHTML
+      baseRefName
+      headRefName
+      countedCommits: commits {
+        totalCount
+      }
+      author {
+        login
+        avatarUrl
+        url
+      }
 
-    ...prCommitsView_pullRequest
-    ...prStatusesView_pullRequest
-    # ...prTimelineController_pullRequest
-    ...emojiReactionsController_reactable
-  }
-`;
-const QUERY$1 = index$1.gql`
-  ${PR_DETAIL_VIEW_REPOSITORY}
-  ${PR_DETAIL_VIEW_PULL_REQUEST}
-  query prDetailViewRefetchQuery(
-    $repoId: ID!
-    $issueishId: ID!
-    $timelineCount: Int!
-    $timelineCursor: String
-    $commitCount: Int!
-    $commitCursor: String
-    $checkSuiteCount: Int!
-    $checkSuiteCursor: String
-    $checkRunCount: Int!
-    $checkRunCursor: String
-  ) {
-    repository: node(id: $repoId) {
-      ...prDetailView_repository
+      ...prCommitsView_pullRequest
+      ...prStatusesView_pullRequest
+      # ...prTimelineController_pullRequest
+      ...emojiReactionsController_reactable
     }
+  `, [lib_views_prCommitsView.PR_COMMITS_VIEW_PULL_REQUEST, PR_STATUSES_VIEW_PULL_REQUEST, lib_controllers_emojiReactionsController.EMOJI_REACTIONS_CONTROLLER_REACTABLE]);
+const QUERY$1 = lib_graphql_index.graphql(`
+    query prDetailViewRefetchQuery(
+      $repoId: ID!
+      $issueishId: ID!
+      # $timelineCount: Int!
+      # $timelineCursor: String
+      $commitCount: Int!
+      $commitCursor: String
+      $checkSuiteCount: Int!
+      $checkSuiteCursor: String
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      repository: node(id: $repoId) {
+        ...prDetailView_repository
+      }
 
-    pullRequest: node(id: $issueishId) {
-      ...prDetailView_pullRequest
+      pullRequest: node(id: $issueishId) {
+        ...prDetailView_pullRequest
+      }
     }
-  }
-`;
-function usePrDetailViewQuery(repo, pr) {
+  `, [PR_DETAIL_VIEW_REPOSITORY, PR_DETAIL_VIEW_PULL_REQUEST]);
+// interface QueryResult {
+//   repository: GithubRepository;
+//   pullRequest: PullRequest & {
+//     recentCommits: PullRequest['commits'];
+//     countedCommits?: {
+//       totalCount: number;
+//     };
+//   };
+// }
+//
+// interface QueryParams {
+//   repoId: string;
+//   issueishId: string;
+//   timelineCount: number;
+//   timelineCursor?: string | null;
+//   commitCount: number;
+//   commitCursor?: string | null;
+//   checkSuiteCount: number;
+//   checkSuiteCursor?: string | null;
+//   checkRunCount: number;
+//   checkRunCursor?: string | null;
+// }
+function usePrDetailViewQuery(_repo, _pr) {
   const client = lib_hooks_useGithubClient.useGithubClient();
+  const repo = lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, _repo);
+  const pr = lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, _pr);
   const params = () => ({
     repoId: repo.id,
     issueishId: pr.id,
-    timelineCount: lib_gitPromptServer.PAGE_SIZE,
-    timelineCursor: null,
+    // timelineCount: PAGE_SIZE,
+    // timelineCursor: null,
     commitCount: lib_gitPromptServer.PAGE_SIZE,
     commitCursor: null,
     checkSuiteCount: lib_gitPromptServer.PAGE_SIZE,
@@ -3665,7 +3974,7 @@ function usePrDetailViewQuery(repo, pr) {
     checkRunCount: lib_gitPromptServer.PAGE_SIZE,
     checkRunCursor: null
   });
-  return index$4.useQuery(() => ({
+  return index$2.useQuery(() => ({
     queryKey: lib_queries_keys.KEYS.pullRequestDetail(pr.url),
     async queryFn() {
       return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY$1, params());
@@ -3676,8 +3985,20 @@ function PullRequestDetailView(props) {
   const $query = usePrDetailViewQuery(props.repository, props.pullRequest);
   const isRefreshing = () => $query.isRefetching;
   const refresh = () => $query.refetch();
-  const repo = () => $query.data?.repository ?? props.repository;
-  const pr = () => $query.data?.pullRequest ?? props.pullRequest;
+  const repo = () => {
+    let frag = lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, $query.data?.repository ?? props.repository);
+    if (frag.__typename !== 'Repository') {
+      throw new Error('Data mismatch');
+    }
+    return frag;
+  };
+  const pr = () => {
+    let frag = lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, $query.data?.pullRequest ?? props.pullRequest);
+    if (frag.__typename !== 'PullRequest') {
+      throw new Error('Data mismatch');
+    }
+    return frag;
+  };
   const author = () => pr().author || lib_gitPromptServer.GHOST_USER;
   const onBranch = () => props.checkoutOperation.why() === lib_controllers_prCheckoutController.CHECKOUT_STATES.CURRENT;
   let refresher;
@@ -3841,7 +4162,7 @@ function PullRequestDetailView(props) {
             }), null);
             web.insert(_el$22, solid.createComponent(lib_controllers_emojiReactionsController.default, {
               get reactable() {
-                return props.pullRequest;
+                return pr();
               },
               get tooltips() {
                 return props.tooltips;
@@ -3932,53 +4253,64 @@ function PullRequestDetailView(props) {
 }
 
 var _tmpl$$1 = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`),
-  _tmpl$2$1 = /*#__PURE__*/web.template(`<p>It is a pull request! (temporary)`),
-  _tmpl$3$1 = /*#__PURE__*/web.template(`<p>(shrug)`);
+  _tmpl$2$1 = /*#__PURE__*/web.template(`<p>(shrug)`),
+  _tmpl$3$1 = /*#__PURE__*/web.template(`<p>It is a pull request! (temporary)`);
 const DEBUG$2 = true;
-const CONSOLE$2 = new lib_utils_console('[IssueishDetailController]', {
+const CONSOLE$2 = new lib_utils_console.Console('[IssueishDetailController]', {
   enabled: DEBUG$2
 });
-const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = index$1.gql`
-  ${lib_views_issueDetailView.ISSUE_DETAIL_VIEW_REPOSITORY}
-  ${lib_views_issueDetailView.ISSUE_DETAIL_VIEW_ISSUE}
-  ${lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY}
-  ${PR_DETAIL_VIEW_REPOSITORY}
-  ${lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST}
-  ${PR_DETAIL_VIEW_PULL_REQUEST}
-  fragment issueishDetailController_repository on Repository {
-    ...issueDetailView_repository
-    ...prCheckoutController_repository
-    ...prDetailView_repository
-    name
-    owner {
-      login
-    }
-    issue: issueOrPullRequest(number: $issueishNumber) {
-      __typename
-      ... on Issue {
-        title
-        number
-        ...issueDetailView_issue
+const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
+    fragment issueishDetailController_repository on Repository {
+      ...issueDetailView_repository
+      ...prCheckoutController_repository
+      ...prDetailView_repository
+      name
+      owner {
+        login
+      }
+      # issue: issueOrPullRequest(number: $issueishNumber) {
+      #   __typename
+      #   ... on Issue {
+      #     title
+      #     number
+      #     ...issueDetailView_issue
+      #   }
+      # }
+      # pullRequest: issueOrPullRequest(number: $issueishNumber) {
+      #   __typename
+      #   ... on PullRequest {
+      #     title
+      #     number
+      #     ...prCheckoutController_pullRequest
+      #     ...prDetailView_pullRequest
+      #   }
+      # }
+      issueish: issueOrPullRequest(number: $issueishNumber) {
+        __typename
+        ... on Issue {
+          title
+          number
+          ...issueDetailView_issue
+        }
+        ... on PullRequest {
+          title
+          number
+          ...prCheckoutController_pullRequest
+          ...prDetailView_pullRequest
+        }
       }
     }
-    pullRequest: issueOrPullRequest(number: $issueishNumber) {
-      __typename
-      ... on PullRequest {
-        title
-        number
-        ...prCheckoutController_pullRequest
-        ...prDetailView_pullRequest
-      }
-    }
-  }
-`;
+  `, [lib_views_issueDetailView.ISSUE_DETAIL_VIEW_REPOSITORY, lib_views_issueDetailView.ISSUE_DETAIL_VIEW_ISSUE, lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY, PR_DETAIL_VIEW_REPOSITORY, lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST, PR_DETAIL_VIEW_PULL_REQUEST]);
 function IssueishDetailController(props) {
   CONSOLE$2.log('Props:', {
     ...props
   });
+  const fragment = () => lib_graphql_index.readFragment(ISSUEISH_DETAIL_CONTROLLER_REPOSITORY, props.repository);
   const typename = () => {
-    return props.repository?.pullRequest?.__typename ?? null;
+    return fragment()?.issueish?.__typename ?? null;
   };
+  const issue = () => typename() === 'Issue' ? fragment()?.issueish : null;
+  const pullRequest = () => typename() === 'PullRequest' ? fragment()?.issueish : null;
   const openCommit = async ({
     sha
   }) => {
@@ -3994,21 +4326,26 @@ function IssueishDetailController(props) {
     }
     const uri = ReviewsItem.buildURI({
       host: props.endpoint.getHost(),
-      owner: props.repository.owner.login,
-      repo: props.repository.name,
+      owner: fragment()?.owner.login ?? '',
+      repo: fragment()?.name ?? '',
       number: String(props.issueishNumber),
       workdir: props.workdirPath
     });
     return await props.workspace.open(uri);
   };
+  const prCheckoutPullRequest = () => {
+    let frag = fragment();
+    return frag.issueish?.__typename === 'Issue' ? null : frag.issueish;
+  };
+  // ...
   return solid.createComponent(solid.Switch, {
     get fallback() {
-      return _tmpl$3$1();
+      return _tmpl$2$1();
     },
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return !props.repository || !props.repository.issue || !props.repository.pullRequest;
+          return !fragment() || !issue() || !pullRequest();
         },
         get children() {
           var _el$ = _tmpl$$1(),
@@ -4020,116 +4357,114 @@ function IssueishDetailController(props) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return typename() === 'PullRequest';
+          return web.memo(() => !!(typename() === 'PullRequest' && !issue() && prCheckoutPullRequest()))() && fragment();
         },
-        get children() {
-          return [_tmpl$2$1(), solid.createComponent(lib_controllers_prCheckoutController.default, {
+        children: frag => [_tmpl$3$1(), solid.createComponent(lib_controllers_prCheckoutController.default, {
+          get repository() {
+            return fragment();
+          },
+          get pullRequest() {
+            return prCheckoutPullRequest();
+          },
+          get localRepository() {
+            return props.localRepository;
+          },
+          get isAbsent() {
+            return props.isAbsent;
+          },
+          get isLoading() {
+            return props.isLoading;
+          },
+          get isPresent() {
+            return props.isPresent;
+          },
+          get isMerging() {
+            return props.isMerging;
+          },
+          get isRebasing() {
+            return props.isRebasing;
+          },
+          get branches() {
+            return props.branches;
+          },
+          get remotes() {
+            return props.remotes;
+          },
+          children: checkoutOperation => solid.createComponent(PullRequestDetailView, {
             get repository() {
               return props.repository;
             },
             get pullRequest() {
-              return props.repository.pullRequest;
+              return frag().issueish;
             },
+            checkoutOperation: checkoutOperation,
             get localRepository() {
               return props.localRepository;
             },
-            get isAbsent() {
-              return props.isAbsent;
+            get reviewCommentsLoading() {
+              return props.reviewCommentsLoading;
             },
-            get isLoading() {
-              return props.isLoading;
+            get reviewCommentsTotalCount() {
+              return props.reviewCommentsTotalCount;
             },
-            get isPresent() {
-              return props.isPresent;
+            get reviewCommentsResolvedCount() {
+              return props.reviewCommentsResolvedCount;
             },
-            get isMerging() {
-              return props.isMerging;
+            get reviewCommentThreads() {
+              return props.reviewCommentThreads;
             },
-            get isRebasing() {
-              return props.isRebasing;
+            get endpoint() {
+              return props.endpoint;
             },
-            get branches() {
-              return props.branches;
+            get workspace() {
+              return props.workspace;
             },
-            get remotes() {
-              return props.remotes;
+            get commands() {
+              return props.commands;
             },
-            children: checkoutOperation => solid.createComponent(PullRequestDetailView, {
-              get repository() {
-                return props.repository;
-              },
-              get pullRequest() {
-                return props.repository.pullRequest;
-              },
-              checkoutOperation: checkoutOperation,
-              get localRepository() {
-                return props.localRepository;
-              },
-              get reviewCommentsLoading() {
-                return props.reviewCommentsLoading;
-              },
-              get reviewCommentsTotalCount() {
-                return props.reviewCommentsTotalCount;
-              },
-              get reviewCommentsResolvedCount() {
-                return props.reviewCommentsResolvedCount;
-              },
-              get reviewCommentThreads() {
-                return props.reviewCommentThreads;
-              },
-              get endpoint() {
-                return props.endpoint;
-              },
-              get workspace() {
-                return props.workspace;
-              },
-              get commands() {
-                return props.commands;
-              },
-              get keymaps() {
-                return props.keymaps;
-              },
-              get tooltips() {
-                return props.tooltips;
-              },
-              get config() {
-                return props.config;
-              },
-              openCommit: openCommit,
-              openReviews: openReviews,
-              get switchToIssueish() {
-                return props.switchToIssueish;
-              },
-              get destroy() {
-                return props.destroy;
-              },
-              get itemType() {
-                return props.itemType;
-              },
-              get refEditor() {
-                return props.refEditor;
-              },
-              get initChangedFilePath() {
-                return props.initChangedFilePath;
-              },
-              get initChangedFilePosition() {
-                return props.initChangedFilePosition;
-              },
-              get selectedTab() {
-                return props.selectedTab;
-              },
-              get onTabSelected() {
-                return props.onTabSelected;
-              },
-              get onOpenFilesTab() {
-                return props.onOpenFilesTab;
-              },
-              get workdirPath() {
-                return props.workdirPath;
-              }
-            })
-          })];
-        }
+            get keymaps() {
+              return props.keymaps;
+            },
+            get tooltips() {
+              return props.tooltips;
+            },
+            get config() {
+              return props.config;
+            },
+            openCommit: openCommit,
+            openReviews: openReviews,
+            get switchToIssueish() {
+              return props.switchToIssueish;
+            },
+            get destroy() {
+              return props.destroy;
+            },
+            get itemType() {
+              return props.itemType;
+            },
+            get refEditor() {
+              return props.refEditor;
+            },
+            get initChangedFilePath() {
+              return props.initChangedFilePath;
+            },
+            get initChangedFilePosition() {
+              return props.initChangedFilePosition;
+            },
+            get selectedTab() {
+              return props.selectedTab;
+            },
+            get onTabSelected() {
+              return props.onTabSelected;
+            },
+            get onOpenFilesTab() {
+              return props.onOpenFilesTab;
+            },
+            get workdirPath() {
+              return props.workdirPath;
+            }
+          })
+        })]
       })];
     }
   });
@@ -4142,43 +4477,42 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p>(query error)`),
   _tmpl$5 = /*#__PURE__*/web.template(`<p>query error`),
   _tmpl$6 = /*#__PURE__*/web.template(`<p>PR!`);
 const DEBUG$1 = true;
-const CONSOLE$1 = new lib_utils_console('[IssueishDetailContainer]', {
+const CONSOLE$1 = new lib_utils_console.Console('[IssueishDetailContainer]', {
   enabled: DEBUG$1
 });
-const QUERY = index$1.gql`
-  ${lib_queries_currentPullRequest.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST}
-  ${ISSUEISH_DETAIL_CONTROLLER_REPOSITORY}
-  query issueishDetailContainerQuery(
-    $repoOwner: String!
-    $repoName: String!
-    $issueishNumber: Int!
-    $timelineCount: Int!
-    $timelineCursor: String
-    $commitCount: Int!
-    $commitCursor: String
-    $reviewCount: Int!
-    $reviewCursor: String
-    $threadCount: Int!
-    $threadCursor: String
-    $commentCount: Int!
-    $commentCursor: String
-    $checkSuiteCount: Int!
-    $checkSuiteCursor: String
-    $checkRunCount: Int!
-    $checkRunCursor: String
-  ) {
-    repository(owner: $repoOwner, name: $repoName) {
-      issueish: issueOrPullRequest(number: $issueishNumber) {
-        __typename
-        ... on PullRequest {
-          ...aggregatedReviewsContainer_pullRequest
+const QUERY = lib_graphql_index.graphql(`
+    query issueishDetailContainerQuery(
+      $repoOwner: String!
+      $repoName: String!
+      $issueishNumber: Int!
+      $timelineCount: Int!
+      $timelineCursor: String
+      $commitCount: Int!
+      $commitCursor: String
+      $reviewCount: Int!
+      $reviewCursor: String
+      $threadCount: Int!
+      $threadCursor: String
+      $commentCount: Int!
+      $commentCursor: String
+      $checkSuiteCount: Int!
+      $checkSuiteCursor: String
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      repository(owner: $repoOwner, name: $repoName) {
+        issueish: issueOrPullRequest(number: $issueishNumber) {
+          __typename
+          ... on PullRequest {
+            id
+            ...aggregatedReviewsContainer_pullRequest
+          }
         }
-      }
 
-      ...issueishDetailController_repository
+        ...issueishDetailController_repository
+      }
     }
-  }
-`;
+  `, [lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST, ISSUEISH_DETAIL_CONTROLLER_REPOSITORY]);
 function useIssueishDetailContainerQuery(token, params) {
   const client = lib_hooks_useGithubClient.useGithubClientWithToken(token);
   const enabled = () => typeof token() === 'string';
@@ -4208,7 +4542,7 @@ function useIssueishDetailContainerQuery(token, params) {
       checkRunCursor: null
     };
   };
-  return index$4.useQuery(() => {
+  return index$2.useQuery(() => {
     let vars = variables();
     const parameters = params?.();
     return {
@@ -4225,7 +4559,7 @@ function IssueishDetailContainer(props) {
     ...props
   });
   const fetchToken = async () => {
-    let result = await index$3.pProps({
+    let result = await index$1.pProps({
       token: props.loginModel.getToken(props.endpoint.getLoginAccount())
     });
     return result.token;
@@ -4234,7 +4568,7 @@ function IssueishDetailContainer(props) {
   let tokenIsValid = () => typeof token() === 'string';
   const fetchRepoData = async () => {
     const repository = props.repository;
-    let result = await index$3.pProps({
+    let result = await index$1.pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
       isMerging: repository.isMerging(),
@@ -4265,6 +4599,15 @@ function IssueishDetailContainer(props) {
     props.loginModel.removeToken(props.endpoint.getLoginAccount());
   };
   const handleTokenRetry = () => props.loginModel.didUpdate();
+  const prId = () => {
+    return pullRequest()?.id ?? null;
+  };
+  const pullRequest = () => {
+    let issueish = $query.data?.repository?.issueish;
+    if (!issueish) return null;
+    if (issueish.__typename !== 'PullRequest') return null;
+    return issueish;
+  };
   const renderWithCommentResult = (repoData, queryResult, {
     errors,
     commentThreads,
@@ -4432,15 +4775,15 @@ function IssueishDetailContainer(props) {
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
-                      return $query.data?.repository.issueish.__typename === 'PullRequest';
+                      return prId();
                     },
                     get children() {
-                      return [_tmpl$6(), solid.createComponent(lib_containers_aggregatedReviewsContainer, {
+                      return [_tmpl$6(), solid.createComponent(lib_containers_aggregatedReviewsContainer.default, {
                         get prId() {
-                          return $query.data?.repository.issueish.id;
+                          return prId();
                         },
                         get pullRequest() {
-                          return $query.data?.repository.issueish;
+                          return pullRequest();
                         },
                         children: aggregatedReviews => {
                           CONSOLE$1.log('Has aggregated reviews:', aggregatedReviews);
@@ -4697,7 +5040,7 @@ exports.LoadState = void 0;
 // }
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[IssueishDetailItem]', {
+const CONSOLE = new lib_utils_console.Console('[IssueishDetailItem]', {
   enabled: DEBUG
 });
 exports.SubTab = void 0;
@@ -4888,7 +5231,14 @@ class IssueishDetailItem {
 IssueishDetailItem.URI_PATTERN = 'atomx-github-solidjs://issueish/{host}/{owner}/{repo}/{issueishNumber}?workdir={workingDirectory}';
 IssueishDetailItem.View = IssueishDetailItemView;
 
-exports.BareCheckRunView = BareCheckRunView;
+exports.CHECK_RUNS_ACCUMULATOR_CHECK_SUITE = CHECK_RUNS_ACCUMULATOR_CHECK_SUITE;
+exports.CHECK_RUN_VIEW_CHECK_RUN = CHECK_RUN_VIEW_CHECK_RUN;
+exports.CHECK_SUITES_ACCUMULATOR_COMMIT = CHECK_SUITES_ACCUMULATOR_COMMIT;
+exports.CHECK_SUITE_VIEW_CHECK_SUITE = CHECK_SUITE_VIEW_CHECK_SUITE;
+exports.CheckRunView = CheckRunView;
+exports.CheckRunsAccumulator = CheckRunsAccumulator;
+exports.CheckSuiteView = CheckSuiteView;
+exports.CheckSuitesAccumulator = CheckSuitesAccumulator;
 exports.GithubDotcomMarkdown = GithubDotcomMarkdown;
 exports.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = ISSUEISH_DETAIL_CONTROLLER_REPOSITORY;
 exports.IssueishDetailContainer = IssueishDetailContainer;

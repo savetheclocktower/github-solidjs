@@ -1,10 +1,5 @@
 import { Tabs, type TabsRootProps } from '@ark-ui/solid/tabs';
-import {
-  Repository as GithubRepository,
-  PullRequest,
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
+import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { useQuery } from '@tanstack/solid-query';
 import {
   CommandRegistry,
@@ -207,10 +202,7 @@ interface PullRequestDetailViewProps {
   reviewCommentsLoading: boolean;
   reviewCommentsTotalCount: number;
   reviewCommentsResolvedCount: number;
-  reviewCommentThreads: Array<{
-    thread: PullRequestReviewThread;
-    comments: PullRequestReviewComment[];
-  }>;
+  reviewCommentThreads: RCAGroupedCommentsByThread;
 
   // Connection information
   endpoint: Endpoint;

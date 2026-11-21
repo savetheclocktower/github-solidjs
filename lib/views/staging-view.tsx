@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 // @ts-ignore
 // import remote from '@electron/remote';
 import remote from '@electron/remote';
@@ -15,7 +16,8 @@ import {
   mergeProps,
   on,
   onCleanup,
-  onMount
+  onMount,
+  useContext
 } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
@@ -27,10 +29,11 @@ import FilePatch from '../models/patch/file-patch';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
 
-import { debounce } from '../helpers';
+import { focusStop } from '../focusable-group';
+import { debounce, mergeRefs } from '../helpers';
 // import CommitView from './commit-view';
 import ChangedFileItem from '../items/changed-file-item';
-import StubItem from '../items/stub-item';
+import GitTabItemContext from '../items/git-tab-item-context';
 import Console from '../utils/console';
 
 import FilePatchListItemView from './file-patch-list-item-view';
@@ -44,15 +47,8 @@ const CONSOLE = new Console('[StagingView]', { enabled: DEBUG });
 
 const IS_WINDOWS = process.platform === 'win32';
 
-const focusStates = {
-  STAGING: Symbol('staging')
-};
-
-export const focus = {
-  states: focusStates,
-  firstFocus: focusStates.STAGING,
-  lastFocus: focusStates.STAGING
-};
+/** The focus stop for the staging area as a whole. */
+export const STAGING = 'staging';
 
 type ChangeLists = {
   unstagedChanges: SimpleFilePatch[];
@@ -160,21 +156,6 @@ export default function StagingView(rawProps: StagingViewProps) {
 
   let refRoot: HTMLDivElement | undefined;
 
-  const setFocus = (currentFocus: symbol) => {
-    if (currentFocus === focus.states.STAGING) {
-      if (!refRoot) return false;
-      refRoot.focus();
-      return true;
-    }
-
-    return false;
-  };
-
-  const getFocus = (element: Node) => {
-    if (!refRoot) return null;
-    return refRoot.contains(element) ? focus.states.STAGING : null;
-  };
-
   let debouncedDidChangeSelectedItems:
     | ((openNew?: boolean) => void)
     | undefined;
@@ -189,7 +170,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   };
 
   let subs = new CompositeDisposable(
-    atom.config.observe('github.keyboardNavigationDelay', (value) => {
+    atom.config.observe(configKey('keyboardNavigationDelay'), (value) => {
       if (value === 0) {
         debouncedDidChangeSelectedItems = didChangeSelectedItems;
       } else {
@@ -412,22 +393,15 @@ export default function StagingView(rawProps: StagingViewProps) {
     // to changes being fully staged/unstaged/stashed/deleted.
     return props.workspace.getPanes().filter((pane) => {
       const pendingItem = pane.getPendingItem();
-      if (!pendingItem) return false;
-
-      // TODO: Fix this.
-      if (!StubItem.is(pendingItem)) return false;
-      const realItem = pendingItem.getRealItem();
-      if (!realItem || !ChangedFileItem.is(realItem)) {
-        return false;
-      }
+      if (!(pendingItem instanceof ChangedFileItem)) return false;
 
       // We only want to update pending diff views for the currently active
       // repo.
       const isInActiveRepo =
-        realItem.getWorkingDirectory() === props.workingDirectoryPath;
+        pendingItem.getWorkingDirectory() === props.workingDirectoryPath;
       const isStale = !changedFileExists(
-        realItem.getFilePath(),
-        realItem.getStagingStatus()
+        pendingItem.getFilePath(),
+        pendingItem.getStagingStatus()
       );
       return isInActiveRepo && isStale;
     });
@@ -545,9 +519,7 @@ export default function StagingView(rawProps: StagingViewProps) {
           const activePendingItem = activePane.getPendingItem();
 
           const activePaneHasPendingFilePatchItem =
-            activePendingItem &&
-            StubItem.is(activePendingItem) &&
-            ChangedFileItem.is(activePendingItem.getRealItem());
+            activePendingItem instanceof ChangedFileItem;
 
           if (activePaneHasPendingFilePatchItem) {
             await showFilePatchItem(
@@ -578,8 +550,8 @@ export default function StagingView(rawProps: StagingViewProps) {
       pane
     });
 
-    if (!ChangedFileItem.is(changedFileItem)) {
-      throw new Error('A very confusing thing has happened');
+    if (!(changedFileItem instanceof ChangedFileItem)) {
+      throw new Error(`Expected a ChangedFileItem for URI: ${uri}`);
     }
 
     if (activate) {
@@ -591,7 +563,7 @@ export default function StagingView(rawProps: StagingViewProps) {
       // TODO: Fix.
       props.workspace
         .paneForItem(changedFileItem)
-        ?.activateItem(changedFileItem as any);
+        ?.activateItem(changedFileItem);
     }
   };
 
@@ -691,11 +663,14 @@ export default function StagingView(rawProps: StagingViewProps) {
     props.undoLastDiscard();
   };
 
+  // NOTE: Unlike React's `setState`, a Solid setter stores whatever the
+  // updater returns. To leave the selection unchanged, return `prev`.
+
   const activateNextList = () => {
     let advanced = false;
     setSelection((prev) => {
       let next = prev?.activateNextSelection();
-      if (prev === next) return undefined;
+      if (prev === next) return prev;
       advanced = true;
       return next?.coalesce();
     });
@@ -706,24 +681,43 @@ export default function StagingView(rawProps: StagingViewProps) {
     let retreated = false;
     setSelection((prev) => {
       let next = prev?.activatePreviousSelection();
-      if (prev === next) return undefined;
+      if (prev === next) return prev;
       retreated = true;
       return next?.coalesce();
     });
     return retreated;
   };
 
-  // TODO: Not used now; may be used as part of focus management?
   const activateLastList = () => {
     let emptySelection = false;
     setSelection((prev) => {
       let next = prev?.activateLastSelection();
       emptySelection = (next?.getSelectedItems().size ?? 0) > 0;
-      if (prev === next) return undefined;
+      if (prev === next) return prev;
       return next?.coalesce();
     });
     return emptySelection;
   };
+
+  // FOCUS MANAGEMENT
+  // ================
+
+  // The staging view is a single focus stop with internal structure: Tab
+  // cycles through its lists before leaving, and entering it backward
+  // activates the last list.
+  const stagingFocusStop = focusStop(STAGING, {
+    focus(element, direction) {
+      if (direction === 'backward') activateLastList();
+      element.focus();
+    },
+    move(direction) {
+      if (direction === 'forward') return activateNextList();
+      // Retreating always stays within the staging view, even from the
+      // first list.
+      activatePreviousList();
+      return true;
+    }
+  });
 
   const stageAll = () => {
     if (props.unstagedChanges.length === 0) return null;
@@ -779,6 +773,42 @@ export default function StagingView(rawProps: StagingViewProps) {
     setSelection((prev) => prev?.selectLastItem(preserveTail).coalesce());
   };
 
+  // The number of items to move for page-up/page-down: however many fit in
+  // the visible part of the active list, minus one so that the user keeps a
+  // row of context.
+  const pageSize = () => {
+    let head = selection()?.getActiveSelection().getHeadItem();
+    let element: HTMLElement | undefined = head
+      ? listElementsByItem.get(head)
+      : undefined;
+    let viewport = element?.closest<HTMLElement>('.github-StagingView-list');
+    if (!element || !viewport || element.offsetHeight === 0) return 1;
+    return Math.max(
+      1,
+      Math.floor(viewport.clientHeight / element.offsetHeight) - 1
+    );
+  };
+
+  // Moves the selection a page up or down. Unlike moving by a single item,
+  // this stops at the edges of the active list rather than continuing into
+  // the adjacent one.
+  const selectPage = (direction: 1 | -1, preserveTail = false) => {
+    let distance = pageSize();
+    setSelection((prev) => {
+      if (!prev) return prev;
+      let active = prev.getActiveSelection();
+      let items = active.getItems();
+      if (items.length === 0) return prev;
+      let head = active.getHeadItem();
+      let index = head ? items.indexOf(head) : -1;
+      let targetIndex = Math.min(
+        items.length - 1,
+        Math.max(0, index + direction * distance)
+      );
+      return prev.selectItem(items[targetIndex], preserveTail).coalesce();
+    });
+  };
+
   const diveIntoSelection = async () => {
     let sel = selection();
     if (!sel) return;
@@ -799,10 +829,12 @@ export default function StagingView(rawProps: StagingViewProps) {
     }
   };
 
+  /** Selects a file without opening its diff. Returns whether it was found. */
   const quietlySelectItem = (
     filePath: string,
     stagingStatus: 'staged' | 'unstaged'
   ) => {
+    let found = false;
     setSelection((prev) => {
       let item = prev?.findItem(
         (each, key) => each.filePath === filePath && key === stagingStatus
@@ -813,28 +845,28 @@ export default function StagingView(rawProps: StagingViewProps) {
         console.log(
           `Unable to find item at path ${filePath} with staging status ${stagingStatus}`
         );
-        return undefined;
+        // Leave the selection as it was.
+        return prev;
       }
+      found = true;
       return prev?.selectItem(item);
     });
+    return found;
   };
+
+  // Let the Git tab item route requests (e.g., from `RootController`) here.
+  const gitTabItem = useContext(GitTabItemContext);
+  if (gitTabItem) {
+    const registration = gitTabItem.registerStagingView({ quietlySelectItem });
+    onCleanup(() => registration.dispose());
+  }
 
   const syncWithWorkspace = async () => {
     let item = props.workspace.getActivePaneItem();
-    if (!item || !StubItem.is(item)) return;
+    if (!(item instanceof ChangedFileItem)) return;
 
-    const realItemPromise =
-      item.getRealItemPromise && item.getRealItemPromise();
-    const realItem = await realItemPromise;
-    if (!realItem) return;
-
-    const isMatch =
-      ChangedFileItem.is(realItem) &&
-      realItem.getWorkingDirectory &&
-      realItem.getWorkingDirectory() === props.workingDirectoryPath;
-
-    if (isMatch) {
-      quietlySelectItem(realItem.getFilePath(), realItem.getStagingStatus());
+    if (item.getWorkingDirectory() === props.workingDirectoryPath) {
+      quietlySelectItem(item.getFilePath(), item.getStagingStatus());
     }
   };
 
@@ -892,7 +924,14 @@ export default function StagingView(rawProps: StagingViewProps) {
   if (!props.resolutionProgress) return null;
   const workdir = () => props.workingDirectoryPath;
   return (
-    <div class={classNames()} tabIndex="-1" ref={refRoot}>
+    <div
+      class={classNames()}
+      tabIndex="-1"
+      ref={mergeRefs(
+        (el: HTMLDivElement) => (refRoot = el),
+        stagingFocusStop
+      )}
+    >
       <Commands registry={props.commands} target=".github-StagingView">
         <Command command="core:move-up" callback={() => selectPrevious()} />
         <Command command="core:move-down" callback={() => selectNext()} />
@@ -907,6 +946,16 @@ export default function StagingView(rawProps: StagingViewProps) {
         />
         <Command command="core:select-down" callback={() => selectNext(true)} />
         <Command command="core:select-all" callback={selectAll} />
+        <Command command="core:page-up" callback={() => selectPage(-1)} />
+        <Command command="core:page-down" callback={() => selectPage(1)} />
+        <Command
+          command="core:select-page-up"
+          callback={() => selectPage(-1, true)}
+        />
+        <Command
+          command="core:select-page-down"
+          callback={() => selectPage(1, true)}
+        />
         <Command command="core:move-to-top" callback={() => selectFirst()} />
         <Command command="core:move-to-bottom" callback={() => selectLast()} />
         <Command

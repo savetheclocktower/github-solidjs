@@ -5,7 +5,7 @@ var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_utils_console = require('../../console.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
 function _interopNamespaceDefault(e) {

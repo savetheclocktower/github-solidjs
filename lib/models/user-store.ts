@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import { Config } from 'atom';
 import { CompositeDisposable, Emitter } from 'event-kit';
 import pProps from 'p-props';
@@ -127,7 +128,7 @@ export default class UserStore {
     this.loginObserver.setActiveModel(login);
 
     this.subs.add(
-      config.observe('github.excludedUsers', (value: string) => {
+      config.observe(configKey('excludedUsers'), (value: string) => {
         this.excludedUsers = new Set(
           (value || '').split(/\s*,\s*/).filter((each) => each.length > 0)
         );

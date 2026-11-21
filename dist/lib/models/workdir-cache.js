@@ -1,55 +1,60 @@
 'use strict';
 
+var packageConfig = require('../../package-config.js');
 var index = require('../../index.js');
 var path = require('path');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_helpers = require('../../helpers.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('atom');
-require('electron');
-require('../../event-kit.js');
-require('querystring');
-require('os');
-require('events');
-require('../../solid.js');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../../index2.js');
-require('./model-observer.js');
-require('./patch/patch-buffer.js');
-require('../../index3.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
+require('../../event-kit.js');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
+require('../git-prompt-server.js');
 require('net');
+require('../git-temp-dir.js');
 require('./author.js');
 require('./patch/file.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('atom');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('./branch-set.js');
 require('./branch.js');
+require('./commit.js');
+require('./patch/builder.js');
 require('../../console.js');
+require('./patch/file-patch.js');
 require('./patch/patch.js');
 require('./patch/hunk.js');
 require('./patch/region.js');
 require('./patch/multi-file-patch.js');
+require('./patch/patch-buffer.js');
 require('./operation-states.js');
+require('./remote-set.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 
 /**
  * Locate the nearest git working directory above a given starting point,
@@ -81,22 +86,22 @@ class WorkdirCache {
       // Within a git worktree, return a non-empty string containing the path
       // to the worktree root. Throw if a gitdir, outside of a worktree, or
       // startDir does not exist.
-      const topLevel = await lib_gitPromptServer.CompositeGitStrategy.create(startDir).exec(['rev-parse', '--show-toplevel']).catch(e => {
-        if (!lib_gitPromptServer.GitError.is(e)) throw e;
+      const topLevel = await lib_compositeGitStrategy.CompositeGitStrategy.create(startDir).exec(['rev-parse', '--show-toplevel']).catch(e => {
+        if (!lib_compositeGitStrategy.GitError.is(e)) throw e;
         if (/this operation must be run in a work tree/.test(e.stdErr)) {
           return null;
         }
         throw e;
       });
       if (topLevel !== null) {
-        return lib_gitPromptServer.toNativePathSep(topLevel.trim());
+        return lib_helpers.toNativePathSep(topLevel.trim());
       }
       // Within a gitdir, return the absolute path to the gitdir.
       // Outside of a gitdir or worktree, throw.
-      const gitDir = await lib_gitPromptServer.CompositeGitStrategy.create(startDir).exec(['rev-parse', '--absolute-git-dir']);
+      const gitDir = await lib_compositeGitStrategy.CompositeGitStrategy.create(startDir).exec(['rev-parse', '--absolute-git-dir']);
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
-      if (atom.config.get('github.reportCannotLocateWorkspaceError')) {
+      if (atom.config.get(packageConfig.configKey('reportCannotLocateWorkspaceError'))) {
         // eslint-disable-next-line no-console
         console.error(`Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`, e);
       }

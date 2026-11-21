@@ -2,16 +2,17 @@
 
 var web = require('../../web.js');
 var atom$1 = require('atom');
-var index = require('../../index4.js');
+var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_controllers_commitController = require('../controllers/commit-controller.js');
 var lib_controllers_gitTabHeaderController = require('../controllers/git-tab-header-controller.js');
 var lib_controllers_recentCommitsController = require('../controllers/recent-commits-controller.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_focusableGroup = require('../focusable-group.js');
+var lib_helpers = require('../../helpers.js');
 var lib_views_gitIdentityView = require('./git-identity-view.js');
-var lib_views_recentCommitsView = require('./recent-commits-view.js');
-var lib_views_stagingView = require('./staging-view.js');
+var lib_views_stagingView = require('../../staging-view.js');
 require('../../_commonjsHelpers.js');
+require('../../package-config.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -20,57 +21,32 @@ require('util');
 require('assert');
 require('path');
 require('../hooks/use-is-active-pane-item.js');
+require('../items/commit-preview-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../items/commit-preview-item.js');
-require('../atom/pane-item.js');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../../event-kit.js');
-require('../items/stub-item.js');
-require('../containers/commit-preview-container.js');
-require('../../index2.js');
-require('../models/patch/patch-buffer.js');
-require('../controllers/commit-preview-controller.js');
-require('electron');
-require('querystring');
+require('../../console.js');
+require('./commit-view.js');
+require('../../index6.js');
+require('../atom/atom-text-editor.js');
 require('os');
 require('events');
-require('../models/model-observer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../items/changed-file-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
 require('../atom/commands.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
-require('./commit-view.js');
-require('../../index7.js');
+require('../atom/tooltip.js');
 require('./observe-model.js');
+require('../models/model-observer.js');
 require('./git-tab-header-view.js');
+require('../atom/octicon.js');
 require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
+require('./recent-commits-view.js');
 require('../../moment.js');
-require('../../index6.js');
+require('../../index5.js');
 require('./time-ago.js');
+require('@electron/remote');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
@@ -86,7 +62,6 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p>git identity view`),
   _tmpl$7 = /*#__PURE__*/web.template(`<div tabindex=-1>`),
   _tmpl$8 = /*#__PURE__*/web.template(`<span>Initialize <strong></strong> with a Git repository`),
   _tmpl$9 = /*#__PURE__*/web.template(`<span>Initialize a new project directory with a Git repository`);
-[lib_views_recentCommitsView.focus.states.RECENT_COMMIT];
 function GitTabView(rawProps) {
   const subs = new atom$1.CompositeDisposable();
   const props = solid.mergeProps({
@@ -98,15 +73,27 @@ function GitTabView(rawProps) {
     selectedCoAuthors: []
   }, rawProps);
   let refRoot;
-  let refCommitController;
-  let refRecentCommitsController;
+  // FOCUS MANAGEMENT
+  // ================
+  //
+  // Each child registers its own focus stops; the group decides where focus
+  // goes based on document order. See `lib/focusable-group.ts`.
+  const focusGroup = solid.useContext(lib_focusableGroup.FocusableGroupContext);
+  const moveFocus = direction => event => {
+    // If focus isn't on one of our stops (e.g., the hard-wrap toggle), do
+    // nothing and let the command propagate, as the original package did.
+    if (!focusGroup?.owns(document.activeElement)) return;
+    // Decide synchronously; command dispatch is over once we `await`.
+    event.stopPropagation();
+    void focusGroup.move(direction);
+  };
   solid.onMount(() => {
     if (refRoot) {
-      lib_gitPromptServer.assignRef(props.refRoot, refRoot);
+      lib_helpers.assignRef(props.refRoot, refRoot);
       subs.add(props.commands.add(refRoot, {
         'tool-panel:unfocus': handleBlur,
-        'core:focus-next': event => handleMoveFocus(),
-        'core:focus-previous': event => handleMoveFocus()
+        'core:focus-next': moveFocus('forward'),
+        'core:focus-previous': moveFocus('backward')
       }));
     }
   });
@@ -119,23 +106,11 @@ function GitTabView(rawProps) {
   const handleBlur = () => {
     props.workspace.getCenter().activate();
   };
-  const handleMoveFocus = (_event, _delta) => {
-    if (!props.refRoot) return;
-    // TODO: Filter to be one of staging view, commit field, recent commits
-    // list
-    // let currentFocus = document.activeElement;
-    // if (!props.refRoot.contains(currentFocus)) {
-    //   currentFocus = undefined;
-    // }
-    // let nextSeen = false;
-    // TODO
-  };
-  // TODO: Focus management
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
     let workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) return true;
-    if (props.repository.hasDirectory() && !lib_gitPromptServer.isValidWorkdir(workdir)) {
+    if (props.repository.hasDirectory() && !lib_helpers.isValidWorkdir(workdir)) {
       return true;
     }
     if (props.repository.showGitTabInit()) {
@@ -154,10 +129,10 @@ function GitTabView(rawProps) {
   const hasValidWorkdir = () => {
     let workdir = repo().getWorkingDirectoryPath();
     if (!workdir) return false;
-    return lib_gitPromptServer.isValidWorkdir(workdir);
+    return lib_helpers.isValidWorkdir(workdir);
   };
   const normalView = () => {
-    return [solid.createComponent(lib_views_stagingView.default, {
+    return [solid.createComponent(lib_views_stagingView.StagingView, {
       ref(r$) {
         var _ref$ = props.refStagingView;
         typeof _ref$ === "function" ? _ref$(r$) : props.refStagingView = r$;
@@ -211,10 +186,6 @@ function GitTabView(rawProps) {
         return props.hasUndoHistory;
       }
     }), solid.createComponent(lib_controllers_commitController.default, {
-      ref(r$) {
-        var _ref$2 = refCommitController;
-        typeof _ref$2 === "function" ? _ref$2(r$) : refCommitController = r$;
-      },
       get tooltips() {
         return props.tooltips;
       },
@@ -270,10 +241,6 @@ function GitTabView(rawProps) {
         return props.updateSelectedCoAuthors;
       }
     }), solid.createComponent(lib_controllers_recentCommitsController, {
-      ref(r$) {
-        var _ref$3 = refRecentCommitsController;
-        typeof _ref$3 === "function" ? _ref$3(r$) : refRecentCommitsController = r$;
-      },
       get commands() {
         return props.commands;
       },
@@ -296,8 +263,9 @@ function GitTabView(rawProps) {
   };
   return (() => {
     var _el$ = _tmpl$7();
-    var _ref$4 = refRoot;
-    typeof _ref$4 === "function" ? web.use(_ref$4, _el$) : refRoot = _el$;
+    _el$.$$focusin = event => focusGroup?.noteFocus(event.target);
+    var _ref$2 = refRoot;
+    typeof _ref$2 === "function" ? web.use(_ref$2, _el$) : refRoot = _el$;
     web.insert(_el$, solid.createComponent(lib_controllers_gitTabHeaderController, {
       get getCommitter() {
         return repo().getCommitter.bind(props.repository);
@@ -425,6 +393,6 @@ function GitTabView(rawProps) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
+web.delegateEvents(["focusin", "click"]);
 
 module.exports = GitTabView;

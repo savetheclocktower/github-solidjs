@@ -1,132 +1,144 @@
 'use strict';
 
-var solid = require('../../solid.js');
-var lib_atom_paneItem = require('../atom/pane-item.js');
-var lib_containers_gitTabContainer = require('../containers/git-tab-container.js');
+var eventKit = require('../../event-kit.js');
+var basePaneItem = require('../../base-pane-item.js');
+var lib_focusableGroup = require('../focusable-group.js');
+var lib_views_commitView = require('../views/commit-view.js');
+var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
+var lib_views_stagingView = require('../../staging-view.js');
+require('../../solid.js');
 require('../../web.js');
+require('../../package-config.js');
+require('../../index6.js');
 require('atom');
-require('../../event-kit.js');
-require('./stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
 require('../../index2.js');
-require('../models/branch.js');
-require('../../worker-manager.js');
-require('electron');
-require('path');
-require('querystring');
-require('../../index.js');
 require('../../_commonjsHelpers.js');
+require('../atom/atom-text-editor.js');
+require('../../helpers.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('./changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../file-patch-pane-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
 require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
-require('../controllers/git-tab-controller.js');
-require('../models/user-store.js');
-require('../shared/keytar-strategy.js');
-require('../views/git-tab-view.js');
-require('../controllers/commit-controller.js');
-require('../hooks/use-is-active-pane-item.js');
-require('./commit-preview-item.js');
-require('../containers/commit-preview-container.js');
-require('../controllers/commit-preview-controller.js');
-require('../views/commit-view.js');
-require('../../index7.js');
+require('../atom/tooltip.js');
 require('../views/observe-model.js');
-require('../controllers/git-tab-header-controller.js');
-require('../views/git-tab-header-view.js');
-require('../controllers/recent-commits-controller.js');
-require('./commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../controllers/commit-detail-controller.js');
-require('../views/commit-detail-view.js');
+require('../models/model-observer.js');
 require('../../moment.js');
-require('../../index6.js');
-require('../views/recent-commits-view.js');
+require('../../index5.js');
 require('../views/time-ago.js');
-require('../views/git-identity-view.js');
-require('../views/staging-view.js');
+require('@electron/remote');
 require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
+require('../../console.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 
-function GitTabItemView(props) {
-  const paneItemContextValue = solid.useContext(lib_atom_paneItem.PaneItemContext);
-  if (!paneItemContextValue) {
-    throw new Error('Must exist beneath a PaneItem component');
+/** The Git dock item. Its view is `GitTabItemView`. */
+class GitTabItem extends basePaneItem.BasePaneItem {
+  static buildURI() {
+    return GitTabItem.URI;
   }
-  // const { openItem: item } = paneItemContextValue;
-  // let [_, rest] = splitProps(props, ['paneItem']);
-  // let refStagingView: HTMLElement;
-  // let refCommitController: HTMLElement;
-  // let refRecentCommitsController: HTMLElement;
-  solid.createEffect(() => {
-    console.log('[GitTabItemView] props.repository:', props.repository);
-  });
-  solid.createEffect(() => {
-    console.log('[GitTabItemView] props.repositoryState:', props.repositoryState);
-  });
-  const getWorkingDirectory = () => props.repository.getWorkingDirectoryPath();
-  lib_atom_paneItem.useOverridePaneItem({
-    ...GitTabPaneItem.OVERRIDES,
-    getWorkingDirectory() {
-      return getWorkingDirectory();
-    }
-  });
-  return solid.createComponent(lib_containers_gitTabContainer, props);
+  static matches(uri) {
+    return uri === GitTabItem.URI;
+  }
+  constructor(uri = GitTabItem.URI) {
+    super(uri);
+    /**
+     * Keyboard focus moves among the staging view, commit view, and recent
+     * commits list. Reaching either end does not wrap.
+     */
+    this.focusGroup = new lib_focusableGroup.FocusableGroup({
+      wrap: false
+    });
+    this.workingDirectory = null;
+    this.stagingView = null;
+    this.element.classList.add('github-Git-root');
+  }
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+  getTitle() {
+    return 'Git';
+  }
+  getIconName() {
+    return 'git-commit';
+  }
+  getDefaultLocation() {
+    return 'right';
+  }
+  getPreferredWidth() {
+    return 400;
+  }
+  serialize() {
+    return {
+      deserializer: 'github-solidjs:GitDockItem',
+      uri: this.uri
+    };
+  }
+  copy() {
+    return new GitTabItem(this.uri);
+  }
+  focus() {
+    return this.restoreFocus();
+  }
+  didFocusElement() {
+    void this.restoreFocus();
+  }
+  // WORKING DIRECTORY
+  // =================
+  //
+  // When this item is active, the package asks it which repository it's
+  // showing (see `pathForPaneItem` in `app.tsx`). Only the view knows, so it
+  // reports it here.
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+  setWorkingDirectory(workingDirectory) {
+    this.workingDirectory = workingDirectory;
+  }
+  // FOCUS
+  // =====
+  //
+  // Called by `RootController` (via `TabTracker`).
+  restoreFocus() {
+    return this.focusGroup.focus(this.focusGroup.lastFocusedId ?? lib_views_stagingView.STAGING, lib_views_commitView.COMMIT_EDITOR);
+  }
+  focusAndSelectCommitPreviewButton() {
+    return this.focusGroup.focus(lib_views_commitView.COMMIT_PREVIEW_BUTTON);
+  }
+  focusAndSelectRecentCommit() {
+    return this.focusGroup.focus(lib_views_recentCommitsView.RECENT_COMMIT);
+  }
+  focusAndSelectStagingItem(filePath, stagingStatus) {
+    this.quietlySelectItem(filePath, stagingStatus);
+    return this.focusGroup.focus(lib_views_stagingView.STAGING);
+  }
+  // STAGING VIEW
+  // ============
+  //
+  // Some requests can only be answered by the staging view, so it registers
+  // itself here while it's rendered.
+  registerStagingView(handle) {
+    this.stagingView = handle;
+    return new eventKit.eventKitExports.Disposable(() => {
+      if (this.stagingView === handle) this.stagingView = null;
+    });
+  }
+  /** Called by `RootController`. Does nothing if the view isn't rendered. */
+  quietlySelectItem(filePath, stagingStatus) {
+    return this.stagingView?.quietlySelectItem(filePath, stagingStatus) ?? false;
+  }
 }
-const GitTabPaneItem = {
-  URI_PATTERN: 'atomx-github-solidjs://dock-item/git',
-  buildURI() {
-    return this.URI_PATTERN;
-  },
-  OVERRIDES: {
-    getTitle() {
-      return 'Git';
-    },
-    getIconName() {
-      return 'git-commit';
-    },
-    getDefaultLocation() {
-      return 'right';
-    },
-    getPreferredWidth() {
-      return 400;
-    }
-  },
-  View: GitTabItemView
-};
+GitTabItem.URI = 'atomx-github-solidjs://dock-item/git';
 
-module.exports = GitTabPaneItem;
+module.exports = GitTabItem;

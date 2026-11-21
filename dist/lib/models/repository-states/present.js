@@ -5,12 +5,17 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var eventKit = require('../../../event-kit.js');
 var index = require('../../../index.js');
 var path = require('path');
-var lib_gitPromptServer = require('../../../worker-manager.js');
+var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_helpers = require('../../../helpers.js');
 var lib_models_author = require('../author.js');
 var lib_models_branch = require('../branch.js');
+var lib_models_branchSet = require('../branch-set.js');
+var lib_models_commit = require('../commit.js');
 var lib_models_discardHistory = require('../discard-history.js');
 var lib_models_operationStates = require('../operation-states.js');
+var lib_models_patch_builder = require('../patch/builder.js');
 var lib_models_remote = require('../remote.js');
+var lib_models_remoteSet = require('../remote-set.js');
 var lib_models_workspaceChangeObserver = require('../workspace-change-observer.js');
 var lib_models_repositoryStates_cache_keys = require('./cache/keys.js');
 require('../../../_commonjsHelpers.js');
@@ -19,41 +24,41 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('atom');
-require('electron');
-require('querystring');
-require('os');
-require('events');
-require('../../../solid.js');
-require('../../atom/pane-item.js');
-require('../../../web.js');
-require('../../items/stub-item.js');
-require('../../atom/uri-pattern.js');
-require('url');
-require('../../../index2.js');
-require('../model-observer.js');
-require('../patch/patch-buffer.js');
-require('../../../index3.js');
+require('../../../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('../../async-queue.js');
+require('../../git-prompt-server.js');
 require('net');
+require('../../git-temp-dir.js');
 require('../patch/file.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('atom');
+require('../../atom/octicon.js');
+require('../../../index2.js');
+require('../../worker-manager.js');
+require('electron');
+require('querystring');
+require('events');
+require('../../items/changed-file-item.js');
+require('../../atom/uri-pattern.js');
+require('url');
+require('../../../file-patch-pane-item.js');
+require('../../../base-pane-item.js');
+require('../patch/multi-file-patch.js');
+require('../patch/patch-buffer.js');
+require('../discard-history-stores.js');
 require('../../../console.js');
+require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');
 require('../patch/region.js');
-require('../patch/multi-file-patch.js');
-require('../../atom/octicon.js');
-require('../../../index4.js');
-require('../../atom/commands.js');
-require('../../atom/button.js');
-require('../../views/file-patch-meta-view.js');
-require('../../atom/keystroke.js');
-require('../../views/loading-view.js');
-require('../discard-history-stores.js');
 require('../endpoint.js');
 require('../event-logger.js');
 
@@ -62,7 +67,7 @@ require('../event-logger.js');
  * can be interacted with. Performs actual git operations, caching the results,
  * and broadcasts `onDidUpdate` events when write actions are performed.
  */
-class Present extends lib_gitPromptServer.State {
+class Present extends lib_compositeGitStrategy.State {
   constructor(repository, history) {
     super(repository);
     this.cache = new Cache();
@@ -157,14 +162,14 @@ class Present extends lib_gitPromptServer.State {
         continue;
       }
       const includes = (...segments) => fullPath.includes(path.join(...segments));
-      if (lib_gitPromptServer.filePathEndsWith(fullPath, '.git', 'index')) {
+      if (lib_helpers.filePathEndsWith(fullPath, '.git', 'index')) {
         keys.add(lib_models_repositoryStates_cache_keys.Keys.stagedChanges);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.filePatch.all);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.index.all);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.statusBundle);
         continue;
       }
-      if (lib_gitPromptServer.filePathEndsWith(fullPath, '.git', 'HEAD')) {
+      if (lib_helpers.filePathEndsWith(fullPath, '.git', 'HEAD')) {
         keys.add(lib_models_repositoryStates_cache_keys.Keys.branches);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.lastCommit);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.recentCommits);
@@ -187,7 +192,7 @@ class Present extends lib_gitPromptServer.State {
         keys.add(lib_models_repositoryStates_cache_keys.Keys.headDescription);
         continue;
       }
-      if (lib_gitPromptServer.filePathEndsWith(fullPath, '.git', 'config')) {
+      if (lib_helpers.filePathEndsWith(fullPath, '.git', 'config')) {
         keys.add(lib_models_repositoryStates_cache_keys.Keys.remotes);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.config.all);
         keys.add(lib_models_repositoryStates_cache_keys.Keys.statusBundle);
@@ -220,7 +225,7 @@ class Present extends lib_gitPromptServer.State {
     for (let i = 0; i < events.length; i++) {
       const event = events[i];
       if (!event.path) continue;
-      if (lib_gitPromptServer.filePathEndsWith(event.path, '.git', 'MERGE_HEAD')) {
+      if (lib_helpers.filePathEndsWith(event.path, '.git', 'MERGE_HEAD')) {
         if (event.action === 'created') {
           if (this.isCommitMessageClean()) {
             let mergeMessage = await this.repository.getMergeMessage();
@@ -230,7 +235,7 @@ class Present extends lib_gitPromptServer.State {
           this.setCommitMessage(this.commitMessageTemplate || '');
         }
       }
-      if (lib_gitPromptServer.filePathEndsWith(event.path, '.git', 'config')) {
+      if (lib_helpers.filePathEndsWith(event.path, '.git', 'config')) {
         // This won't catch changes made to the template file itself…
         const template = await this.fetchCommitMessageTemplate();
         if (template === null) {
@@ -364,7 +369,7 @@ class Present extends lib_gitPromptServer.State {
       try {
         await this.git().reset('soft', 'HEAD~');
       } catch (e) {
-        if (!lib_gitPromptServer.GitError.is(e)) throw e;
+        if (!lib_compositeGitStrategy.GitError.is(e)) throw e;
         if (/unknown revision/.test(e.stdErr)) {
           // Initial commit
           await this.git().deleteRef('HEAD');
@@ -411,7 +416,7 @@ class Present extends lib_gitPromptServer.State {
     // eslint-disable-next-line no-shadow
     () => this.executePipelineAction('PUSH', async (branchName, options) => {
       const remote = options.remote || (await this.getRemoteForBranch(branchName));
-      if (!remote) throw new lib_gitPromptServer.GitError('Unable to obtain Remote', {});
+      if (!remote) throw new lib_compositeGitStrategy.GitError('Unable to obtain Remote', {});
       return this.git().push(remote.getNameOr('origin'), branchName, options);
     }, branchName, options));
   }
@@ -484,7 +489,7 @@ class Present extends lib_gitPromptServer.State {
         results.branch = bundle.branch;
         return results;
       } catch (err) {
-        if (err instanceof lib_gitPromptServer.LargeRepoError) {
+        if (err instanceof lib_compositeGitStrategy.LargeRepoError) {
           this.transitionTo('TooLarge');
           return {
             branch: {
@@ -610,7 +615,7 @@ class Present extends lib_gitPromptServer.State {
         staged: opts.staged
       });
       const payload = opts.before();
-      const patch = lib_gitPromptServer.buildFilePatch(diffs, opts.builder);
+      const patch = lib_models_patch_builder.buildFilePatch(diffs, opts.builder);
       if (opts.patchBuffer !== null) {
         patch.adoptBuffer(opts.patchBuffer);
       }
@@ -639,7 +644,7 @@ class Present extends lib_gitPromptServer.State {
     return this.cache.getOrSet(lib_models_repositoryStates_cache_keys.Keys.stagedChanges, async () => {
       const diffs = await this.git().getStagedChangesPatch();
       const payload = opts.before();
-      const patch = lib_gitPromptServer.buildMultiFilePatch(diffs, opts.builder);
+      const patch = lib_models_patch_builder.buildMultiFilePatch(diffs, opts.builder);
       if (opts.patchBuffer !== null) {
         patch.adoptBuffer(opts.patchBuffer);
       }
@@ -656,7 +661,7 @@ class Present extends lib_gitPromptServer.State {
   getLastCommit() {
     return this.cache.getOrSet(lib_models_repositoryStates_cache_keys.Keys.lastCommit, async () => {
       const headCommit = await this.git().getHeadCommit();
-      return lib_gitPromptServer.Commit.createFromRaw(headCommit);
+      return lib_models_commit.default.createFromRaw(headCommit);
     });
   }
   getCommit(sha) {
@@ -666,7 +671,7 @@ class Present extends lib_gitPromptServer.State {
         ref: sha,
         includePatch: true
       });
-      return lib_gitPromptServer.Commit.createFromRaw(rawCommit);
+      return lib_models_commit.default.createFromRaw(rawCommit);
     });
   }
   getRecentCommits(options = {}) {
@@ -675,7 +680,7 @@ class Present extends lib_gitPromptServer.State {
         ref: 'HEAD',
         ...options
       });
-      return commits.map(commit => lib_gitPromptServer.Commit.createFromRaw(commit));
+      return commits.map(commit => lib_models_commit.default.createFromRaw(commit));
     });
   }
   async isCommitPushed(sha) {
@@ -706,7 +711,7 @@ class Present extends lib_gitPromptServer.State {
   getBranches() {
     return this.cache.getOrSet(lib_models_repositoryStates_cache_keys.Keys.branches, async () => {
       const payloads = await this.git().getBranches();
-      const branches = new lib_gitPromptServer.BranchSet();
+      const branches = new lib_models_branchSet();
       for (const payload of payloads) {
         let upstream = lib_models_branch.NULL_BRANCH;
         if (payload.upstream && payload.upstream.trackingRef) {
@@ -747,7 +752,7 @@ class Present extends lib_gitPromptServer.State {
         name,
         url
       }) => new lib_models_remote.default(name, url));
-      return new lib_gitPromptServer.RemoteSet(instances);
+      return new lib_models_remoteSet(instances);
     });
   }
   addRemote(name, url) {
@@ -817,7 +822,7 @@ class Present extends lib_gitPromptServer.State {
     });
   }
 }
-lib_gitPromptServer.State.register(Present);
+lib_compositeGitStrategy.State.register(Present);
 function partition(array, predicate) {
   const matches = [];
   const nonmatches = [];

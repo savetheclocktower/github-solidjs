@@ -1,4 +1,3 @@
-import { User } from '@octokit/graphql-schema';
 import {
   InfiniteData,
   QueryKey,
@@ -20,7 +19,7 @@ import CreateDialogController, {
 } from '../controllers/create-dialog-controller';
 
 import { GitError } from '../git-shell-out-strategy';
-import { graphql } from '../graphql/index';
+import { ResultOf, VariablesOf, graphql } from '../graphql/index';
 import {
   GithubClientProvider,
   gqlQuery,
@@ -35,12 +34,20 @@ import {
 
 const DOTCOM = getEndpoint('github.com');
 
-const QUERY = graphql(
+// One definition per `graphql()` document: gql.tada types a document by its
+// first definition.
+const CREATE_DIALOG_CONTROLLER_USER = graphql(
   `
     fragment createDialogController_user on User {
       id
       ...repositoryHomeSelectionView_user
     }
+  `,
+  [REPOSITORY_HOME_SELECTION_VIEW_USER]
+);
+
+const QUERY = graphql(
+  `
     query createDialogContainerQuery(
       $organizationCount: Int!
       $organizationCursor: String
@@ -50,7 +57,7 @@ const QUERY = graphql(
       }
     }
   `,
-  [REPOSITORY_HOME_SELECTION_VIEW_USER]
+  [CREATE_DIALOG_CONTROLLER_USER]
 );
 
 interface CreateDialogContainerProps {
@@ -72,15 +79,8 @@ interface CreateDialogContainerProps {
   currentWindow: BaseWindow;
 }
 
-interface QueryResult {
-  viewer: User;
-}
-
-interface QueryParams {
-  organizationCount: number;
-  organizationCursor: string | null;
-  [key: string]: unknown;
-}
+type QueryResult = ResultOf<typeof QUERY>;
+type QueryParams = VariablesOf<typeof QUERY>;
 
 function useCreateDialogContainerQuery() {
   let baseParams = { organizationCursor: null, organizationCount: PAGE_SIZE };
@@ -104,6 +104,7 @@ function useCreateDialogContainerQuery() {
     initialPageParam: { ...baseParams },
     getNextPageParam(lastPage) {
       let { pageInfo } = lastPage.viewer.organizations;
+      if (!pageInfo.hasNextPage) return undefined;
       return {
         ...baseParams,
         organizationCursor: pageInfo.endCursor ?? null

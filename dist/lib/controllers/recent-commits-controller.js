@@ -1,69 +1,52 @@
 'use strict';
 
 var solid = require('../../solid.js');
-require('url');
+var lib_focusableGroup = require('../focusable-group.js');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('atom');
-require('../../event-kit.js');
-require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
-require('../containers/commit-detail-container.js');
+require('url');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
+require('../../web.js');
 require('../../index2.js');
-require('../models/model-observer.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
 require('../../_commonjsHelpers.js');
-require('../../index6.js');
+require('../../moment.js');
+require('../../index5.js');
 require('../atom/commands.js');
-require('../../worker-manager.js');
-require('electron');
-require('path');
-require('querystring');
+require('atom');
+require('../../helpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../items/changed-file-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('../views/time-ago.js');
 
-function paneItemCanPreventFocus(item) {
-  return 'preventFocus' in item && typeof item.preventFocus === 'function';
-}
 function RecentCommitsController(props) {
   const [selectedCommitSha, setSelectedCommitSha] = solid.createSignal('');
+  // When a commit from this repository becomes the active pane item, select
+  // it in the list.
+  const updateSelectedCommit = () => {
+    let workdir = props.repository.getWorkingDirectoryPath();
+    if (!workdir) return;
+    let activeItem = props.workspace.getActivePaneItem();
+    if (!(activeItem instanceof lib_items_commitDetailItem)) return;
+    if (activeItem.getWorkingDirectory() !== workdir) return;
+    if (activeItem.getSha() !== selectedCommitSha()) {
+      setSelectedCommitSha(activeItem.getSha());
+    }
+  };
+  const activeItemSubscription = props.workspace.onDidChangeActivePaneItem(updateSelectedCommit);
+  solid.onCleanup(() => activeItemSubscription.dispose());
+  const focusGroup = solid.useContext(lib_focusableGroup.FocusableGroupContext);
   const openCommit = async ({
     sha,
     preserveFocus
@@ -79,9 +62,9 @@ function RecentCommitsController(props) {
     let item = await props.workspace.open(uri, {
       pending: true
     });
-    if (preserveFocus && paneItemCanPreventFocus(item)) {
-      item.preventFocus?.();
-      // setFocus(RecentCommitsController.focus.RECENT_COMMIT);
+    if (preserveFocus && item instanceof lib_items_commitDetailItem) {
+      item.preventFocus();
+      void focusGroup?.focus(lib_views_recentCommitsView.RECENT_COMMIT);
     }
   };
   const selectedCommitIndex = () => {
@@ -100,21 +83,6 @@ function RecentCommitsController(props) {
   };
   const selectNextCommit = () => setSelectedCommitIndex(prev => prev + 1);
   const selectPreviousCommit = () => setSelectedCommitIndex(prev => Math.max(prev - 1, 0));
-  // const getFocus = () => {
-  //   // TODO
-  // };
-  //
-  // const setFocus = (_x) => {
-  //   // TODO
-  // };
-  //
-  // const advanceFocusFrom = (focus) => {
-  //   // TODO
-  // };
-  //
-  // const retreatFocusFrom = (focus) => {
-  //   // TODO
-  // };
   let refCommitsView;
   return solid.createComponent(lib_views_recentCommitsView.default, {
     ref(r$) {
@@ -144,6 +112,5 @@ function RecentCommitsController(props) {
     }
   });
 }
-RecentCommitsController.focus = lib_views_recentCommitsView.default.focus;
 
 module.exports = RecentCommitsController;

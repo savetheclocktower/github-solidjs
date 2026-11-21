@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import { Select } from '@thisbeyond/solid-select';
 import {
   CommandEvent,
@@ -20,7 +21,8 @@ import {
   createMemo,
   createSignal,
   onCleanup,
-  onMount
+  onMount,
+  useContext
 } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
@@ -32,16 +34,11 @@ import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
 import UserStore from '../models/user-store';
 
-import { LINE_ENDING_REGEX } from '../helpers';
+import { FocusableGroupContext, focusStop } from '../focusable-group';
+import { LINE_ENDING_REGEX, mergeRefs } from '../helpers';
 
-// import { FocusManager } from '../hooks/use-focus-management';
 import CoAuthorForm from './co-author-form';
 import ObserveModel from './observe-model';
-
-// import RecentCommitsView from './recent-commits-view';
-// import { focus as recentCommitsViewFocus } from './recent-commits-view';
-// import StagingView from './staging-view';
-// import { focus as stagingViewFocus } from './staging-view';
 
 const TOOLTIP_DELAY = 200;
 
@@ -53,16 +50,12 @@ class FakeKeyDownEvent<T = null> extends CustomEvent<T> {
   }
 }
 
-export const focus = {
-  states: {
-    COMMIT_PREVIEW_BUTTON: Symbol('commit-preview-button'),
-    EDITOR: Symbol('commit-editor'),
-    COAUTHOR_INPUT: Symbol('coauthor-input'),
-    ABORT_MERGE_BUTTON: Symbol('commit-abort-merge-button'),
-    COMMIT_BUTTON: Symbol('commit-button'),
-    LAST_FOCUS: Symbol('last-focus')
-  }
-};
+// Focus stops within the commit view. Their order is determined by the DOM.
+export const COMMIT_PREVIEW_BUTTON = 'commit-preview-button';
+export const COMMIT_EDITOR = 'commit-editor';
+export const COAUTHOR_INPUT = 'coauthor-input';
+export const ABORT_MERGE_BUTTON = 'abort-merge-button';
+export const COMMIT_BUTTON = 'commit-button';
 
 function CoAuthorListItemField(props: any) {
   return (
@@ -212,7 +205,11 @@ export default function CommitView(props: CommitViewProps) {
 
   const [autoWrap, setAutoWrap] = createSignal<boolean>(false);
   const [messageBuffer, setMessageBuffer] = createSignal(null);
-  const [commitMessageText, setCommitMessageText] = createSignal('');
+  // A reactive mirror of the message buffer's text, so that derived values
+  // (like whether the commit button is enabled) update as the user types.
+  const [commitMessageText, setCommitMessageText] = createSignal(
+    props.messageBuffer.getText()
+  );
 
   const [charactersOnFirstRow, setCharactersOnFirstRow] = createSignal(0);
   const [isCursorOnFirstRow, setIsCursorOnFirstRow] = createSignal(true);
@@ -220,163 +217,6 @@ export default function CommitView(props: CommitViewProps) {
   let refRoot: HTMLDivElement | undefined;
 
   const subscriptions = new CompositeDisposable();
-
-  // const focusManager = new FocusManager(refRoot);
-
-  // const advanceFocusFrom = (currentFocus) => {
-  //   const f = focus;
-  //
-  //   let next = null;
-  //   switch (currentFocus) {
-  //     case f.COMMIT_PREVIEW_BUTTON:
-  //       next = f.EDITOR;
-  //       break;
-  //     case f.EDITOR:
-  //       if (showCoAuthorInput()) {
-  //         next = f.COAUTHOR_INPUT;
-  //       } else if (props.isMerging) {
-  //         next = f.ABORT_MERGE_BUTTON;
-  //       } else if (commitIsEnabled(false)) {
-  //         next = f.COMMIT_BUTTON;
-  //       } else {
-  //         next = recentCommitsViewFocus.firstFocus;
-  //       }
-  //       break;
-  //     case f.COAUTHOR_INPUT:
-  //       if (props.isMerging) {
-  //         next = f.ABORT_MERGE_BUTTON;
-  //       } else if (commitIsEnabled(false)) {
-  //         next = f.COMMIT_BUTTON;
-  //       } else {
-  //         next = recentCommitsViewFocus.firstFocus;
-  //       }
-  //       break;
-  //     case f.ABORT_MERGE_BUTTON:
-  //       next = commitIsEnabled(false)
-  //         ? f.COMMIT_BUTTON
-  //         : recentCommitsViewFocus.firstFocus;
-  //       break;
-  //     case f.COMMIT_BUTTON:
-  //       next = recentCommitsViewFocus.firstFocus;
-  //       break;
-  //   }
-  //
-  //   return Promise.resolve(next);
-  // };
-  //
-  // const retreatFocusFrom = (currentFocus) => {
-  //   const f = this.constructor.focus;
-  //
-  //   let previous = null;
-  //   switch (currentFocus) {
-  //     case f.COMMIT_BUTTON:
-  //       if (props.isMerging) {
-  //         previous = f.ABORT_MERGE_BUTTON;
-  //       } else if (showCoAuthorInput()) {
-  //         previous = f.COAUTHOR_INPUT;
-  //       } else {
-  //         previous = f.EDITOR;
-  //       }
-  //       break;
-  //     case f.ABORT_MERGE_BUTTON:
-  //       previous = showCoAuthorInput() ? f.COAUTHOR_INPUT : f.EDITOR;
-  //       break;
-  //     case f.COAUTHOR_INPUT:
-  //       previous = f.EDITOR;
-  //       break;
-  //     case f.EDITOR:
-  //       previous = f.COMMIT_PREVIEW_BUTTON;
-  //       break;
-  //     case f.COMMIT_PREVIEW_BUTTON:
-  //       previous = stagingViewFocus.lastFocus;
-  //       break;
-  //   }
-  //
-  //   return Promise.resolve(previous);
-  // };
-  //
-  // const setFocus = (currentFocus) => {
-  //   let fallback = false;
-  //   const focusElement = (element) => {
-  //     if (!element) return false;
-  //     element.focus();
-  //     return true;
-  //   };
-  //
-  //   if (currentFocus === focus.states.COMMIT_PREVIEW_BUTTON) {
-  //     if (focusElement(refCommitPreviewButton)) {
-  //       return true;
-  //     }
-  //   }
-  //
-  //   if (currentFocus === focus.states.EDITOR) {
-  //     if (refEditorComponent) {
-  //       if (props.messageBuffer.getText().length > 0 && !isValidMessage()) {
-  //         // There is likely a commit message template present. We want the
-  //         // cursor to be at the beginning, not at the end of the template.
-  //
-  //         // @ts-ignore
-  //         refEditorComponent.getModel().setCursorBufferPosition([0, 0]);
-  //         // @ts-ignore
-  //         refEditorComponent.getElement().focus();
-  //         return true;
-  //       }
-  //     }
-  //   }
-  //
-  //   if (currentFocus === focus.states.ABORT_MERGE_BUTTON) {
-  //     if (focusElement(refAbortMergeButton)) {
-  //       return true;
-  //     }
-  //     fallback = true;
-  //   }
-  //
-  //   if (currentFocus === focus.states.COMMIT_BUTTON) {
-  //     if (focusElement(refCommitButton)) {
-  //       return true;
-  //     }
-  //     fallback = true;
-  //   }
-  //
-  //   if (currentFocus === focus.states.COAUTHOR_INPUT) {
-  //     if (focusElement(refCoAuthorSelect)) {
-  //       return true;
-  //     }
-  //     fallback = true;
-  //   }
-  //
-  //   if (currentFocus === focus.lastFocus) {
-  //     if (commitIsEnabled(false)) {
-  //       return setFocus(focus.states.COMMIT_BUTTON);
-  //     } else if (props.isMerging) {
-  //       return setFocus(focus.states.ABORT_MERGE_BUTTON);
-  //     } else if (showCoAuthorInput()) {
-  //       return setFocus(focus.states.COAUTHOR_INPUT);
-  //     } else {
-  //       return setFocus(focus.states.EDITOR);
-  //     }
-  //   }
-  //
-  //   if (fallback && refEditorComponent) {
-  //     // @ts-ignore
-  //     refEditorComponent.getElement().focus();
-  //     return true;
-  //   }
-  //
-  //   return false;
-  // };
-
-  // const getFocus = (element) => {
-  //   if (!refRoot) return null;
-  //   return refRoot.contains(element) ? stagingViewFocus.states.STAGING : null;
-  // };
-  //
-  // focusManager.setOverrides({
-  //   advanceFocusFrom,
-  //   retreatFocusFrom,
-  //   getFocus,
-  //   setFocus
-  // });
 
   // console.log('[CommitView] props:', props);
 
@@ -406,15 +246,15 @@ export default function CommitView(props: CommitViewProps) {
   createEffect(() => scheduleShowWorking(props.isCommitting));
 
   onMount(() => {
-    setAutoWrap(props.config.get('github.automaticCommitMessageWrapping'));
+    setAutoWrap(props.config.get(configKey('automaticCommitMessageWrapping')));
     subscriptions.add(
       props.config.onDidChange(
-        'github.automaticCommitMessageWrapping',
+        configKey('automaticCommitMessageWrapping'),
         ({ newValue }) => setAutoWrap(newValue)
+      ),
+      props.messageBuffer.onDidChange(() =>
+        setCommitMessageText(props.messageBuffer.getText())
       )
-      // props.messageBuffer.onDidChange((event) =>
-      //   setMessageBuffer(event.newB)
-      // )
     );
     let editor = refEditor();
     if (editor) {
@@ -459,7 +299,7 @@ export default function CommitView(props: CommitViewProps) {
   // }
 
   const isValidMessage = () =>
-    props.messageBuffer.getText().replace(/^#.*$/gm, '').trim().length !== 0;
+    commitMessageText().replace(/^#.*$/gm, '').trim().length !== 0;
   const isSingleLineMessage = () =>
     props.messageBuffer.getText().split(LINE_ENDING_REGEX).length === 1;
 
@@ -478,7 +318,7 @@ export default function CommitView(props: CommitViewProps) {
       props.stagedChangesExist &&
       !props.mergeConflictsExist &&
       props.lastCommit?.isPresent() &&
-      (props.deactivateCommitBox || isValidMessage)
+      (props.deactivateCommitBox || isValidMessage())
     );
   });
 
@@ -574,12 +414,12 @@ export default function CommitView(props: CommitViewProps) {
       return;
     }
 
-    let excluded = props.config.get('github.excludedUsers');
+    let excluded = props.config.get(configKey('excludedUsers'));
     if (excluded !== '') {
       excluded += ', ';
     }
     excluded += (author as AbstractAuthor).getEmail();
-    props.config.set('github.excludedUsers', excluded);
+    props.config.set(configKey('excludedUsers'), excluded);
   };
 
   const hasFocus = () => {
@@ -598,22 +438,31 @@ export default function CommitView(props: CommitViewProps) {
     };
   };
 
-  // TODO
-  // const getFocus = (element) => {
-  //
-  // };
-
-  let commitPreviewButtonRef;
+  let commitPreviewButtonRef: HTMLButtonElement | undefined;
   let coAuthorToggleButtonRef;
   let hardWrapToggleButtonRef;
   let expandToggleButtonRef;
-  let abortMergeButtonRef;
-  let commitButtonRef;
+  let abortMergeButtonRef: HTMLButtonElement | undefined;
+  let commitButtonRef: HTMLButtonElement | undefined;
 
   const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
   const [_refEditorElement, setRefEditorElement] = createSignal<
     TextEditorElement | undefined
   >();
+
+  // FOCUS MANAGEMENT
+  // ================
+
+  const focusGroup = useContext(FocusableGroupContext);
+
+  const focusEditor = (element: HTMLElement) => {
+    element.focus();
+    // A commit message template is likely present. Put the cursor at the
+    // beginning rather than the end.
+    if (props.messageBuffer.getText().length > 0 && !isValidMessage()) {
+      refEditor()?.setCursorBufferPosition([0, 0]);
+    }
+  };
 
   // const [textEditorAttached, setTextEditorAttached] = createSignal(false);
   // const onDidAttachTextEditor = () => {
@@ -635,13 +484,11 @@ export default function CommitView(props: CommitViewProps) {
     remainingCharactersClassName
   );
 
-  const showAbortMergeButton = props.isMerging;
-
   const toggleHardWrap = () => {
     const currentSetting = props.config.get(
-      'github.automaticCommitMessageWrapping'
+      configKey('automaticCommitMessageWrapping')
     );
-    props.config.set('github.automaticCommitMessageWrapping', !currentSetting);
+    props.config.set(configKey('automaticCommitMessageWrapping'), !currentSetting);
   };
 
   const commitIsEnabled = (amend: boolean = false) => {
@@ -672,7 +519,7 @@ export default function CommitView(props: CommitViewProps) {
         }
       }
     } else {
-      // setFocus(focus.states.EDITOR);
+      void focusGroup?.focus(COMMIT_EDITOR);
     }
   };
 
@@ -771,7 +618,10 @@ export default function CommitView(props: CommitViewProps) {
 
       <div class="github-CommitView-buttonWrapper">
         <button
-          ref={commitPreviewButtonRef}
+          ref={mergeRefs(
+            (el: HTMLButtonElement) => (commitPreviewButtonRef = el),
+            focusStop(COMMIT_PREVIEW_BUTTON)
+          )}
           class="github-CommitView-commitPreview github-CommitView-button btn"
           disabled={!props.stagedChangesExist}
           onClick={props.toggleCommitPreview}
@@ -784,7 +634,10 @@ export default function CommitView(props: CommitViewProps) {
 
       <div class={commitViewEditorClassNames()}>
         <AtomTextEditor
-          ref={setRefEditorElement}
+          ref={mergeRefs<TextEditorElement>(
+            setRefEditorElement,
+            focusStop(COMMIT_EDITOR, { focus: focusEditor })
+          )}
           refModel={setRefEditor}
           softWrapped={true}
           placeholderText="Commit message"
@@ -851,29 +704,39 @@ export default function CommitView(props: CommitViewProps) {
       </Show>
 
       <Show when={showCoAuthorInput()}>
-        <ObserveModel
-          model={props.userStore}
-          fetchData={() => Promise.resolve(props.userStore.getUsers())}
+        <div
+          class="github-CommitView-coAuthorEditorWrapper"
+          ref={focusStop(COAUTHOR_INPUT, {
+            focus: () => refCoAuthorSelect?.focus()
+          })}
         >
-          {(mentionableUsers: AbstractAuthor[]) => {
-            // TODO: Implement equivalent
-            return (
-              <Select
-                ref={refCoAuthorSelect}
-                class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
-                placeholder="Co-Authors"
-                options={mentionableUsers}
-              />
-            );
-          }}
-        </ObserveModel>
+          <ObserveModel
+            model={props.userStore}
+            fetchData={() => Promise.resolve(props.userStore.getUsers())}
+          >
+            {(mentionableUsers: AbstractAuthor[]) => {
+              // TODO: Implement equivalent
+              return (
+                <Select
+                  ref={refCoAuthorSelect}
+                  class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
+                  placeholder="Co-Authors"
+                  options={mentionableUsers}
+                />
+              );
+            }}
+          </ObserveModel>
+        </div>
       </Show>
 
       <footer class="github-CommitView-bar">
-        <Show when={showAbortMergeButton}>
+        <Show when={props.isMerging}>
           <button
             type="button"
-            ref={abortMergeButtonRef}
+            ref={mergeRefs(
+              (el: HTMLButtonElement) => (abortMergeButtonRef = el),
+              focusStop(ABORT_MERGE_BUTTON)
+            )}
             class="btn github-CommitView-button github-CommitView-abortMerge is-secondary"
             onClick={abortMerge}
           >
@@ -881,7 +744,10 @@ export default function CommitView(props: CommitViewProps) {
           </button>
         </Show>
         <button
-          ref={commitButtonRef}
+          ref={mergeRefs(
+            (el: HTMLButtonElement) => (commitButtonRef = el),
+            focusStop(COMMIT_BUTTON)
+          )}
           class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"
           onClick={commit}
           disabled={!commitIsEnabledIfNotAmending()}

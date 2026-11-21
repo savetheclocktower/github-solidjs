@@ -1,6 +1,6 @@
-import gql from "gql-dedup";;
+import { graphql } from '../../graphql/index';
 
-export const COMMIT_VIEW_COMMIT = gql`
+export const COMMIT_VIEW_COMMIT = graphql(`
   fragment commitView_commit on Commit {
     author {
       name
@@ -22,4 +22,4 @@ export const COMMIT_VIEW_COMMIT = gql`
     messageHeadlineHTML
     commitUrl
   }
-`;
+`);

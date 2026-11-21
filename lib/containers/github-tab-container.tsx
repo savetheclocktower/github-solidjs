@@ -28,7 +28,7 @@ import Repository from '../models/repository';
 
 import GitHubTabController from '../controllers/github-tab-controller';
 
-import { GithubTabItemViewProps } from '../items/github-tab-item';
+import type { GithubTabItemViewProps } from '../items/github-tab-item-view';
 // import { PasswordOutcome } from '../shared/keytar-strategy';
 import Console from '../utils/console';
 

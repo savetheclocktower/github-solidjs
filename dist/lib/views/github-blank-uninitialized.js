@@ -3,7 +3,7 @@
 var web = require('../../web.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var solid = require('../../solid.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-Local-Uninit github-Blank"><main class=github-Blank-body><div class="github-Blank-LargeIcon icon icon-mark-github"></div><p class=github-Blank-context>This repository is not yet version controlled by git.</p><p class=github-Blank-option><button class="github-Blank-actionBtn btn icon icon-globe">Initialize and publish on GitHub...</button></p><p class=github-Blank-explanation>Create a new GitHub repository, then track the existing content within this directory as a git repository configured to push there.</p><p class="github-Blank-footer github-Blank-explanation">To initialize this directory as a git repository without publishing it to GitHub, visit the<button class=github-Blank-tabLink>Git tab.`);

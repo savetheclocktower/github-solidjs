@@ -1,7 +1,7 @@
 'use strict';
 
 var atom$1 = require('atom');
-var require$$0$1 = require('electron');
+var electron = require('electron');
 var eventKit = require('./event-kit.js');
 var path = require('path');
 var querystring = require('querystring');
@@ -15,10 +15,10 @@ var require$$3 = require('events');
 var util = require('util');
 var solid = require('./solid.js');
 var lib_atom_paneItem = require('./lib/atom/pane-item.js');
-var index$3 = require('./index2.js');
+var index$2 = require('./index2.js');
 var lib_models_modelObserver = require('./lib/models/model-observer.js');
 var lib_models_patch_patchBuffer = require('./lib/models/patch/patch-buffer.js');
-var index$1 = require('./index3.js');
+var remote = require('@electron/remote');
 var childProcess = require('child_process');
 var dugite = require('dugite');
 var whatTheDiff = require('what-the-diff');
@@ -38,7 +38,7 @@ var lib_models_remote = require('./lib/models/remote.js');
 var lib_models_repositoryStates_cache_keys = require('./lib/models/repository-states/cache/keys.js');
 var web = require('./web.js');
 var lib_atom_octicon = require('./lib/atom/octicon.js');
-var index$2 = require('./index4.js');
+var index$1 = require('./index3.js');
 var lib_atom_commands = require('./lib/atom/commands.js');
 var lib_atom_button = require('./lib/atom/button.js');
 var lib_views_filePatchMetaView = require('./lib/views/file-patch-meta-view.js');
@@ -9848,7 +9848,7 @@ var _tmpl$$6 = /*#__PURE__*/web.template(`<div><strong><code></code></strong><ul
   _tmpl$1 = /*#__PURE__*/web.template(`<div class=github-GitTimingsView><div class=github-GitTimingsView-header><button class="import-button btn">Import`);
 const {
   dialog
-} = index$1.remote;
+} = remote;
 const genArray = memoize(function genArray(interval, count) {
   const arr = [];
   for (let i = 1; i <= count; i++) {
@@ -10404,7 +10404,7 @@ class GitShellOutStrategy {
     }
     this.prompt = options.prompt;
     this.workerManager = options.workerManager;
-    headless ?? (headless = !index$1.remote.getCurrentWindow().isVisible());
+    headless ?? (headless = !remote.getCurrentWindow().isVisible());
   }
   /**
    * Provide an asynchronous callback to be used to request input from the user
@@ -11910,7 +11910,7 @@ function BareDecoration(rawProps) {
   let node;
   if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
     node = document.createElement('div');
-    node.className = index$2.classnames('react-atom-decoration', props.class);
+    node.className = index$1.classnames('react-atom-decoration', props.class);
   }
   // Some kinds of decorations just apply a class name to an empty element.
   // Others inject arbitrary content into the editor.
@@ -12449,7 +12449,7 @@ function stopPropagation(e) {
   e.stopPropagation();
 }
 function HunkHeaderView(props) {
-  let rootClassNames = index$2.classnames('github-HunkHeaderView', {
+  let rootClassNames = index$1.classnames('github-HunkHeaderView', {
     'github-HunkHeaderView--isSelected': props.isSelected,
     'github-HunkHeaderView--isHunkMode': props.selectionMode === 'hunk'
   });
@@ -12710,7 +12710,7 @@ function MultiFilePatchView(rawProps) {
     suppressChanges = false;
     didChangeSelectedRows();
   }));
-  const rootClassNames = () => index$2.classnames('github-FilePatchView', {
+  const rootClassNames = () => index$1.classnames('github-FilePatchView', {
     [`github-FilePatchView--${props.stagingStatus}`]: props.stagingStatus,
     'github-FilePatchView--blank': !props.multiFilePatch.anyPresent(),
     'github-FilePatchView--hunkMode': props.selectionMode === 'hunk'
@@ -13376,8 +13376,8 @@ function MultiFilePatchView(rawProps) {
                 let isEmpty = filePatch.getMarker().getRange().isEmpty();
                 let atEnd = filePatch.getStartRange().start.isEqual(props.multiFilePatch.getBuffer().getEndPosition());
                 let position = isEmpty && atEnd ? 'after' : 'before';
-                let symlinkRemovedClassNames = index$2.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
-                let symlinkAddedClassNames = index$2.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
+                let symlinkRemovedClassNames = index$1.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
+                let symlinkAddedClassNames = index$1.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
                 const toggleVerb = props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
                 let selectedHunks = new Set(Array.from(props.selectedRows, row => props.multiFilePatch.getHunkAt(row)));
                 const showDiff = () => props.multiFilePatch.expandFilePatch(filePatch);
@@ -13991,7 +13991,7 @@ function ChangedFileContainer(props) {
     }
     const before = () => emitter.emit('will-update-patch');
     const after = patch => emitter.emit('did-update-patch', patch);
-    return await index$3.pProps({
+    return await index$2.pProps({
       multiFilePatch: repo.getFilePatchForPath(props.relPath, {
         staged,
         patchBuffer: patchBuffer,
@@ -14633,6 +14633,15 @@ function assignRef(ref, value) {
     ref = value;
   }
 }
+/**
+ * Combines several ref callbacks into one, for elements that need more than
+ * one ref (e.g., a local variable and a `focusStop`).
+ */
+function mergeRefs(...refs) {
+  return value => {
+    for (let ref of refs) ref?.(value);
+  };
+}
 function debounce(fn, waitMs) {
   let timeout;
   return (...args) => {
@@ -14673,7 +14682,7 @@ function narrow(accessor, guard) {
 const {
   BrowserWindow,
   getCurrentWebContents
-} = require$$0$1.remote;
+} = electron.remote;
 class WorkerManager {
   static getInstance() {
     this.instance ?? (this.instance = new WorkerManager());
@@ -15000,7 +15009,7 @@ class RendererProcess {
         this.emitter.emit(type, data);
       }
     };
-    require$$0$1.ipcRenderer.on(Worker.channelName, handleMessages);
+    electron.ipcRenderer.on(Worker.channelName, handleMessages);
     // @ts-ignore
     this.emitter.on('renderer-ready', ({
       pid
@@ -15020,7 +15029,7 @@ class RendererProcess {
     // write operations upon renderer crashing.
     this.emitter.on('exec-started', this.onExecStarted);
     this.subscriptions.add(new eventKit.eventKitExports.Disposable(() => {
-      require$$0$1.ipcRenderer.removeListener(Worker.channelName, handleMessages);
+      electron.ipcRenderer.removeListener(Worker.channelName, handleMessages);
     }));
   }
   executeOperation(operation) {
@@ -15246,6 +15255,7 @@ exports.isStatusCode = isStatusCode;
 exports.isTextEditor = isTextEditor;
 exports.isValidWorkdir = isValidWorkdir;
 exports.last = last;
+exports.mergeRefs = mergeRefs;
 exports.narrow = narrow;
 exports.normalizeGitHelperPath = normalizeGitHelperPath;
 exports.pluralize = pluralize;

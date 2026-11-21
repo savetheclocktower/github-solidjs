@@ -2,7 +2,8 @@
 
 var index = require('../index.js');
 var lib_actionPipeline = require('./action-pipeline.js');
-var lib_gitPromptServer = require('../worker-manager.js');
+var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+var lib_helpers = require('../helpers.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -10,47 +11,51 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('atom');
-require('electron');
-require('../event-kit.js');
-require('querystring');
-require('os');
-require('events');
-require('../solid.js');
-require('./atom/pane-item.js');
-require('../web.js');
-require('./items/stub-item.js');
-require('./atom/uri-pattern.js');
-require('url');
-require('../index2.js');
-require('./models/model-observer.js');
-require('./models/patch/patch-buffer.js');
-require('../index3.js');
+require('../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
+require('../event-kit.js');
+require('os');
 require('what-the-diff');
 require('what-the-status');
 require('./async-queue.js');
+require('./git-prompt-server.js');
 require('net');
+require('./git-temp-dir.js');
 require('./models/author.js');
 require('./models/patch/file.js');
+require('./views/git-timings-view.js');
+require('../web.js');
+require('../solid.js');
+require('atom');
+require('./atom/octicon.js');
+require('../index2.js');
+require('./worker-manager.js');
+require('electron');
+require('querystring');
+require('events');
+require('./items/changed-file-item.js');
+require('./atom/uri-pattern.js');
+require('url');
+require('../file-patch-pane-item.js');
+require('../base-pane-item.js');
+require('./models/branch-set.js');
 require('./models/branch.js');
+require('./models/commit.js');
+require('./models/patch/builder.js');
 require('../console.js');
+require('./models/patch/file-patch.js');
 require('./models/patch/patch.js');
 require('./models/patch/hunk.js');
 require('./models/patch/region.js');
 require('./models/patch/multi-file-patch.js');
+require('./models/patch/patch-buffer.js');
 require('./models/operation-states.js');
+require('./models/remote-set.js');
 require('./models/remote.js');
 require('./models/endpoint.js');
 require('./models/repository-states/cache/keys.js');
-require('./atom/octicon.js');
-require('../index4.js');
-require('./atom/commands.js');
-require('./atom/button.js');
-require('./views/file-patch-meta-view.js');
-require('./atom/keystroke.js');
-require('./views/loading-view.js');
 
 // Note: Middleware that catches errors should re-throw the errors so that they
 // propogate and other middleware in the pipeline can be made aware of the
@@ -101,7 +106,7 @@ function manager({
       const result = await next();
       return result;
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         if (/rejected[\s\S]*failed to push/.test(error.stdErr)) {
           notifications.addError('Push rejected', {
             description: 'The tip of your current branch is behind its remote counterpart.' + ' Try pulling before pushing.<br />To force push, hold `cmd` or `ctrl` while clicking.',
@@ -133,7 +138,7 @@ function manager({
       const result = await next();
       return result;
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         repository.didPullError();
         if (/error: Your local changes to the following files would be overwritten by merge/.test(error.stdErr)) {
           const lines = error.stdErr.split('\n');
@@ -179,7 +184,7 @@ function manager({
       const result = await next();
       return result;
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         notifications.addError('Unable to fetch', {
           detail: error.stdErr,
           dismissable: true
@@ -204,7 +209,7 @@ function manager({
       const result = await next();
       return result;
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         const message = options.createNew ? 'Cannot create branch' : 'Checkout aborted';
         let detail = undefined;
         let description = undefined;
@@ -240,7 +245,7 @@ function manager({
       });
       return choice === 0;
     }
-    const commitMessageEditors = lib_gitPromptServer.getCommitMessageEditors(repository, workspace);
+    const commitMessageEditors = lib_helpers.getCommitMessageEditors(repository, workspace);
     if (commitMessageEditors.length > 0) {
       if (!commitMessageEditors.some(e => e.isModified()) || confirmCommit()) {
         await next();
@@ -253,7 +258,7 @@ function manager({
   commitPipeline.addMiddleware('clean-up-disk-commit-msg', async (next, repository) => {
     await next();
     try {
-      await index.libExports.remove(lib_gitPromptServer.getCommitMessagePath(repository));
+      await index.libExports.remove(lib_helpers.getCommitMessagePath(repository));
     } catch (error) {
       // do nothing
     }
@@ -271,12 +276,12 @@ function manager({
       const result = await next();
       const template = await repository.fetchCommitMessageTemplate();
       repository.setCommitMessage(template || '');
-      lib_gitPromptServer.destroyFilePatchPaneItems({
+      lib_helpers.destroyFilePatchPaneItems({
         onlyStaged: true
       }, workspace);
       return result;
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         notifications.addError('Unable to commit', {
           detail: error.stdErr,
           dismissable: true
@@ -292,7 +297,7 @@ function manager({
     try {
       return await next();
     } catch (error) {
-      if (error instanceof lib_gitPromptServer.GitError) {
+      if (error instanceof lib_compositeGitStrategy.GitError) {
         let detail = error.stdErr;
         if (error.stdErr.match(/^fatal: remote .* already exists\./)) {
           detail = `The repository already contains a remote named ${remoteName}.`;

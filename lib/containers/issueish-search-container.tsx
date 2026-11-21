@@ -1,12 +1,4 @@
-import {
-  CheckSuiteConnection,
-  Issue,
-  PullRequest,
-  SearchResultItemConnection,
-  User
-} from '@octokit/graphql-schema';
 import { UseQueryOptions, useQuery } from '@tanstack/solid-query';
-import { Disposable } from 'atom';
 import {
   Accessor,
   Match,
@@ -20,88 +12,20 @@ import { Endpoint } from '../models/endpoint';
 import Issueish from '../models/issueish';
 import Search from '../models/search';
 
-import IssueishListController from '../controllers/issueish-list-controller';
+import IssueishListController, {
+  ISSUEISH_LIST_CONTROLLER_RESULTS
+} from '../controllers/issueish-list-controller';
 
-import { CHECK_RUNS_ACCUMULATOR_CHECK_SUITE } from '../accumulators/check-runs-accumulator';
 import { ResultOf, VariablesOf, graphql } from '../graphql/index';
 import { CHECK_RUN_PAGE_SIZE, CHECK_SUITE_PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
-import { getGraphQLClient } from '../queries/client';
 import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
-import { CHECK_SUITE_VIEW_CHECK_SUITE } from '../views/check-suite-view';
+import { QueryError } from '../views/query-error-view';
 
 const DEBUG = true;
 const CONSOLE = new Console('[IssueishSearchContainer]', { enabled: DEBUG });
 
-export const CHECK_SUITES_ACCUMULATOR_COMMIT = graphql(
-  `
-    fragment checkSuitesAccumulator_commit on Commit {
-      id
-      checkSuites(first: $checkSuiteCount, after: $checkSuiteCursor) {
-        pageInfo {
-          hasNextPage
-          endCursor
-        }
-
-        edges {
-          cursor
-          node {
-            id
-            status
-            conclusion
-
-            ...checkSuiteView_checkSuite
-            ...checkRunsAccumulator_checkSuite
-          }
-        }
-      }
-    }
-  `,
-  [CHECK_SUITE_VIEW_CHECK_SUITE, CHECK_RUNS_ACCUMULATOR_CHECK_SUITE]
-);
-
-const ISSUEISH_LIST_CONTROLLER_RESULTS = graphql(
-  `
-    fragment issueishListController_results on PullRequest {
-      number
-      title
-      url
-      author {
-        login
-        avatarUrl
-      }
-      createdAt
-      headRefName
-
-      repository {
-        id
-        name
-        owner {
-          login
-        }
-      }
-
-      commits(last: 1) {
-        nodes {
-          commit {
-            status {
-              contexts {
-                id
-                state
-              }
-            }
-
-            ...checkSuitesAccumulator_commit
-          }
-        }
-      }
-    }
-  `,
-  [CHECK_SUITES_ACCUMULATOR_COMMIT]
-);
-
-// ${}
 const QUERY = graphql(
   `
     query issueishSearchContainerQuery(
@@ -129,7 +53,8 @@ function createIssueishSearchContainerQuery(
 ) {
   const client = useGithubClient();
 
-  let $query = useQuery<QueryData>(() => {
+  // `gqlQuery` throws only `QueryError`s.
+  let $query = useQuery<QueryData, QueryError>(() => {
     let vars = variables();
     return {
       queryKey: KEYS.issueishSearchContainer(vars.searchQuery),
@@ -163,10 +88,14 @@ function createIssueishSearchContainerQuery(
 
 type QueryParams = VariablesOf<typeof QUERY>;
 type QueryData = ResultOf<typeof QUERY>;
+type SearchNode = NonNullable<QueryData['search']['nodes']>[number];
+type PullRequestResult = ResultOf<typeof ISSUEISH_LIST_CONTROLLER_RESULTS>;
 
-// type QueryData = {
-//   search: Pick<SearchResultItemConnection, 'issueCount' | 'nodes'>;
-// };
+// The search can return any kind of node, but only pull requests select any
+// fields; everything else comes back as (at most) a `__typename`.
+function isPullRequestResult(node: SearchNode): node is PullRequestResult {
+  return node != null && 'number' in node;
+}
 
 interface IssueishSearchContainerProps {
   // Connection information
@@ -203,8 +132,6 @@ export default function IssueishSearchContainer(
     rawProps
   );
   CONSOLE.log('Props:', props);
-
-  let sub = new Disposable();
 
   const variables = () => ({
     searchQuery: props.search.createQuery(),
@@ -243,7 +170,9 @@ export default function IssueishSearchContainer(
       <Match when={$query.isSuccess}>
         <IssueishListController
           total={$query.data!.search.issueCount}
-          results={$query.data!.search.nodes as Array<PullRequest | Issue>}
+          results={($query.data!.search.nodes ?? []).filter(
+            isPullRequestResult
+          )}
           isLoading={false}
           {...controllerProps()}
         />

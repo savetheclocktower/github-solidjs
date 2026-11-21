@@ -1,23 +1,12 @@
 import { CommandRegistry, Workspace } from 'atom';
-import { createSignal } from 'solid-js';
-
-import URIPattern from '../atom/uri-pattern';
+import { createSignal, onCleanup, useContext } from 'solid-js';
 
 import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
 
+import { FocusableGroupContext } from '../focusable-group';
 import CommitDetailItem from '../items/commit-detail-item';
-import RecentCommitsView from '../views/recent-commits-view';
-
-function paneItemHasURI(item: any): item is { getURI(): string } {
-  return 'getURI' in item && typeof item.getURI === 'function';
-}
-
-function paneItemCanPreventFocus(
-  item: any
-): item is { preventFocus(): unknown } {
-  return 'preventFocus' in item && typeof item.preventFocus === 'function';
-}
+import RecentCommitsView, { RECENT_COMMIT } from '../views/recent-commits-view';
 
 interface RecentCommitsControllerProps {
   commits: AbstractCommit[];
@@ -35,27 +24,25 @@ export default function RecentCommitsController(
 ) {
   const [selectedCommitSha, setSelectedCommitSha] = createSignal<string>('');
 
+  // When a commit from this repository becomes the active pane item, select
+  // it in the list.
   const updateSelectedCommit = () => {
     let workdir = props.repository.getWorkingDirectoryPath();
     if (!workdir) return;
     let activeItem = props.workspace.getActivePaneItem();
-    const pattern = new URIPattern(
-      decodeURIComponent(CommitDetailItem.buildURI(workdir, '{sha}'))
-    );
-
-    if (paneItemHasURI(activeItem)) {
-      let match = pattern.matches(activeItem.getURI());
-      let { sha } = match.getParams();
-      if (
-        match.ok() &&
-        sha &&
-        !Array.isArray(sha) &&
-        sha !== selectedCommitSha()
-      ) {
-        return setSelectedCommitSha(sha);
-      }
+    if (!(activeItem instanceof CommitDetailItem)) return;
+    if (activeItem.getWorkingDirectory() !== workdir) return;
+    if (activeItem.getSha() !== selectedCommitSha()) {
+      setSelectedCommitSha(activeItem.getSha());
     }
   };
+
+  const activeItemSubscription = props.workspace.onDidChangeActivePaneItem(
+    updateSelectedCommit
+  );
+  onCleanup(() => activeItemSubscription.dispose());
+
+  const focusGroup = useContext(FocusableGroupContext);
 
   const openCommit = async ({
     sha,
@@ -73,9 +60,9 @@ export default function RecentCommitsController(
     let uri = CommitDetailItem.buildURI(workdir, sha);
     console.log('[RecentCommitsController] Opening URI:', uri);
     let item = await props.workspace.open(uri, { pending: true });
-    if (preserveFocus && paneItemCanPreventFocus(item)) {
-      item.preventFocus?.();
-      // setFocus(RecentCommitsController.focus.RECENT_COMMIT);
+    if (preserveFocus && item instanceof CommitDetailItem) {
+      item.preventFocus();
+      void focusGroup?.focus(RECENT_COMMIT);
     }
   };
 
@@ -101,22 +88,6 @@ export default function RecentCommitsController(
   const selectPreviousCommit = () =>
     setSelectedCommitIndex((prev) => Math.max(prev - 1, 0));
 
-  // const getFocus = () => {
-  //   // TODO
-  // };
-  //
-  // const setFocus = (_x) => {
-  //   // TODO
-  // };
-  //
-  // const advanceFocusFrom = (focus) => {
-  //   // TODO
-  // };
-  //
-  // const retreatFocusFrom = (focus) => {
-  //   // TODO
-  // };
-
   let refCommitsView: HTMLDivElement | undefined;
 
   return (
@@ -134,5 +105,3 @@ export default function RecentCommitsController(
     />
   );
 }
-
-RecentCommitsController.focus = RecentCommitsView.focus;

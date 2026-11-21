@@ -6,53 +6,33 @@ var lib_utils_console = require('../../console.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
 var whatTheDiff = require('what-the-diff');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_models_patch_builder = require('../models/patch/builder.js');
 var lib_models_patch_filter = require('../models/patch/filter.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+var lib_helpers = require('../../helpers.js');
+require('../models/patch/file.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('util');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
-require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 
 var _PullRequestPatchFetcher_instances, _PullRequestPatchFetcher_aborted, _PullRequestPatchFetcher_getDiffUrl, _PullRequestPatchFetcher_buildPatch;
 class FetchPatchError extends Error {
@@ -177,8 +157,8 @@ _PullRequestPatchFetcher_instances = new WeakSet(), _PullRequestPatchFetcher_abo
     // see https://git-scm.com/docs/git-diff#_generating_patches_with_p
     return {
       ...diff,
-      newPath: diff.newPath ? lib_gitPromptServer.toNativePathSep(diff.newPath.replace(/^[a|b]\//, '')) : diff.newPath,
-      oldPath: diff.oldPath ? lib_gitPromptServer.toNativePathSep(diff.oldPath.replace(/^[a|b]\//, '')) : diff.oldPath
+      newPath: diff.newPath ? lib_helpers.toNativePathSep(diff.newPath.replace(/^[a|b]\//, '')) : diff.newPath,
+      oldPath: diff.oldPath ? lib_helpers.toNativePathSep(diff.oldPath.replace(/^[a|b]\//, '')) : diff.oldPath
     };
   });
   let options = {
@@ -188,7 +168,7 @@ _PullRequestPatchFetcher_instances = new WeakSet(), _PullRequestPatchFetcher_abo
   if (this.largeDiffThreshold) {
     options.largeDiffThreshold = this.largeDiffThreshold;
   }
-  const mfp = lib_gitPromptServer.buildMultiFilePatch(diffs, options);
+  const mfp = lib_models_patch_builder.buildMultiFilePatch(diffs, options);
   return mfp;
 };
 function PullRequestPatchContainer(props) {

@@ -21,7 +21,8 @@
       {
         "name": "gql.tada/ts-plugin",
         "schema": "./lib/graphql/schema.docs.graphql",
-        "tadaOutputLocation": "./lib/types/graphql-env.d.ts"
+        "tadaOutputLocation": "./lib/types/graphql-env.d.ts",
+        "tadaTurboLocation": "./lib/types/graphql-cache.d.ts"
       }
     ]
   },

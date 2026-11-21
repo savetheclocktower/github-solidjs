@@ -1,6 +1,4 @@
-import { CommandRegistry, Config, KeymapManager, TooltipManager, Workspace } from 'atom';
-import GithubLoginModel from '../models/github-login-model';
-import WorkdirContextPool from '../models/workdir-context-pool';
+import BasePaneItem from '../atom/base-pane-item';
 export type OpenFilesTabEvent = {
     changedFilePath: string;
     changedFilePosition: number;
@@ -11,26 +9,36 @@ export declare enum SubTab {
     COMMITS = 2,
     FILES = 3
 }
-export interface IssueishDetailItemViewProps {
-    workdirContextPool: WorkdirContextPool;
-    loginModel: GithubLoginModel;
-    initSelectedTab?: SubTab;
-    commands: CommandRegistry;
-    config: Config;
-    keymaps: KeymapManager;
-    tooltips: TooltipManager;
-    workspace: Workspace;
-}
-declare function IssueishDetailItemView(rawProps: IssueishDetailItemViewProps): import("solid-js").JSX.Element;
-export default class IssueishDetailItem {
-    static URI_PATTERN: string;
+/**
+ * An issue or pull request on GitHub. Its view is `IssueishDetailItemView`.
+ */
+export default class IssueishDetailItem extends BasePaneItem {
     static buildURI({ host, owner, repo, number, workdir }: {
         host: string;
         owner: string;
         repo: string;
         number: number;
-        workdir?: string;
+        workdir?: string | null;
     }): string;
-    static View: typeof IssueishDetailItemView;
+    static matches(uri: string): boolean;
+    readonly host: string;
+    readonly owner: string;
+    readonly repo: string;
+    readonly issueishNumber: number;
+    /** May be empty if the issueish isn't associated with a local repo. */
+    readonly workingDirectory: string;
+    private title;
+    constructor(uri: string);
+    getTitle(): string;
+    copy(): IssueishDetailItem;
+    getWorkingDirectory(): string;
+    /**
+     * Switches the view to its Files tab, scrolled to the given file and
+     * position. Called by the Reviews pane.
+     */
+    openFilesTab(event: OpenFilesTabEvent): void;
+    /** For the view, which owns the selected tab. */
+    onDidRequestFilesTab(callback: (event: OpenFilesTabEvent) => unknown): import("event-kit").Disposable;
+    /** Called by the view once it knows the issueish's actual title. */
+    setTitle(title: string): void;
 }
-export {};

@@ -20,7 +20,7 @@ import Repository from '../models/repository';
 
 import ChangedFileController from '../controllers/changed-file-controller';
 
-import { ChangedFileItemViewProps } from '../items/changed-file-item';
+import type { ChangedFileItemViewProps } from '../items/changed-file-item-view';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 
@@ -45,6 +45,8 @@ export type ChangedFileContainerProps = ChangedFileItemViewProps & {
   itemType: ItemType;
   destroy(): void;
   refEditor?: Ref<TextEditor>;
+  /** Called whenever a new version of the patch has loaded. */
+  onDidLoadPatch?(multiFilePatch: MultiFilePatch): void;
   relPath: string;
   workingDirectory: string;
   stagingStatus: 'staged' | 'unstaged';
@@ -126,6 +128,9 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
     let newData = observer.getActiveModelData();
     console.log('[ChangedFileContainer] didUpdate:', newData);
     setData(newData);
+    if (newData?.multiFilePatch) {
+      props.onDidLoadPatch?.(newData.multiFilePatch);
+    }
   };
 
   // Update the `ModelObserver` when the model changes.

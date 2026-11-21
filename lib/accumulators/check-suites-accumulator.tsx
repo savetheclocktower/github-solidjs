@@ -1,4 +1,3 @@
-import { CheckSuite, Commit, PullRequest } from '@octokit/graphql-schema';
 import {
   InfiniteData,
   QueryKey,
@@ -19,6 +18,7 @@ import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import { CHECK_RUN_VIEW_CHECK_RUN } from '../views/check-run-view';
 import { CHECK_SUITE_VIEW_CHECK_SUITE } from '../views/check-suite-view';
+import { NonNullableList } from '../types/util';
 import { QueryError } from '../views/query-error-view';
 
 import Accumulator from './accumulator';
@@ -56,16 +56,19 @@ export const CHECK_SUITES_ACCUMULATOR_COMMIT = graphql(
 
 type CheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
 
-// import {
-//   CheckRunsAccumulator,
-//   CheckSuitesAccumulatorProps,
-//   createCheckSuitesInfiniteQuery
-// } from '../views/issueish-list-view';
+/** A check suite as this accumulator fetches it. */
+export type CheckSuite = NonNullable<
+  NonNullableList<
+    NonNullable<
+      ResultOf<typeof CHECK_SUITES_ACCUMULATOR_COMMIT>['checkSuites']
+    >['edges']
+  >[number]['node']
+>;
 
 export type CheckSuitesAccumulatorBundle = {
   errors: Error[];
   suites: CheckSuite[];
-  runsBySuite: Map<CheckSuite, ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>[]>;
+  runsBySuite: Map<CheckSuite, CheckRun[]>;
   loading: boolean;
 };
 

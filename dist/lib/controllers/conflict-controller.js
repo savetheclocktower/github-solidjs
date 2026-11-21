@@ -1,56 +1,33 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index3.js');
+var remote = require('@electron/remote');
 var solid = require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_decoration = require('../atom/decoration.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
-require('../../_commonjsHelpers.js');
-require('electron');
+var lib_helpers = require('../../helpers.js');
 require('atom');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+require('../../index2.js');
+require('../../_commonjsHelpers.js');
+require('../atom/atom-text-editor.js');
 require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
+require('../../marker.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn btn-sm inline-block">Revert`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div><span class=github-ResolutionControls><button class="btn btn-sm inline-block">Use me</button></span><span class=github-SideDescription>`),
@@ -58,7 +35,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn btn-sm inline-block">
 const {
   Menu,
   MenuItem
-} = index.remote;
+} = remote;
 function ConflictSide(props) {
   let source = () => props.side?.getSource() ?? null;
   const useSide = () => {
@@ -75,7 +52,7 @@ function ConflictSide(props) {
   const showResolveMenu = event => props.showResolveMenu(event);
   return (() => {
     var _el$ = _tmpl$3();
-    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_atom_decoration, {
       get editor() {
         return props.editor;
       },
@@ -87,7 +64,7 @@ function ConflictSide(props) {
         return props.side.getBannerCSSClass();
       }
     }), null);
-    web.insert(_el$, () => props.side.isBannerModified() || solid.createComponent(lib_gitPromptServer.Decoration, {
+    web.insert(_el$, () => props.side.isBannerModified() || solid.createComponent(lib_atom_decoration, {
       get editor() {
         return props.editor;
       },
@@ -97,7 +74,7 @@ function ConflictSide(props) {
       type: "line",
       "class": "github-ConflictUnmodifiedBanner"
     }), null);
-    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_atom_decoration, {
       get editor() {
         return props.editor;
       },
@@ -109,7 +86,7 @@ function ConflictSide(props) {
         return props.side.getLineCSSClass();
       }
     }), null);
-    web.insert(_el$, solid.createComponent(lib_gitPromptServer.Decoration, {
+    web.insert(_el$, solid.createComponent(lib_atom_decoration, {
       get editor() {
         return props.editor;
       },
@@ -151,8 +128,8 @@ function ConflictSide(props) {
 }
 function ConflictController(rawProps) {
   let props = solid.mergeProps({
-    resolveAsSequence: lib_gitPromptServer.EMPTY_FUNCTION,
-    dismiss: lib_gitPromptServer.EMPTY_FUNCTION
+    resolveAsSequence: lib_helpers.EMPTY_FUNCTION,
+    dismiss: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
   const [chosenSide, setChosenSide] = solid.createSignal(props.conflict.getChosenSide());
   const resolveAsSequence = sources => {
@@ -199,7 +176,7 @@ function ConflictController(rawProps) {
       click: props.dismiss
     }));
     menu.popup({
-      window: index.remote.getCurrentWindow()
+      window: remote.getCurrentWindow()
     });
   };
   const ours = () => chosenSide() ? null : props.conflict.getSide(lib_models_conflicts_source.OURS);
@@ -263,7 +240,7 @@ function ConflictController(rawProps) {
           return !chosenSide().isEmpty();
         },
         get children() {
-          return solid.createComponent(lib_gitPromptServer.Decoration, {
+          return solid.createComponent(lib_atom_decoration, {
             get editor() {
               return props.editor;
             },

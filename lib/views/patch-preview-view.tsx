@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import { Config } from 'atom';
 import { Show, createEffect, createSignal, on } from 'solid-js';
 
@@ -66,7 +67,7 @@ export default function PatchPreviewView(props: PatchPreviewViewProps) {
     return (
       <MarkerLayer external={layer}>
         <Decoration type="line" class={className} omitEmptyLastRow={false} />
-        <Show when={props.config.get('github.showDiffIconGutter')}>
+        <Show when={props.config.get(configKey('showDiffIconGutter'))}>
           <Decoration
             type="line-number"
             gutterName="diff-icons"
@@ -88,7 +89,7 @@ export default function PatchPreviewView(props: PatchPreviewViewProps) {
         readOnly={true}
         softWrapped={false}
       >
-        <Show when={props.config.get('github.showDiffIconGutter')}>
+        <Show when={props.config.get(configKey('showDiffIconGutter'))}>
           <Gutter
             name="diff-icons"
             priority={1}

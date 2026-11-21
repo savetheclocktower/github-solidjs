@@ -1,50 +1,30 @@
 'use strict';
 
 var solid = require('../../solid.js');
-var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-require('url');
 
-// const previewWatcher = watchWorkspaceItem(
-//   props.workspace,
-//   CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()),
-//
-//   'commitPreviewActive'
-// );
-function useIsActivePaneItem(workspace, pattern) {
-  const uriPattern = () => {
-    return pattern instanceof lib_atom_uriPattern.default ? pattern : new lib_atom_uriPattern.default(pattern);
-  };
-  // const findItem = () => {
-  //   for (let pane of workspace.getPanes()) {
-  //     for (let item of pane.getItems()) {
-  //       if (item.element?.contains(viewRef)) {
-  //         return item;
-  //       }
-  //     }
-  //   }
-  //   return null;
-  // };
-  const itemMatches = item => {
-    if (item instanceof HTMLElement) return false;
-    let uri = item?.getURI?.();
-    if (!uri) return false;
-    return uriPattern().matches(uri).ok();
-  };
-  const isActiveItem = () => {
-    for (let pane of workspace.getPanes()) {
-      if (itemMatches(pane.getActiveItem())) {
-        return true;
-      }
-    }
-    return false;
-  };
-  const [isActivePaneItem, setIsActivePaneItem] = solid.createSignal(isActiveItem());
-  const updateActiveState = () => {
-    setIsActivePaneItem(isActiveItem());
-  };
-  let sub = workspace.getCenter().onDidChangeActivePaneItem(updateActiveState);
-  solid.onCleanup(() => sub?.dispose());
-  return isActivePaneItem;
+/**
+ * Returns an accessor for whether any pane's active item satisfies
+ * `predicate`:
+ *
+ *   const isPreviewActive = useIsActivePaneItem(props.workspace, (item) =>
+ *     item instanceof CommitPreviewItem &&
+ *     item.getWorkingDirectory() === props.workingDirectory
+ *   );
+ *
+ * Updates when the active pane item changes, and when any signal or prop the
+ * predicate reads changes.
+ */
+function useIsActivePaneItem(workspace, predicate) {
+  // Pulsar's active items aren't reactive; bump this when they change.
+  const [activeItemsChanged, setActiveItemsChanged] = solid.createSignal(0, {
+    equals: false
+  });
+  const subscription = workspace.getCenter().onDidChangeActivePaneItem(() => setActiveItemsChanged(0));
+  solid.onCleanup(() => subscription.dispose());
+  return solid.createMemo(() => {
+    activeItemsChanged();
+    return workspace.getPanes().some(pane => predicate(pane.getActiveItem()));
+  });
 }
 
 module.exports = useIsActivePaneItem;

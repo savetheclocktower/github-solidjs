@@ -1,4 +1,4 @@
-import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { Show } from 'solid-js';
@@ -11,7 +11,9 @@ import TabGroup from '../tab-group';
 import DialogView from './dialog-view';
 import DirectorySelect from './directory-select';
 import RemoteConfigurationView from './remote-configuration-view';
-import RepositoryHomeSelectionView from './repository-home-selection-view';
+import RepositoryHomeSelectionView, {
+  RepositoryHomeSelectionUser
+} from './repository-home-selection-view';
 import { TabbableInput } from './tabbable';
 
 const DIALOG_TEXT = {
@@ -57,7 +59,7 @@ type CreateDialogViewProps = {
   config: Config;
   workspace: Workspace;
   currentWindow: BaseWindow;
-} & ({ user: null; error: GitError } | { user: User; error?: GitError });
+} & ({ user: null; error: GitError } | { user: RepositoryHomeSelectionUser; error?: GitError });
 
 export default function CreateDialogView(props: CreateDialogViewProps) {
   let text = () => DIALOG_TEXT[props.request.identifier];

@@ -1,4 +1,3 @@
-import { CheckSuite, Commit, PullRequest } from '@octokit/graphql-schema';
 import { useQuery } from '@tanstack/solid-query';
 import { Emitter } from 'atom';
 import { For, mergeProps, onCleanup, onMount } from 'solid-js';
@@ -14,6 +13,7 @@ import {
 
 import {
   CHECK_SUITES_ACCUMULATOR_COMMIT,
+  CheckSuite,
   CheckSuitesAccumulator,
   CheckSuitesAccumulatorBundle
 } from '../accumulators/check-suites-accumulator';
@@ -72,14 +72,14 @@ export const PR_STATUSES_VIEW_PULL_REQUEST = graphql(
                 }
               }
 
-              # ...checkSuitesAccumulator_commit
+              ...checkSuitesAccumulator_commit
             }
           }
         }
       }
     }
   `,
-  [PR_STATUS_CONTEXT_VIEW_CONTEXT /* CHECK_SUITES_ACCUMULATOR_COMMIT */]
+  [PR_STATUS_CONTEXT_VIEW_CONTEXT, CHECK_SUITES_ACCUMULATOR_COMMIT]
 );
 
 const QUERY = graphql(
@@ -204,11 +204,16 @@ export default function PullRequestStatusesView(
   };
 
   onMount(() => {
-    let data = $query.data?.node?.recentCommits!;
-    let suites = data.edges?.[0]?.node?.commit.checkSuites?.nodes?.filter(
-      (s) => !!s
-    );
-    refresherOptions.interval = createIntervalCallback(suites ?? []);
+    // Until the refetch query has data, use the check suites that arrived
+    // with the pull request.
+    let node = $query.data?.node;
+    let source = node && 'recentCommits' in node ? node : pr();
+    let suites = (
+      source.recentCommits?.edges?.[0]?.node?.commit.checkSuites?.edges ?? []
+    )
+      .map((edge) => edge?.node)
+      .filter((suite) => !!suite);
+    refresherOptions.interval = createIntervalCallback(suites);
     refresher = new PeriodicRefresher(
       PullRequestStatusesView,
       refresherOptions
@@ -310,9 +315,8 @@ export default function PullRequestStatusesView(
           <For each={suites}>
             {(suite) => (
               <CheckSuiteView
-                key={suite.id}
                 checkSuite={suite}
-                checkRuns={runsBySuite.get(suite)}
+                checkRuns={runsBySuite.get(suite) ?? []}
                 switchToIssueish={props.switchToIssueish}
               />
             )}

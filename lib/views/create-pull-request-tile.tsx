@@ -1,4 +1,3 @@
-import { Repository as GithubRepository } from '@octokit/graphql-schema';
 import cx from 'classnames';
 import { Match, Show, Switch } from 'solid-js';
 
@@ -8,7 +7,10 @@ import BranchSet from '../models/branch-set';
 import { AbstractRemote } from '../models/remote';
 
 interface CreatePullRequestTileProps {
-  repository?: GithubRepository;
+  // Only the repository's default branch is used.
+  repository?: {
+    defaultBranchRef: { prefix: string; name: string } | null;
+  } | null;
   remote: AbstractRemote;
   branches: BranchSet;
   aheadCount?: number;

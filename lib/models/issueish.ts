@@ -1,15 +1,9 @@
-import {
-  CheckRun,
-  Commit as GithubCommit,
-  Issue,
-  PullRequest,
-  StatusState
-} from '@octokit/graphql-schema';
+import { StatusState } from '@octokit/graphql-schema';
 import moment from 'moment';
 import { URL } from 'url';
 
-import { GithubRepository } from '../containers/remote-container';
-
+import type { ISSUEISH_LIST_CONTROLLER_RESULTS } from '../controllers/issueish-list-controller';
+import type { ResultOf } from '../graphql/index';
 import { GHOST_USER } from '../helpers';
 import Console from '../utils/console';
 
@@ -22,54 +16,16 @@ import {
 const DEBUG = true;
 const CONSOLE = new Console('[Issueish]', { enabled: DEBUG });
 
-// export type GithubCommit = {
-//   status: {
-//     contexts: Array<{ state: StatusState }>;
-//   };
-// };
+// An `Issueish` is built from a search result. (Type-only import, so the model
+// doesn't depend on the controller at runtime.)
+type IssueishConstructorData = ResultOf<typeof ISSUEISH_LIST_CONTROLLER_RESULTS>;
 
-export type CommitNode = {
-  commit: GithubCommit;
-};
+type LatestCommit = NonNullable<
+  NonNullable<NonNullable<IssueishConstructorData['commits']['nodes']>[number]>['commit']
+>;
 
-export type GithubCommitList = {
-  nodes: Array<CommitNode>;
-};
-
-// interface IssueishConstructorOptions {
-//   author: { login: string; avatarUrl: string };
-//   url: string;
-//   number: Issueish['number'];
-//   title: Issueish['title'];
-//   createdAt: string | Date | number;
-//   headRefName: string;
-//   repository: GithubRepository;
-//   commits: GithubCommitList;
-// }
-
-function isIssue(item: any): item is Issue {
-  if (item.__typename === 'Issue') return true;
-  if (!('commits' in item)) return true;
-  return false;
-}
-
-function isPullRequest(item: any): item is PullRequest {
-  if (item.__typename === 'PullRequest') return true;
-  if ('commits' in item) return true;
-  return false;
-}
-
-type IssueishConstructorData = {
-  number: number;
-  title: string;
-  url: string;
-  author?: {
-    login: string;
-    avatarUrl?: string;
-  } | null;
-  createdAt: string;
-  repository: { id: string };
-};
+/** Whatever `buildStatusFromCheckResult` can summarize. */
+type CheckRun = Parameters<typeof buildStatusFromCheckResult>[0];
 
 export default class Issueish {
   number: number;
@@ -81,19 +37,13 @@ export default class Issueish {
   headRefName?: string;
   headRepositoryID: string;
 
-  latestCommit: GithubCommit | null = null;
+  latestCommit: LatestCommit | null = null;
 
   statusContexts: Array<{ state: StatusState }> = [];
   checkRuns: CheckRun[] = [];
 
   constructor(data: IssueishConstructorData) {
     CONSOLE.log(data.number, 'Creating Issueish from data:', data);
-    CONSOLE.log(data.number, 'is pull request?', isPullRequest(data));
-    CONSOLE.log(
-      data.number,
-      'has latest commit?',
-      isPullRequest(data) && data.commits?.nodes?.[0]?.commit
-    );
 
     const author = data.author || GHOST_USER;
 
@@ -103,14 +53,14 @@ export default class Issueish {
     this.authorLogin = author.login;
     this.authorAvatarURL = new URL(author.avatarUrl);
     this.createdAt = moment(data.createdAt, moment.ISO_8601);
-    this.headRefName = isIssue(data) ? undefined : data.headRefName;
+    this.headRefName = data.headRefName;
     this.headRepositoryID = data.repository.id;
     this.latestCommit = null;
     this.statusContexts = [];
     this.checkRuns = [];
 
-    if (isPullRequest(data) && (data.commits.nodes?.length ?? 0) > 0) {
-      this.latestCommit = data.commits!.nodes![0]!.commit;
+    if ((data.commits.nodes?.length ?? 0) > 0) {
+      this.latestCommit = data.commits.nodes?.[0]?.commit ?? null;
 
       // Find `CheckRun` data, if any.
       if (this.latestCommit) {

@@ -2,139 +2,98 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('../../web.js');
-require('electron');
-require('../../solid.js');
-require('url');
-var lib_views_reviewsView = require('../../check-suites-accumulator.js');
-require('../../index5.js');
-require('atom');
-require('../graphql/index.js');
-require('../../graphql.web.js');
-require('../../worker-manager.js');
+var web = require('../../web.js');
+var electron = require('electron');
+var solid = require('../../solid.js');
+var url = require('url');
+var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
+require('../../base-pane-item.js');
 require('../../event-kit.js');
-require('path');
-require('querystring');
-require('../../index.js');
-require('../../_commonjsHelpers.js');
-require('fs');
-require('constants');
-require('stream');
-require('util');
-require('assert');
-require('os');
-require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
-require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
-require('../hooks/use-github-client.js');
-require('./query-error-view.js');
-require('./error-view.js');
-require('./github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('../queries/keys.js');
-require('../models/build-status.js');
-require('../items/issueish-tooltip-item.js');
-require('../containers/issueish-tooltip-container.js');
-require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
-require('../models/repository.js');
-require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../controllers/commit-detail-controller.js');
-require('./commit-detail-view.js');
-require('../../moment.js');
-require('../../index6.js');
-require('../mutations/add-pr-review.js');
-require('../controllers/emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('./emoji-reactions-view.js');
-require('../controllers/reaction-picker-controller.js');
-require('./reaction-picker-view.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('../controllers/pr-checkout-controller.js');
-require('../models/enableable-operation.js');
-require('./actionable-review-view.js');
-require('./checkout-button.js');
-require('./time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('./issue-detail-view.js');
-require('../controllers/issue-timeline-controller.js');
-require('./timeline-items/cross-referenced-events-view.js');
-require('./timeline-items/crossed-referenced-event-view.js');
-require('./timeline-items/issue-comment-view.js');
-require('../periodic-refresher.js');
-require('./issueish-badge.js');
-require('./pr-commits-view.js');
-require('./pr-commit-view.js');
-require('./pr-status-context-view.js');
-require('./status-donut-chart.js');
-require('./donut-chart.js');
-require('./reviews-footer-view.js');
 
+var _tmpl$ = /*#__PURE__*/web.template(`<a>`);
+function IssueishLink(props) {
+  const handleClick = event => handleClickEvent(event, props.url);
+  const [_, rest] = solid.splitProps(props, ['url', 'children']);
+  return (() => {
+    var _el$ = _tmpl$();
+    web.spread(_el$, solid.mergeProps(rest, {
+      "onClick": handleClick
+    }), false, true);
+    web.insert(_el$, () => props.children);
+    return _el$;
+  })();
+}
+function handleClickEvent(event, url) {
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.shiftKey) {
+    return openIssueishLinkInNewTab(url, {
+      activate: !(event.metaKey || event.ctrlKey)
+    });
+  } else {
+    // Open in browser if shift key held
+    return openLinkInBrowser(url);
+  }
+}
+// eslint-disable-next-line no-shadow
+function openIssueishLinkInNewTab(url, options = {}) {
+  const uri = getAtomUriForGithubUrl(url);
+  if (uri) {
+    return openInNewTab(uri, options);
+  } else {
+    return null;
+  }
+}
+function openInNewTab(uri, {
+  activate = true
+} = {}) {
+  return atom.workspace.open(uri, {
+    activateItem: activate
+  });
+}
+async function openLinkInBrowser(uri) {
+  await electron.shell.openExternal(uri);
+}
+function getAtomUriForGithubUrl(githubUrl) {
+  return getUriForData(getDataFromGithubUrl(githubUrl));
+}
+function getDataFromGithubUrl(githubUrl) {
+  const {
+    hostname,
+    pathname
+  } = url.parse(githubUrl);
+  if (!pathname) throw new Error('Invalid URL');
+  const [repoOwner, repoName, type, issueishNumber] = pathname.split('/').filter(s => s);
+  return {
+    hostname,
+    repoOwner,
+    repoName,
+    type,
+    issueishNumber: parseInt(issueishNumber, 10)
+  };
+}
+function getUriForData({
+  hostname,
+  repoOwner,
+  repoName,
+  type,
+  issueishNumber
+}) {
+  if (hostname !== 'github.com' || !['pull', 'issues'].includes(type) || !issueishNumber || isNaN(issueishNumber)) {
+    return null;
+  } else {
+    return lib_items_issueishDetailItem.default.buildURI({
+      host: 'github.com',
+      owner: repoOwner,
+      repo: repoName,
+      number: issueishNumber
+    });
+  }
+}
 
-
-exports.default = lib_views_reviewsView.IssueishLink;
-exports.getDataFromGithubUrl = lib_views_reviewsView.getDataFromGithubUrl;
-exports.handleClickEvent = lib_views_reviewsView.handleClickEvent;
-exports.openIssueishLinkInNewTab = lib_views_reviewsView.openIssueishLinkInNewTab;
-exports.openLinkInBrowser = lib_views_reviewsView.openLinkInBrowser;
+exports.default = IssueishLink;
+exports.getDataFromGithubUrl = getDataFromGithubUrl;
+exports.handleClickEvent = handleClickEvent;
+exports.openIssueishLinkInNewTab = openIssueishLinkInNewTab;
+exports.openLinkInBrowser = openLinkInBrowser;

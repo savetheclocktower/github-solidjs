@@ -2,27 +2,37 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('path');
-require('../../solid.js');
-require('../graphql/index.js');
-var lib_views_reviewsView = require('../../check-suites-accumulator.js');
-require('../mutations/add-pr-review.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('../views/query-error-view.js');
-require('./pr-checkout-controller.js');
+var path = require('path');
+var solid = require('../../solid.js');
+var lib_graphql_index = require('../graphql/index.js');
+var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
+var lib_mutations_addPrReview = require('../mutations/add-pr-review.js');
+var lib_mutations_addPrReviewComment = require('../mutations/add-pr-review-comment.js');
+var lib_mutations_resolveReviewThread = require('../mutations/resolve-review-thread.js');
+var lib_mutations_submitPrReview = require('../mutations/submit-pr-review.js');
+var lib_mutations_unresolveReviewThread = require('../mutations/unresolve-review-thread.js');
+var lib_views_queryErrorView = require('../views/query-error-view.js');
+var lib_views_reviewsView = require('../views/reviews-view.js');
+var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js');
 require('../../graphql.web.js');
-require('../../web.js');
-require('../../index5.js');
-require('atom');
-require('../../worker-manager.js');
-require('electron');
+require('../../base-pane-item.js');
 require('../../event-kit.js');
-require('querystring');
-require('../../index.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../index3.js');
+require('./emoji-reactions-controller.js');
+require('../mutations/add-reaction.js');
+require('../hooks/use-github-client.js');
+require('../../console.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('../../web.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
+require('../atom/tooltip.js');
+require('atom');
+require('../../helpers.js');
+require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
@@ -30,110 +40,402 @@ require('util');
 require('assert');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
+require('../items/changed-file-item.js');
+require('../../file-patch-pane-item.js');
+require('../models/author.js');
+require('./reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
 require('child_process');
+require('../atom/commands.js');
+require('../atom/octicon.js');
+require('../views/actionable-review-view.js');
+require('@electron/remote');
+require('../atom/atom-text-editor.js');
+require('../views/checkout-button.js');
+require('../views/github-dotcom-markdown.js');
+require('../items/issueish-tooltip-item.js');
+require('../containers/issueish-tooltip-container.js');
+require('../queries/keys.js');
+require('../items/user-mention-tooltip-item.js');
+require('../containers/user-mention-tooltip-container.js');
+require('../views/issueish-link.js');
+require('electron');
+require('../views/time-ago.js');
+require('../../moment.js');
+require('../models/enableable-operation.js');
+require('../../git-shell-out-strategy.js');
+require('../../package-config.js');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
+require('../git-prompt-server.js');
 require('net');
-require('../models/author.js');
+require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../views/git-timings-view.js');
+require('../worker-manager.js');
+require('querystring');
+require('../models/branch-set.js');
 require('../models/branch.js');
-require('../../console.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
+require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
-require('../hooks/use-github-client.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('../queries/keys.js');
-require('../models/build-status.js');
-require('../items/issueish-tooltip-item.js');
-require('../containers/issueish-tooltip-container.js');
-require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
-require('../models/repository.js');
-require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
-require('../../index6.js');
-require('../views/actionable-review-view.js');
-require('../views/checkout-button.js');
-require('../models/enableable-operation.js');
-require('../views/time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('./emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('./reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('../views/issue-detail-view.js');
-require('./issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../periodic-refresher.js');
-require('../views/issueish-badge.js');
-require('../views/pr-commits-view.js');
-require('../views/pr-commit-view.js');
-require('../views/pr-status-context-view.js');
-require('../views/status-donut-chart.js');
-require('../views/donut-chart.js');
-require('../views/reviews-footer-view.js');
 
+function _interopNamespaceDefault(e) {
+  var n = Object.create(null);
+  if (e) {
+    Object.keys(e).forEach(function (k) {
+      if (k !== 'default') {
+        var d = Object.getOwnPropertyDescriptor(e, k);
+        Object.defineProperty(n, k, d.get ? d : {
+          enumerable: true,
+          get: function () { return e[k]; }
+        });
+      }
+    });
+  }
+  n.default = e;
+  return Object.freeze(n);
+}
 
+var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-exports.REVIEWS_CONTROLLER_PULL_REQUEST = lib_views_reviewsView.REVIEWS_CONTROLLER_PULL_REQUEST;
-exports.REVIEWS_CONTROLLER_REPOSITORY = lib_views_reviewsView.REVIEWS_CONTROLLER_REPOSITORY;
-exports.REVIEWS_CONTROLLER_VIEWER = lib_views_reviewsView.REVIEWS_CONTROLLER_VIEWER;
-exports.default = lib_views_reviewsView.ReviewsController;
+// Milliseconds to update highlightedThreadIDs
+const FLASH_DELAY = 1500;
+const REVIEWS_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
+    fragment reviewsController_repository on Repository {
+      ...prCheckoutController_repository
+    }
+  `, [lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY]);
+const REVIEWS_CONTROLLER_VIEWER = lib_graphql_index.graphql(`
+  fragment reviewsController_viewer on User {
+    id
+    login
+    avatarUrl
+  }
+`);
+const REVIEWS_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
+    fragment reviewsController_pullRequest on PullRequest {
+      id
+      ...prCheckoutController_pullRequest
+    }
+  `, [lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST]);
+const ImmutableSet = {
+  copy(existing) {
+    return new Set(Array.from(existing));
+  },
+  add(existing, item) {
+    let copied = this.copy(existing);
+    copied.add(item);
+    return copied;
+  },
+  delete(existing, item) {
+    let copied = this.copy(existing);
+    copied.delete(item);
+    return copied;
+  }
+};
+function ReviewsController(props) {
+  const addReview = lib_mutations_addPrReview();
+  const addReviewComment = lib_mutations_addPrReviewComment();
+  const resolveReviewThread = lib_mutations_resolveReviewThread();
+  const submitReview = lib_mutations_submitPrReview();
+  const unresolveReviewThread = lib_mutations_unresolveReviewThread();
+  const [contextLines, setContextLines] = solid.createSignal(4);
+  const [postingToThreadID, setPostingToThreadID] = solid.createSignal(null);
+  const [scrollToThreadID, setScrollToThreadID] = solid.createSignal(props.initThreadID);
+  const [summarySectionOpen, setSummarySectionOpen] = solid.createSignal(true);
+  const [commentSectionOpen, setCommentSectionOpen] = solid.createSignal(true);
+  const [threadIDsOpen, setThreadIDsOpen] = solid.createSignal(new Set(props.initThreadID ? [props.initThreadID] : []));
+  const [highlightedThreadIDs, setHighlightedThreadIDs] = solid.createSignal(new Set());
+  const pr = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_PULL_REQUEST, props.pullRequest);
+  const repo = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_REPOSITORY, props.repository);
+  const openFile = async (filePath, lineNumber) => {
+    await props.workspace.open(path__namespace.join(props.workdir, filePath), {
+      initialLine: lineNumber - 1,
+      initialColumn: 0,
+      pending: true
+    });
+  };
+  const openDiff = async (filePath, lineNumber) => {
+    let item = await openPRDetailItem();
+    if (!(item instanceof lib_items_issueishDetailItem.default)) return;
+    item.openFilesTab({
+      changedFilePath: filePath,
+      changedFilePosition: lineNumber
+    });
+  };
+  const openPR = async () => {
+    await openPRDetailItem();
+  };
+  const openPRDetailItem = async () => {
+    let uri = lib_items_issueishDetailItem.default.buildURI({
+      host: props.endpoint.getHost(),
+      owner: props.owner,
+      repo: props.repo,
+      number: props.number,
+      workdir: props.workdir
+    });
+    return await props.workspace.open(uri, {
+      pending: true,
+      searchAllPanes: true
+    });
+  };
+  const moreContext = () => {
+    setContextLines(prev => prev + 1);
+  };
+  const lessContext = () => {
+    setContextLines(prev => Math.max(prev - 1, 1));
+  };
+  const openIssueish = async (owner, repo, number) => {
+    let host = props.endpoint.getHost();
+    const localHasGithubRemote = await props.localRepository.hasGitHubRemote(host, owner, repo);
+    const homeRepository = localHasGithubRemote ? props.localRepository : (await props.workdirContextPool.getMatchingContext(host, owner, repo))?.getRepository();
+    if (!homeRepository) {
+      throw new Error('No such repository');
+    }
+    const uri = lib_items_issueishDetailItem.default.buildURI({
+      host,
+      owner,
+      repo,
+      number,
+      workdir: homeRepository.getWorkingDirectoryPath()
+    });
+    return props.workspace.open(uri, {
+      pending: true,
+      searchAllPanes: true
+    });
+  };
+  const showSummaries = () => setSummarySectionOpen(true);
+  const hideSummaries = () => setSummarySectionOpen(false);
+  const showComments = () => setCommentSectionOpen(true);
+  const hideComments = () => setCommentSectionOpen(false);
+  const showThreadID = commentID => {
+    setThreadIDsOpen(ImmutableSet.add(threadIDsOpen(), commentID));
+  };
+  const hideThreadID = commentID => {
+    setThreadIDsOpen(ImmutableSet.delete(threadIDsOpen(), commentID));
+  };
+  const highlightThread = threadId => {
+    setHighlightedThreadIDs(ImmutableSet.add(highlightedThreadIDs(), threadId));
+    setTimeout(() => {
+      setHighlightedThreadIDs(ImmutableSet.delete(highlightedThreadIDs(), threadId));
+    }, FLASH_DELAY);
+  };
+  const resolveThread = async thread => {
+    if (!thread.viewerCanResolve) return;
+    // Optimistically hide the thread to avoid jankiness; if the operation
+    // fails, the `onError` callback will revert it.
+    hideThreadID(thread.id);
+    try {
+      resolveReviewThread.mutateAsync({
+        threadId: thread.id
+        // viewerID: props.viewer.id,
+        // viewerLogin: props.viewer.login
+      });
+    } catch (err) {
+      showThreadID(thread.id);
+      console.error('Unable to resolve the comment thread:', err);
+    }
+  };
+  const unresolveThread = async thread => {
+    if (!thread.viewerCanUnresolve) return;
+    try {
+      unresolveReviewThread.mutateAsync({
+        threadId: thread.id
+        // viewerID: props.viewer.id,
+        // viewerLogin: props.viewer.login
+      });
+      highlightThread(thread.id);
+    } catch (err) {
+      console.error('Unable to unresolve the comment thread:', err);
+    }
+  };
+  const addSingleComment = async (commentBody, threadID, replyToID, commentPath, position, callbacks = {}) => {
+    let pendingReviewID = null;
+    try {
+      setPostingToThreadID(threadID);
+      // Starts a review. (A review isn't submitted until one includes the
+      // `event` parameter to add a status.)
+      const reviewResult = await addReview.mutateAsync({
+        pullRequestId: pr().id
+        // viewerID: props.viewer.id
+      });
+      const reviewID = reviewResult.reviewEdge?.node?.id;
+      pendingReviewID = reviewID;
+      const commentPromise = addReviewComment.mutateAsync({
+        body: commentBody,
+        // inReplyTo: replyToID,
+        pullRequestReviewId: reviewID,
+        pullRequestReviewThreadId: threadID
+        // viewerID: props.viewer.id,
+        // path: commentPath,
+        // position
+      });
+      callbacks.didSubmitComment?.();
+      await commentPromise;
+      pendingReviewID = null;
+      await submitReview.mutateAsync({
+        event: 'COMMENT',
+        pullRequestReviewId: reviewID
+      });
+    } catch (error) {
+      callbacks.didFailComment?.();
+      if (pendingReviewID !== null) {
+        try {
+          await Promise.reject('Unimplemented');
+          // TODO
+          // await deleteReviewMutation.mutateAsync({
+          //   reviewID: pendingReviewID,
+          //   pullRequestID: props.pullRequest.id
+          // });
+        } catch (e) {
+          if (lib_views_queryErrorView.QueryError.is(error) && lib_views_queryErrorView.QueryError.is(e)) {
+            error.addErrors(...(e.errors ?? []));
+          } else {
+            console.warn('Unable to delete pending review', e);
+          }
+        }
+      }
+      // TODO: Report error?
+    } finally {
+      setPostingToThreadID(null);
+    }
+  };
+  const updateComment = async (commentId, commentBody) => {
+    try {
+      await Promise.reject('Unimplemented');
+      // TODO
+      // await updatePrReviewCommentMutation.mutateAsync({
+      //   commentId,
+      //   commentBody
+      // });
+    } catch (error) {
+      // TODO: Report?
+      throw error;
+    }
+  };
+  const updateSummary = async (reviewId, reviewBody) => {
+    try {
+      await Promise.reject('Unimplemented');
+      // TODO
+      // await updatePrReviewSummaryMutation.mutateAsync({
+      //   reviewId,
+      //   reviewBody
+      // });
+    } catch (error) {
+      // TODO: Report?
+      throw error;
+    }
+  };
+  solid.onMount(() => {
+    let threadId = scrollToThreadID();
+    if (threadId) {
+      highlightThread(threadId);
+    }
+  });
+  solid.createEffect(solid.on(() => props.initThreadID, currentID => {
+    if (!currentID) {
+      setScrollToThreadID(undefined);
+    } else {
+      setThreadIDsOpen(ImmutableSet.add(threadIDsOpen(), currentID));
+      highlightThread(currentID);
+      setCommentSectionOpen(true);
+      setScrollToThreadID(currentID);
+    }
+  }));
+  return solid.createComponent(lib_controllers_prCheckoutController.default, {
+    get repository() {
+      return repo();
+    },
+    get pullRequest() {
+      return pr();
+    },
+    get localRepository() {
+      return props.localRepository;
+    },
+    get isAbsent() {
+      return props.isAbsent;
+    },
+    get isLoading() {
+      return props.isLoading;
+    },
+    get isPresent() {
+      return props.isPresent;
+    },
+    get isMerging() {
+      return props.isMerging;
+    },
+    get isRebasing() {
+      return props.isRebasing;
+    },
+    get branches() {
+      return props.branches;
+    },
+    get remotes() {
+      return props.remotes;
+    },
+    children: checkoutOperation => {
+      return solid.createComponent(lib_views_reviewsView, solid.mergeProps({
+        checkoutOperation: checkoutOperation,
+        get contextLines() {
+          return contextLines();
+        },
+        get postingToThreadID() {
+          return postingToThreadID() ?? undefined;
+        },
+        get summarySectionOpen() {
+          return summarySectionOpen();
+        },
+        get commentSectionOpen() {
+          return commentSectionOpen();
+        },
+        get threadIDsOpen() {
+          return threadIDsOpen();
+        },
+        get highlightedThreadIDs() {
+          return highlightedThreadIDs();
+        },
+        get scrollToThreadID() {
+          return scrollToThreadID();
+        },
+        moreContext: moreContext,
+        lessContext: lessContext,
+        openFile: openFile,
+        openDiff: openDiff,
+        openPR: openPR,
+        openIssueish: openIssueish,
+        showSummaries: showSummaries,
+        hideSummaries: hideSummaries,
+        showComments: showComments,
+        hideComments: hideComments,
+        showThreadID: showThreadID,
+        hideThreadID: hideThreadID,
+        resolveThread: resolveThread,
+        unresolveThread: unresolveThread,
+        addSingleComment: addSingleComment,
+        updateComment: updateComment,
+        updateSummary: updateSummary
+      }, props));
+    }
+  });
+}
+
+exports.REVIEWS_CONTROLLER_PULL_REQUEST = REVIEWS_CONTROLLER_PULL_REQUEST;
+exports.REVIEWS_CONTROLLER_REPOSITORY = REVIEWS_CONTROLLER_REPOSITORY;
+exports.REVIEWS_CONTROLLER_VIEWER = REVIEWS_CONTROLLER_VIEWER;
+exports.default = ReviewsController;

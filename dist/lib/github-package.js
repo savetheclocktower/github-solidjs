@@ -9,15 +9,18 @@ var path = require('path');
 var lib_app = require('../app.js');
 var lib_asyncQueue = require('./async-queue.js');
 var lib_getRepoPipelineManager = require('./get-repo-pipeline-manager.js');
-var lib_gitPromptServer = require('../worker-manager.js');
-var lib_items_stubItem = require('./items/stub-item.js');
+var lib_helpers = require('../helpers.js');
+var lib_items_gitTabItem = require('./items/git-tab-item.js');
+var lib_items_githubTabItem = require('./items/github-tab-item.js');
 var lib_models_githubLoginModel = require('./models/github-login-model.js');
 var lib_models_styleCalculator = require('./models/style-calculator.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
 var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
+var packageConfig = require('../package-config.js');
+var lib_workerManager = require('./worker-manager.js');
 var solid = require('../solid.js');
-require('../index5.js');
+require('../index3.js');
 require('../index.js');
 require('../_commonjsHelpers.js');
 require('fs');
@@ -26,11 +29,8 @@ require('stream');
 require('util');
 require('assert');
 require('./controllers/root-controller.js');
-require('../index2.js');
+require('../index4.js');
 require('./atom/commands.js');
-require('./atom/pane-item.js');
-require('./atom/uri-pattern.js');
-require('url');
 require('./atom/status-bar.js');
 require('./models/conflicts/conflict.js');
 require('./models/conflicts/banner.js');
@@ -44,54 +44,93 @@ require('./models/conflicts/side.js');
 require('./models/conflicts/source.js');
 require('./models/endpoint.js');
 require('./containers/comment-decorations-container.js');
+require('../git-shell-out-strategy.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('os');
+require('what-the-diff');
+require('what-the-status');
+require('./git-prompt-server.js');
+require('net');
+require('./git-temp-dir.js');
+require('./models/author.js');
+require('./models/patch/file.js');
+require('./views/git-timings-view.js');
+require('./atom/octicon.js');
+require('../index2.js');
+require('./models/branch-set.js');
+require('./models/branch.js');
+require('./models/commit.js');
+require('./models/patch/builder.js');
+require('../console.js');
+require('./models/patch/file-patch.js');
+require('./models/patch/patch.js');
+require('./models/patch/hunk.js');
+require('./models/patch/region.js');
+require('./models/patch/multi-file-patch.js');
+require('./models/patch/patch-buffer.js');
+require('./models/operation-states.js');
+require('./models/remote-set.js');
+require('./models/remote.js');
+require('./models/repository-states/cache/keys.js');
+require('./items/changed-file-item.js');
+require('./atom/uri-pattern.js');
+require('url');
+require('../file-patch-pane-item.js');
+require('../base-pane-item.js');
+require('./containers/changed-file-container.js');
+require('./models/model-observer.js');
+require('./controllers/changed-file-controller.js');
+require('./controllers/multi-file-patch-controller.js');
+require('./views/multi-file-patch-view.js');
+require('./atom/atom-text-editor.js');
+require('./atom/decoration.js');
+require('../marker.js');
+require('./atom/gutter.js');
+require('./controllers/comment-gutter-decoration-controller.js');
+require('./views/file-patch-header-view.js');
+require('./atom/button.js');
+require('./views/file-patch-meta-view.js');
+require('./views/hunk-header-view.js');
+require('./atom/keystroke.js');
+require('./atom/tooltip.js');
+require('./views/loading-view.js');
 require('./items/commit-detail-item.js');
 require('./containers/commit-detail-container.js');
-require('./models/model-observer.js');
 require('./controllers/commit-detail-controller.js');
 require('./views/commit-detail-view.js');
 require('../moment.js');
-require('../index6.js');
-require('../console.js');
-require('./views/loading-view.js');
+require('../index5.js');
 require('./items/commit-preview-item.js');
 require('./containers/commit-preview-container.js');
-require('./models/patch/patch-buffer.js');
 require('./controllers/commit-preview-controller.js');
-require('./items/git-tab-item.js');
 require('./containers/git-tab-container.js');
-require('./models/branch.js');
 require('./controllers/git-tab-controller.js');
 require('./models/user-store.js');
 require('./shared/keytar-strategy.js');
-require('child_process');
-require('./models/author.js');
 require('./views/git-tab-view.js');
-require('../index4.js');
 require('./controllers/commit-controller.js');
 require('./hooks/use-is-active-pane-item.js');
 require('./views/commit-view.js');
-require('../index7.js');
+require('../index6.js');
+require('./focusable-group.js');
 require('./views/observe-model.js');
 require('./controllers/git-tab-header-controller.js');
 require('./views/git-tab-header-view.js');
-require('./atom/octicon.js');
 require('./controllers/recent-commits-controller.js');
 require('./views/recent-commits-view.js');
 require('./views/time-ago.js');
 require('./views/git-identity-view.js');
-require('./views/staging-view.js');
-require('../index3.js');
-require('electron');
+require('../staging-view.js');
 require('./models/composite-list-selection.js');
 require('./models/list-selection.js');
 require('./models/conflicts/resolution-progress.js');
 require('./views/file-patch-list-item-view.js');
 require('./views/merge-conflict-list-item-view.js');
-require('./items/github-tab-item.js');
 require('./containers/github-tab-container.js');
 require('./models/operation-state-observer.js');
 require('./models/refresher.js');
-require('./models/remote.js');
 require('./controllers/github-tab-controller.js');
 require('./hooks/use-github-client.js');
 require('../graphql.web.js');
@@ -106,17 +145,36 @@ require('./graphql/index.js');
 require('./queries/keys.js');
 require('./containers/remote-container.js');
 require('./controllers/remote-controller.js');
+require('electron');
 require('./controllers/issueish-searches-controller.js');
 require('./models/search.js');
 require('./containers/current-pull-request-container.js');
 require('./controllers/issueish-list-controller.js');
 require('./models/issueish.js');
 require('./models/build-status.js');
-require('../check-suites-accumulator.js');
+require('./accumulators/check-suites-accumulator.js');
+require('./views/check-run-view.js');
+require('./views/github-dotcom-markdown.js');
 require('./items/issueish-tooltip-item.js');
 require('./containers/issueish-tooltip-container.js');
 require('./items/user-mention-tooltip-item.js');
 require('./containers/user-mention-tooltip-container.js');
+require('./views/issueish-link.js');
+require('./items/issueish-detail-item.js');
+require('./views/check-suite-view.js');
+require('./accumulators/accumulator.js');
+require('./utils/timer.js');
+require('./accumulators/check-runs-accumulator.js');
+require('./views/issueish-list-view.js');
+require('./views/accordion.js');
+require('./views/query-error-tile.js');
+require('./views/status-donut-chart.js');
+require('./views/donut-chart.js');
+require('./views/create-pull-request-tile.js');
+require('./containers/issueish-search-container.js');
+require('./items/reviews-item.js');
+require('./views/github-blank-nolocal.js');
+require('./views/github-blank-uninitialized.js');
 require('./models/repository.js');
 require('./action-pipeline.js');
 require('./models/repository-states/loading.js');
@@ -129,62 +187,53 @@ require('./models/repository-states/empty.js');
 require('./models/repository-states/initializing.js');
 require('./models/repository-states/present.js');
 require('./models/discard-history.js');
-require('os');
 require('./models/discard-history-stores.js');
-require('./models/operation-states.js');
 require('./models/workspace-change-observer.js');
 require('./models/event-logger.js');
-require('./models/repository-states/cache/keys.js');
 require('./models/repository-states/too-large.js');
-require('./mutations/add-pr-review.js');
-require('./controllers/emoji-reactions-controller.js');
-require('./mutations/add-reaction.js');
-require('./mutations/remove-reaction.js');
-require('./views/emoji-reactions-view.js');
-require('./controllers/reaction-picker-controller.js');
-require('./views/reaction-picker-view.js');
-require('./mutations/add-pr-review-comment.js');
-require('./mutations/resolve-review-thread.js');
-require('./mutations/submit-pr-review.js');
-require('./mutations/unresolve-review-thread.js');
-require('./controllers/pr-checkout-controller.js');
-require('./models/enableable-operation.js');
-require('./views/actionable-review-view.js');
-require('./views/checkout-button.js');
-require('./hooks/use-github-login.js');
-require('./containers/aggregated-reviews-container.js');
-require('./accumulators/review-summaries-accumulator.js');
-require('./accumulators/accumulator.js');
-require('./utils/timer.js');
-require('./accumulators/review-threads-accumulator.js');
-require('./accumulators/review-comments-accumulator.js');
-require('./containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('./models/patch/file.js');
-require('./containers/pr-patch-container.js');
-require('what-the-diff');
-require('./models/patch/filter.js');
+require('./containers/issueish-detail-container.js');
+require('./controllers/issueish-detail-controller.js');
 require('./views/issue-detail-view.js');
 require('./controllers/issue-timeline-controller.js');
 require('./views/timeline-items/cross-referenced-events-view.js');
 require('./views/timeline-items/crossed-referenced-event-view.js');
 require('./views/timeline-items/issue-comment-view.js');
+require('./views/emoji-reactions-view.js');
+require('./controllers/reaction-picker-controller.js');
+require('./views/reaction-picker-view.js');
+require('./views/pr-detail-view.js');
+require('./controllers/emoji-reactions-controller.js');
+require('./mutations/add-reaction.js');
+require('./mutations/remove-reaction.js');
+require('./controllers/pr-checkout-controller.js');
+require('./models/enableable-operation.js');
 require('./periodic-refresher.js');
+require('./views/checkout-button.js');
 require('./views/issueish-badge.js');
 require('./views/pr-commits-view.js');
 require('./views/pr-commit-view.js');
+require('./views/pr-statuses-view.js');
 require('./views/pr-status-context-view.js');
-require('./views/status-donut-chart.js');
-require('./views/donut-chart.js');
 require('./views/reviews-footer-view.js');
-require('./views/issueish-list-view.js');
-require('./views/accordion.js');
-require('./views/query-error-tile.js');
-require('./views/create-pull-request-tile.js');
-require('./containers/issueish-search-container.js');
-require('./views/github-blank-nolocal.js');
-require('./views/github-blank-uninitialized.js');
+require('./containers/aggregated-reviews-container.js');
+require('./accumulators/review-summaries-accumulator.js');
+require('./accumulators/review-threads-accumulator.js');
+require('./accumulators/review-comments-accumulator.js');
+require('./containers/reviews-container.js');
+require('./controllers/reviews-controller.js');
+require('./mutations/add-pr-review.js');
+require('./mutations/add-pr-review-comment.js');
+require('./mutations/resolve-review-thread.js');
+require('./mutations/submit-pr-review.js');
+require('./mutations/unresolve-review-thread.js');
+require('./views/reviews-view.js');
+require('./views/actionable-review-view.js');
+require('./hooks/use-github-login.js');
+require('./containers/comment-positioning-container.js');
+require('crypto');
+require('whats-my-line');
+require('./containers/pr-patch-container.js');
+require('./models/patch/filter.js');
 require('./views/create-dialog.js');
 require('./containers/create-dialog-container.js');
 require('./controllers/create-dialog-controller.js');
@@ -210,19 +259,9 @@ require('./views/branch-view.js');
 require('./views/changed-files-count-view.js');
 require('./views/push-pull-view.js');
 require('./yardstick.js');
-require('querystring');
 require('events');
-require('dugite');
-require('what-the-status');
-require('net');
-require('./models/patch/patch.js');
-require('./models/patch/hunk.js');
-require('./models/patch/region.js');
-require('./models/patch/multi-file-patch.js');
-require('./atom/button.js');
-require('./views/file-patch-meta-view.js');
-require('./atom/keystroke.js');
 require('./models/file-system-change-observer.js');
+require('querystring');
 
 function _interopNamespaceDefault(e) {
     var n = Object.create(null);
@@ -352,7 +391,7 @@ class GithubPackage {
     this.renderDisposable = null;
     /** The serialization state of the package. */
     this.serialized = null;
-    lib_gitPromptServer.autobind(this, 'consumeStatusBar', 'createGitTimingsView', 'createIssueishPaneItemStub', 'createDockItemStub', 'createFilePatchControllerStub', 'destroyGitTabItem', 'destroyGithubTabItem'
+    lib_helpers.autobind(this, 'consumeStatusBar', 'createDockItemStub', 'destroyGitTabItem', 'destroyGithubTabItem'
     // 'getRepositoryForWorkdir',
     // 'scheduleActiveContextUpdate'
     );
@@ -366,7 +405,7 @@ class GithubPackage {
     this.styles = styles;
     this.grammars = grammars;
     this.keymaps = keymaps;
-    this.configPath = path__namespace.join(configDirPath, 'github.cson');
+    this.configPath = path__namespace.join(configDirPath, `${packageConfig.PACKAGE_NAME}.cson`);
     this.currentWindow = currentWindow;
     this.styleCalculator = new lib_models_styleCalculator(this.styles, this.config);
     this.confirm = confirm;
@@ -497,6 +536,11 @@ class GithubPackage {
   async activate(state = {}) {
     this.delegate.willActivate(state);
     this.activated = true;
+    // Render now rather than waiting for a service (e.g., the status bar) to
+    // show up. Pulsar connects consumed services only after `activate`, so
+    // this also guarantees that `App` is subscribed to the delegate before
+    // `consumeStatusBar` emits.
+    this.rerender();
   }
   // handleActivePaneItemChange = () => {
   //   if (this.lockedContext) return;
@@ -579,7 +623,7 @@ class GithubPackage {
     }, this.element);
     this.rendered = true;
   }
-  rerender(callback = lib_gitPromptServer.EMPTY_FUNCTION) {
+  rerender(callback = lib_helpers.EMPTY_FUNCTION) {
     if (!this.rendered) {
       this.render();
     }
@@ -595,7 +639,7 @@ class GithubPackage {
     // this.destroyGithubTabItem();
     this.subscriptions.dispose();
     // this.contextPool.clear();
-    lib_gitPromptServer.WorkerManager.reset(false);
+    lib_workerManager.default.reset(false);
     // this.guessedContext?.destroy();
     // this.guessedContext = null;
     // await Yardstick.flush();
@@ -606,109 +650,40 @@ class GithubPackage {
     this.statusBar = statusBar;
     this.rerender();
   }
-  /** Deserializer. */
-  createGitTimingsView() {
-    return lib_items_stubItem.create('git-timings-view', {
-      title: 'GitHub Package Timings View'
-    }, lib_gitPromptServer.GitTimingsView.buildURI());
-  }
-  /** Deserializer. */
-  createIssueishPaneItemStub({
-    uri,
-    selectedTab
-  }) {
-    return lib_items_stubItem.create('issueish-detail-item', {
-      title: 'Issueish',
-      initSelectedTab: selectedTab
-    }, uri);
-  }
-  /** Deserializer. */
+  /**
+   * Deserializer for both dock items (see `deserializers` in `package.json`).
+   *
+   * Runs at startup, before the package activates. Returns a real item; once
+   * `RootController` mounts, its `PaneItemHost` adopts the item and renders
+   * its view.
+   *
+   * Other pane items don't serialize, so they need no deserializers.
+   */
   createDockItemStub({
     uri
   }) {
-    let item;
-    switch (uri) {
-      // Always return an empty stub, but only set it as the active item for a
-      // tab type if it doesn't already exist.
-      case 'atomx-github-solidjs://dock-item/git':
-        console.error('CREATING STUB??? (git)');
-        item = this.createGitStub(uri);
-        this.gitTabStubItem ?? (this.gitTabStubItem = item);
-        break;
-      case 'atomx-github-solidjs://dock-item/github':
-        console.error('CREATING STUB??? (github)');
-        item = this.createGitHubStub(uri);
-        this.githubTabStubItem ?? (this.githubTabStubItem = item);
-        break;
-      default:
-        throw new Error(`Invalid DockItem stub URI: ${uri}`);
+    // Only remember the first item of each type.
+    if (lib_items_gitTabItem.matches(uri)) {
+      let item = new lib_items_gitTabItem(uri);
+      this.gitTabItem ?? (this.gitTabItem = item);
+      return item;
     }
-    // if (this.controller) this.rerender();
-    return item;
-  }
-  /** Deserializer. */
-  createGitStub(uri) {
-    return lib_items_stubItem.create('git', {
-      title: 'Git'
-    }, uri);
-  }
-  /** Deserializer. */
-  createGitHubStub(uri) {
-    return lib_items_stubItem.create('github', {
-      title: 'GitHub'
-    }, uri);
-  }
-  /** Deserializer. */
-  createFilePatchControllerStub({
-    uri
-  }) {
-    let item = lib_items_stubItem.create('git-file-patch-controller', {
-      title: 'Diff'
-    }, uri);
-    // if (this.controller) this.rerender();
-    return item;
-  }
-  /** Deserializer. */
-  createCommitPreviewStub({
-    uri
-  }) {
-    let item = lib_items_stubItem.create('git-commit-preview', {
-      title: 'Commit preview'
-    }, uri);
-    // if (this.controller) this.rerender();
-    return item;
-  }
-  /** Deserializer. */
-  createCommitDetailStub({
-    uri
-  }) {
-    const item = lib_items_stubItem.create('git-commit-detail', {
-      title: 'Commit'
-    }, uri);
-    // if (this.controller) this.rerender();
-    return item;
-  }
-  /** Deserializer. */
-  createReviewsStub({
-    uri
-  }) {
-    const item = lib_items_stubItem.create('github-review', {
-      title: 'Reviews'
-    }, uri);
-    // if (this.controller) this.rerender();
-    return item;
+    if (lib_items_githubTabItem.matches(uri)) {
+      let item = new lib_items_githubTabItem(uri);
+      this.githubTabItem ?? (this.githubTabItem = item);
+      return item;
+    }
+    throw new Error(`Invalid dock item URI: ${uri}`);
   }
   destroyGitTabItem() {
-    if (!this.gitTabStubItem) return;
-    this.gitTabStubItem.destroy();
-    this.gitTabStubItem = null;
-    // if (this.controller) this.rerender();
+    if (!this.gitTabItem) return;
+    this.gitTabItem.destroy();
+    this.gitTabItem = null;
   }
   destroyGithubTabItem() {
-    if (!this.githubTabStubItem) return;
-    this.githubTabStubItem.destroy();
-    this.githubTabStubItem = null;
-    // if (this.controller) this.rerender();
+    if (!this.githubTabItem) return;
+    this.githubTabItem.destroy();
+    this.githubTabItem = null;
   }
 }
 

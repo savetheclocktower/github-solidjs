@@ -1,3 +1,4 @@
+import { configKey } from './package-config';
 // @ts-ignore
 import remote from '@electron/remote';
 import * as childProcess from 'child_process';
@@ -361,7 +362,7 @@ export default class GitShellOutStrategy {
     const subscriptions = new CompositeDisposable();
     const diagnosticsEnabled =
       process.env.ATOM_GITHUB_GIT_DIAGNOSTICS ||
-      atom.config.get('github.gitDiagnostics');
+      atom.config.get(configKey('gitDiagnostics'));
 
     const formattedArgs = `git ${args.join(' ')} in ${this.workingDir}`;
     const timingMarker = GitTimingsView.generateMarker(`git ${args.join(' ')}`);

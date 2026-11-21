@@ -28,3 +28,34 @@ button.github-tab {
 .atom-solidjs-portal-dummy {
   display: contents;
 }
+
+// TEMPORARY: focus debugging. Remove once focus management is verified.
+// ======================================================================
+.github-Git {
+  // Anything focused inside the Git tab that ISN'T a focus stop.
+  :focus {
+    outline: 2px dotted orange !important;
+    outline-offset: -2px;
+  }
+
+  // Focus stops.
+  .github-StagingView:focus,
+  .github-RecentCommits:focus,
+  .github-CommitView button:focus,
+  .github-CommitView-coAuthorEditorWrapper:focus-within {
+    outline: 2px dashed magenta !important;
+    outline-offset: -2px;
+  }
+
+  // The editor's real focus target is a hidden input, so key off the class
+  // that Pulsar adds to the editor element instead.
+  .github-CommitView-editor atom-text-editor.is-focused {
+    outline: 2px dashed magenta !important;
+    outline-offset: -2px;
+  }
+
+  // The staging view's active list (the one Tab cycles through).
+  .github-StagingView:focus .github-StagingView-group.is-focused {
+    box-shadow: inset 4px 0 0 magenta;
+  }
+}

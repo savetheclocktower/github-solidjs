@@ -1,9 +1,8 @@
 import { Menu, MenuItem, shell } from '@electron/remote';
-import { Issue, PullRequest, SearchResultItem } from '@octokit/graphql-schema';
 import { JSX, createEffect, createSignal, mergeProps, on } from 'solid-js';
 
 import { Endpoint } from '../models/endpoint';
-import Issueish, { GithubCommitList } from '../models/issueish';
+import Issueish from '../models/issueish';
 
 import { GithubRepository } from '../containers/remote-container';
 

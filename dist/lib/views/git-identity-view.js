@@ -1,13 +1,10 @@
 'use strict';
 
 var web = require('../../web.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var solid = require('../../solid.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
+require('../../helpers.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -15,41 +12,16 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-GitIdentity><h1 class=github-GitIdentity-title>Git Identity</h1><p class=github-GitIdentity-explanation>Please set the username and email address that you wish to use to author git commits. This will write to the<code>user.name</code> and <code>user.email</code> values in your git configuration at the chosen scope.</p><div class=github-GitIdentity-text></div><div class=github-GitIdentity-buttons><button class=btn>Cancel</button><button class="btn btn-primary"title="Configure git for this repository">Use for this repository</button><button class="btn btn-primary"title="Configure git globally for your operating system user account">Use for all repositories`);
 function GitIdentityView(props) {
@@ -62,14 +34,14 @@ function GitIdentityView(props) {
       _el$6 = _el$5.firstChild,
       _el$7 = _el$6.nextSibling,
       _el$8 = _el$7.nextSibling;
-    web.insert(_el$4, solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
+    web.insert(_el$4, solid.createComponent(lib_atom_atomTextEditor.default, {
       mini: true,
       placeholderText: "name",
       get buffer() {
         return props.usernameBuffer;
       }
     }), null);
-    web.insert(_el$4, solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
+    web.insert(_el$4, solid.createComponent(lib_atom_atomTextEditor.default, {
       mini: true,
       placeholderText: "email address",
       get buffer() {

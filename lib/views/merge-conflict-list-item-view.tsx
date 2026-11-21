@@ -29,7 +29,9 @@ interface MergeConflictListItemViewProps {
 export default function MergeConflictListItemView(
   props: MergeConflictListItemViewProps
 ) {
-  let [{ mergeConflict, selected }, _unwanted, others] = splitProps(
+  // Don't destructure `local`; reading its properties lazily keeps them
+  // reactive.
+  let [local, _unwanted, others] = splitProps(
     props,
     ['mergeConflict', 'selected'],
     ['remainingConflicts', 'registerItemElement']
@@ -40,32 +42,35 @@ export default function MergeConflictListItemView(
   createEffect(() => {
     let div = itemRef();
     if (!div) return;
-    props.registerItemElement(props.mergeConflict, div);
+    props.registerItemElement(local.mergeConflict, div);
   });
 
-  const fileStatus = () => getClassNameForStatus(mergeConflict.status.file);
-  const oursStatus = () => getClassNameForStatus(mergeConflict.status.ours);
-  const theirsStatus = () => getClassNameForStatus(mergeConflict.status.theirs);
+  const fileStatus = () =>
+    getClassNameForStatus(local.mergeConflict.status.file);
+  const oursStatus = () =>
+    getClassNameForStatus(local.mergeConflict.status.ours);
+  const theirsStatus = () =>
+    getClassNameForStatus(local.mergeConflict.status.theirs);
 
-  let itemClassNames = cx(
-    'github-MergeConflictListView-item',
-    `is-${fileStatus()}`,
-    { 'is-selected': selected }
-  );
+  const itemClassNames = () =>
+    cx('github-MergeConflictListView-item', `is-${fileStatus()}`, {
+      'is-selected': local.selected
+    });
 
-  let statusClassNames = cx(
-    'github-FilePatchListView-icon',
-    'icon',
-    `icon-diff-${fileStatus()}`,
-    `status-${fileStatus()}`
-  );
+  const statusClassNames = () =>
+    cx(
+      'github-FilePatchListView-icon',
+      'icon',
+      `icon-diff-${fileStatus()}`,
+      `status-${fileStatus()}`
+    );
 
   return (
-    <div ref={setItemRef} {...others} class={itemClassNames}>
+    <div ref={setItemRef} {...others} class={itemClassNames()}>
       <div class="github-FilePatchListView-item github-FilePatchListView-pathItem">
-        <span class={statusClassNames} />
+        <span class={statusClassNames()} />
         <span class="github-FilePatchListView-path">
-          {mergeConflict.filePath}
+          {local.mergeConflict.filePath}
         </span>
         <span class="github-FilePatchListView ours-theirs-info">
           <span

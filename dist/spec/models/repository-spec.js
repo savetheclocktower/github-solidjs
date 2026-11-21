@@ -5,7 +5,9 @@ var dedent = require('../../dedent.js');
 var index = require('../../index.js');
 var _commonjsHelpers = require('../../_commonjsHelpers.js');
 var path = require('path');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_helpers = require('../../helpers.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_commit = require('../../lib/models/commit.js');
 var lib_models_operationStates = require('../../lib/models/operation-states.js');
 var lib_models_repository = require('../../lib/models/repository.js');
 var lib_models_workspaceChangeObserver = require('../../lib/models/workspace-change-observer.js');
@@ -16,45 +18,49 @@ require('stream');
 require('util');
 require('assert');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('querystring');
 require('os');
 require('events');
-require('../../solid.js');
-require('../../lib/atom/pane-item.js');
-require('../../web.js');
-require('../../lib/items/stub-item.js');
+require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../../lib/models/model-observer.js');
-require('../../lib/models/patch/patch-buffer.js');
-require('../../index3.js');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
+require('../../lib/models/author.js');
+require('../../package-config.js');
+require('@electron/remote');
 require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
 require('../../lib/async-queue.js');
+require('../../lib/git-prompt-server.js');
 require('net');
-require('../../lib/models/author.js');
+require('../../lib/git-temp-dir.js');
 require('../../lib/models/patch/file.js');
+require('../../lib/views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
+require('../../lib/worker-manager.js');
+require('electron');
+require('querystring');
+require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
-require('../../console.js');
-require('../../lib/models/patch/patch.js');
-require('../../lib/models/patch/hunk.js');
-require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
+require('../../lib/models/patch/patch-buffer.js');
+require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/atom/octicon.js');
+require('../../lib/models/patch/builder.js');
+require('../../console.js');
+require('../../lib/models/patch/file-patch.js');
+require('../../lib/models/patch/patch.js');
+require('../../lib/models/patch/hunk.js');
+require('../../lib/models/patch/region.js');
 require('../../index4.js');
-require('../../lib/atom/commands.js');
-require('../../lib/atom/button.js');
-require('../../lib/views/file-patch-meta-view.js');
-require('../../lib/atom/keystroke.js');
-require('../../lib/views/loading-view.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/repository-states/loading.js');
 require('../../lib/models/repository-states/loading-guess.js');
@@ -1824,7 +1830,7 @@ describe('Repository', () => {
         unstagedFiles: {},
         mergeConflictFiles: {}
       });
-      spec_helpers.assert.strictEqual(await repository.getLastCommit(), lib_gitPromptServer.NULL_COMMIT);
+      spec_helpers.assert.strictEqual(await repository.getLastCommit(), lib_models_commit.NULL_COMMIT);
       spec_helpers.assert.lengthOf((await repository.getBranches()).getNames(), 0);
       spec_helpers.assert.isTrue((await repository.getRemotes()).isEmpty());
       spec_helpers.assert.strictEqual(await repository.getHeadDescription(), '(no repository)');
@@ -1902,7 +1908,7 @@ describe('Repository', () => {
   describe('getGitDirectoryPath', () => {
     it('returns the correct git directory path', async () => {
       const workingDirPath = await spec_helpers.cloneRepository('three-files');
-      const workingDirPathWithGitFile = await lib_gitPromptServer.getTempDir();
+      const workingDirPathWithGitFile = await lib_helpers.getTempDir();
       await index.fs.writeFile(path.join(workingDirPathWithGitFile, '.git'), `gitdir: ${path.join(workingDirPath, '.git')}`, {
         encoding: 'utf8'
       });
@@ -1920,7 +1926,7 @@ describe('Repository', () => {
   });
   describe('init', () => {
     it('creates a repository in the given dir and returns the repository', async () => {
-      const soonToBeRepositoryPath = await index.fs.realpath(lib_gitPromptServer.temp.mkdirSync());
+      const soonToBeRepositoryPath = await index.fs.realpath(lib_helpers.temp.mkdirSync());
       const repo = new lib_models_repository(soonToBeRepositoryPath);
       spec_helpers.assert.isTrue(repo.isLoading());
       await repo.getLoadPromise();
@@ -1939,7 +1945,7 @@ describe('Repository', () => {
   describe('clone', () => {
     it('clones a repository from a URL to a directory and returns the repository', async () => {
       const upstreamPath = await spec_helpers.cloneRepository('three-files');
-      const destDir = await index.fs.realpath(lib_gitPromptServer.temp.mkdirSync());
+      const destDir = await index.fs.realpath(lib_helpers.temp.mkdirSync());
       const repo = new lib_models_repository(destDir);
       const clonePromise = repo.clone(upstreamPath);
       spec_helpers.assert.isTrue(repo.isLoading());
@@ -1949,7 +1955,7 @@ describe('Repository', () => {
     });
     it('clones a repository when the directory does not exist yet', async () => {
       const upstreamPath = await spec_helpers.cloneRepository('three-files');
-      const parentDir = await index.fs.realpath(lib_gitPromptServer.temp.mkdirSync());
+      const parentDir = await index.fs.realpath(lib_helpers.temp.mkdirSync());
       const destDir = path.join(parentDir, 'subdir');
       const repo = new lib_models_repository(destDir);
       await repo.clone(upstreamPath, destDir);
@@ -2159,7 +2165,7 @@ describe('Repository', () => {
       const repository = new lib_models_repository(workdir);
       await repository.getLoadPromise();
       spyOn(repository.git, 'getStatusBundle').andCallFake(async () => {
-        throw new lib_gitPromptServer.LargeRepoError();
+        throw new lib_compositeGitStrategy.LargeRepoError();
       });
       const result = await repository.getStatusBundle();
       spec_helpers.assert.isTrue(repository.isInState('TooLarge'));
@@ -2402,7 +2408,7 @@ describe('Repository', () => {
     // it('clears the stored resolution progress');
     it('executes hook scripts with a sane environment', async () => {
       const workingDirPath = await spec_helpers.cloneRepository('three-files');
-      const scriptDirPath = path.join(lib_gitPromptServer.getPackageRoot(), 'spec', 'scripts');
+      const scriptDirPath = path.join(lib_helpers.getPackageRoot(), 'spec', 'scripts');
       await index.fs.copy(path.join(scriptDirPath, 'hook.sh'), path.join(workingDirPath, '.git', 'hooks', 'pre-commit'));
       const repo = new lib_models_repository(workingDirPath);
       await repo.getLoadPromise();
@@ -3885,7 +3891,7 @@ describe('Repository', () => {
         await index.fs.writeFile(path.join(workdir, 'template'), 'hai', {
           encoding: 'utf8'
         });
-        await lib_gitPromptServer.CompositeGitStrategy.create(workdir).setConfig('commit.template', path.join(workdir, 'template'));
+        await lib_compositeGitStrategy.CompositeGitStrategy.create(workdir).setConfig('commit.template', path.join(workdir, 'template'));
         const repository = new lib_models_repository(workdir);
         await repository.getLoadPromise();
         await new Promise(resolve => {

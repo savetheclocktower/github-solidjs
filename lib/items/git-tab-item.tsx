@@ -1,170 +1,139 @@
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  GrammarRegistry,
-  NotificationManager,
-  Project,
-  TooltipManager,
-  Workspace
-} from 'atom';
-import { createEffect, useContext } from 'solid-js';
+import { Disposable } from 'event-kit';
 
-import { PaneItemContext, useOverridePaneItem } from '../atom/pane-item';
+import BasePaneItem from '../atom/base-pane-item';
 
-import ResolutionProgress from '../models/conflicts/resolution-progress';
-import GitHubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import RepositoryState from '../models/repository-states/state';
-import { DidChangeContextEvent } from '../models/workdir-context-pool';
+import { FocusableGroup } from '../focusable-group';
+import { COMMIT_EDITOR, COMMIT_PREVIEW_BUTTON } from '../views/commit-view';
+import { RECENT_COMMIT } from '../views/recent-commits-view';
+import { STAGING } from '../views/staging-view';
 
-import { RootControllerProps } from '../controllers/root-controller';
+type StagingStatus = 'staged' | 'unstaged';
 
-import GitTabContainer from '../containers/git-tab-container';
-
-export interface GitTabItemViewProps {
-  workspace: Workspace;
-  commands: CommandRegistry;
-  notifications: NotificationManager;
-  tooltips: TooltipManager;
-  grammars: GrammarRegistry;
-  project: Project;
-  confirm: typeof atom.confirm;
-  config: Config;
-
-  repository: Repository;
-  repositoryState: RepositoryState;
-  loginModel: GitHubLoginModel;
-  contextLocked: boolean;
-  resolutionProgress: ResolutionProgress;
-  changeWorkingDirectory: RootControllerProps['changeWorkingDirectory'];
-  setContextLock: RootControllerProps['setContextLock'];
-  openInitializeDialog: (dirPath: string | undefined) => Promise<void>;
-  ensureGitTab: () => Promise<boolean>;
-  openFiles: (
-    filePaths: string[],
-    repository?: Repository
-  ) => Promise<object[]>;
-  discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
-  undoLastDiscard: (
-    partialDiscardFilePath?: string | null,
-    repository?: Repository
-  ) => Promise<void>;
-  refreshResolutionProgress: (fullPath: string) => Promise<void>;
-  currentWorkDir: RootControllerProps['currentWorkDir'];
-  getCurrentWorkDirs: () => Iterable<string> | Promise<Iterable<string>>;
-  onDidChangeWorkDirs: (
-    callback: (event: DidChangeContextEvent) => unknown
-  ) => Disposable;
+/** What the staging view exposes to its {@link GitTabItem}. */
+export interface StagingViewHandle {
+  /**
+   * Selects the given file without opening its diff. Returns whether the
+   * file was found.
+   */
+  quietlySelectItem(filePath: string, stagingStatus: StagingStatus): boolean;
 }
 
-function GitTabItemView(props: GitTabItemViewProps) {
-  const paneItemContextValue = useContext(PaneItemContext);
-  if (!paneItemContextValue) {
-    throw new Error('Must exist beneath a PaneItem component');
+/** The Git dock item. Its view is `GitTabItemView`. */
+export default class GitTabItem extends BasePaneItem {
+  static URI = 'atomx-github-solidjs://dock-item/git';
+
+  static buildURI() {
+    return GitTabItem.URI;
   }
-  // const { openItem: item } = paneItemContextValue;
-  // let [_, rest] = splitProps(props, ['paneItem']);
 
-  // let refStagingView: HTMLElement;
-  // let refCommitController: HTMLElement;
-  // let refRecentCommitsController: HTMLElement;
+  static matches(uri: string) {
+    return uri === GitTabItem.URI;
+  }
 
-  createEffect(() => {
-    console.log('[GitTabItemView] props.repository:', props.repository);
-  });
+  /**
+   * Keyboard focus moves among the staging view, commit view, and recent
+   * commits list. Reaching either end does not wrap.
+   */
+  readonly focusGroup = new FocusableGroup({ wrap: false });
 
-  createEffect(() => {
-    console.log(
-      '[GitTabItemView] props.repositoryState:',
-      props.repositoryState
+  private workingDirectory: string | null = null;
+  private stagingView: StagingViewHandle | null = null;
+
+  constructor(uri: string = GitTabItem.URI) {
+    super(uri);
+    this.element.classList.add('github-Git-root');
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    return 'Git';
+  }
+
+  getIconName() {
+    return 'git-commit';
+  }
+
+  getDefaultLocation() {
+    return 'right';
+  }
+
+  getPreferredWidth() {
+    return 400;
+  }
+
+  serialize() {
+    return { deserializer: 'github-solidjs:GitDockItem', uri: this.uri };
+  }
+
+  copy() {
+    return new GitTabItem(this.uri);
+  }
+
+  focus() {
+    return this.restoreFocus();
+  }
+
+  protected didFocusElement() {
+    void this.restoreFocus();
+  }
+
+  // WORKING DIRECTORY
+  // =================
+  //
+  // When this item is active, the package asks it which repository it's
+  // showing (see `pathForPaneItem` in `app.tsx`). Only the view knows, so it
+  // reports it here.
+
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+
+  setWorkingDirectory(workingDirectory: string | null) {
+    this.workingDirectory = workingDirectory;
+  }
+
+  // FOCUS
+  // =====
+  //
+  // Called by `RootController` (via `TabTracker`).
+
+  restoreFocus() {
+    return this.focusGroup.focus(
+      this.focusGroup.lastFocusedId ?? STAGING,
+      COMMIT_EDITOR
     );
-  });
+  }
 
-  const getWorkingDirectory = () => props.repository.getWorkingDirectoryPath();
+  focusAndSelectCommitPreviewButton() {
+    return this.focusGroup.focus(COMMIT_PREVIEW_BUTTON);
+  }
 
-  useOverridePaneItem({
-    ...GitTabPaneItem.OVERRIDES,
-    getWorkingDirectory() {
-      return getWorkingDirectory();
-    }
-  });
+  focusAndSelectRecentCommit() {
+    return this.focusGroup.focus(RECENT_COMMIT);
+  }
 
-  return <GitTabContainer {...props} />;
+  focusAndSelectStagingItem(filePath: string, stagingStatus: StagingStatus) {
+    this.quietlySelectItem(filePath, stagingStatus);
+    return this.focusGroup.focus(STAGING);
+  }
+
+  // STAGING VIEW
+  // ============
+  //
+  // Some requests can only be answered by the staging view, so it registers
+  // itself here while it's rendered.
+
+  registerStagingView(handle: StagingViewHandle) {
+    this.stagingView = handle;
+    return new Disposable(() => {
+      if (this.stagingView === handle) this.stagingView = null;
+    });
+  }
+
+  /** Called by `RootController`. Does nothing if the view isn't rendered. */
+  quietlySelectItem(filePath: string, stagingStatus: StagingStatus) {
+    return this.stagingView?.quietlySelectItem(filePath, stagingStatus) ?? false;
+  }
 }
-
-const GitTabPaneItem = {
-  URI_PATTERN: 'atomx-github-solidjs://dock-item/git',
-
-  buildURI() {
-    return this.URI_PATTERN;
-  },
-
-  OVERRIDES: {
-    getTitle() {
-      return 'Git';
-    },
-    getIconName() {
-      return 'git-commit';
-    },
-    getDefaultLocation() {
-      return 'right';
-    },
-    getPreferredWidth() {
-      return 400;
-    }
-  },
-
-  View: GitTabItemView
-};
-
-// class _GitTabPaneItem extends OpenItem {
-//   static URI_PATTERN = 'atomx-github-solidjs://dock-item/git';
-//
-//   static buildURI () {
-//     return this.URI_PATTERN;
-//   }
-//
-//   static View = GitTabItemView;
-//
-//   constructor() {
-//     super();
-//     this.element ??= document.createElement('div');
-//     this.element.classList.add('git-tab-item-solidjs');
-//   }
-//
-//   getTitle () {
-//     return 'Git';
-//   }
-//
-//   getIconName () {
-//     return 'git-commit';
-//   }
-//
-//   getDefaultLocation () {
-//     return 'right';
-//   }
-//
-//   getPreferredWidth () {
-//     return 400;
-//   }
-//
-//   getWorkingDirectory () {
-//     // TODO
-//     // return this.props.repository.getWorkingDirectoryPath();
-//   }
-//
-//   // serialize () {
-//   //   console.log('Serialize:');
-//   //   return {
-//   //     deserializer: 'GitDockItem',
-//   //     uri: this.getURI()
-//   //   };
-//   // }
-//
-//   getURI () {
-//     return GitTabPaneItem.URI_PATTERN;
-//   }
-// }
-//
-export default GitTabPaneItem;

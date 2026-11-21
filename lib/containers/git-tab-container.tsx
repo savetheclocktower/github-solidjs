@@ -13,7 +13,7 @@ import {
 
 import GitTabController from '../controllers/git-tab-controller';
 
-import { GitTabItemViewProps } from '../items/git-tab-item';
+import type { GitTabItemViewProps } from '../items/git-tab-item-view';
 
 export interface GitTabContainerData {
   repository: Repository | null;

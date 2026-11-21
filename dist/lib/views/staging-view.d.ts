@@ -2,13 +2,8 @@ import { CommandRegistry, NotificationManager, Workspace } from 'atom';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
-export declare const focus: {
-    states: {
-        STAGING: symbol;
-    };
-    firstFocus: symbol;
-    lastFocus: symbol;
-};
+/** The focus stop for the staging area as a whole. */
+export declare const STAGING = "staging";
 interface StagingViewProps {
     unstagedChanges: SimpleFilePatch[];
     stagedChanges: SimpleFilePatch[];

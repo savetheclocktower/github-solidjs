@@ -1,13 +1,14 @@
 'use strict';
 
 var web = require('../../web.js');
+var packageConfig = require('../../package-config.js');
 var solid = require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
+var lib_atom_decoration = require('../atom/decoration.js');
+var lib_atom_gutter = require('../atom/gutter.js');
+var lib_atom_markerLayer = require('../../marker.js');
+var lib_helpers = require('../../helpers.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -15,41 +16,17 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('./file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('./loading-view.js');
+require('../../index2.js');
 
 function PatchPreviewView(props) {
   const [previewPatchBuffer, setPreviewPatchBuffer] = solid.createSignal();
@@ -74,19 +51,19 @@ function PatchPreviewView(props) {
     if (layer.getMarkerCount() === 0) {
       return null;
     }
-    return solid.createComponent(lib_gitPromptServer.MarkerLayer, {
+    return solid.createComponent(lib_atom_markerLayer.MarkerLayer, {
       external: layer,
       get children() {
-        return [solid.createComponent(lib_gitPromptServer.Decoration, {
+        return [solid.createComponent(lib_atom_decoration, {
           type: "line",
           "class": className,
           omitEmptyLastRow: false
         }), solid.createComponent(solid.Show, {
           get when() {
-            return props.config.get('github.showDiffIconGutter');
+            return props.config.get(packageConfig.configKey('showDiffIconGutter'));
           },
           get children() {
-            return solid.createComponent(lib_gitPromptServer.Decoration, {
+            return solid.createComponent(lib_atom_decoration, {
               type: "line-number",
               gutterName: "diff-icons",
               "class": className,
@@ -102,7 +79,7 @@ function PatchPreviewView(props) {
       return previewPatchBuffer();
     },
     get children() {
-      return solid.createComponent(lib_gitPromptServer.AtomTextEditor, {
+      return solid.createComponent(lib_atom_atomTextEditor.default, {
         get buffer() {
           return previewPatchBuffer().getBuffer();
         },
@@ -114,15 +91,15 @@ function PatchPreviewView(props) {
         get children() {
           return [solid.createComponent(solid.Show, {
             get when() {
-              return props.config.get('github.showDiffIconGutter');
+              return props.config.get(packageConfig.configKey('showDiffIconGutter'));
             },
             get children() {
-              return solid.createComponent(lib_gitPromptServer.Gutter, {
+              return solid.createComponent(lib_atom_gutter, {
                 name: "diff-icons",
                 priority: 1,
                 type: "line-number",
                 "class": "icons",
-                labelFn: lib_gitPromptServer.blankLabel
+                labelFn: lib_helpers.blankLabel
               });
             }
           }), web.memo(() => renderLayerDecorations('addition', 'github-FilePatchView-line--added')), web.memo(() => renderLayerDecorations('deletion', 'github-FilePatchView-line--deleted'))];

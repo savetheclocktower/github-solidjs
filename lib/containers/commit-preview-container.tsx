@@ -19,10 +19,10 @@ import Repository from '../models/repository';
 
 import CommitPreviewController from '../controllers/commit-preview-controller';
 
-import {
+import type {
   CommitPreviewItemViewParams,
   CommitPreviewItemViewProps
-} from '../items/commit-preview-item';
+} from '../items/commit-preview-item-view';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 

@@ -1,9 +1,4 @@
 import remote, { shell } from '@electron/remote';
-import {
-  Comment,
-  PullRequestReview,
-  PullRequestReviewComment
-} from '@octokit/graphql-schema';
 import { CommandRegistry, TextBuffer, TextEditor } from 'atom';
 import classnames from 'classnames';
 import { JSX, createEffect, createSignal, mergeProps } from 'solid-js';

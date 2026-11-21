@@ -2,136 +2,331 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('../../web.js');
-require('../../solid.js');
-require('../graphql/index.js');
-require('../items/commit-detail-item.js');
-var lib_views_reviewsView = require('../../check-suites-accumulator.js');
-require('../../console.js');
-require('../views/issue-detail-view.js');
-require('./pr-checkout-controller.js');
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var lib_graphql_index = require('../graphql/index.js');
+var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
+var lib_items_reviewsItem = require('../items/reviews-item.js');
+var lib_utils_console = require('../../console.js');
+var lib_views_issueDetailView = require('../views/issue-detail-view.js');
+var lib_views_prDetailView = require('../views/pr-detail-view.js');
+var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js');
 require('../../graphql.web.js');
-require('../atom/pane-item.js');
-require('atom');
-require('../../event-kit.js');
-require('../items/stub-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../containers/commit-detail-container.js');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
+require('./issue-timeline-controller.js');
+require('../views/timeline-items/cross-referenced-events-view.js');
+require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/timeline-items/issue-comment-view.js');
+require('../views/emoji-reactions-view.js');
 require('../../index2.js');
-require('../models/model-observer.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
 require('../../_commonjsHelpers.js');
-require('../../index6.js');
-require('../atom/commands.js');
-require('../../worker-manager.js');
-require('electron');
-require('path');
-require('querystring');
+require('../atom/tooltip.js');
+require('atom');
+require('../../helpers.js');
 require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../items/changed-file-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
+require('./reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('../../index3.js');
 require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
-require('../../index5.js');
+require('./emoji-reactions-controller.js');
+require('../mutations/add-reaction.js');
 require('../hooks/use-github-client.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
+require('child_process');
+require('../mutations/remove-reaction.js');
+require('../items/issueish-detail-item.js');
+require('../periodic-refresher.js');
 require('../queries/keys.js');
-require('../models/build-status.js');
+require('../views/checkout-button.js');
+require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
-require('../models/repository.js');
-require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../mutations/add-pr-review.js');
-require('./emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('./reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('../views/actionable-review-view.js');
-require('../views/checkout-button.js');
-require('../models/enableable-operation.js');
-require('../views/time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('../periodic-refresher.js');
+require('../views/issueish-link.js');
+require('electron');
 require('../views/issueish-badge.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
+require('../../moment.js');
+require('../../index5.js');
+require('../views/pr-statuses-view.js');
+require('../models/build-status.js');
+require('../accumulators/check-suites-accumulator.js');
+require('../views/check-run-view.js');
+require('../views/check-suite-view.js');
+require('../accumulators/accumulator.js');
+require('../utils/timer.js');
+require('../accumulators/check-runs-accumulator.js');
 require('../views/pr-status-context-view.js');
 require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
-require('./issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
+require('../models/enableable-operation.js');
+require('../../git-shell-out-strategy.js');
+require('../../package-config.js');
+require('@electron/remote');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('../git-temp-dir.js');
+require('../models/patch/file.js');
+require('../views/git-timings-view.js');
+require('../worker-manager.js');
+require('querystring');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
 
+var _tmpl$ = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<p>(shrug)`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<p>It is a pull request! (temporary)`);
+const DEBUG = true;
+const CONSOLE = new lib_utils_console.Console('[IssueishDetailController]', {
+  enabled: DEBUG
+});
+const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
+    fragment issueishDetailController_repository on Repository {
+      ...issueDetailView_repository
+      ...prCheckoutController_repository
+      ...prDetailView_repository
+      name
+      owner {
+        login
+      }
+      # issue: issueOrPullRequest(number: $issueishNumber) {
+      #   __typename
+      #   ... on Issue {
+      #     title
+      #     number
+      #     ...issueDetailView_issue
+      #   }
+      # }
+      # pullRequest: issueOrPullRequest(number: $issueishNumber) {
+      #   __typename
+      #   ... on PullRequest {
+      #     title
+      #     number
+      #     ...prCheckoutController_pullRequest
+      #     ...prDetailView_pullRequest
+      #   }
+      # }
+      issueish: issueOrPullRequest(number: $issueishNumber) {
+        __typename
+        ... on Issue {
+          title
+          number
+          ...issueDetailView_issue
+        }
+        ... on PullRequest {
+          title
+          number
+          ...prCheckoutController_pullRequest
+          ...prDetailView_pullRequest
+        }
+      }
+    }
+  `, [lib_views_issueDetailView.ISSUE_DETAIL_VIEW_REPOSITORY, lib_views_issueDetailView.ISSUE_DETAIL_VIEW_ISSUE, lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_REPOSITORY, lib_views_prDetailView.PR_DETAIL_VIEW_REPOSITORY, lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST, lib_views_prDetailView.PR_DETAIL_VIEW_PULL_REQUEST]);
+function IssueishDetailController(props) {
+  CONSOLE.log('Props:', {
+    ...props
+  });
+  const fragment = () => lib_graphql_index.readFragment(ISSUEISH_DETAIL_CONTROLLER_REPOSITORY, props.repository);
+  const typename = () => {
+    return fragment()?.issueish?.__typename ?? null;
+  };
+  const issue = () => typename() === 'Issue' ? fragment()?.issueish : null;
+  const pullRequest = () => typename() === 'PullRequest' ? fragment()?.issueish : null;
+  const openCommit = async ({
+    sha
+  }) => {
+    if (!props.workdirPath) throw new Error('No workdir path');
+    const uri = lib_items_commitDetailItem.buildURI(props.workdirPath, sha);
+    return await props.workspace.open(uri, {
+      pending: true
+    });
+  };
+  const openReviews = async () => {
+    if (typename() !== 'PullRequest' || !props.workdirPath) {
+      throw new Error('Cannot open review');
+    }
+    const uri = lib_items_reviewsItem.buildURI({
+      host: props.endpoint.getHost(),
+      owner: fragment()?.owner.login ?? '',
+      repo: fragment()?.name ?? '',
+      number: String(props.issueishNumber),
+      workdir: props.workdirPath
+    });
+    return await props.workspace.open(uri);
+  };
+  const prCheckoutPullRequest = () => {
+    let frag = fragment();
+    return frag.issueish?.__typename === 'Issue' ? null : frag.issueish;
+  };
+  // ...
+  return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return _tmpl$2();
+    },
+    get children() {
+      return [solid.createComponent(solid.Match, {
+        get when() {
+          return !fragment() || !issue() || !pullRequest();
+        },
+        get children() {
+          var _el$ = _tmpl$(),
+            _el$2 = _el$.firstChild,
+            _el$4 = _el$2.nextSibling;
+            _el$4.nextSibling;
+          web.insert(_el$, () => props.issueishNumber, _el$4);
+          return _el$;
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return web.memo(() => !!(typename() === 'PullRequest' && !issue() && prCheckoutPullRequest()))() && fragment();
+        },
+        children: frag => [_tmpl$3(), solid.createComponent(lib_controllers_prCheckoutController.default, {
+          get repository() {
+            return fragment();
+          },
+          get pullRequest() {
+            return prCheckoutPullRequest();
+          },
+          get localRepository() {
+            return props.localRepository;
+          },
+          get isAbsent() {
+            return props.isAbsent;
+          },
+          get isLoading() {
+            return props.isLoading;
+          },
+          get isPresent() {
+            return props.isPresent;
+          },
+          get isMerging() {
+            return props.isMerging;
+          },
+          get isRebasing() {
+            return props.isRebasing;
+          },
+          get branches() {
+            return props.branches;
+          },
+          get remotes() {
+            return props.remotes;
+          },
+          children: checkoutOperation => solid.createComponent(lib_views_prDetailView.default, {
+            get repository() {
+              return props.repository;
+            },
+            get pullRequest() {
+              return frag().issueish;
+            },
+            checkoutOperation: checkoutOperation,
+            get localRepository() {
+              return props.localRepository;
+            },
+            get reviewCommentsLoading() {
+              return props.reviewCommentsLoading;
+            },
+            get reviewCommentsTotalCount() {
+              return props.reviewCommentsTotalCount;
+            },
+            get reviewCommentsResolvedCount() {
+              return props.reviewCommentsResolvedCount;
+            },
+            get reviewCommentThreads() {
+              return props.reviewCommentThreads;
+            },
+            get endpoint() {
+              return props.endpoint;
+            },
+            get workspace() {
+              return props.workspace;
+            },
+            get commands() {
+              return props.commands;
+            },
+            get keymaps() {
+              return props.keymaps;
+            },
+            get tooltips() {
+              return props.tooltips;
+            },
+            get config() {
+              return props.config;
+            },
+            openCommit: openCommit,
+            openReviews: openReviews,
+            get switchToIssueish() {
+              return props.switchToIssueish;
+            },
+            get destroy() {
+              return props.destroy;
+            },
+            get itemType() {
+              return props.itemType;
+            },
+            get refEditor() {
+              return props.refEditor;
+            },
+            get initChangedFilePath() {
+              return props.initChangedFilePath;
+            },
+            get initChangedFilePosition() {
+              return props.initChangedFilePosition;
+            },
+            get selectedTab() {
+              return props.selectedTab;
+            },
+            get onTabSelected() {
+              return props.onTabSelected;
+            },
+            get onOpenFilesTab() {
+              return props.onOpenFilesTab;
+            },
+            get workdirPath() {
+              return props.workdirPath;
+            }
+          })
+        })]
+      })];
+    }
+  });
+}
 
-
-exports.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = lib_views_reviewsView.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY;
-exports.default = lib_views_reviewsView.IssueishDetailController;
+exports.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = ISSUEISH_DETAIL_CONTROLLER_REPOSITORY;
+exports.default = IssueishDetailController;

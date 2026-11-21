@@ -1,20 +1,18 @@
 'use strict';
 
-require('../../web.js');
-require('../../index5.js');
-require('atom');
-require('../../solid.js');
-require('../graphql/index.js');
-require('../../worker-manager.js');
-require('../hooks/use-github-client.js');
-require('../queries/keys.js');
-var lib_views_reviewsView = require('../../check-suites-accumulator.js');
-require('./accumulator.js');
+var web = require('../../web.js');
+var index = require('../../index3.js');
+var atom = require('atom');
+var solid = require('../../solid.js');
+var lib_graphql_index = require('../graphql/index.js');
+var lib_helpers = require('../../helpers.js');
+var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_queries_keys = require('../queries/keys.js');
+var lib_views_checkRunView = require('../views/check-run-view.js');
+var lib_views_checkSuiteView = require('../views/check-suite-view.js');
+var lib_accumulators_accumulator = require('./accumulator.js');
+var lib_accumulators_checkRunsAccumulator = require('./check-runs-accumulator.js');
 require('../../graphql.web.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -22,114 +20,195 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
 require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
+require('child_process');
+require('../atom/octicon.js');
+require('../../index2.js');
 require('../models/build-status.js');
+require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
-require('../models/repository.js');
-require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../controllers/commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
-require('../../index6.js');
-require('../mutations/add-pr-review.js');
-require('../controllers/emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('../controllers/reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('../controllers/pr-checkout-controller.js');
-require('../models/enableable-operation.js');
-require('../views/actionable-review-view.js');
-require('../views/checkout-button.js');
-require('../views/time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('./review-summaries-accumulator.js');
+require('../views/issueish-link.js');
+require('electron');
+require('../items/issueish-detail-item.js');
 require('../utils/timer.js');
-require('./review-threads-accumulator.js');
-require('./review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('../views/issue-detail-view.js');
-require('../controllers/issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../periodic-refresher.js');
-require('../views/issueish-badge.js');
-require('../views/pr-commits-view.js');
-require('../views/pr-commit-view.js');
-require('../views/pr-status-context-view.js');
-require('../views/status-donut-chart.js');
-require('../views/donut-chart.js');
-require('../views/reviews-footer-view.js');
 
+var _tmpl$ = /*#__PURE__*/web.template(`<p>Error! (TODO)`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<p>Loading… (TODO)`);
+const CHECK_SUITES_ACCUMULATOR_COMMIT = lib_graphql_index.graphql(`
+    fragment checkSuitesAccumulator_commit on Commit {
+      id
+      checkSuites(first: $checkSuiteCount, after: $checkSuiteCursor) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
 
+        edges {
+          cursor
+          node {
+            id
+            status
+            conclusion
 
-exports.CHECK_SUITES_ACCUMULATOR_COMMIT = lib_views_reviewsView.CHECK_SUITES_ACCUMULATOR_COMMIT;
-exports.CheckSuitesAccumulator = lib_views_reviewsView.CheckSuitesAccumulator;
+            ...checkSuiteView_checkSuite
+            ...checkRunsAccumulator_checkSuite
+          }
+        }
+      }
+    }
+  `, [lib_views_checkSuiteView.CHECK_SUITE_VIEW_CHECK_SUITE, lib_accumulators_checkRunsAccumulator.CHECK_RUNS_ACCUMULATOR_CHECK_SUITE]);
+const QUERY = lib_graphql_index.graphql(`
+    query checkSuitesAccumulatorQuery(
+      $id: ID!
+      $checkSuiteCount: Int!
+      $checkSuiteCursor: String
+      $checkRunCount: Int!
+      $checkRunCursor: String
+    ) {
+      node(id: $id) {
+        ... on Commit {
+          ...checkSuitesAccumulator_commit
+        }
+      }
+    }
+  `, [CHECK_SUITES_ACCUMULATOR_COMMIT]);
+// interface QueryResult {
+//   node: Commit;
+// }
+function useCheckSuitesAccumulatorInfiniteQuery(_commit) {
+  const commit = lib_graphql_index.readFragment(CHECK_SUITES_ACCUMULATOR_COMMIT, _commit);
+  const client = lib_hooks_useGithubClient.useGithubClient();
+  const initialParams = () => ({
+    id: commit.id,
+    checkSuiteCount: lib_helpers.PAGE_SIZE,
+    checkRunCount: lib_helpers.PAGE_SIZE
+  });
+  return index.useInfiniteQuery(() => {
+    return {
+      queryKey: lib_queries_keys.KEYS.checkSuitesAccumulator(commit.id),
+      async queryFn() {
+        return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY);
+      },
+      initialPageParam: initialParams(),
+      getNextPageParam(lastPage) {
+        let {
+          hasNextPage,
+          endCursor
+        } = lastPage.checkSuites?.pageInfo ?? {};
+        if (!hasNextPage) return undefined;
+        return {
+          ...initialParams(),
+          checkSuiteCursor: endCursor
+        };
+      }
+    };
+  });
+}
+function CheckSuitesAccumulator(rawProps) {
+  const props = solid.mergeProps({
+    onDidRefetch: () => new atom.Disposable()
+  }, rawProps);
+  const $query = useCheckSuitesAccumulatorInfiniteQuery(props.commit);
+  const locator = page => {
+    let nodes = (page.checkSuites?.edges ?? []).map(e => e?.node).filter(n => !!n);
+    if (!nodes) return [];
+    return nodes.filter(n => n !== null);
+  };
+  const renderCheckSuite = (payload, suites) => {
+    if (suites.length === 0) {
+      // No more suites to render! We've visited each suite with the crucial
+      // `Map` payload and can now return that association to the user.
+      return props.children(payload);
+    }
+    let [suite] = suites;
+    return solid.createComponent(lib_accumulators_checkRunsAccumulator.CheckRunsAccumulator, {
+      get onDidRefetch() {
+        return props.onDidRefetch;
+      },
+      checkSuite: suite,
+      children: ({
+        error,
+        checkRuns,
+        loading: runsLoading
+      }) => {
+        if (error) {
+          payload.errors.push(error);
+        }
+        let maskedCheckRuns = checkRuns.map(cr => lib_graphql_index.readFragment(lib_views_checkRunView.CHECK_RUN_VIEW_CHECK_RUN, cr)).filter(cr => !!cr);
+        payload.runsBySuite.set(suite, maskedCheckRuns);
+        payload.loading || (payload.loading = runsLoading);
+        return renderCheckSuite(payload, suites.slice(1));
+      }
+    });
+  };
+  return solid.createComponent(solid.Switch, {
+    get children() {
+      return [solid.createComponent(solid.Match, {
+        get when() {
+          return $query.isError;
+        },
+        get children() {
+          return _tmpl$();
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return $query.isLoading;
+        },
+        get children() {
+          return _tmpl$2();
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return !!$query.data;
+        },
+        get children() {
+          return solid.createComponent(lib_accumulators_accumulator, {
+            query: $query,
+            locator: locator,
+            waitTimeMs: lib_helpers.PAGINATION_WAIT_TIME_MS,
+            get onDidRefetch() {
+              return props.onDidRefetch;
+            },
+            children: (error, suites, loading) => {
+              if (error) {
+                return props.children({
+                  errors: [error],
+                  suites,
+                  runsBySuite: new Map(),
+                  loading
+                });
+              }
+              let payload = {
+                errors: [],
+                suites,
+                runsBySuite: new Map(),
+                loading
+              };
+              return renderCheckSuite(payload, suites);
+            }
+          });
+        }
+      })];
+    }
+  });
+}
+
+exports.CHECK_SUITES_ACCUMULATOR_COMMIT = CHECK_SUITES_ACCUMULATOR_COMMIT;
+exports.CheckSuitesAccumulator = CheckSuitesAccumulator;

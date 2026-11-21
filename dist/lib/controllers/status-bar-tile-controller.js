@@ -1,17 +1,13 @@
 'use strict';
 
 var atom = require('atom');
-var index = require('../../index2.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_helpers = require('../../helpers.js');
 var lib_views_branchView = require('../views/branch-view.js');
 var lib_views_changedFilesCountView = require('../views/changed-files-count-view.js');
 var lib_views_pushPullView = require('../views/push-pull-view.js');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -19,40 +15,20 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../../console.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
+require('../../web.js');
+require('../../index2.js');
 require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
+require('../atom/tooltip.js');
 
 async function getChangedFilesCount(repository) {
   let statuses = await repository.getStatusesForChangedFiles();
@@ -83,8 +59,8 @@ async function originExists(repository) {
 }
 function StatusBarTileController(rawProps) {
   const props = solid.mergeProps({
-    toggleGitTab: lib_gitPromptServer.EMPTY_FUNCTION,
-    toggleGithubTab: lib_gitPromptServer.EMPTY_FUNCTION
+    toggleGitTab: lib_helpers.EMPTY_FUNCTION,
+    toggleGithubTab: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
   const [repoLoaded, setRepoLoaded] = solid.createSignal(false);
   const subs = new atom.CompositeDisposable();

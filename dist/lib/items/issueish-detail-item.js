@@ -2,139 +2,83 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('atom');
-require('../../solid.js');
-require('../atom/pane-item.js');
-require('../models/endpoint.js');
-require('../models/repository.js');
-var lib_views_reviewsView = require('../../check-suites-accumulator.js');
-require('../../console.js');
-require('../../web.js');
+var basePaneItem = require('../../base-pane-item.js');
+var lib_atom_uriPattern = require('../atom/uri-pattern.js');
 require('../../event-kit.js');
-require('./stub-item.js');
-require('../atom/uri-pattern.js');
 require('url');
-require('../../index.js');
-require('../../_commonjsHelpers.js');
-require('fs');
-require('constants');
-require('stream');
-require('util');
-require('assert');
-require('path');
-require('../../index2.js');
-require('../action-pipeline.js');
-require('../../worker-manager.js');
-require('electron');
-require('querystring');
-require('os');
-require('events');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
-require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../../index5.js');
-require('../graphql/index.js');
-require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('../queries/keys.js');
-require('../models/build-status.js');
-require('./issueish-tooltip-item.js');
-require('../containers/issueish-tooltip-container.js');
-require('./user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
-require('./commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('../controllers/commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
-require('../../index6.js');
-require('../mutations/add-pr-review.js');
-require('../controllers/emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('../controllers/reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('../controllers/pr-checkout-controller.js');
-require('../models/enableable-operation.js');
-require('../views/actionable-review-view.js');
-require('../views/checkout-button.js');
-require('../views/time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('../views/issue-detail-view.js');
-require('../controllers/issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../periodic-refresher.js');
-require('../views/issueish-badge.js');
-require('../views/pr-commits-view.js');
-require('../views/pr-commit-view.js');
-require('../views/pr-status-context-view.js');
-require('../views/status-donut-chart.js');
-require('../views/donut-chart.js');
-require('../views/reviews-footer-view.js');
 
+exports.SubTab = void 0;
+(function (SubTab) {
+  SubTab[SubTab["OVERVIEW"] = 0] = "OVERVIEW";
+  SubTab[SubTab["BUILD_STATUS"] = 1] = "BUILD_STATUS";
+  SubTab[SubTab["COMMITS"] = 2] = "COMMITS";
+  SubTab[SubTab["FILES"] = 3] = "FILES";
+})(exports.SubTab || (exports.SubTab = {}));
+const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://issueish/{host}/{owner}/{repo}/{issueishNumber}?workdir={workingDirectory}');
+const param = value => [value ?? ''].flat().join('');
+/**
+ * An issue or pull request on GitHub. Its view is `IssueishDetailItemView`.
+ */
+class IssueishDetailItem extends basePaneItem.BasePaneItem {
+  static buildURI({
+    host,
+    owner,
+    repo,
+    number,
+    workdir
+  }) {
+    return 'atomx-github-solidjs://issueish/' + encodeURIComponent(host) + '/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/' + encodeURIComponent(number) + '?workdir=' + (workdir ? encodeURIComponent(workdir) : '');
+  }
+  static matches(uri) {
+    return URI_PATTERN.matches(uri).ok();
+  }
+  constructor(uri) {
+    super(uri);
+    let match = URI_PATTERN.matches(uri);
+    if (!match.ok()) {
+      throw new Error(`Invalid IssueishDetailItem URI: ${uri}`);
+    }
+    let params = match.getParams();
+    this.host = param(params.host);
+    this.owner = param(params.owner);
+    this.repo = param(params.repo);
+    this.issueishNumber = Number(param(params.issueishNumber));
+    this.workingDirectory = param(params.workingDirectory);
+    this.title = `${this.owner}/${this.repo}#${this.issueishNumber}`;
+  }
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+  getTitle() {
+    return this.title;
+  }
+  copy() {
+    return new IssueishDetailItem(this.uri);
+  }
+  // Not yet restored across reloads; see `ChangedFileItem`.
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+  // NAVIGATION
+  // ==========
+  /**
+   * Switches the view to its Files tab, scrolled to the given file and
+   * position. Called by the Reviews pane.
+   */
+  openFilesTab(event) {
+    this.emitter.emit('did-request-files-tab', event);
+  }
+  /** For the view, which owns the selected tab. */
+  onDidRequestFilesTab(callback) {
+    return this.emitter.on('did-request-files-tab', callback);
+  }
+  // REPORTED BY THE VIEW
+  // ====================
+  /** Called by the view once it knows the issueish's actual title. */
+  setTitle(title) {
+    if (title === this.title) return;
+    this.title = title;
+    this.didChangeTitle();
+  }
+}
 
-
-Object.defineProperty(exports, "SubTab", {
-	enumerable: true,
-	get: function () { return lib_views_reviewsView.SubTab; }
-});
-exports.default = lib_views_reviewsView.IssueishDetailItem;
+exports.default = IssueishDetailItem;

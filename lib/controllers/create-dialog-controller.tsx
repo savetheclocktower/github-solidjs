@@ -1,4 +1,6 @@
-import { RepositoryVisibility, User } from '@octokit/graphql-schema';
+import { configKey } from '../package-config';
+import { RepositoryVisibility } from '@octokit/graphql-schema';
+import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { CompositeDisposable } from 'event-kit';
@@ -41,7 +43,7 @@ type CreateDialogControllerProps = {
   config: Config;
   workspace: Workspace;
   currentWindow: BaseWindow;
-} & ({ user: null; error: GitError } | { user: User; error?: GitError });
+} & ({ user: null; error: GitError } | { user: RepositoryHomeSelectionUser; error?: GitError });
 
 export default function CreateDialogController(
   props: CreateDialogControllerProps
@@ -60,7 +62,7 @@ export default function CreateDialogController(
   });
 
   const sourceRemoteName = new TextBuffer({
-    text: props.config.get('github.sourceRemoteName')
+    text: props.config.get(configKey('sourceRemoteName'))
   });
 
   const acceptIsEnabled = () => {
@@ -78,7 +80,7 @@ export default function CreateDialogController(
   const [selectedVisibility, setSelectedVisibility] =
     createSignal<RepositoryVisibility>('PUBLIC');
   const [selectedProtocol, setSelectedProtocol] = createSignal<'https' | 'ssh'>(
-    props.config.get('github.remoteFetchProtocol')
+    props.config.get(configKey('remoteFetchProtocol'))
   );
   const [selectedOwnerID, setSelectedOwnerID] = createSignal<string>(
     props.user?.id ?? ''
@@ -142,9 +144,9 @@ export default function CreateDialogController(
 
   const writeSourceRemoteNameSetting = () => {
     if (
-      props.config.get('github.sourceRemoteName') !== sourceRemoteName.getText()
+      props.config.get(configKey('sourceRemoteName')) !== sourceRemoteName.getText()
     ) {
-      props.config.set('github.sourceRemoteName', sourceRemoteName.getText());
+      props.config.set(configKey('sourceRemoteName'), sourceRemoteName.getText());
     }
   };
 
@@ -157,8 +159,8 @@ export default function CreateDialogController(
   };
 
   const writeRemoteFetchProtocolSetting = (protocol: 'https' | 'ssh') => {
-    if (props.config.get('github.remoteFetchProtocol') !== protocol) {
-      props.config.set('github.remoteFetchProtocol', protocol);
+    if (props.config.get(configKey('remoteFetchProtocol')) !== protocol) {
+      props.config.set(configKey('remoteFetchProtocol'), protocol);
     }
   };
 
@@ -189,11 +191,11 @@ export default function CreateDialogController(
     localPath.onDidChange(didChangeLocalPath),
     sourceRemoteName.onDidChange(didChangeSourceRemoteName),
     props.config.onDidChange(
-      'github.sourceRemoteName',
+      configKey('sourceRemoteName'),
       readSourceRemoteNameSetting
     ),
     props.config.onDidChange(
-      'github.remoteFetchProtocol',
+      configKey('remoteFetchProtocol'),
       readRemoteFetchProtocolSetting
     )
   );

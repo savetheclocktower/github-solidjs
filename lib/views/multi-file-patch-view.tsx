@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import {
   CommandRegistry,
   Config,
@@ -298,7 +299,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     editor?.setSelectedBufferRange(firstHunk.getRange());
 
     subs.add(
-      props.config.onDidChange('github.showDiffIconGutter', ({ newValue }) =>
+      props.config.onDidChange(configKey('showDiffIconGutter'), ({ newValue }) =>
         setShowDiffIconGutter(newValue as boolean)
       )
     );

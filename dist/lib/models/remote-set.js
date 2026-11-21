@@ -1,12 +1,8 @@
 'use strict';
 
-var lib_gitPromptServer = require('../../worker-manager.js');
-require('./remote.js');
+var lib_helpers = require('../../helpers.js');
+var lib_models_remote = require('./remote.js');
 require('atom');
-require('electron');
-require('../../event-kit.js');
-require('path');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -14,43 +10,68 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('os');
 require('events');
-require('../../solid.js');
-require('../atom/pane-item.js');
-require('../../web.js');
-require('../items/stub-item.js');
+require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../../index2.js');
-require('./model-observer.js');
-require('./patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
+require('../../event-kit.js');
 require('./author.js');
-require('./patch/file.js');
-require('./branch.js');
-require('../../console.js');
-require('./patch/patch.js');
-require('./patch/hunk.js');
-require('./patch/region.js');
-require('./patch/multi-file-patch.js');
-require('./operation-states.js');
-require('./repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
-require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('./endpoint.js');
 
+class RemoteSet {
+  constructor(iterable = []) {
+    this.byName = new Map();
+    this.byDotcomRepo = new Map();
+    this.protocolCount = new Map(); // ??
+    for (const remote of iterable) {
+      this.add(remote);
+    }
+  }
+  add(remote) {
+    this.byName.set(remote.getName(), remote);
+    if (remote.isGithubRepo()) {
+      lib_helpers.pushAtKey(this.byDotcomRepo, remote.getSlug(), remote);
+    }
+    if (remote.getProtocol()) {
+      const count = this.protocolCount.get(remote.getProtocol() ?? '') || 0;
+      this.protocolCount.set(remote.getProtocol() ?? '', count + 1);
+    }
+  }
+  isEmpty() {
+    return this.byName.size === 0;
+  }
+  size() {
+    return this.byName.size;
+  }
+  withName(name) {
+    if (!name) return lib_models_remote.NULL_REMOTE;
+    return this.byName.get(name) || lib_models_remote.NULL_REMOTE;
+  }
+  [Symbol.iterator]() {
+    return this.byName.values();
+  }
+  filter(predicate) {
+    return new RemoteSet(Array.from(this).filter(predicate));
+  }
+  matchingGitHubRepository(owner, name) {
+    return this.byDotcomRepo.get(`${owner}/${name}`) || [];
+  }
+  mostUsedProtocol(choices) {
+    let best = choices[0];
+    let bestCount = 0;
+    for (const protocol of choices) {
+      const count = this.protocolCount.get(protocol) || 0;
+      if (count > bestCount) {
+        bestCount = count;
+        best = protocol;
+      }
+    }
+    return best;
+  }
+}
 
-
-module.exports = lib_gitPromptServer.RemoteSet;
+module.exports = RemoteSet;

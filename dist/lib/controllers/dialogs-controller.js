@@ -4,7 +4,8 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var solid = require('../../solid.js');
-var lib_gitPromptServer = require('../../worker-manager.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_helpers = require('../../helpers.js');
 var path = require('path');
 var url = require('url');
 var atom = require('atom');
@@ -15,9 +16,11 @@ var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_credentialDialog = require('../views/credential-dialog.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
-require('electron');
+require('../../package-config.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
 require('../../event-kit.js');
-require('querystring');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -26,43 +29,48 @@ require('stream');
 require('util');
 require('assert');
 require('os');
-require('events');
-require('../atom/pane-item.js');
-require('../items/stub-item.js');
-require('../atom/uri-pattern.js');
-require('../../index2.js');
-require('../models/model-observer.js');
-require('../models/patch/patch-buffer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
 require('what-the-diff');
 require('what-the-status');
 require('../async-queue.js');
+require('../git-prompt-server.js');
 require('net');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../models/author.js');
+require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../views/git-timings-view.js');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('../models/branch-set.js');
 require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
 require('../../console.js');
+require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
 require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/operation-states.js');
+require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
 require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('../atom/panel.js');
-require('../../index7.js');
+require('../../index6.js');
+require('../atom/atom-text-editor.js');
 require('../containers/create-dialog-container.js');
-require('../../index5.js');
+require('../../index3.js');
+require('../models/model-observer.js');
 require('./create-dialog-controller.js');
 require('../hooks/use-config.js');
 require('../views/create-dialog-view.js');
@@ -78,74 +86,7 @@ require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('../queries/keys.js');
 require('../items/commit-detail-item.js');
-require('../containers/commit-detail-container.js');
-require('./commit-detail-controller.js');
-require('../views/commit-detail-view.js');
-require('../../moment.js');
-require('../../index6.js');
-require('../../check-suites-accumulator.js');
-require('../models/build-status.js');
-require('../items/issueish-tooltip-item.js');
-require('../containers/issueish-tooltip-container.js');
-require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
-require('../models/repository.js');
-require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
-require('../models/repository-states/absent.js');
-require('../models/repository-states/absent-guess.js');
-require('../models/repository-states/cloning.js');
-require('../models/repository-states/destroyed.js');
-require('../models/repository-states/empty.js');
-require('../models/repository-states/initializing.js');
-require('../models/repository-states/present.js');
-require('../models/discard-history.js');
-require('../models/discard-history-stores.js');
-require('../models/workspace-change-observer.js');
-require('../models/event-logger.js');
-require('../models/repository-states/too-large.js');
-require('../mutations/add-pr-review.js');
-require('./emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('./reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../mutations/add-pr-review-comment.js');
-require('../mutations/resolve-review-thread.js');
-require('../mutations/submit-pr-review.js');
-require('../mutations/unresolve-review-thread.js');
-require('./pr-checkout-controller.js');
-require('../models/enableable-operation.js');
-require('../views/actionable-review-view.js');
-require('../views/checkout-button.js');
-require('../views/time-ago.js');
-require('../hooks/use-github-login.js');
-require('../containers/aggregated-reviews-container.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
-require('../containers/comment-positioning-container.js');
-require('crypto');
-require('whats-my-line');
-require('../containers/pr-patch-container.js');
-require('../models/patch/filter.js');
-require('../views/issue-detail-view.js');
-require('./issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../periodic-refresher.js');
-require('../views/issueish-badge.js');
-require('../views/pr-commits-view.js');
-require('../views/pr-commit-view.js');
-require('../views/pr-status-context-view.js');
-require('../views/status-donut-chart.js');
-require('../views/donut-chart.js');
-require('../views/reviews-footer-view.js');
+require('../items/issueish-detail-item.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);
@@ -387,8 +328,8 @@ class DialogRequest {
   }
   constructor(identifier, params = {}) {
     this.isProgressing = false;
-    this.accept = lib_gitPromptServer.EMPTY_FUNCTION;
-    this.cancel = lib_gitPromptServer.EMPTY_FUNCTION;
+    this.accept = lib_helpers.EMPTY_FUNCTION;
+    this.cancel = lib_helpers.EMPTY_FUNCTION;
     this.identifier = identifier;
     this.params = params;
   }
@@ -428,7 +369,7 @@ function DialogsController(props) {
           setPendingRequest(null);
           return result;
         } catch (error) {
-          if (!lib_gitPromptServer.GitError.is(error)) throw error;
+          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           setPendingRequest(null);
           return undefined;
@@ -440,7 +381,7 @@ function DialogsController(props) {
         try {
           return request.accept(...args);
         } catch (error) {
-          if (!lib_gitPromptServer.GitError.is(error)) throw error;
+          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           return undefined;
         }
@@ -477,8 +418,8 @@ const DialogRequests = {
     identifier: 'null',
     isProgressing: false,
     params: {},
-    accept: lib_gitPromptServer.EMPTY_FUNCTION,
-    cancel: lib_gitPromptServer.EMPTY_FUNCTION
+    accept: lib_helpers.EMPTY_FUNCTION,
+    cancel: lib_helpers.EMPTY_FUNCTION
   },
   init({
     dirPath

@@ -1,9 +1,6 @@
 // Commit or pull request build status, unified from those derived from the
 // Checks API and the Status API.
-import {
-  CheckConclusionState // CheckRun,
-  // CheckSuite
-} from '@octokit/graphql-schema';
+import { CheckConclusionState } from '@octokit/graphql-schema';
 
 import { CheckRun, ResolvedCheckRun } from '../views/check-run-view';
 import { CheckSuite, ResolvedCheckSuite } from '../views/check-suite-view';

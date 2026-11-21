@@ -1,25 +1,17 @@
-import { CommandRegistry, Config, KeymapManager, TooltipManager, Workspace } from 'atom';
-import WorkdirContextPool from '../models/workdir-context-pool';
-export interface CommitDetailItemViewParams {
-    workingDirectory: string;
-    sha: string;
+import FilePatchPaneItem from './file-patch-pane-item';
+/**
+ * The details and diff of a single commit. Its view is
+ * `CommitDetailItemView`.
+ */
+export default class CommitDetailItem extends FilePatchPaneItem {
+    static buildURI(workingDirectory: string, sha: string): string;
+    static matches(uri: string): boolean;
+    readonly workingDirectory: string;
+    readonly sha: string;
+    constructor(uri: string);
+    getTitle(): string;
+    getIconName(): string;
+    copy(): CommitDetailItem;
+    getWorkingDirectory(): string;
+    getSha(): string;
 }
-export interface CommitDetailItemViewProps {
-    workdirContextPool: WorkdirContextPool;
-    config: Config;
-    commands: CommandRegistry;
-    keymaps: KeymapManager;
-    tooltips: TooltipManager;
-    workspace: Workspace;
-    surfaceCommit(): unknown;
-}
-declare function CommitDetailItemView(props: CommitDetailItemViewProps): import("solid-js").JSX.Element;
-declare const CommitDetailItem: {
-    URI_PATTERN: string;
-    buildURI(workingDirectory: string, sha: string): string;
-    OVERRIDES: {
-        getTitle(): string;
-    };
-    View: typeof CommitDetailItemView;
-};
-export default CommitDetailItem;

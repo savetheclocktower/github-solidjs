@@ -1,5 +1,4 @@
 // repository-home-selection-view
-import { User } from '@octokit/graphql-schema';
 import {
   InfiniteData,
   QueryKey,
@@ -13,10 +12,11 @@ import {
   createMemo,
   mergeProps,
   on,
+  onCleanup,
   onMount
 } from 'solid-js';
 
-import { graphql } from '../graphql/index';
+import { ResultOf, VariablesOf, graphql } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import TabGroup from '../tab-group';
@@ -69,15 +69,18 @@ const QUERY = graphql(
   [REPOSITORY_HOME_SELECTION_VIEW_USER]
 );
 
-interface QueryParams {
-  id: string;
-  organizationCount: number;
-  organizationCursor: string | null;
-  [key: string]: unknown;
-}
+type QueryParams = VariablesOf<typeof QUERY>;
+type QueryResult = ResultOf<typeof QUERY>;
 
-interface QueryResult {
-  user: User;
+/** A user, with the first page of their organizations. */
+export type RepositoryHomeSelectionUser = ResultOf<
+  typeof REPOSITORY_HOME_SELECTION_VIEW_USER
+>;
+
+// `node(id:)` can return any kind of node; only a user has organizations.
+function organizationsOf(page: QueryResult) {
+  let node = page.node;
+  return node && 'organizations' in node ? node.organizations : null;
 }
 
 type OwnerOption = {
@@ -119,18 +122,18 @@ function createInfiniteHomeSelectionQuery(id: string) {
       },
       initialPageParam: baseParams(),
       getNextPageParam(lastPage) {
-        let { pageInfo } = lastPage.user.organizations;
-        if (!pageInfo.hasNextPage) {
+        let pageInfo = organizationsOf(lastPage)?.pageInfo;
+        if (!pageInfo?.hasNextPage) {
           return undefined;
         }
-        return { ...baseParams(), cursor: pageInfo.endCursor };
+        return { ...baseParams(), organizationCursor: pageInfo.endCursor };
       }
     };
   });
 }
 
 interface RepositoryHomeSelectionViewProps {
-  user?: User;
+  user?: RepositoryHomeSelectionUser;
 
   // Model
   nameBuffer: TextBuffer;
@@ -158,6 +161,8 @@ export default function RepositoryHomeSelectionView(
     rawProps
   );
 
+  const $query = createInfiniteHomeSelectionQuery(props.user?.id ?? '');
+
   const options = createMemo<OwnerOption[]>(() => {
     if (!props.user) return [];
     let result: OwnerOption[] = [
@@ -169,7 +174,14 @@ export default function RepositoryHomeSelectionView(
       }
     ];
 
-    for (let edge of props.user.organizations.edges ?? []) {
+    // This view's own query re-fetches from the first page, so once it has
+    // any pages, they supersede the first page that arrived with `user`.
+    let pages = $query.data?.pages ?? [];
+    let edges = pages.length
+      ? pages.flatMap((page) => organizationsOf(page)?.edges ?? [])
+      : props.user.organizations.edges ?? [];
+
+    for (let edge of edges) {
       if (!edge?.node) continue;
       let { node } = edge;
       result.push({
@@ -193,7 +205,6 @@ export default function RepositoryHomeSelectionView(
     return result;
   });
 
-  const $query = createInfiniteHomeSelectionQuery(props.user?.id ?? '');
 
   const schedulePageLoad = () => {
     if ($query.hasNextPage && !$query.isFetchingNextPage) {
@@ -204,7 +215,8 @@ export default function RepositoryHomeSelectionView(
     }
   };
 
-  const didChangeOwner = (owner: User) => props.didChangeOwnerID(owner.id);
+  const didChangeOwner = (owner: OwnerOption) =>
+    props.didChangeOwnerID(owner.id);
   const currentOwner = () =>
     options().find((o) => o.id === props.selectedOwnerID) ?? options()[0];
 
@@ -214,14 +226,17 @@ export default function RepositoryHomeSelectionView(
 
   // Once we successfully fetch the first page, schedule subsequent page loads
   // every half-second until we have the whole list.
-  createEffect(() => {
+  createEffect(
     on(
       () => $query.isSuccess,
-      () => {
-        interval = setInterval(schedulePageLoad, PAGE_DELAY);
+      (isSuccess) => {
+        if (isSuccess && !interval) {
+          interval = setInterval(schedulePageLoad, PAGE_DELAY);
+        }
       }
-    );
-  });
+    )
+  );
+  onCleanup(() => clearInterval(interval));
 
   return (
     <div class="github-RepositoryName">

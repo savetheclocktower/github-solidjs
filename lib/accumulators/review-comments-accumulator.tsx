@@ -1,8 +1,4 @@
 import {
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
-import {
   InfiniteData,
   QueryKey,
   useInfiniteQuery

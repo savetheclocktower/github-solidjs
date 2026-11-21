@@ -9,10 +9,5 @@ interface RecentCommitsControllerProps {
     workspace: Workspace;
     undoLastCommit(): unknown;
 }
-declare function RecentCommitsController(props: RecentCommitsControllerProps): import("solid-js").JSX.Element;
-declare namespace RecentCommitsController {
-    var focus: {
-        RECENT_COMMIT: symbol;
-    };
-}
-export default RecentCommitsController;
+export default function RecentCommitsController(props: RecentCommitsControllerProps): import("solid-js").JSX.Element;
+export {};

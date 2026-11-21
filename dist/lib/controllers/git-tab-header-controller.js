@@ -7,7 +7,7 @@ var lib_views_gitTabHeaderView = require('../views/git-tab-header-view.js');
 require('../../web.js');
 require('path');
 require('../atom/octicon.js');
-require('../../index4.js');
+require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
 function GitTabHeaderController(props) {

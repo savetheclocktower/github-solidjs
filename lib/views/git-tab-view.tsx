@@ -11,7 +11,15 @@ import {
   Workspace
 } from 'atom';
 import cx from 'classnames';
-import { Match, Ref, Switch, mergeProps, onCleanup, onMount } from 'solid-js';
+import {
+  Match,
+  Ref,
+  Switch,
+  mergeProps,
+  onCleanup,
+  onMount,
+  useContext
+} from 'solid-js';
 
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
@@ -26,14 +34,11 @@ import CommitController from '../controllers/commit-controller';
 import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
 
+import { FocusDirection, FocusableGroupContext } from '../focusable-group';
 import { assignRef, isValidWorkdir } from '../helpers';
-import { getFocusManagerForElement } from '../hooks/use-focus-management';
 
 import GitIdentityView from './git-identity-view';
-import { focus as focusRecentCommits } from './recent-commits-view';
 import StagingView from './staging-view';
-
-const FOCUS_STATES = [focusRecentCommits.states.RECENT_COMMIT];
 
 interface GitTabViewProps {
   refRoot: Ref<HTMLElement>;
@@ -130,82 +135,22 @@ export default function GitTabView(rawProps: GitTabViewProps) {
   );
 
   let refRoot: HTMLDivElement | undefined;
-  let refStagingView;
-  let refCommitController;
-  let refRecentCommitsController;
 
   // FOCUS MANAGEMENT
   // ================
+  //
+  // Each child registers its own focus stops; the group decides where focus
+  // goes based on document order. See `lib/focusable-group.ts`.
 
-  const getFocus = (element: Element | null) => {
-    if (!element) return null;
-    for (const ref of [
-      refStagingView,
-      refCommitController,
-      refRecentCommitsController
-    ]) {
-      // @ts-ignore
-      let focus = ref?.getFocus(element) ?? null;
-      if (focus !== null) return focus;
-    }
-    return null;
-  };
+  const focusGroup = useContext(FocusableGroupContext);
 
-  const advanceFocus = async (evt: KeyboardEvent) => {
-    const currentFocus = getFocus(document.activeElement);
-    let nextSeen = false;
-
-    for (const ref of [
-      refStagingView,
-      refCommitController,
-      refRecentCommitsController
-    ]) {
-      let manager = getFocusManagerForElement(ref);
-      if (!manager) continue;
-
-      let next = await manager.advanceFocusFrom(currentFocus);
-
-      if (next !== null && !nextSeen) {
-        nextSeen = true;
-        evt.stopPropagation();
-        if (next !== currentFocus && next !== false) {
-          setFocus(next);
-        }
-      }
-    }
-  };
-
-  const setFocus = (focus: symbol) => {
-    if (FOCUS_STATES.includes(focus)) {
-      // @ts-ignore
-      refRoot?.focus();
-      return true;
-    }
-    return false;
-  };
-
-  const retreatFocusFrom = async (evt: Event) => {
-    const currentFocus = getFocus(document.activeElement);
-    let nextSeen = false;
-
-    for (const ref of [
-      refStagingView,
-      refCommitController,
-      refRecentCommitsController
-    ]) {
-      let manager = getFocusManagerForElement(ref);
-      if (!manager) continue;
-
-      let next = await manager.retreatFocusFrom(currentFocus);
-
-      if (next !== null && !nextSeen) {
-        nextSeen = true;
-        evt.stopPropagation();
-        if (next !== currentFocus && next !== false) {
-          setFocus(next);
-        }
-      }
-    }
+  const moveFocus = (direction: FocusDirection) => (event: Event) => {
+    // If focus isn't on one of our stops (e.g., the hard-wrap toggle), do
+    // nothing and let the command propagate, as the original package did.
+    if (!focusGroup?.owns(document.activeElement)) return;
+    // Decide synchronously; command dispatch is over once we `await`.
+    event.stopPropagation();
+    void focusGroup.move(direction);
   };
 
   onMount(() => {
@@ -214,8 +159,8 @@ export default function GitTabView(rawProps: GitTabViewProps) {
       subs.add(
         props.commands.add(refRoot, {
           'tool-panel:unfocus': handleBlur,
-          'core:focus-next': (event) => handleMoveFocus(event, 1),
-          'core:focus-previous': (event) => handleMoveFocus(event, -1)
+          'core:focus-next': moveFocus('forward'),
+          'core:focus-previous': moveFocus('backward')
         })
       );
     }
@@ -234,22 +179,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
   const handleBlur = () => {
     props.workspace.getCenter().activate();
   };
-
-  const handleMoveFocus = (_event: Event, _delta: number) => {
-    if (!props.refRoot) return;
-    // TODO: Filter to be one of staging view, commit field, recent commits
-    // list
-    // let currentFocus = document.activeElement;
-    // if (!props.refRoot.contains(currentFocus)) {
-    //   currentFocus = undefined;
-    // }
-
-    // let nextSeen = false;
-
-    // TODO
-  };
-
-  // TODO: Focus management
 
   const isEmpty = () => {
     if (props.repository.isTooLarge()) return true;
@@ -305,7 +234,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           hasUndoHistory={props.hasUndoHistory}
         />
         <CommitController
-          ref={refCommitController}
           tooltips={props.tooltips}
           config={props.config}
           stagedChangesExist={(props.stagedChanges ?? []).length > 0}
@@ -326,7 +254,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           updateSelectedCoAuthors={props.updateSelectedCoAuthors}
         />
         <RecentCommitsController
-          ref={refRecentCommitsController}
           commands={props.commands}
           commits={props.recentCommits}
           isLoading={props.isLoading}
@@ -339,7 +266,12 @@ export default function GitTabView(rawProps: GitTabViewProps) {
   };
 
   return (
-    <div class={classNames()} tabIndex="-1" ref={refRoot}>
+    <div
+      class={classNames()}
+      tabIndex="-1"
+      ref={refRoot}
+      onFocusIn={(event) => focusGroup?.noteFocus(event.target)}
+    >
       <GitTabHeaderController
         getCommitter={repo().getCommitter.bind(props.repository)}
         // Workspace

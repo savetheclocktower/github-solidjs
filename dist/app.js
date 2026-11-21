@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('./index5.js');
+var index = require('./index3.js');
 var eventKit = require('./event-kit.js');
 var index$1 = require('./index.js');
 var path = require('path');
@@ -8,7 +8,7 @@ var solid = require('./solid.js');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_controllers_rootController = require('./lib/controllers/root-controller.js');
 var lib_getRepoPipelineManager = require('./lib/get-repo-pipeline-manager.js');
-var lib_gitPromptServer = require('./worker-manager.js');
+var lib_helpers = require('./helpers.js');
 var lib_models_githubLoginModel = require('./lib/models/github-login-model.js');
 var lib_models_repository = require('./lib/models/repository.js');
 var lib_models_styleCalculator = require('./lib/models/style-calculator.js');
@@ -16,6 +16,7 @@ var lib_models_workdirCache = require('./lib/models/workdir-cache.js');
 var lib_models_workdirContext = require('./lib/models/workdir-context.js');
 var lib_models_workdirContextPool = require('./lib/models/workdir-context-pool.js');
 var lib_utils_console = require('./console.js');
+var packageConfig = require('./package-config.js');
 var lib_yardstick = require('./lib/yardstick.js');
 
 function _interopNamespaceDefault(e) {
@@ -143,7 +144,7 @@ function App(props) {
     workspace: props.workspace
   });
   const configDirPath = () => props.configDirPath;
-  const configPath = () => path__namespace.join(configDirPath(), 'github.cson');
+  const configPath = () => path__namespace.join(configDirPath(), `${packageConfig.PACKAGE_NAME}.cson`);
   const activeContextQueue = new lib_asyncQueue();
   const guessedContext = lib_models_workdirContext.guess(criteria(), pipelineManager);
   const [lockedContext, setLockedContext] = solid.createSignal(null);
@@ -181,7 +182,7 @@ function App(props) {
       ...DEFAULT_STATE,
       ...savedState
     });
-    const firstRun = !(await lib_gitPromptServer.fileExists(configPath()));
+    const firstRun = !(await lib_helpers.fileExists(configPath()));
     let isNewProject = state().firstRun ?? state().newProject;
     setStartOpen(!!(firstRun || isNewProject));
     setStartRevealed(startOpen() && !props.config.get('welcome.showOnStartup'));

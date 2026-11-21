@@ -1,33 +1,5 @@
-import {
-  CommandRegistry,
-  Config,
-  Emitter,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
-import {
-  createEffect,
-  createSignal,
-  mergeProps,
-  onMount,
-  useContext
-} from 'solid-js';
-
-import { PaneItemContext } from '../atom/pane-item';
-
-import { getEndpoint } from '../models/endpoint';
-import GithubLoginModel from '../models/github-login-model';
-import Repository from '../models/repository';
-import WorkdirContextPool from '../models/workdir-context-pool';
-
-import IssueishDetailContainer from '../containers/issueish-detail-container';
-
-import Console from '../utils/console';
-
-const DEBUG = true;
-const CONSOLE = new Console('[IssueishDetailItem]', { enabled: DEBUG });
+import BasePaneItem from '../atom/base-pane-item';
+import URIPattern from '../atom/uri-pattern';
 
 export type OpenFilesTabEvent = {
   changedFilePath: string;
@@ -41,243 +13,17 @@ export enum SubTab {
   FILES = 3
 }
 
-export interface IssueishDetailItemViewProps {
-  // Package models
-  workdirContextPool: WorkdirContextPool;
-  loginModel: GithubLoginModel;
-  initSelectedTab?: SubTab;
+const URI_PATTERN = new URIPattern(
+  'atomx-github-solidjs://issueish/{host}/{owner}/{repo}/{issueishNumber}?workdir={workingDirectory}'
+);
 
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
+const param = (value: string | string[] | undefined) =>
+  [value ?? ''].flat().join('');
 
-  // Action methods
-  // TODO
-}
-
-interface IssueishDetailItemViewParams {
-  host: string;
-  owner: string;
-  repo: string;
-  issueishNumber: string;
-  workingDirectory: string;
-}
-
-type IssueishDetailItemViewState = Omit<
-  IssueishDetailItemViewParams,
-  'issueishNumber'
-> & {
-  issueishNumber: number;
-  initChangedFilePath: string;
-  initChangedFilePosition: number;
-  selectedTab: SubTab;
-};
-
-function IssueishDetailItemView(rawProps: IssueishDetailItemViewProps) {
-  const props = mergeProps(
-    {
-      initSelectedTab: SubTab.OVERVIEW
-    },
-    rawProps
-  );
-  CONSOLE.log('Props:', { ...props });
-  const paneItemContextValue = useContext(PaneItemContext);
-  if (!paneItemContextValue) {
-    throw new Error(
-      'Must instantiate IssueishDetailItemView within a PaneItem'
-    );
-  }
-  const { params, openItem } = paneItemContextValue;
-  let item = openItem.getPaneItem();
-
-  let title = `${params.owner}/${params.repo}#${params.issueishNumber}`;
-  item?.setTitle(title);
-  let hasTerminatedPendingState = false;
-
-  const emitter = new Emitter();
-
-  if (item) {
-    Object.assign(item, {
-      observeEmbeddedTextEditor(cb: (editor: TextEditor) => unknown) {
-        setEditorCallbacks((prev) => prev.concat([cb]));
-      },
-
-      hasTerminatedPendingState: false,
-
-      onDidTerminatePendingState(callback: () => unknown) {
-        return emitter.on('did-terminate-pending-state', callback);
-      },
-
-      terminatePendingState() {
-        if (!hasTerminatedPendingState) {
-          hasTerminatedPendingState = true;
-          emitter.emit('did-terminate-pending-state');
-        }
-      },
-      getWorkingDirectory() {
-        return params.workingDirectory;
-      }
-    });
-  }
-
-  // TEMP
-  let coercedParams = params as unknown as IssueishDetailItemViewParams;
-  let normalizedParams = {
-    ...coercedParams,
-    issueishNumber: Number(coercedParams.issueishNumber)
-  } as IssueishDetailItemViewState;
-
-  let [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
-  let [editorCallbacks, setEditorCallbacks] = createSignal<
-    Array<(editor: TextEditor) => unknown>
-  >([]);
-  const [state, setState] = createSignal<IssueishDetailItemViewState>({
-    ...normalizedParams,
-    initChangedFilePath: '',
-    initChangedFilePosition: 0,
-    selectedTab: props.initSelectedTab
-  });
-  const [currentRepository, setCurrentRepository] = createSignal(
-    (() => {
-      if (params.workingDirectory === '') {
-        return Repository.absent();
-      }
-      return props.workdirContextPool
-        .add(params.workingDirectory)
-        .getRepository();
-    })()
-  );
-
-  const switchToIssueish = async (
-    owner: string,
-    repo: string,
-    number: number
-  ) => {
-    const pool = props.workdirContextPool;
-    let stateValue = state();
-    const prev = {
-      owner: stateValue.owner,
-      repo: stateValue.repo,
-      issueishNumber: stateValue.issueishNumber
-    };
-
-    let nextRepository: Repository | null | undefined;
-    if (
-      await currentRepository().hasGitHubRemote(stateValue.host, owner, repo)
-    ) {
-      nextRepository = currentRepository();
-    } else {
-      nextRepository = (
-        await pool.getMatchingContext(stateValue.host, owner, repo)
-      )?.getRepository();
-    }
-
-    if (!nextRepository) {
-      throw new Error('Could not determine repository');
-    }
-
-    setState((prevState) => ({
-      ...prevState,
-      owner,
-      repo,
-      issueishNumber: number
-    }));
-
-    setCurrentRepository(nextRepository);
-  };
-
-  createEffect(() => {
-    let textEditor = refEditor();
-    // @ts-ignore
-    if (!textEditor?.isAlive()) return;
-    for (let cb of editorCallbacks()) {
-      cb(textEditor);
-    }
-  });
-
-  onMount(() => {
-    if (currentRepository().isAbsent()) {
-      switchToIssueish(
-        params.owner,
-        params.repo,
-        Number(params.issueishNumber)
-      );
-    }
-  });
-
-  const openFilesTab = ({
-    changedFilePath,
-    changedFilePosition
-  }: {
-    changedFilePath: string;
-    changedFilePosition: number;
-  }) => {
-    setState((prevState) => ({
-      ...prevState,
-      selectedTab: SubTab.FILES,
-      initChangedFilePath: changedFilePath,
-      initChangedFilePosition: changedFilePosition
-    }));
-    emitter.emit('on-open-files-tab', {
-      changedFilePath,
-      changedFilePosition
-    });
-  };
-
-  const onTabSelected = (index: SubTab) => {
-    setState((prevState) => ({
-      ...prevState,
-      selectedTab: index,
-      initChangedFilePath: '',
-      initChangedFilePosition: 0
-    }));
-  };
-
-  const onOpenFilesTab = (callback: (event: OpenFilesTabEvent) => unknown) => {
-    return emitter.on('on-open-files-tab', callback);
-  };
-
-  const handleTitleChanged = (newTitle: string) => {
-    return item?.setTitle(newTitle);
-  };
-
-  const destroy = () => openItem.destroy();
-  const itemType = 'IssueishDetailItem';
-
-  return (
-    <IssueishDetailContainer
-      endpoint={getEndpoint(state().host)}
-      owner={state().owner}
-      repo={state().repo}
-      issueishNumber={state().issueishNumber}
-      initChangedFilePath={state().initChangedFilePath}
-      initChangedFilePosition={state().initChangedFilePosition}
-      selectedTab={state().selectedTab}
-      onTabSelected={onTabSelected}
-      onOpenFilesTab={onOpenFilesTab}
-      repository={currentRepository()}
-      workspace={props.workspace}
-      loginModel={props.loginModel}
-      onTitleChange={handleTitleChanged}
-      switchToIssueish={switchToIssueish}
-      commands={props.commands}
-      keymaps={props.keymaps}
-      tooltips={props.tooltips}
-      config={props.config}
-      destroy={destroy}
-      itemType={itemType}
-      refEditor={setRefEditor}
-    />
-  );
-}
-
-export default class IssueishDetailItem {
-  static URI_PATTERN =
-    'atomx-github-solidjs://issueish/{host}/{owner}/{repo}/{issueishNumber}?workdir={workingDirectory}';
-
+/**
+ * An issue or pull request on GitHub. Its view is `IssueishDetailItemView`.
+ */
+export default class IssueishDetailItem extends BasePaneItem {
   static buildURI({
     host,
     owner,
@@ -289,11 +35,8 @@ export default class IssueishDetailItem {
     owner: string;
     repo: string;
     number: number;
-    workdir?: string;
+    workdir?: string | null;
   }) {
-    const encodeOptionalParam = (param: string | null | undefined) =>
-      param ? encodeURIComponent(param) : '';
-
     return (
       'atomx-github-solidjs://issueish/' +
       encodeURIComponent(host) +
@@ -304,9 +47,78 @@ export default class IssueishDetailItem {
       '/' +
       encodeURIComponent(number) +
       '?workdir=' +
-      encodeOptionalParam(workdir)
+      (workdir ? encodeURIComponent(workdir) : '')
     );
   }
 
-  static View = IssueishDetailItemView;
+  static matches(uri: string) {
+    return URI_PATTERN.matches(uri).ok();
+  }
+
+  readonly host: string;
+  readonly owner: string;
+  readonly repo: string;
+  readonly issueishNumber: number;
+  /** May be empty if the issueish isn't associated with a local repo. */
+  readonly workingDirectory: string;
+
+  private title: string;
+
+  constructor(uri: string) {
+    super(uri);
+    let match = URI_PATTERN.matches(uri);
+    if (!match.ok()) {
+      throw new Error(`Invalid IssueishDetailItem URI: ${uri}`);
+    }
+    let params = match.getParams();
+    this.host = param(params.host);
+    this.owner = param(params.owner);
+    this.repo = param(params.repo);
+    this.issueishNumber = Number(param(params.issueishNumber));
+    this.workingDirectory = param(params.workingDirectory);
+    this.title = `${this.owner}/${this.repo}#${this.issueishNumber}`;
+  }
+
+  // PULSAR PANE ITEM INTERFACE
+  // ==========================
+
+  getTitle() {
+    return this.title;
+  }
+
+  copy() {
+    return new IssueishDetailItem(this.uri);
+  }
+
+  // Not yet restored across reloads; see `ChangedFileItem`.
+
+  getWorkingDirectory() {
+    return this.workingDirectory;
+  }
+
+  // NAVIGATION
+  // ==========
+
+  /**
+   * Switches the view to its Files tab, scrolled to the given file and
+   * position. Called by the Reviews pane.
+   */
+  openFilesTab(event: OpenFilesTabEvent) {
+    this.emitter.emit('did-request-files-tab', event);
+  }
+
+  /** For the view, which owns the selected tab. */
+  onDidRequestFilesTab(callback: (event: OpenFilesTabEvent) => unknown) {
+    return this.emitter.on('did-request-files-tab', callback);
+  }
+
+  // REPORTED BY THE VIEW
+  // ====================
+
+  /** Called by the view once it knows the issueish's actual title. */
+  setTitle(title: string) {
+    if (title === this.title) return;
+    this.title = title;
+    this.didChangeTitle();
+  }
 }

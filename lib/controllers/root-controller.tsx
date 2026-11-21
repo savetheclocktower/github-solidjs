@@ -1,3 +1,4 @@
+import { configKey } from '../package-config';
 import {
   CommandRegistry,
   CompositeDisposable,
@@ -22,7 +23,7 @@ import * as path from 'path';
 import { Ref, Show, createEffect, createSignal, on, onCleanup } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
-import PaneItem from '../atom/pane-item';
+import PaneItemHost from '../atom/pane-item-host';
 import StatusBar from '../atom/status-bar';
 
 import Conflict from '../models/conflicts/conflict';
@@ -46,12 +47,20 @@ import {
   destroyFilePatchPaneItems as baseDestroyFilePatchPaneItems
 } from '../helpers';
 import ChangedFileItem from '../items/changed-file-item';
+import ChangedFileItemView from '../items/changed-file-item-view';
 import CommitDetailItem from '../items/commit-detail-item';
+import CommitDetailItemView from '../items/commit-detail-item-view';
 import CommitPreviewItem from '../items/commit-preview-item';
-import GitTabPaneItem from '../items/git-tab-item';
-import GitHubTabItem from '../items/github-tab-item';
+import CommitPreviewItemView from '../items/commit-preview-item-view';
+import GitTabItem from '../items/git-tab-item';
+import GitTabItemView from '../items/git-tab-item-view';
+import GithubTabItem from '../items/github-tab-item';
+import GithubTabItemView from '../items/github-tab-item-view';
+import GitTimingsItem from '../items/git-timings-item';
 import IssueishDetailItem from '../items/issueish-detail-item';
+import IssueishDetailItemView from '../items/issueish-detail-item-view';
 import ReviewsItem from '../items/reviews-item';
+import ReviewsItemView from '../items/reviews-item-view';
 import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
@@ -123,12 +132,12 @@ export default function RootController(props: RootControllerProps) {
   let currentDialogRequest: AbstractDialogRequest = DialogRequests.null;
 
   const gitTabTracker = new TabTracker('git', {
-    uri: GitTabPaneItem.buildURI(),
+    uri: GitTabItem.buildURI(),
     getWorkspace: () => props.workspace
   });
 
   const githubTabTracker = new TabTracker('github', {
-    uri: GitHubTabItem.buildURI(),
+    uri: GithubTabItem.buildURI(),
     getWorkspace: () => props.workspace
   });
 
@@ -400,7 +409,7 @@ export default function RootController(props: RootControllerProps) {
       const filePath = absFilePath.slice(repoPath.length + 1);
       quietlySelectItem(filePath, stagingStatus);
       const splitDirection = props.config.get(
-        'github.viewChangesForCurrentFileDiffPaneSplitDirection'
+        configKey('viewChangesForCurrentFileDiffPaneSplitDirection')
       );
       const pane = props.workspace.getActivePane();
       if (splitDirection === 'right') {
@@ -408,20 +417,15 @@ export default function RootController(props: RootControllerProps) {
       } else if (splitDirection === 'down') {
         pane.splitDown();
       }
-      const item = (await props.workspace.open(
+      const item = await props.workspace.open(
         ChangedFileItem.buildURI(filePath, repoPath, stagingStatus),
         { pending: true, activatePane: true, activateItem: true }
-      )) as any;
-      if (item.getRealItemPromise) {
-        await item.getRealItemPromise();
-      }
-      if (item.getFilePatchLoadedPromise) {
-        await item.getFilePatchLoadedPromise();
-      }
-      // TODO: This used to work, I think! Hook it back up somehow.
+      );
+      // TODO: Jump to the diff line matching the editor's cursor. The
+      // original package called `getFilePatchLoadedPromise()` and
+      // `goToDiffLine()` here, but neither was ever defined.
       // const lineNum = editor.getCursorBufferPosition().row + 1;
-      // item.goToDiffLine(lineNum);
-      item.focus();
+      if (item instanceof ChangedFileItem) item.focus();
     } else {
       throw new Error(`${absFilePath} does not belong to repo ${repoPath}`);
     }
@@ -717,8 +721,8 @@ export default function RootController(props: RootControllerProps) {
 
     if (props.startRevealed) {
       let uris = [
-        GitTabPaneItem.buildURI()
-        // GitHubTabItem.buildURI()
+        GitTabItem.buildURI()
+        // GithubTabItem.buildURI()
       ];
       let docks = new Set(
         uris
@@ -913,13 +917,10 @@ export default function RootController(props: RootControllerProps) {
       {/* PANE ITEMS */}
 
       <>
-        <PaneItem
-          overrides={GitTabPaneItem.OVERRIDES}
-          workspace={props.workspace}
-          uriPattern={GitTabPaneItem.URI_PATTERN}
-          class="github-Git-root"
-        >
-          <GitTabPaneItem.View
+        <PaneItemHost workspace={props.workspace} type={GitTabItem}>
+          {(item) => (
+          <GitTabItemView
+            item={item}
             workspace={props.workspace}
             commands={props.commands}
             notifications={props.notifications}
@@ -945,15 +946,13 @@ export default function RootController(props: RootControllerProps) {
             getCurrentWorkDirs={getCurrentWorkDirs}
             onDidChangeWorkDirs={onDidChangeWorkDirs}
           />
-        </PaneItem>
+          )}
+        </PaneItemHost>
 
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={GitHubTabItem.URI_PATTERN}
-          overrides={GitHubTabItem.OVERRIDES}
-          class="github-GitHub-root"
-        >
-          <GitHubTabItem.View
+        <PaneItemHost workspace={props.workspace} type={GithubTabItem}>
+          {(item) => (
+          <GithubTabItemView
+            item={item}
             workspace={props.workspace}
             repository={props.repository}
             loginModel={props.loginModel}
@@ -969,104 +968,97 @@ export default function RootController(props: RootControllerProps) {
             openCloneDialog={openCloneDialog}
             openGitTab={gitTabTracker.toggleFocus}
           />
-        </PaneItem>
+          )}
+        </PaneItemHost>
 
         {/* A file diff view. */}
-        <PaneItem
-          workspace={props.workspace}
-          overrides={ChangedFileItem.OVERRIDES}
-          uriPattern={ChangedFileItem.URI_PATTERN}
-        >
-          <ChangedFileItem.View
-            workdirContextPool={props.workdirContextPool}
-            tooltips={props.tooltips}
-            commands={props.commands}
-            keymaps={props.keymaps}
-            workspace={props.workspace}
-            config={props.config}
-            discardLines={discardLines}
-            undoLastDiscard={undoLastDiscard}
-            surfaceFileAtPath={surfaceFromFileAtPath}
-          />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={ChangedFileItem}>
+          {(item) => (
+            <ChangedFileItemView
+              item={item}
+              workdirContextPool={props.workdirContextPool}
+              tooltips={props.tooltips}
+              commands={props.commands}
+              keymaps={props.keymaps}
+              workspace={props.workspace}
+              config={props.config}
+              discardLines={discardLines}
+              undoLastDiscard={undoLastDiscard}
+              surfaceFileAtPath={surfaceFromFileAtPath}
+            />
+          )}
+        </PaneItemHost>
 
         {/* Commit preview. */}
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={CommitPreviewItem.URI_PATTERN}
-          class="github-CommitPreview-root"
-        >
-          <CommitPreviewItem.View
-            workdirContextPool={props.workdirContextPool}
-            workspace={props.workspace}
-            commands={props.commands}
-            keymaps={props.keymaps}
-            tooltips={props.tooltips}
-            config={props.config}
-            discardLines={discardLines}
-            undoLastDiscard={undoLastDiscard}
-            surfaceToCommitPreviewButton={surfaceToCommitPreviewButton}
-          />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={CommitPreviewItem}>
+          {(item) => (
+            <CommitPreviewItemView
+              item={item}
+              workdirContextPool={props.workdirContextPool}
+              workspace={props.workspace}
+              commands={props.commands}
+              keymaps={props.keymaps}
+              tooltips={props.tooltips}
+              config={props.config}
+              discardLines={discardLines}
+              undoLastDiscard={undoLastDiscard}
+              surfaceToCommitPreviewButton={surfaceToCommitPreviewButton}
+            />
+          )}
+        </PaneItemHost>
 
         {/* Commit detail. */}
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={CommitDetailItem.URI_PATTERN}
-          class="github-CommitDetail-root"
-        >
-          <CommitDetailItem.View
-            workdirContextPool={props.workdirContextPool}
-            workspace={props.workspace}
-            commands={props.commands}
-            keymaps={props.keymaps}
-            tooltips={props.tooltips}
-            config={props.config}
-            surfaceCommit={surfaceToRecentCommit}
-          />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={CommitDetailItem}>
+          {(item) => (
+            <CommitDetailItemView
+              item={item}
+              workdirContextPool={props.workdirContextPool}
+              workspace={props.workspace}
+              commands={props.commands}
+              keymaps={props.keymaps}
+              tooltips={props.tooltips}
+              config={props.config}
+              surfaceCommit={surfaceToRecentCommit}
+            />
+          )}
+        </PaneItemHost>
 
         {/* Issue/PR detail. */}
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={IssueishDetailItem.URI_PATTERN}
-        >
-          <IssueishDetailItem.View
-            workdirContextPool={props.workdirContextPool}
-            loginModel={props.loginModel}
-            //initSelectedTab={deserialized.initSelectedTab}
-            workspace={props.workspace}
-            commands={props.commands}
-            keymaps={props.keymaps}
-            tooltips={props.tooltips}
-            config={props.config}
-          />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={IssueishDetailItem}>
+          {(item) => (
+            <IssueishDetailItemView
+              item={item}
+              workdirContextPool={props.workdirContextPool}
+              loginModel={props.loginModel}
+              workspace={props.workspace}
+              commands={props.commands}
+              keymaps={props.keymaps}
+              tooltips={props.tooltips}
+              config={props.config}
+            />
+          )}
+        </PaneItemHost>
 
         {/* Reviews. */}
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={ReviewsItem.URI_PATTERN}
-          overrides={ReviewsItem.OVERRIDES}
-        >
-          <ReviewsItem.View
-            workdirContextPool={props.workdirContextPool}
-            loginModel={props.loginModel}
-            workspace={props.workspace}
-            tooltips={props.tooltips}
-            config={props.config}
-            commands={props.commands}
-            confirm={props.confirm}
-          />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={ReviewsItem}>
+          {(item) => (
+            <ReviewsItemView
+              item={item}
+              workdirContextPool={props.workdirContextPool}
+              loginModel={props.loginModel}
+              workspace={props.workspace}
+              tooltips={props.tooltips}
+              config={props.config}
+              commands={props.commands}
+              confirm={props.confirm}
+            />
+          )}
+        </PaneItemHost>
 
         {/* Timings. */}
-        <PaneItem
-          workspace={props.workspace}
-          uriPattern={GitTimingsView.URI_PATTERN}
-        >
-          <GitTimingsView.View />
-        </PaneItem>
+        <PaneItemHost workspace={props.workspace} type={GitTimingsItem}>
+          {() => <GitTimingsView.View />}
+        </PaneItemHost>
 
         {/* Cache. */}
         {/* <PaneItem
@@ -1220,10 +1212,9 @@ class TabTracker {
     return paneItem;
   }
 
+  /** The tracked item, if it exists. Both dock items are `BasePaneItem`s. */
   getComponent() {
-    const paneItem = this.getItem();
-    if (!paneItem) return null;
-    return (paneItem as any).getRealItem?.() ?? null;
+    return this.getItem() as any;
   }
 
   getDOMElement() {

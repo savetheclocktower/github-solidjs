@@ -1,11 +1,4 @@
-import {
-  Repository as GithubRepository,
-  Issue,
-  IssueOrPullRequest,
-  PullRequest,
-  PullRequestReviewComment,
-  PullRequestReviewThread
-} from '@octokit/graphql-schema';
+import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import {
   CommandRegistry,
   Config,
@@ -133,10 +126,7 @@ export interface IssueishDetailControllerProps {
   reviewCommentsLoading: boolean;
   reviewCommentsTotalCount: number;
   reviewCommentsResolvedCount: number;
-  reviewCommentThreads: Array<{
-    thread: PullRequestReviewThread;
-    comments: PullRequestReviewComment[];
-  }>;
+  reviewCommentThreads: RCAGroupedCommentsByThread;
 
   // Connection information
   endpoint: Endpoint;
@@ -175,9 +165,15 @@ export default function IssueishDetailController(
     return fragment()?.issueish?.__typename ?? null;
   };
 
-  const issue = () => (typename() === 'Issue' ? fragment()?.issueish : null);
-  const pullRequest = () =>
-    typename() === 'PullRequest' ? fragment()?.issueish : null;
+  // Each narrows the issueish to one type, or returns `null`.
+  const issue = () => {
+    let issueish = fragment()?.issueish;
+    return issueish?.__typename === 'Issue' ? issueish : null;
+  };
+  const pullRequest = () => {
+    let issueish = fragment()?.issueish;
+    return issueish?.__typename === 'PullRequest' ? issueish : null;
+  };
 
   const openCommit = async ({ sha }: { sha: string }) => {
     if (!props.workdirPath) throw new Error('No workdir path');
@@ -232,19 +228,12 @@ export default function IssueishDetailController(
   // ...
   return (
     <Switch fallback={<p>(shrug)</p>}>
-      <Match when={!fragment() || !issue() || !pullRequest()}>
+      <Match when={!fragment() || (!issue() && !pullRequest())}>
         <div>Issue/PR #{props.issueishNumber} not found</div>
       </Match>
 
-      <Match
-        when={
-          typename() === 'PullRequest' &&
-          !issue() &&
-          prCheckoutPullRequest() &&
-          fragment()
-        }
-      >
-        {(frag) => (
+      <Match when={prCheckoutPullRequest() && pullRequest()}>
+        {(pr) => (
           <>
             <p>It is a pull request! (temporary)</p>
             <PullRequestCheckoutController
@@ -262,7 +251,7 @@ export default function IssueishDetailController(
               {(checkoutOperation) => (
                 <PullRequestDetailView
                   repository={props.repository}
-                  pullRequest={frag().issueish}
+                  pullRequest={pr()}
                   checkoutOperation={checkoutOperation}
                   localRepository={props.localRepository}
                   reviewCommentsLoading={props.reviewCommentsLoading}

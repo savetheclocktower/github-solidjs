@@ -2,6 +2,7 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
+var packageConfig = require('../../package-config.js');
 var atom = require('atom');
 var index = require('../../index.js');
 var path = require('path');
@@ -18,47 +19,23 @@ require('util');
 require('assert');
 require('../atom/uri-pattern.js');
 require('url');
-require('../atom/pane-item.js');
-require('../../web.js');
+require('../../file-patch-pane-item.js');
+require('../../base-pane-item.js');
 require('../../event-kit.js');
-require('../items/stub-item.js');
-require('../containers/commit-preview-container.js');
+require('../../web.js');
+require('../../index6.js');
 require('../../index2.js');
-require('../models/patch/patch-buffer.js');
-require('./commit-preview-controller.js');
-require('../../worker-manager.js');
-require('electron');
-require('querystring');
+require('../atom/atom-text-editor.js');
+require('../../helpers.js');
 require('os');
 require('events');
-require('../models/model-observer.js');
-require('../../index3.js');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('net');
+require('../items/changed-file-item.js');
 require('../models/author.js');
-require('../models/patch/file.js');
-require('../models/branch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/operation-states.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../atom/octicon.js');
-require('../../index4.js');
 require('../atom/commands.js');
-require('../atom/button.js');
-require('../views/file-patch-meta-view.js');
-require('../atom/keystroke.js');
-require('../views/loading-view.js');
-require('../../index7.js');
+require('../atom/tooltip.js');
+require('../focusable-group.js');
 require('../views/observe-model.js');
+require('../models/model-observer.js');
 
 let DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[CommitController]', {
@@ -142,7 +119,8 @@ function CommitController(props) {
   });
   const operationStates = () => props.repository.getOperationStates();
   let refCommitView;
-  const isActivePaneItem = lib_hooks_useIsActivePaneItem(props.workspace, lib_items_commitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()));
+  // Whether this repository's commit preview is showing.
+  const isActivePaneItem = lib_hooks_useIsActivePaneItem(props.workspace, item => item instanceof lib_items_commitPreviewItem && item.getWorkingDirectory() === (props.repository.getWorkingDirectoryPath() ?? ''));
   solid.createEffect(prevRepository => {
     commitMessageBuffer.setTextViaDiff(getCommitMessage());
     if (prevRepository !== props.repository) ;
@@ -157,7 +135,7 @@ function CommitController(props) {
       msg = getCommitMessageEditors()[0].getText();
       verbatim = false;
     } else {
-      let wrapMessage = props.config.get('github.automaticCommitMessageWrapping');
+      let wrapMessage = props.config.get(packageConfig.configKey('automaticCommitMessageWrapping'));
       msg = wrapMessage ? wrapCommitMessage(message) : message;
       verbatim = true;
     }
