@@ -2,19 +2,5 @@
   "singleQuote": true,
   "semi": true,
   "printWidth": 80,
-  "trailingComma": "none",
-
-  "importOrder": [
-    "^[.]{2}/atom",
-    "^[.]{2}/models",
-    "^[.]{2}/controllers",
-    "^[.]{2}/containers",
-    "^[.]{2}/",
-    "^[.]{1}/"
-  ],
-
-  "importOrderSeparation": true,
-  "importOrderSortSpecifiers": true,
-  "importOrderCaseInsensitive": false,
-  "importOrderParserPlugins": ["typescript", "jsx"]
+  "trailingComma": "none"
 }

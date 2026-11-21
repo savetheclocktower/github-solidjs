@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "rollup -c -w",
     "build": "rollup -c",
-    "graphql:cache": "gql.tada turbo"
+    "graphql:cache": "gql.tada turbo",
+    "lint": "eslint lib",
+    "lint:fix": "eslint lib --fix"
   },
   "repository": "https://github.com/savetheclocktower/github-solidjs",
   "license": "MIT",
@@ -15,6 +17,7 @@
     "atom": ">=1.130.0 <2.0.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@rollup/plugin-babel": "^6.0.4",
     "@rollup/plugin-commonjs": "^28.0.6",
     "@rollup/plugin-json": "^6.1.0",
@@ -22,7 +25,6 @@
     "@rollup/plugin-sucrase": "^5.0.2",
     "@rollup/plugin-typescript": "^12.1.4",
     "@solid-devtools/logger": "^0.9.11",
-    "@trivago/prettier-plugin-sort-imports": "^4.3.0",
     "@types/atom": "npm:@pulsar-edit/types@^1.133.0",
     "@types/bintrees": "^1.0.6",
     "@types/event-kit": "^2.4.4",
@@ -33,12 +35,16 @@
     "@types/temp": "^0.9.4",
     "dedent": "^1.6.0",
     "electron": "^37.4.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "eslint-plugin-solid": "^0.20.1",
     "glob": "^11.0.3",
     "grim": "^2.0.3",
     "lodash.isequalwith": "^4.4.0",
     "prettier": "^2.8.8",
     "rollup-preset-solid": "^3.0.0",
-    "solid-devtools": "^0.29.2"
+    "solid-devtools": "^0.29.2",
+    "typescript-eslint": "^8.73.0"
   },
   "dependencies": {
     "@ark-ui/solid": "^5.22.0",
