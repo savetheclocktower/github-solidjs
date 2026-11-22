@@ -1,5 +1,5 @@
 import cx from 'classnames';
-import { CompositeDisposable, Disposable } from 'event-kit';
+import { Disposable } from 'event-kit';
 import {
   createEffect,
   createSignal,
@@ -46,18 +46,12 @@ export default function FilePatchListItemView(
 
   const [itemRef, setItemRef] = createSignal<HTMLDivElement | null>(null);
 
-  let sub: CompositeDisposable;
   createEffect(() => {
     let element = itemRef();
     if (!element) return;
-    sub?.dispose();
-    CONSOLE.log('Registering element', element, 'for item', local.filePatch);
-    sub = new CompositeDisposable(
-      local.registerItemElement(local.filePatch, element)
-    );
+    let sub = local.registerItemElement(local.filePatch, element);
+    onCleanup(() => sub.dispose());
   });
-
-  onCleanup(() => sub?.dispose());
 
   const status = () => getClassNameForStatus(local.filePatch.status);
 

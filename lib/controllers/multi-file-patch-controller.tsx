@@ -1,13 +1,8 @@
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  PointCompatible,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { PointCompatible } from 'atom';
 import path from 'path';
 import { createSignal } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import FilePatch from '../models/patch/file-patch';
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -35,12 +30,6 @@ export interface MultiFilePatchControllerProps {
   reviewCommentsLoading?: boolean;
   reviewCommentThreads?: ReviewCommentThread[];
 
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   destroy?(): unknown;
   discardLines?(
     multiFilePatch: MultiFilePatch,
@@ -55,6 +44,7 @@ export interface MultiFilePatchControllerProps {
 export default function MultiFilePatchController(
   props: MultiFilePatchControllerProps
 ) {
+  const { workspace } = useAtom();
   const [selectionMode, setSelectionMode] = createSignal<'line' | 'hunk'>(
     'hunk'
   );
@@ -87,7 +77,7 @@ export default function MultiFilePatchController(
     );
 
     props.destroy?.();
-    return props.workspace.open(uri);
+    return workspace.open(uri);
   };
 
   const openFile = async (
@@ -104,7 +94,7 @@ export default function MultiFilePatchController(
       throw new Error('File has no path');
     }
     const absolutePath = path.join(workdir, filePath);
-    const editor = await props.workspace.open(absolutePath, { pending });
+    const editor = await workspace.open(absolutePath, { pending });
     if (!isTextEditor(editor)) {
       throw new Error(`Could not open text editor for path: ${absolutePath}`);
     }

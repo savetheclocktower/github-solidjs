@@ -1,4 +1,3 @@
-import { TooltipManager } from 'atom';
 import cx from 'classnames';
 import { createMemo, mergeProps, Show } from 'solid-js';
 
@@ -46,7 +45,6 @@ interface PushPullViewProps {
   fetch(): unknown;
 
   originExists?: boolean;
-  tooltips: TooltipManager;
 }
 
 export default function PushPullView(rawProps: PushPullViewProps) {
@@ -206,7 +204,11 @@ export default function PushPullView(rawProps: PushPullViewProps) {
     });
 
   return (
-    <div onClick={tileState()?.onClick} ref={refTileNode} class={classNames()}>
+    <div
+      onClick={() => tileState()?.onClick?.()}
+      ref={refTileNode}
+      class={classNames()}
+    >
       <Show when={!!tileState()}>
         <>
           <span>
@@ -224,11 +226,7 @@ export default function PushPullView(rawProps: PushPullViewProps) {
             />
             {tileState()!.text}
           </span>
-          <Tooltip
-            manager={props.tooltips}
-            target={refTileNode}
-            title={tileState()!.tooltip}
-          />
+          <Tooltip target={refTileNode} title={tileState()!.tooltip} />
         </>
       </Show>
     </div>

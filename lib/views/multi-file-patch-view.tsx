@@ -1,17 +1,12 @@
 import {
-  CommandRegistry,
-  Config,
   DecorationOptions,
-  KeymapManager,
   LineDataEvent,
   Point,
   PointCompatible,
   Range,
   RangeCompatible,
   SelectionChangedEvent,
-  TextEditor,
-  TooltipManager,
-  Workspace
+  TextEditor
 } from 'atom';
 import cx from 'classnames';
 import { CompositeDisposable, Disposable } from 'event-kit';
@@ -34,6 +29,7 @@ import Decoration from '../atom/decoration';
 import Gutter from '../atom/gutter';
 import Marker from '../atom/marker';
 import MarkerLayer from '../atom/marker-layer';
+import { useAtom } from '../atom-environment';
 
 import { Endpoint } from '../models/endpoint';
 import File from '../models/patch/file';
@@ -88,12 +84,13 @@ interface DecorationsForLayerProps {
 
 function DecorationsForLayer(props: DecorationsForLayerProps) {
   let [{ layer }, others] = splitProps(props, ['layer']);
-  if (layer.getMarkerCount() === 0) return null;
-
+  let markerCount = () => layer.getMarkerCount();
   return (
-    <MarkerLayer external={layer}>
-      <MiscellaneousDecorations {...others} />
-    </MarkerLayer>
+    <Show when={markerCount() > 0} fallback={null}>
+      <MarkerLayer external={layer}>
+        <MiscellaneousDecorations {...others} />
+      </MarkerLayer>
+    </Show>
   );
 }
 
@@ -179,13 +176,6 @@ interface MultiFilePatchViewProps {
   reviewCommentThreads?: ReviewCommentThread[]; // TODO
   pullRequest?: unknown; // TODO
 
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   // Callbacks
   selectedRowsChanged(
     selectedRows: Set<number>,
@@ -260,6 +250,8 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     rawProps
   );
 
+  const { config, keymaps, tooltips, workspace } = useAtom();
+
   const hasRequiredPropsForIssueishDetailItem = () => {
     return isMultiFilePatchViewPropsForIssueishDetailItem(props);
   };
@@ -299,9 +291,8 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     editor?.setSelectedBufferRange(firstHunk.getRange());
 
     subs.add(
-      props.config.onDidChange(
-        configKey('showDiffIconGutter'),
-        ({ newValue }) => setShowDiffIconGutter(newValue as boolean)
+      config.onDidChange(configKey('showDiffIconGutter'), ({ newValue }) =>
+        setShowDiffIconGutter(newValue as boolean)
       )
     );
 
@@ -1032,7 +1023,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   return (
     <div class={rootClassNames()} ref={refRoot}>
       <Show when={isCommitOrIssueishDetailItem() && refRoot}>
-        <Commands registry={props.commands} target={refRoot!}>
+        <Commands target={refRoot!}>
           <Command
             command="github-solidjs:select-next-hunk"
             callback={selectNextHunk}
@@ -1049,7 +1040,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
       </Show>
 
       <Show when={!isCommitOrIssueishDetailItem()}>
-        <Commands registry={props.commands} target={refRoot}>
+        <Commands target={refRoot}>
           <Command
             command="github-solidjs:select-next-hunk"
             callback={selectNextHunk}
@@ -1087,7 +1078,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         <Show when={props.multiFilePatch.anyPresent()}>
           <AtomTextEditor
             refModel={setRefEditor}
-            workspace={props.workspace}
             buffer={props.multiFilePatch.getBuffer()}
             lineNumberGutterVisible={false}
             autoWidth={false}
@@ -1162,7 +1152,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                     <CommentGutterDecorationController
                       commentRow={row}
                       threadId={thread.id}
-                      workspace={props.workspace}
                       endpoint={props.endpoint!}
                       owner={props.owner!}
                       repo={props.repo!}
@@ -1248,7 +1237,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                           hasMultipleFileSelections={
                             props.hasMultipleFileSelections
                           }
-                          tooltips={props.tooltips}
                           undoLastDiscard={() =>
                             undoLastDiscardFromButton(filePatch)
                           }
@@ -1448,8 +1436,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                                   selectionMode="line"
                                   toggleSelectionLabel={toggleSelectionLabel}
                                   discardSelectionLabel={discardSelectionLabel}
-                                  tooltips={props.tooltips}
-                                  keymaps={props.keymaps}
                                   toggleSelection={() =>
                                     toggleHunkSelection(hunk, containsSelection)
                                   }

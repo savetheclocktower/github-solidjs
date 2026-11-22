@@ -1,0 +1,423 @@
+'use strict';
+
+Object.defineProperty(exports, '__esModule', { value: true });
+
+var web = require('../../web.js');
+var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_helpers = require('../../helpers.js');
+var atom = require('atom');
+var path = require('path');
+var url = require('url');
+var tabGroup = require('../../tab-group.js');
+var lib_views_dialogView = require('../views/dialog-view.js');
+var lib_views_tabbable = require('../views/tabbable.js');
+var lib_views_createDialog = require('../views/create-dialog.js');
+var lib_views_credentialDialog = require('../views/credential-dialog.js');
+var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
+var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('../../event-kit.js');
+require('../../index.js');
+require('../../_commonjsHelpers.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('os');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
+require('../models/author.js');
+require('../git-temp-dir.js');
+require('../models/patch/file.js');
+require('../package-config.js');
+require('../views/git-timings-view.js');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../../console.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('../atom/commands.js');
+require('../atom/panel.js');
+require('../../index6.js');
+require('../atom/atom-text-editor.js');
+require('../containers/create-dialog-container.js');
+require('../../index3.js');
+require('../models/model-observer.js');
+require('./create-dialog-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/create-dialog-view.js');
+require('../views/directory-select.js');
+require('../views/remote-configuration-view.js');
+require('../views/repository-home-selection-view.js');
+require('../graphql/index.js');
+require('../../graphql.web.js');
+require('../hooks/use-github-client.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('../queries/keys.js');
+require('../items/commit-detail-item.js');
+require('../items/issueish-detail-item.js');
+
+function _interopNamespaceDefault(e) {
+    var n = Object.create(null);
+    if (e) {
+        Object.keys(e).forEach(function (k) {
+            if (k !== 'default') {
+                var d = Object.getOwnPropertyDescriptor(e, k);
+                Object.defineProperty(n, k, d.get ? d : {
+                    enumerable: true,
+                    get: function () { return e[k]; }
+                });
+            }
+        });
+    }
+    n.default = e;
+    return Object.freeze(n);
+}
+
+var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
+var url__namespace = /*#__PURE__*/_interopNamespaceDefault(url);
+
+var _tmpl$$1 = /*#__PURE__*/web.template(`<label class=dialog>Clone from`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<label class=github-DialogLabel>To directory`);
+function CloneDialog(props) {
+  const {
+    config
+  } = lib_atomEnvironment.useAtom();
+  let params = props.request.getParams();
+  let sourceURL = new atom.TextBuffer({
+    text: params.sourceURL
+  });
+  let destinationPath = new atom.TextBuffer({
+    text: params.destPath ?? config.get('core.projectHome')
+  });
+  let destinationPathModified = false;
+  const [acceptEnabled, setAcceptEnabled] = solid.createSignal(false);
+  const didChangeSourceUrl = () => {
+    if (!destinationPathModified) {
+      const name = path__namespace.basename(url__namespace.parse(sourceURL.getText()).pathname ?? '', '.git') || '';
+      if (name.length > 0) {
+        const proposedPath = path__namespace.join(config.get('core.projectHome'), name);
+        destinationPath.setText(proposedPath);
+        destinationPathModified = false;
+      }
+    }
+    setAcceptEnablement();
+  };
+  const didChangeDestinationPath = () => {
+    destinationPathModified = true;
+    setAcceptEnablement();
+  };
+  const subs = new atom.CompositeDisposable(sourceURL.onDidChange(didChangeSourceUrl), destinationPath.onDidChange(didChangeDestinationPath));
+  solid.onCleanup(() => subs.dispose());
+  // TODO TabGroup?
+  let tabGroup$1 = new tabGroup.TabGroup();
+  const accept = async () => {
+    let newSourceURL = sourceURL.getText();
+    let newDestinationPath = destinationPath.getText();
+    if (newSourceURL === '' || newDestinationPath === '') {
+      return;
+    }
+    return await props.request.accept(sourceURL, destinationPath);
+  };
+  const setAcceptEnablement = () => {
+    let enabled = !sourceURL.isEmpty() && !destinationPath.isEmpty();
+    setAcceptEnabled(enabled);
+  };
+  solid.onMount(() => tabGroup$1.autofocus());
+  return solid.createComponent(lib_views_dialogView, {
+    progressMessage: "cloning...",
+    get acceptEnabled() {
+      return acceptEnabled();
+    },
+    acceptClassName: "icon icon-repo-clone",
+    acceptText: "Clone",
+    accept: accept,
+    get cancel() {
+      return props.request.cancel;
+    },
+    tabGroup: tabGroup$1,
+    get inProgress() {
+      return props.inProgress ?? false;
+    },
+    get error() {
+      return props.error;
+    },
+    get children() {
+      return [(() => {
+        var _el$ = _tmpl$$1();
+          _el$.firstChild;
+        web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
+          autofocus: true,
+          mini: true,
+          tabGroup: tabGroup$1,
+          "class": "github-Clone-sourceURL",
+          get readOnly() {
+            return props.inProgress;
+          },
+          buffer: sourceURL
+        }), null);
+        return _el$;
+      })(), (() => {
+        var _el$3 = _tmpl$2();
+          _el$3.firstChild;
+        web.insert(_el$3, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
+          tabGroup: tabGroup$1,
+          "class": "github-Clone-destinationPath",
+          mini: true,
+          get readOnly() {
+            return props.inProgress;
+          },
+          buffer: destinationPath
+        }), null);
+        return _el$3;
+      })()];
+    }
+  });
+}
+
+var _tmpl$ = /*#__PURE__*/web.template(`<label class=github-DialogLabel>Initialize git repository in directory`);
+function InitDialog(props) {
+  const tabGroup$1 = new tabGroup.TabGroup();
+  const destinationPathBuffer = new atom.TextBuffer({
+    text: props.request.getParams().dirPath
+  });
+  let [destinationValue, setDestinationValue] = solid.createSignal(destinationPathBuffer.getText());
+  solid.createEffect(() => {
+    let sub = destinationPathBuffer.onDidChange(() => {
+      setDestinationValue(destinationPathBuffer.getText());
+    });
+    solid.onCleanup(() => sub.dispose());
+  });
+  let accept = () => {
+    if (destinationValue().length === 0) {
+      return Promise.resolve();
+    }
+    return props.request.accept(destinationValue());
+  };
+  let acceptEnabled = () => destinationValue().trim().length > 0;
+  return solid.createComponent(lib_views_dialogView, {
+    progressMessage: "Initializing\u2026",
+    get acceptEnabled() {
+      return acceptEnabled();
+    },
+    acceptClassName: "icon icon-repo-create",
+    acceptText: "Init",
+    accept: accept,
+    get cancel() {
+      return props.request.cancel;
+    },
+    tabGroup: tabGroup$1,
+    get inProgress() {
+      return props.inProgress ?? false;
+    },
+    get children() {
+      var _el$ = _tmpl$();
+        _el$.firstChild;
+      web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
+        tabGroup: tabGroup$1,
+        autofocus: true,
+        mini: true,
+        preselect: true,
+        get readOnly() {
+          return props.inProgress;
+        },
+        buffer: destinationPathBuffer
+      }), null);
+      return _el$;
+    }
+  });
+}
+
+const DIALOG_COMPONENTS = {
+  null: NullDialog,
+  init: InitDialog,
+  clone: CloneDialog,
+  credential: lib_views_credentialDialog,
+  issueish: lib_views_openIssueishDialog.default,
+  commit: lib_views_openCommitDialog.default,
+  create: lib_views_createDialog.default,
+  publish: lib_views_createDialog.default
+};
+class DialogRequest {
+  static copy(other) {
+    const result = new DialogRequest(other.identifier, other.params);
+    result.isProgressing = other.isProgressing;
+    result.onAccept(other.accept);
+    result.onCancel(other.cancel);
+    return result;
+  }
+  constructor(identifier, params = {}) {
+    this.isProgressing = false;
+    this.accept = lib_helpers.EMPTY_FUNCTION;
+    this.cancel = lib_helpers.EMPTY_FUNCTION;
+    this.identifier = identifier;
+    this.params = params;
+  }
+  onAccept(callback) {
+    this.accept = callback;
+  }
+  onCancel(callback) {
+    this.cancel = callback;
+  }
+  onProgressingAccept(callback) {
+    this.isProgressing = true;
+    this.onAccept(callback);
+  }
+  getParams() {
+    return this.params;
+  }
+}
+function wrapDialogRequest(original, {
+  accept
+}) {
+  const dup = DialogRequest.copy(original);
+  dup.onAccept(accept);
+  return dup;
+}
+function DialogsController(props) {
+  const {
+    commands,
+    config,
+    workspace,
+    getCurrentWindow
+  } = lib_atomEnvironment.useAtom();
+  getCurrentWindow();
+  const [pendingRequest, setPendingRequest] = solid.createSignal(null);
+  const [requestErrorTuple, setRequestErrorTuple] = solid.createSignal([null, null]);
+  const [{
+    request
+  }] = solid.splitProps(props, ['request']);
+  const accept = solid.createMemo(() => {
+    if (props.request.isProgressing) {
+      return async (...args) => {
+        setPendingRequest(props.request);
+        try {
+          const result = await props.request.accept(...args);
+          setPendingRequest(null);
+          return result;
+        } catch (error) {
+          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
+          setRequestErrorTuple([request, error]);
+          setPendingRequest(null);
+          return undefined;
+        }
+      };
+    } else {
+      return (...args) => {
+        setRequestErrorTuple([null, null]);
+        try {
+          return request.accept(...args);
+        } catch (error) {
+          if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
+          setRequestErrorTuple([request, error]);
+          return undefined;
+        }
+      };
+    }
+  });
+  const wrapped = solid.createMemo(() => {
+    return wrapDialogRequest(request, {
+      accept
+    });
+  });
+  const commonProps = () => {
+    return {
+      loginModel: props.loginModel,
+      request: wrapped,
+      inProgress: pendingRequest() === props.request,
+      error: requestErrorTuple()[0] === props.request ? requestErrorTuple()[1] : null
+    };
+  };
+  return solid.createComponent(web.Dynamic, solid.mergeProps({
+    get component() {
+      return DIALOG_COMPONENTS[props.request.identifier];
+    }
+  }, commonProps));
+}
+function NullDialog() {
+  return null;
+}
+const DialogRequests = {
+  null: {
+    identifier: 'null',
+    isProgressing: false,
+    params: {},
+    accept: lib_helpers.EMPTY_FUNCTION,
+    cancel: lib_helpers.EMPTY_FUNCTION
+  },
+  init({
+    dirPath
+  }) {
+    return new DialogRequest('init', {
+      dirPath
+    });
+  },
+  clone(opts) {
+    return new DialogRequest('clone', {
+      sourceURL: '',
+      destPath: '',
+      ...opts
+    });
+  },
+  credential(opts) {
+    return new DialogRequest('credential', {
+      includeUsername: false,
+      includeRemember: false,
+      prompt: 'Please authenticate',
+      ...opts
+    });
+  },
+  issueish() {
+    return new DialogRequest('issueish');
+  },
+  commit() {
+    return new DialogRequest('commit');
+  },
+  create() {
+    return new DialogRequest('create');
+  },
+  publish({
+    localDir
+  }) {
+    return new DialogRequest('publish', {
+      localDir
+    });
+  }
+};
+
+exports.DialogRequest = DialogRequest;
+exports.DialogRequests = DialogRequests;
+exports.default = DialogsController;

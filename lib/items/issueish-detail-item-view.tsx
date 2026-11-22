@@ -1,12 +1,4 @@
-import {
-  CommandRegistry,
-  Config,
-  Emitter,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { Emitter, TextEditor } from 'atom';
 import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
 
 import { getEndpoint } from '../models/endpoint';
@@ -26,13 +18,6 @@ export interface IssueishDetailItemViewProps {
   workdirContextPool: WorkdirContextPool;
   loginModel: GithubLoginModel;
   initSelectedTab?: SubTab;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 }
 
 type IssueishDetailItemViewState = {
@@ -145,14 +130,9 @@ export default function IssueishDetailItemView(
       onTabSelected={onTabSelected}
       onOpenFilesTab={onOpenFilesTab}
       repository={currentRepository()}
-      workspace={props.workspace}
       loginModel={props.loginModel}
       onTitleChange={(title: string) => item.setTitle(title)}
       switchToIssueish={switchToIssueish}
-      commands={props.commands}
-      keymaps={props.keymaps}
-      tooltips={props.tooltips}
-      config={props.config}
       destroy={() => item.destroy()}
       itemType="IssueishDetailItem"
       refEditor={(editor: TextEditor) => item.didEmbedTextEditor(editor)}

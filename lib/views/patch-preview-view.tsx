@@ -1,4 +1,3 @@
-import { Config } from 'atom';
 import { createEffect, createSignal, on, Show } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
@@ -10,6 +9,7 @@ import MultiFilePatch from '../models/patch/multi-file-patch';
 import PatchBuffer, { LayerName } from '../models/patch/patch-buffer';
 
 import { blankLabel } from '../helpers';
+import { useConfig } from '../hooks/use-config';
 import { configKey } from '../package-config';
 
 interface PatchPreviewViewProps {
@@ -17,15 +17,14 @@ interface PatchPreviewViewProps {
   fileName: string;
   diffRow: number;
   maxRowCount: number;
-
-  // Atom environment
-  config: Config;
 }
 
 export default function PatchPreviewView(props: PatchPreviewViewProps) {
   const [previewPatchBuffer, setPreviewPatchBuffer] = createSignal<
     PatchBuffer | undefined
   >();
+
+  const showDiffIconGutter = useConfig(configKey('showDiffIconGutter'));
 
   createEffect(
     on(
@@ -67,7 +66,7 @@ export default function PatchPreviewView(props: PatchPreviewViewProps) {
     return (
       <MarkerLayer external={layer}>
         <Decoration type="line" class={className} omitEmptyLastRow={false} />
-        <Show when={props.config.get(configKey('showDiffIconGutter'))}>
+        <Show when={showDiffIconGutter()}>
           <Decoration
             type="line-number"
             gutterName="diff-icons"
@@ -89,7 +88,7 @@ export default function PatchPreviewView(props: PatchPreviewViewProps) {
         readOnly={true}
         softWrapped={false}
       >
-        <Show when={props.config.get(configKey('showDiffIconGutter'))}>
+        <Show when={showDiffIconGutter()}>
           <Gutter
             name="diff-icons"
             priority={1}

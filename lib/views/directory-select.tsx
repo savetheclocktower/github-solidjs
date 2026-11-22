@@ -1,6 +1,10 @@
 import remote from '@electron/remote';
 import { TextBuffer } from 'atom';
-import { type BaseWindow, type OpenDialogOptions } from 'electron';
+import {
+  type BaseWindow,
+  type OpenDialogOptions,
+  OpenDialogReturnValue
+} from 'electron';
 import { mergeProps } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
@@ -14,7 +18,10 @@ const { dialog } = remote;
 interface DirectorySelectProps {
   buffer: TextBuffer;
   disabled?: boolean;
-  showOpenDialog?(): unknown;
+  showOpenDialog?(
+    window: BaseWindow,
+    options: OpenDialogOptions
+  ): Promise<OpenDialogReturnValue>;
   tabGroup: TabGroup;
 }
 

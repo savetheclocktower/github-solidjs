@@ -1,4 +1,4 @@
-import { Disposable, Workspace } from 'atom';
+import { Disposable } from 'atom';
 import { createEffect, Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
@@ -33,7 +33,6 @@ interface GitHubTabViewProps {
   token: Token;
 
   // Workspace
-  workspace: Workspace;
   workingDirectory?: string;
   getCurrentWorkDirs(): Iterable<string>;
   changeWorkingDirectory(workDir: string): Promise<void>;
@@ -143,7 +142,6 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
               refresher={props.refresher}
               pushInProgress={props.pushInProgress}
               workingDirectory={props.workingDirectory}
-              workspace={props.workspace}
               remote={props.currentRemote}
               remotes={props.remotes}
               branches={props.branches}

@@ -1,4 +1,4 @@
-import { Disposable, Workspace } from 'atom';
+import { Disposable } from 'atom';
 import { createEffect, Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
@@ -19,7 +19,6 @@ const DEBUG = true;
 const CONSOLE = new Console('[GitHubTabController]', { enabled: DEBUG });
 
 interface GitHubTabControllerProps {
-  workspace: Workspace;
   refresher: Refresher;
   loginModel: GithubLoginModel;
   token?: Token;
@@ -101,7 +100,6 @@ export default function GitHubTabController(props: GitHubTabControllerProps) {
             // Connection
             endpoint={currentEndpoint()}
             token={props.token as string}
-            workspace={props.workspace}
             refresher={props.refresher}
             workingDirectory={props.workingDirectory || props.currentWorkDir}
             contextLocked={props.contextLocked}

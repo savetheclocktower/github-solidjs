@@ -1,13 +1,7 @@
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { Disposable, TextEditor } from 'atom';
 import { Match, Ref, Switch } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -19,7 +13,6 @@ import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import CommitDetailItem from '../items/commit-detail-item';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import ReviewsItem from '../items/reviews-item';
-import Console from '../utils/console';
 import {
   ISSUE_DETAIL_VIEW_ISSUE,
   ISSUE_DETAIL_VIEW_REPOSITORY
@@ -35,8 +28,8 @@ import PullRequestCheckoutController, {
   PR_CHECKOUT_CONTROLLER_REPOSITORY
 } from './pr-checkout-controller';
 
-const DEBUG = true;
-const CONSOLE = new Console('[IssueishDetailController]', { enabled: DEBUG });
+// const DEBUG = true;
+// const CONSOLE = new Console('[IssueishDetailController]', { enabled: DEBUG });
 
 export const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = graphql(
   `
@@ -127,13 +120,6 @@ export interface IssueishDetailControllerProps {
   // Connection information
   endpoint: Endpoint;
 
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   // Action methods
   onTitleChange(newTitle: string): void;
   switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
@@ -154,7 +140,7 @@ export interface IssueishDetailControllerProps {
 export default function IssueishDetailController(
   props: IssueishDetailControllerProps
 ) {
-  CONSOLE.log('Props:', { ...props });
+  const { workspace } = useAtom();
   const fragment = () =>
     readFragment(ISSUEISH_DETAIL_CONTROLLER_REPOSITORY, props.repository);
   const typename = () => {
@@ -174,7 +160,7 @@ export default function IssueishDetailController(
   const openCommit = async ({ sha }: { sha: string }) => {
     if (!props.workdirPath) throw new Error('No workdir path');
     const uri = CommitDetailItem.buildURI(props.workdirPath, sha);
-    return await props.workspace.open(uri, { pending: true });
+    return await workspace.open(uri, { pending: true });
   };
 
   const openReviews = async () => {
@@ -190,7 +176,7 @@ export default function IssueishDetailController(
       workdir: props.workdirPath
     });
 
-    return await props.workspace.open(uri);
+    return await workspace.open(uri);
   };
 
   const prCheckoutPullRequest = () => {
@@ -257,11 +243,6 @@ export default function IssueishDetailController(
                   }
                   reviewCommentThreads={props.reviewCommentThreads}
                   endpoint={props.endpoint}
-                  workspace={props.workspace}
-                  commands={props.commands}
-                  keymaps={props.keymaps}
-                  tooltips={props.tooltips}
-                  config={props.config}
                   openCommit={openCommit}
                   openReviews={openReviews}
                   switchToIssueish={props.switchToIssueish}

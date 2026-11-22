@@ -1,4 +1,3 @@
-import { CommandRegistry, Workspace } from 'atom';
 import { createSignal, onMount, Show } from 'solid-js';
 
 import { GitError } from '../git-shell-out-strategy';
@@ -23,10 +22,6 @@ interface CredentialDialogProps {
   };
   inProgress?: boolean;
   error?: GitError;
-
-  // Atom environment
-  commands: CommandRegistry;
-  workspace: Workspace;
 }
 
 export default function CredentialDialog(props: CredentialDialogProps) {
@@ -85,15 +80,12 @@ export default function CredentialDialog(props: CredentialDialogProps) {
       tabGroup={tabGroup}
       inProgress={props.inProgress ?? false}
       error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
     >
       <Show when={props.request.getParams().includeUsername}>
         <label class="github-DialogLabel github-DialogLabel--horizontal">
           Username:
           <TabbableInput
             tabGroup={tabGroup}
-            commands={props.commands}
             autofocus
             type="text"
             class="input-text native-key-bindings github-Credential-username"
@@ -107,7 +99,6 @@ export default function CredentialDialog(props: CredentialDialogProps) {
         Password:
         <TabbableInput
           tabGroup={tabGroup}
-          commands={props.commands}
           autofocus
           type={showPassword() ? 'text' : 'password'}
           class="input-text native-key-bindings github-Credential-password"
@@ -116,7 +107,6 @@ export default function CredentialDialog(props: CredentialDialogProps) {
         />
         <TabbableButton
           tabGroup={tabGroup}
-          commands={props.commands}
           class="github-Dialog--insetButton github-Credential-visibility"
           onClick={() => setShowPassword(!showPassword())}
         >
@@ -128,7 +118,6 @@ export default function CredentialDialog(props: CredentialDialogProps) {
         <label class="github-DialogLabel github-DialogLabel--horizontal github-Credential-rememberLabel">
           <TabbableInput
             tabGroup={tabGroup}
-            commands={props.commands}
             class="input-checkbox github-Credential-remember"
             type="checkbox"
             checked={remember()}

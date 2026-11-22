@@ -1,16 +1,14 @@
 import type { DisplayMarkerLayer, MarkerLayer, TextEditor } from 'atom';
-import { CompositeDisposable, Disposable } from 'atom';
 import {
   createContext,
   createEffect,
   JSX,
-  mergeProps,
-  Ref,
-  splitProps,
+  onCleanup,
+  untrack,
   useContext
 } from 'solid-js';
 
-import { assignRef, EMPTY_FUNCTION } from '../helpers';
+import { RefCallback } from '../utils/types';
 
 import { TextEditorContext } from './atom-text-editor';
 import type Decoration from './decoration';
@@ -21,7 +19,7 @@ interface ExtraBareMarkerLayerProps {
   external?: DisplayMarkerLayer | MarkerLayer;
   children?: JSX.Element;
   handleID?(id?: number): void;
-  handleLayer?: Ref<DisplayMarkerLayer | undefined>;
+  handleLayer?: RefCallback<DisplayMarkerLayer | undefined>;
 }
 
 interface NativeMarkerLayerProps {
@@ -36,72 +34,60 @@ const MARKER_LAYER_PROPS: Array<keyof NativeMarkerLayerProps> = [
   'persistent'
 ];
 
-function BareMarkerLayer(rawProps: BareMarkerLayerProps) {
-  const props = mergeProps(
-    {
-      handleID: EMPTY_FUNCTION,
-      handleLayer: EMPTY_FUNCTION
-    },
-    rawProps
-  );
+function pickLayerOptions(source: NativeMarkerLayerProps) {
+  const options: NativeMarkerLayerProps = {};
+  for (const key of MARKER_LAYER_PROPS) {
+    if (source[key] !== undefined) options[key] = source[key];
+  }
+  return options;
+}
 
-  let [markerLayerProps] = splitProps(props, MARKER_LAYER_PROPS);
+function BareMarkerLayer(props: BareMarkerLayerProps) {
+  const layer = untrack(() => {
+    let editor = props.editor;
+    if (!editor) return undefined;
 
-  let subs = new CompositeDisposable();
-
-  let layerSub: Disposable | undefined;
-  let layerRef: DisplayMarkerLayer | undefined;
-
-  const createLayer = () => {
-    if (!props.editor) return;
-    // TODO: Support adoption of this layer by a different `TextEditor`. Not
-    // done yet because I'm not sure we need it.
-    if (layerRef) return;
-
-    if (layerSub) {
-      subs.remove(layerSub);
-      layerSub.dispose();
-    }
     if (props.external !== undefined) {
-      layerRef = props.editor.getMarkerLayer(props.external.id);
-      if (!layerRef) return null;
-      // @ts-ignore internal property
+      let found = editor.getMarkerLayer(props.external.id);
+      let internal = found as DisplayMarkerLayer | undefined;
+
       if (
-        layerRef !== props.external &&
-        layerRef.bufferMarkerLayer !== props.external
+        !found ||
+        (found !== props.external &&
+          // @ts-ignore Undocumented.
+          internal?.bufferMarkerLayer !== props.external)
       ) {
-        // Oops, same layer ID on a different TextEditor.
-        return null;
+        return undefined;
       }
-      layerSub = new Disposable();
-    } else {
-      layerRef = props.editor.addMarkerLayer(markerLayerProps);
-      layerSub = new Disposable(() => {
-        layerRef?.destroy();
-        assignRef(props.handleLayer, undefined);
-        props.handleID(undefined);
-      });
+
+      // Adopted, not ours. Don't destroy it.
+      return found;
     }
-    assignRef(props.handleLayer, layerRef);
-    props.handleID(Number(layerRef.id));
-    subs.add(layerSub);
-  };
 
-  // Try creating the layer immediately just in case we have an editor
-  // reference already…
-  createLayer();
-
-  // …otherwise wait until after initial render.
-  createEffect(() => createLayer());
-
-  const decorableContextValue = (): DecorableContextValue => ({
-    layerRef,
-    decorateMethod: 'decorateMarkerLayer'
+    const created = editor.addMarkerLayer(pickLayerOptions(props));
+    onCleanup(() => {
+      created.destroy();
+      props.handleLayer?.(undefined);
+      props.handleID?.(undefined);
+    });
+    return created;
   });
 
+  if (layer) {
+    untrack(() => {
+      props.handleLayer?.(layer);
+      props.handleID?.(Number(layer.id));
+    });
+  }
+
+  const decorableContextValue: DecorableContextValue = {
+    layerRef: layer,
+    decorateMethod: 'decorateMarkerLayer'
+  };
+
   return (
-    <MarkerLayerContext.Provider value={layerRef}>
-      <DecorableContext.Provider value={decorableContextValue()}>
+    <MarkerLayerContext.Provider value={layer}>
+      <DecorableContext.Provider value={decorableContextValue}>
         {props.children}
       </DecorableContext.Provider>
     </MarkerLayerContext.Provider>

@@ -1,0 +1,108 @@
+'use strict';
+
+var lib_models_remote = require('../../lib/models/remote.js');
+var lib_models_search = require('../../lib/models/search.js');
+var spec_helpers = require('../helpers.js');
+require('../../lib/models/endpoint.js');
+require('atom');
+require('../../index.js');
+require('../../_commonjsHelpers.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('../../event-kit.js');
+require('../../helpers.js');
+require('os');
+require('events');
+require('../../lib/items/changed-file-item.js');
+require('../../lib/atom/uri-pattern.js');
+require('url');
+require('../../lib/items/file-patch-pane-item.js');
+require('../../lib/atom/base-pane-item.js');
+require('../../lib/models/author.js');
+require('../../lib/get-repo-pipeline-manager.js');
+require('../../lib/action-pipeline.js');
+require('../../git-shell-out-strategy.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../../lib/async-queue.js');
+require('../../lib/git-prompt-server.js');
+require('net');
+require('../../lib/git-temp-dir.js');
+require('../../lib/models/patch/file.js');
+require('../../lib/package-config.js');
+require('../../lib/views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
+require('../../lib/worker-manager.js');
+require('electron');
+require('querystring');
+require('../../lib/models/branch-set.js');
+require('../../lib/models/branch.js');
+require('../../lib/models/commit.js');
+require('../../lib/models/patch/builder.js');
+require('../../console.js');
+require('../../lib/models/patch/file-patch.js');
+require('../../lib/models/patch/patch.js');
+require('../../lib/models/patch/hunk.js');
+require('../../lib/models/patch/region.js');
+require('../../lib/models/patch/multi-file-patch.js');
+require('../../lib/models/patch/patch-buffer.js');
+require('../../lib/models/operation-states.js');
+require('../../lib/models/remote-set.js');
+require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/models/file-system-change-observer.js');
+require('../../lib/models/event-logger.js');
+require('../../lib/models/repository.js');
+require('../../index4.js');
+require('../../lib/models/repository-states/absent.js');
+require('../../lib/models/repository-states/absent-guess.js');
+require('../../lib/models/repository-states/loading.js');
+require('../../lib/models/repository-states/loading-guess.js');
+require('../../lib/models/repository-states/cloning.js');
+require('../../lib/models/repository-states/destroyed.js');
+require('../../lib/models/repository-states/empty.js');
+require('../../lib/models/repository-states/initializing.js');
+require('../../lib/models/repository-states/present.js');
+require('../../lib/models/discard-history.js');
+require('../../lib/models/discard-history-stores.js');
+require('../../lib/models/workspace-change-observer.js');
+require('../../lib/models/repository-states/too-large.js');
+require('../utils.js');
+
+describe('Search', function () {
+  const origin = new lib_models_remote.default('origin', 'git@github.com:atom/github.git');
+  it('generates a dotcom URL', function () {
+    const s = new lib_models_search.default('foo', 'repo:smashwilson/remote-repo type:pr something with spaces');
+    spec_helpers.assert.strictEqual(s.getWebURL(origin), 'https://github.com/search?q=repo%3Asmashwilson%2Fremote-repo%20type%3Apr%20something%20with%20spaces');
+  });
+  it('throws an error when attempting to generate a dotcom URL from a non-dotcom remote', function () {
+    const nonDotCom = new lib_models_remote.default('elsewhere', 'git://git.gnupg.org/gnupg.git');
+    const s = new lib_models_search.default('zzz', 'type:pr is:open');
+    spec_helpers.assert.throws(() => s.getWebURL(nonDotCom), /non-GitHub remote/);
+  });
+  describe('when scoped to a remote', function () {
+    it('is a null search when the remote is not present', function () {
+      const s = lib_models_search.default.inRemote(lib_models_remote.NULL_REMOTE, 'name', 'query');
+      spec_helpers.assert.isTrue(s.isNull());
+      spec_helpers.assert.strictEqual(s.getName(), 'name');
+    });
+    it('prepends a repo: criteria to the search query', function () {
+      const s = lib_models_search.default.inRemote(origin, 'name', 'query');
+      spec_helpers.assert.isFalse(s.isNull());
+      spec_helpers.assert.strictEqual(s.getName(), 'name');
+      spec_helpers.assert.strictEqual(s.createQuery(), 'repo:atom/github query');
+    });
+    it('uses a default empty list tile', function () {
+      spec_helpers.assert.isFalse(lib_models_search.default.inRemote(origin, 'name', 'query').showCreateOnEmpty());
+    });
+  });
+});

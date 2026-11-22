@@ -1,5 +1,4 @@
 import { Select } from '@thisbeyond/solid-select';
-import { CommandRegistry } from 'atom';
 import {
   Component,
   createEffect,
@@ -14,13 +13,13 @@ import { Dynamic } from 'solid-js/web';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
+import { useAtom } from '../atom-environment';
 
 import TabGroup from '../tab-group';
 
 interface TabbableProps {
   component: Component;
   tabGroup: TabGroup;
-  commands: CommandRegistry;
 
   autofocus?: boolean;
   passCommands?: boolean;
@@ -33,6 +32,7 @@ export function TabbableWrapper(rawProps: TabbableProps) {
     },
     rawProps
   );
+  const { commands } = useAtom();
 
   // All except `component` get passed along to the child component.
   const [_, rest] = splitProps(props, ['component']);
@@ -75,7 +75,7 @@ export function TabbableWrapper(rawProps: TabbableProps) {
   return (
     <>
       <Show when={!!element()}>
-        <Commands registry={props.commands} target={element()!}>
+        <Commands target={element()!}>
           <Command command="core:focus-next" callback={focusNext} />
           <Command command="core:focus-previous" callback={focusPrevious} />
         </Commands>
@@ -112,7 +112,7 @@ export function TabbableSelect(props: any) {
 //
 //   return (
 //     <div className="github-TabbableWrapper" ref={selectRef}>
-//       <Commands registry={props.commands} target={ref}></Commands>
+//       <Commands target={ref}></Commands>
 //     </div>
 //   );
 // }

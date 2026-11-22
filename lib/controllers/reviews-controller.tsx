@@ -1,12 +1,8 @@
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { Disposable } from 'atom';
 import * as path from 'path';
 import { createEffect, createSignal, on, onMount } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -20,7 +16,6 @@ import {
   RCAGroupedCommentsByThread,
   RCAReviewThread
 } from '../accumulators/review-threads-accumulator';
-import { Confirm } from '../app';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import IssueishDetailItem from '../items/issueish-detail-item';
 import useAddPrReviewMutation from '../mutations/add-pr-review';
@@ -109,13 +104,6 @@ export interface ReviewsControllerProps {
   number: number;
   workdir: string;
 
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  confirm: Confirm;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   // Action methods
   // TODO
 }
@@ -141,6 +129,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
   const [postingToThreadID, setPostingToThreadID] = createSignal<string | null>(
     null
   );
+  const { workspace } = useAtom();
   const [scrollToThreadID, setScrollToThreadID] = createSignal<
     string | undefined
   >(props.initThreadID);
@@ -176,7 +165,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
   const updatePrReviewSummaryMutation = useUpdatePrReviewSummaryMutation(prId);
 
   const openFile = async (filePath: string, lineNumber: number) => {
-    await props.workspace.open(path.join(props.workdir, filePath), {
+    await workspace.open(path.join(props.workdir, filePath), {
       initialLine: lineNumber - 1,
       initialColumn: 0,
       pending: true
@@ -204,7 +193,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
       number: props.number,
       workdir: props.workdir
     });
-    return await props.workspace.open(uri, {
+    return await workspace.open(uri, {
       pending: true,
       searchAllPanes: true
     });
@@ -243,7 +232,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
       workdir: homeRepository.getWorkingDirectoryPath()!
     });
 
-    return props.workspace.open(uri, { pending: true, searchAllPanes: true });
+    return workspace.open(uri, { pending: true, searchAllPanes: true });
   };
 
   const showSummaries = () => setSummarySectionOpen(true);

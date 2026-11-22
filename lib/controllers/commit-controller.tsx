@@ -192,7 +192,6 @@ export default function CommitController(props: CommitControllerProps) {
 
   // Whether this repository's commit preview is showing.
   const isActivePaneItem = useIsActivePaneItem(
-    workspace,
     (item) =>
       item instanceof CommitPreviewItem &&
       item.getWorkingDirectory() ===
@@ -347,15 +346,11 @@ export default function CommitController(props: CommitControllerProps) {
   return (
     <CommitView
       ref={refCommitView}
-      workspace={workspace}
-      tooltips={tooltips}
-      config={config}
       stagedChangesExist={props.stagedChangesExist}
       mergeConflictsExist={props.mergeConflictsExist}
       prepareToCommit={props.prepareToCommit}
       commit={commit}
       abortMerge={props.abortMerge}
-      commands={commands}
       maximumCharacterLimit={72}
       messageBuffer={commitMessageBuffer}
       isMerging={props.isMerging}

@@ -1,4 +1,3 @@
-import { CommandRegistry, Config, Workspace } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import path from 'path';
@@ -12,6 +11,8 @@ import {
   onMount,
   Switch
 } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Repository from '../models/repository';
@@ -34,10 +35,6 @@ const DEFAULT_REPO_DATA = {
 } satisfies RepositoryConflictControllerData;
 
 interface RepositoryConflictControllerProps {
-  commands: CommandRegistry;
-  config: Config;
-  workspace: Workspace;
-
   resolutionProgress: ResolutionProgress;
   repository: Repository;
 
@@ -47,6 +44,7 @@ interface RepositoryConflictControllerProps {
 export default function RepositoryConflictController(
   rawProps: RepositoryConflictControllerProps
 ) {
+  const { config, workspace } = useAtom();
   let props = mergeProps(
     {
       refreshResolutionProgress: EMPTY_FUNCTION,
@@ -57,7 +55,7 @@ export default function RepositoryConflictController(
 
   const [key, setKey] = createSignal<number>(0);
   const [openEditors, setOpenEditors] = createSignal(
-    props.workspace.getTextEditors()
+    workspace.getTextEditors()
   );
 
   let subs = new CompositeDisposable();
@@ -78,12 +76,12 @@ export default function RepositoryConflictController(
   let [data] = createResource(fetchData);
 
   onMount(() => {
-    let updateState = () => setOpenEditors(props.workspace.getTextEditors());
+    let updateState = () => setOpenEditors(workspace.getTextEditors());
 
     subs.add(
-      props.workspace.observeTextEditors(updateState),
-      props.workspace.onDidDestroyPaneItem(updateState),
-      props.config.observe(configKey('graphicalConflictResolution'), () =>
+      workspace.observeTextEditors(updateState),
+      workspace.onDidDestroyPaneItem(updateState),
+      config.observe(configKey('graphicalConflictResolution'), () =>
         forceUpdate()
       )
     );
@@ -97,7 +95,7 @@ export default function RepositoryConflictController(
     if (
       repoData.mergeConflictPaths.length === 0 ||
       openEditors().length === 0 ||
-      !props.config.get(configKey('graphicalConflictResolution'))
+      !config.get(configKey('graphicalConflictResolution'))
     ) {
       return [];
     }
@@ -128,7 +126,6 @@ export default function RepositoryConflictController(
           <For each={conflictingEditors()}>
             {(editor) => (
               <EditorConflictController
-                commands={props.commands}
                 resolutionProgress={props.resolutionProgress}
                 editor={editor}
                 isRebase={repoData().isRebasing}

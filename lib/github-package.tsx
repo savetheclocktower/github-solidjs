@@ -437,18 +437,6 @@ export default class GithubPackage {
           <App
             getLoadSettings={this.getLoadSettings}
             configDirPath={this.configDirPath}
-            styles={this.styles}
-            workspace={this.workspace}
-            deserializers={this.deserializers}
-            commands={this.commands}
-            notifications={this.notifications}
-            tooltips={this.tooltips}
-            grammars={this.grammars}
-            keymaps={this.keymaps}
-            config={this.config}
-            project={this.project}
-            confirm={this.confirm}
-            currentWindow={this.currentWindow}
             loginModel={this.loginModel}
             delegate={this.delegate}
             // TODO: This doesn't exist. Was it a bug?

@@ -30,7 +30,7 @@ export default class GitPromptServer {
   emitter = new Emitter();
   address?: net.AddressInfo | string | null = null;
   gitTempDir: GitTempDir;
-  promptForInput?: (query: string) => Promise<unknown>;
+  promptForInput?: PromptCallback;
   server?: net.Server;
 
   constructor(gitTempDir: GitTempDir) {
@@ -76,9 +76,9 @@ export default class GitPromptServer {
   }
 
   async handleData(connection: net.Socket, data: string) {
-    let query;
+    let query: CredentialQuery | undefined;
     try {
-      query = JSON.parse(data);
+      query = JSON.parse(data) as CredentialQuery;
       const answer = await this.promptForInput?.(query);
       await new Promise<void>((resolve) => {
         connection.end(JSON.stringify(answer), 'utf8', resolve);
@@ -86,7 +86,7 @@ export default class GitPromptServer {
     } catch (e) {
       this.emitter.emit(
         'did-cancel',
-        query.pid ? { handlerPid: query.pid } : undefined
+        query?.pid ? { handlerPid: query.pid } : undefined
       );
     }
   }

@@ -1,4 +1,3 @@
-import { TooltipManager } from 'atom';
 import path from 'path';
 import { Show } from 'solid-js';
 
@@ -15,8 +14,6 @@ interface FilePatchHeaderViewProps {
   isPartiallyStaged?: boolean;
   hasUndoHistory?: boolean;
   hasMultipleFileSelections?: boolean;
-
-  tooltips: TooltipManager;
 
   undoLastDiscard(): unknown;
   diveIntoMirrorPatch(): unknown;

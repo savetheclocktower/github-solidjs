@@ -1,6 +1,5 @@
 import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
-import { Workspace } from 'atom';
-import { Accessor, createEffect, Match, Switch } from 'solid-js';
+import { Accessor, Match, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -82,7 +81,6 @@ export interface RemoteContainerProps {
   refresher: Refresher;
   pushInProgress: boolean;
   workingDirectory?: string;
-  workspace: Workspace;
   remote: AbstractRemote;
   remotes: RemoteSet;
   branches: BranchSet;
@@ -122,10 +120,6 @@ function RemoteContainerWithValidToken(
 
   const $query = useRemoteContainerQuery(variables);
 
-  createEffect(() => {
-    console.log('[RemoteContainer] Tanstack query data is now:', $query.data);
-  });
-
   return (
     <Switch>
       <Match when={$query.isError}>
@@ -145,7 +139,6 @@ function RemoteContainerWithValidToken(
           token={props.token}
           repository={$query.data!.repository}
           workingDirectory={props.workingDirectory}
-          workspace={props.workspace}
           remote={props.remote}
           remotes={props.remotes}
           branches={props.branches}

@@ -1,12 +1,10 @@
 import { CommentAuthorAssociation } from '@octokit/graphql-schema';
-import { CommandRegistry, TooltipManager } from 'atom';
 import cx from 'classnames';
 import { JSX } from 'solid-js/jsx-runtime';
 
 import Octicon from '../atom/octicon';
 
 import { RCAReviewComment } from '../accumulators/review-threads-accumulator';
-import { Confirm } from '../app';
 import { GHOST_USER } from '../helpers';
 import { ActionMethods } from '../types/action-methods';
 
@@ -20,11 +18,6 @@ interface ReviewCommentViewProps {
   // Model
   comment: RCAReviewComment;
   isPosting: boolean;
-
-  // Atom environment
-  commands: CommandRegistry;
-  confirm: Confirm;
-  tooltips: TooltipManager;
 
   // Render props
   renderEditedLink(entity: {

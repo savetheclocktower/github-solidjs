@@ -1,5 +1,7 @@
-import { CommandRegistry, TextBuffer, Workspace } from 'atom';
+import { TextBuffer } from 'atom';
 import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import Repository from '../models/repository';
 
@@ -11,10 +13,11 @@ import TabGroup from '../tab-group';
 import DialogView from './dialog-view';
 import { TabbableTextEditor } from './tabbable';
 
-export async function openCommitDetailItem(
+export async function useOpenCommitDetailItem(
   ref: string,
-  { workspace, repository }: { workspace: Workspace; repository: Repository }
+  repository: Repository
 ) {
+  const { workspace } = useAtom();
   try {
     await repository.getCommit(ref);
   } catch (error) {
@@ -40,10 +43,6 @@ interface OpenCommitDialogProps {
   };
   inProgress?: boolean;
   error?: GitError;
-
-  // Atom environment
-  commands: CommandRegistry;
-  workspace: Workspace;
 }
 
 export default function OpenCommitDialog(rawProps: OpenCommitDialogProps) {
@@ -84,14 +83,11 @@ export default function OpenCommitDialog(rawProps: OpenCommitDialogProps) {
       tabGroup={tabGroup}
       inProgress={props.inProgress}
       error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
     >
       <label class="github-DialogLabel github-CommitRef">
         Commit sha or ref:
         <TabbableTextEditor
           tabGroup={tabGroup}
-          commands={props.commands}
           autofocus
           mini
           buffer={buffer}

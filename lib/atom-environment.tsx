@@ -12,6 +12,7 @@ import type {
   TooltipManager,
   Workspace
 } from 'atom';
+import type { BrowserWindow } from 'electron';
 import { createContext, JSX, untrack, useContext } from 'solid-js';
 
 /**
@@ -36,7 +37,7 @@ export interface AtomServices {
 
   beep: typeof atom.beep;
   confirm: typeof atom.confirm;
-  getCurrentWindow: typeof atom.getCurrentWindow;
+  getCurrentWindow(): BrowserWindow;
   getLoadSettings: typeof atom.getLoadSettings;
 }
 
@@ -58,7 +59,10 @@ function atomServices(env: AtomEnvironment): AtomServices {
 
     beep: env.beep.bind(env),
     confirm: env.confirm.bind(env),
-    getCurrentWindow: env.getCurrentWindow.bind(env),
+    // @types/atom types this as a stub interface; it's Electron's window.
+    getCurrentWindow: env.getCurrentWindow.bind(
+      env
+    ) as unknown as () => BrowserWindow,
     getLoadSettings: env.getLoadSettings.bind(env)
   };
 }

@@ -6,7 +6,14 @@ import GitShellOutStrategy, {
 } from './git-shell-out-strategy';
 import { firstImplementer } from './helpers';
 
-export type GitStrategy = GitShellOutStrategy;
+/**
+ * The composite returned by `CompositeGitStrategy.create`: it forwards each
+ * method to the first strategy that implements it, and `getImplementers`
+ * returns all of them.
+ */
+export type GitStrategy = GitShellOutStrategy & {
+  getImplementers(): GitShellOutStrategy[];
+};
 
 type GitStrategyOptions = GitShellOutStrategyOptions;
 
@@ -15,7 +22,7 @@ interface StrategyConstructor {
   new (
     workingDir: string | null,
     strategyOptions: GitStrategyOptions
-  ): GitStrategy;
+  ): GitShellOutStrategy;
 }
 
 /**

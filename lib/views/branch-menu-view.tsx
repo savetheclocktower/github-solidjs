@@ -145,10 +145,7 @@ export default function BranchMenuView(props: BranchMenuViewProps) {
 
   return (
     <div class="github-BranchMenuView">
-      <Commands
-        registry={commands}
-        target=".github-BranchMenuView-editor atom-text-editor[mini]"
-      >
+      <Commands target=".github-BranchMenuView-editor atom-text-editor[mini]">
         <Command
           command="tool-panel:unfocus"
           callback={cancelCreateNewBranch}

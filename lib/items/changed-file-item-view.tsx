@@ -1,11 +1,4 @@
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { TextEditor } from 'atom';
 import { splitProps } from 'solid-js';
 
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -18,11 +11,6 @@ import ChangedFileItem from './changed-file-item';
 
 export interface ChangedFileItemViewProps {
   workdirContextPool: WorkdirContextPool;
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 
   discardLines(
     patch: MultiFilePatch,

@@ -1,4 +1,3 @@
-import { CommandRegistry, Config, TooltipManager, Workspace } from 'atom';
 import { splitProps } from 'solid-js';
 
 import { getEndpoint } from '../models/endpoint';
@@ -14,13 +13,6 @@ export interface ReviewsItemViewProps {
   // Package models
   workdirContextPool: WorkdirContextPool;
   loginModel: GithubLoginModel;
-
-  // Atom environment
-  workspace: Workspace;
-  config: Config;
-  commands: CommandRegistry;
-  tooltips: TooltipManager;
-  confirm: typeof atom.confirm;
 }
 
 /** The view for a {@link ReviewsItem}. */

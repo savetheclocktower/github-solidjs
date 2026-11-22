@@ -1,9 +1,7 @@
-// @ts-ignore
-// import remote from '@electron/remote';
 import remote from '@electron/remote';
-import { CommandRegistry, NotificationManager, Pane, Workspace } from 'atom';
+import { Pane } from 'atom';
 import cx from 'classnames';
-import { CompositeDisposable, Disposable } from 'event-kit';
+import { Disposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import path from 'path';
 import {
@@ -20,6 +18,7 @@ import {
 } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
+import { useAtom } from '../atom-environment';
 
 import CompositeListSelection from '../models/composite-list-selection';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
@@ -28,6 +27,7 @@ import { SimpleMergeConflictItem } from '../models/repository-states/state';
 
 import { focusStop } from '../focusable-group';
 import { debounce, mergeRefs } from '../helpers';
+import { useConfig } from '../hooks/use-config';
 // import CommitView from './commit-view';
 import ChangedFileItem from '../items/changed-file-item';
 import GitTabItemContext from '../items/git-tab-item-context';
@@ -104,10 +104,6 @@ interface StagingViewProps {
   hasUndoHistory: boolean;
   stagingOperationInProgress?: boolean;
 
-  commands: CommandRegistry;
-  notifications: NotificationManager;
-  workspace: Workspace;
-
   openFiles(filePaths: string[], repository?: Repository): Promise<object[]>;
   attemptFileStageOperation(
     filePaths: string[],
@@ -135,6 +131,8 @@ export default function StagingView(rawProps: StagingViewProps) {
     rawProps
   );
 
+  const { notifications, workspace } = useAtom();
+
   const rawMergeConflicts = createMemo<SimpleMergeConflictItem[]>(() => {
     return props.mergeConflicts ?? [];
   });
@@ -158,9 +156,6 @@ export default function StagingView(rawProps: StagingViewProps) {
 
   let refRoot: HTMLDivElement | undefined;
 
-  let debouncedDidChangeSelectedItems:
-    ((openNew?: boolean) => void) | undefined;
-
   const didChangeSelectedItems = (openNew: boolean = false) => {
     let sel = selection();
     if (!sel) return;
@@ -170,18 +165,18 @@ export default function StagingView(rawProps: StagingViewProps) {
     }
   };
 
-  let subs = new CompositeDisposable(
-    atom.config.observe(configKey('keyboardNavigationDelay'), (value) => {
-      if (value === 0) {
-        debouncedDidChangeSelectedItems = didChangeSelectedItems;
-      } else {
-        debouncedDidChangeSelectedItems = debounce<
-          void,
-          Parameters<typeof didChangeSelectedItems>
-        >(didChangeSelectedItems, value);
-      }
-    })
+  const keyboardNavigationDelay = useConfig<number>(
+    configKey('keyboardNavigationDelay')
   );
+
+  const debouncedDidChangeSelectedItems = createMemo(() => {
+    let value = keyboardNavigationDelay();
+    if (value === 0) return didChangeSelectedItems;
+    return debounce<void, Parameters<typeof didChangeSelectedItems>>(
+      didChangeSelectedItems,
+      value
+    );
+  });
 
   const getFocusClass = (listKey: string) => {
     return selection()?.getActiveListKey() === listKey ? 'is-focused' : '';
@@ -233,15 +228,9 @@ export default function StagingView(rawProps: StagingViewProps) {
             CONSOLE.warn('No scrollIntoViewIfNeeded defined on', element);
           }
         }
-
-        if (!pWorkDirPath && !pSelection) {
-          syncWithWorkspace();
-        }
       }
     )
   );
-
-  onCleanup(() => subs.dispose());
 
   let truncatedLists = createMemo<TruncatedChanges>(() => {
     return calculateTruncatedLists({
@@ -319,18 +308,29 @@ export default function StagingView(rawProps: StagingViewProps) {
 
   const listElementsByItem = new WeakMap();
 
-  let mouseUpAbortController = new AbortController();
-
   onMount(() => {
-    window.addEventListener('mouseup', handleMouseUp, {
-      signal: mouseUpAbortController.signal
-    });
-    subs.add(
-      new Disposable(() => mouseUpAbortController.abort()),
-      props.workspace.onDidChangeActivePaneItem(() => syncWithWorkspace())
-    );
-    // TODO: syncWithWorkspace?
+    window.addEventListener('mouseup', handleMouseUp);
+    onCleanup(() => window.removeEventListener('mouseup', handleMouseUp));
   });
+
+  const activeItemSub = workspace.onDidChangeActivePaneItem(() =>
+    syncWithWorkspace()
+  );
+  onCleanup(() => activeItemSub.dispose());
+
+  const isPopulated = createMemo(
+    () =>
+      props.workingDirectoryPath != null &&
+      (props.unstagedChanges.length > 0 ||
+        props.stagedChanges.length > 0 ||
+        props.mergeConflicts.length > 0)
+  );
+
+  createEffect(
+    on(isPopulated, (now, before) => {
+      if (now && !before) syncWithWorkspace();
+    })
+  );
 
   let classNames = () =>
     cx('github-StagingView', {
@@ -393,7 +393,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   const getPanesWithStalePendingFilePatchItem = () => {
     // "Stale" means there is no longer a changed file associated with item due
     // to changes being fully staged/unstaged/stashed/deleted.
-    return props.workspace.getPanes().filter((pane) => {
+    return workspace.getPanes().filter((pane) => {
       const pendingItem = pane.getPendingItem();
       if (!(pendingItem instanceof ChangedFileItem)) return false;
 
@@ -517,7 +517,7 @@ export default function StagingView(rawProps: StagingViewProps) {
           await Promise.all(promises);
         } else {
           // Selection was changed via keyboard navigation, update pending item in active pane
-          const activePane = props.workspace.getCenter().getActivePane();
+          const activePane = workspace.getCenter().getActivePane();
           const activePendingItem = activePane.getPendingItem();
 
           const activePaneHasPendingFilePatchItem =
@@ -545,7 +545,7 @@ export default function StagingView(rawProps: StagingViewProps) {
       props.workingDirectoryPath ?? '',
       stagingStatus
     );
-    const changedFileItem = await props.workspace.open(uri, {
+    const changedFileItem = await workspace.open(uri, {
       pending: true,
       activatePane: activate,
       activateItem: activate,
@@ -563,9 +563,7 @@ export default function StagingView(rawProps: StagingViewProps) {
       // focusRoot?.focus();
     } else {
       // TODO: Fix.
-      props.workspace
-        .paneForItem(changedFileItem)
-        ?.activateItem(changedFileItem);
+      workspace.paneForItem(changedFileItem)?.activateItem(changedFileItem);
     }
   };
 
@@ -576,13 +574,13 @@ export default function StagingView(rawProps: StagingViewProps) {
     if (!props.workingDirectoryPath) return;
     let absolutePath = path.join(props.workingDirectoryPath, relativeFilePath);
     if (await fs.exists(absolutePath)) {
-      return props.workspace.open(absolutePath, {
+      return workspace.open(absolutePath, {
         activatePane: activate,
         activateItem: activate,
         pending: true
       });
     } else {
-      props.notifications.addInfo('File has been deleted');
+      notifications.addInfo('File has been deleted');
       return null;
     }
   };
@@ -864,7 +862,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   }
 
   const syncWithWorkspace = async () => {
-    let item = props.workspace.getActivePaneItem();
+    let item = workspace.getActivePaneItem();
     if (!(item instanceof ChangedFileItem)) return;
 
     if (item.getWorkingDirectory() === props.workingDirectoryPath) {
@@ -923,221 +921,231 @@ export default function StagingView(rawProps: StagingViewProps) {
     return new Disposable(() => listElementsByItem.delete(item));
   };
 
-  if (!props.resolutionProgress) return null;
   const workdir = () => props.workingDirectoryPath;
   return (
-    <div
-      class={classNames()}
-      tabIndex="-1"
-      ref={mergeRefs((el: HTMLDivElement) => (refRoot = el), stagingFocusStop)}
-    >
-      <Commands registry={props.commands} target=".github-StagingView">
-        <Command command="core:move-up" callback={() => selectPrevious()} />
-        <Command command="core:move-down" callback={() => selectNext()} />
-        <Command command="core:move-left" callback={diveIntoSelection} />
-        <Command
-          command="github-solidjs:show-diff-view"
-          callback={showDiffView}
-        />
-        <Command
-          command="core:select-up"
-          callback={() => selectPrevious(true)}
-        />
-        <Command command="core:select-down" callback={() => selectNext(true)} />
-        <Command command="core:select-all" callback={selectAll} />
-        <Command command="core:page-up" callback={() => selectPage(-1)} />
-        <Command command="core:page-down" callback={() => selectPage(1)} />
-        <Command
-          command="core:select-page-up"
-          callback={() => selectPage(-1, true)}
-        />
-        <Command
-          command="core:select-page-down"
-          callback={() => selectPage(1, true)}
-        />
-        <Command command="core:move-to-top" callback={() => selectFirst()} />
-        <Command command="core:move-to-bottom" callback={() => selectLast()} />
-        <Command
-          command="core:select-to-top"
-          callback={() => selectFirst(true)}
-        />
-        <Command
-          command="core:select-to-bottom"
-          callback={() => selectLast(true)}
-        />
-        <Command command="core:confirm" callback={confirmSelectedItems} />
-        <Command
-          command="github-solidjs:activate-next-list"
-          callback={() => void activateNextList()}
-        />
-        <Command
-          command="github-solidjs:activate-previous-list"
-          callback={() => void activatePreviousList()}
-        />
-        <Command
-          command="github-solidjs:jump-to-file"
-          callback={() => void openFile()}
-        />
-        <Command
-          command="github-solidjs:resolve-file-as-ours"
-          callback={() => void resolveCurrentAsOurs()}
-        />
-        <Command
-          command="github-solidjs:resolve-file-as-theirs"
-          callback={() => void resolveCurrentAsTheirs()}
-        />
-        <Command
-          command="github-solidjs:discard-changes-in-selected-files"
-          callback={() => void discardChangesFromCommand()}
-        />
-        <Command command="core:undo" callback={undoLastDiscard} />
-      </Commands>
+    <Show when={props.resolutionProgress} fallback={null}>
+      <div
+        class={classNames()}
+        tabIndex="-1"
+        ref={mergeRefs(
+          (el: HTMLDivElement) => (refRoot = el),
+          stagingFocusStop
+        )}
+      >
+        <Commands target=".github-StagingView">
+          <Command command="core:move-up" callback={() => selectPrevious()} />
+          <Command command="core:move-down" callback={() => selectNext()} />
+          <Command command="core:move-left" callback={diveIntoSelection} />
+          <Command
+            command="github-solidjs:show-diff-view"
+            callback={showDiffView}
+          />
+          <Command
+            command="core:select-up"
+            callback={() => selectPrevious(true)}
+          />
+          <Command
+            command="core:select-down"
+            callback={() => selectNext(true)}
+          />
+          <Command command="core:select-all" callback={selectAll} />
+          <Command command="core:page-up" callback={() => selectPage(-1)} />
+          <Command command="core:page-down" callback={() => selectPage(1)} />
+          <Command
+            command="core:select-page-up"
+            callback={() => selectPage(-1, true)}
+          />
+          <Command
+            command="core:select-page-down"
+            callback={() => selectPage(1, true)}
+          />
+          <Command command="core:move-to-top" callback={() => selectFirst()} />
+          <Command
+            command="core:move-to-bottom"
+            callback={() => selectLast()}
+          />
+          <Command
+            command="core:select-to-top"
+            callback={() => selectFirst(true)}
+          />
+          <Command
+            command="core:select-to-bottom"
+            callback={() => selectLast(true)}
+          />
+          <Command command="core:confirm" callback={confirmSelectedItems} />
+          <Command
+            command="github-solidjs:activate-next-list"
+            callback={() => void activateNextList()}
+          />
+          <Command
+            command="github-solidjs:activate-previous-list"
+            callback={() => void activatePreviousList()}
+          />
+          <Command
+            command="github-solidjs:jump-to-file"
+            callback={() => void openFile()}
+          />
+          <Command
+            command="github-solidjs:resolve-file-as-ours"
+            callback={() => void resolveCurrentAsOurs()}
+          />
+          <Command
+            command="github-solidjs:resolve-file-as-theirs"
+            callback={() => void resolveCurrentAsTheirs()}
+          />
+          <Command
+            command="github-solidjs:discard-changes-in-selected-files"
+            callback={() => void discardChangesFromCommand()}
+          />
+          <Command command="core:undo" callback={undoLastDiscard} />
+        </Commands>
 
-      <Commands registry={props.commands} target="atom-workspace">
-        <Command
-          command="github-solidjs:stage-all-changes"
-          callback={() => void stageAll()}
-        />
-        <Command
-          command="github-solidjs:unstage-all-changes"
-          callback={() => void unstageAll()}
-        />
-        <Command
-          command="github-solidjs:discard-all-changes"
-          callback={() => void discardAllFromCommand()}
-        />
-        <Command
-          command="github-solidjs:undo-last-discard-in-git-tab"
-          callback={undoLastDiscard}
-        />
-      </Commands>
+        <Commands target="atom-workspace">
+          <Command
+            command="github-solidjs:stage-all-changes"
+            callback={() => void stageAll()}
+          />
+          <Command
+            command="github-solidjs:unstage-all-changes"
+            callback={() => void unstageAll()}
+          />
+          <Command
+            command="github-solidjs:discard-all-changes"
+            callback={() => void discardAllFromCommand()}
+          />
+          <Command
+            command="github-solidjs:undo-last-discard-in-git-tab"
+            callback={undoLastDiscard}
+          />
+        </Commands>
 
-      {/* UNSTAGED CHANGES */}
-      <div class={unstagedChangesClassNames()}>
-        <header class="github-StagingView-header">
-          <span class="icon icon-list-unordered" />
-          <span class="github-StagingView-title">Unstaged Changes</span>
-          <Show when={props.unstagedChanges.length || props.hasUndoHistory}>
-            <button
-              class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses"
-              onClick={showActionsMenu}
-            />
-          </Show>
-
-          <button
-            class="github-StagingView-headerButton icon icon-move-down"
-            disabled={props.unstagedChanges.length === 0}
-            onClick={stageAll}
-          >
-            Stage All
-          </button>
-        </header>
-        <div class="github-StagingView-list github-FilePatchListView github-StagingView-unstaged">
-          <For each={unstagedChanges()}>
-            {(filePatch) => (
-              <FilePatchListItemView
-                registerItemElement={registerItemElement}
-                filePatch={filePatch}
-                onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
-                onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
-                onMouseDown={(event) => mousedownOnItem(event, filePatch)}
-                onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
-                selected={selectedItems().has(filePatch)}
-              />
-            )}
-          </For>
-          <TruncatedMessage count={unstagedChanges().length} />
-        </div>
-      </div>
-
-      {/* MERGE CONFLICTS */}
-      <Show when={(mergeConflicts()?.length ?? 0) > 0}>
-        <div class={mergeConflictsClassNames()}>
+        {/* UNSTAGED CHANGES */}
+        <div class={unstagedChangesClassNames()}>
           <header class="github-StagingView-header">
-            <span
-              class={
-                'github-FilePatchListView-icon icon icon-alert status-modified'
-              }
-            />
-            <span class="github-StagingView-title">Merge Conflicts</span>
-            <Show when={anyMergeConflictsUnresolved()}>
-              <span
-                class="inline-block icon icon-ellipses"
-                onClick={showBulkResolveMenu}
+            <span class="icon icon-list-unordered" />
+            <span class="github-StagingView-title">Unstaged Changes</span>
+            <Show when={props.unstagedChanges.length || props.hasUndoHistory}>
+              <button
+                class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses"
+                onClick={showActionsMenu}
               />
             </Show>
+
             <button
               class="github-StagingView-headerButton icon icon-move-down"
-              disabled={anyMergeConflictsUnresolved()}
-              onClick={stageAllMergeConflicts}
+              disabled={props.unstagedChanges.length === 0}
+              onClick={stageAll}
             >
               Stage All
             </button>
           </header>
-
-          <div class="github-StagingView-list github-FilePatchListView github-StagingView-merge">
-            <For each={mergeConflicts()}>
-              {(mergeConflict) => {
-                let fullPath = path.join(workdir()!, mergeConflict.filePath);
-                return (
-                  <MergeConflictListItemView
-                    mergeConflict={mergeConflict}
-                    remainingConflicts={props.resolutionProgress.getRemaining(
-                      fullPath
-                    )}
-                    registerItemElement={registerItemElement}
-                    onDoubleClick={(event) =>
-                      dblclickOnItem(event, mergeConflict)
-                    }
-                    onContextMenu={(event) =>
-                      contextMenuOnItem(event, mergeConflict)
-                    }
-                    onMouseDown={(event) =>
-                      mousedownOnItem(event, mergeConflict)
-                    }
-                    onMouseMove={(event) =>
-                      mousemoveOnItem(event, mergeConflict)
-                    }
-                    selected={selectedItems().has(mergeConflict)}
-                  />
-                );
-              }}
+          <div class="github-StagingView-list github-FilePatchListView github-StagingView-unstaged">
+            <For each={unstagedChanges()}>
+              {(filePatch) => (
+                <FilePatchListItemView
+                  registerItemElement={registerItemElement}
+                  filePatch={filePatch}
+                  onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                  onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
+                  onMouseDown={(event) => mousedownOnItem(event, filePatch)}
+                  onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
+                  selected={selectedItems().has(filePatch)}
+                />
+              )}
             </For>
-            <TruncatedMessage count={mergeConflicts().length} />
+            <TruncatedMessage count={unstagedChanges().length} />
           </div>
         </div>
-      </Show>
 
-      {/* STAGED CHANGES */}
-      <div class={stagedChangesClassNames()}>
-        <header class="github-StagingView-header">
-          <span class="icon icon-tasklist" />
-          <span class="github-StagingView-title">Staged Changes</span>
-          <button
-            class="github-StagingView-headerButton icon icon-move-up"
-            disabled={props.stagedChanges.length === 0}
-            onClick={unstageAll}
-          >
-            Unstage All
-          </button>
-        </header>
-        <div class="github-StagingView-list github-FilePatchListView github-StagingView-staged">
-          <For each={stagedChanges()}>
-            {(filePatch) => (
-              <FilePatchListItemView
-                filePatch={filePatch}
-                registerItemElement={registerItemElement}
-                onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
-                onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
-                onMouseDown={(event) => mousedownOnItem(event, filePatch)}
-                onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
-                selected={selectedItems().has(filePatch)}
+        {/* MERGE CONFLICTS */}
+        <Show when={(mergeConflicts()?.length ?? 0) > 0}>
+          <div class={mergeConflictsClassNames()}>
+            <header class="github-StagingView-header">
+              <span
+                class={
+                  'github-FilePatchListView-icon icon icon-alert status-modified'
+                }
               />
-            )}
-          </For>
+              <span class="github-StagingView-title">Merge Conflicts</span>
+              <Show when={anyMergeConflictsUnresolved()}>
+                <span
+                  class="inline-block icon icon-ellipses"
+                  onClick={showBulkResolveMenu}
+                />
+              </Show>
+              <button
+                class="github-StagingView-headerButton icon icon-move-down"
+                disabled={anyMergeConflictsUnresolved()}
+                onClick={stageAllMergeConflicts}
+              >
+                Stage All
+              </button>
+            </header>
+
+            <div class="github-StagingView-list github-FilePatchListView github-StagingView-merge">
+              <For each={mergeConflicts()}>
+                {(mergeConflict) => {
+                  let fullPath = path.join(workdir()!, mergeConflict.filePath);
+                  return (
+                    <MergeConflictListItemView
+                      mergeConflict={mergeConflict}
+                      remainingConflicts={props.resolutionProgress.getRemaining(
+                        fullPath
+                      )}
+                      registerItemElement={registerItemElement}
+                      onDoubleClick={(event) =>
+                        dblclickOnItem(event, mergeConflict)
+                      }
+                      onContextMenu={(event) =>
+                        contextMenuOnItem(event, mergeConflict)
+                      }
+                      onMouseDown={(event) =>
+                        mousedownOnItem(event, mergeConflict)
+                      }
+                      onMouseMove={(event) =>
+                        mousemoveOnItem(event, mergeConflict)
+                      }
+                      selected={selectedItems().has(mergeConflict)}
+                    />
+                  );
+                }}
+              </For>
+              <TruncatedMessage count={mergeConflicts().length} />
+            </div>
+          </div>
+        </Show>
+
+        {/* STAGED CHANGES */}
+        <div class={stagedChangesClassNames()}>
+          <header class="github-StagingView-header">
+            <span class="icon icon-tasklist" />
+            <span class="github-StagingView-title">Staged Changes</span>
+            <button
+              class="github-StagingView-headerButton icon icon-move-up"
+              disabled={props.stagedChanges.length === 0}
+              onClick={unstageAll}
+            >
+              Unstage All
+            </button>
+          </header>
+          <div class="github-StagingView-list github-FilePatchListView github-StagingView-staged">
+            <For each={stagedChanges()}>
+              {(filePatch) => (
+                <FilePatchListItemView
+                  filePatch={filePatch}
+                  registerItemElement={registerItemElement}
+                  onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                  onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
+                  onMouseDown={(event) => mousedownOnItem(event, filePatch)}
+                  onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
+                  selected={selectedItems().has(filePatch)}
+                />
+              )}
+            </For>
+          </div>
+          <TruncatedMessage count={stagedChanges().length} />
         </div>
-        <TruncatedMessage count={stagedChanges().length} />
       </div>
-    </div>
+    </Show>
   );
 }

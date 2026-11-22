@@ -20,7 +20,7 @@ interface RecentCommitsControllerProps {
 export default function RecentCommitsController(
   props: RecentCommitsControllerProps
 ) {
-  const { commands, workspace } = useAtom();
+  const { workspace } = useAtom();
   const [selectedCommitSha, setSelectedCommitSha] = createSignal<string>('');
 
   // When a commit from this repository becomes the active pane item, select
@@ -100,8 +100,6 @@ export default function RecentCommitsController(
       selectNextCommit={selectNextCommit}
       selectPreviousCommit={selectPreviousCommit}
       selectedCommitSha={selectedCommitSha()}
-      commands={commands}
-      clipboard={atom.clipboard}
     />
   );
 }

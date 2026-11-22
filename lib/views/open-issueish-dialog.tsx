@@ -1,5 +1,7 @@
-import { CommandRegistry, TextBuffer, Workspace } from 'atom';
+import { TextBuffer } from 'atom';
 import { createSignal, mergeProps, onCleanup } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import IssueishDetailItem from '../items/issueish-detail-item';
@@ -11,10 +13,11 @@ import { TabbableTextEditor } from './tabbable';
 const ISSUEISH_URL_REGEX =
   /^(?:https?:\/\/)?(github.com)\/([^/]+)\/([^/]+)\/(?:issues|pull)\/(\d+)/;
 
-export async function openIssueishItem(
+export async function useOpenIssueishItem(
   issueishURL: string,
-  { workspace, workdir }: { workspace: Workspace; workdir: string }
+  workdir: string
 ) {
+  const { workspace } = useAtom();
   const matches = ISSUEISH_URL_REGEX.exec(issueishURL);
   if (!matches) {
     throw new Error('Not a valid issue or pull request URL');
@@ -40,10 +43,6 @@ interface OpenIssueishDialogProps {
   };
   inProgress?: boolean;
   error?: GitError;
-
-  // Atom environment
-  commands: CommandRegistry;
-  workspace: Workspace;
 }
 
 export default function OpenIssueishDialog(rawProps: OpenIssueishDialogProps) {
@@ -85,14 +84,11 @@ export default function OpenIssueishDialog(rawProps: OpenIssueishDialogProps) {
       tabGroup={tabGroup}
       inProgress={props.inProgress}
       error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
     >
       <label class="github-DialogLabel">
         Issue or pull request URL:
         <TabbableTextEditor
           tabGroup={tabGroup}
-          commands={props.commands}
           autofocus
           mini
           class="github-OpenIssueish-url"

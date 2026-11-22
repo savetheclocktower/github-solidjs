@@ -9,16 +9,11 @@ import { AbstractAuthor } from '../models/author';
 import { CommitDetailControllerProps } from '../controllers/commit-detail-controller';
 import MultiFilePatchController from '../controllers/multi-file-patch-controller';
 
-import Console from '../utils/console';
-
 type CommitDetailViewProps = CommitDetailControllerProps & {
   messageCollapsible: boolean;
   messageOpen: boolean;
   toggleMessage(): void;
 };
-
-const DEBUG = false;
-const CONSOLE = new Console('[CommitDetailView]', { enabled: DEBUG });
 
 export default function CommitDetailView(props: CommitDetailViewProps) {
   let refRoot: HTMLDivElement | undefined;
@@ -26,12 +21,7 @@ export default function CommitDetailView(props: CommitDetailViewProps) {
   let [multiFilePatchControllerProps] = splitProps(props, [
     'repository',
     'itemType',
-    'refEditor',
-    'commands',
-    'config',
-    'keymaps',
-    'tooltips',
-    'workspace'
+    'refEditor'
   ]);
 
   const emojifiedCommitSubject = () => {
@@ -100,7 +90,7 @@ export default function CommitDetailView(props: CommitDetailViewProps) {
 
   return (
     <div class="github-CommitDetailView" ref={refRoot}>
-      <Commands registry={props.commands} target={refRoot}>
+      <Commands target={refRoot}>
         <Command
           command="github-solidjs:surface"
           callback={props.surfaceCommit}

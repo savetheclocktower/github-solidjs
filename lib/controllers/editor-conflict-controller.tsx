@@ -1,4 +1,4 @@
-import { CommandRegistry, TextEditor } from 'atom';
+import { TextEditor } from 'atom';
 import compareSets from 'compare-sets';
 import { CompositeDisposable } from 'event-kit';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
@@ -14,7 +14,6 @@ import ConflictController from './conflict-controller';
 
 interface EditorConflictControllerProps {
   editor: TextEditor;
-  commands: CommandRegistry;
 
   resolutionProgress: ResolutionProgress;
   isRebase: boolean;
@@ -119,8 +118,8 @@ export default function EditorConflictController(
   const revertConflictModifications = () => {
     getCurrentConflicts().forEach((match) => {
       match.sides.forEach((side) => {
-        side.isModified() && side.revert();
-        side.isBannerModified() && side.revertBanner();
+        if (side.isModified()) side.revert();
+        if (side.isBannerModified()) side.revertBanner();
       });
     });
   };
@@ -224,7 +223,7 @@ export default function EditorConflictController(
   return (
     <div>
       <Show when={conflicts().size > 0}>
-        <Commands registry={props.commands} target="atom-text-editor">
+        <Commands target="atom-text-editor">
           <Command
             command="github:resolve-as-ours"
             callback={getResolverUsing([OURS])}

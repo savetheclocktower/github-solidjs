@@ -1,5 +1,3 @@
-import { CommandRegistry, Config, Workspace } from 'atom';
-import type { BaseWindow } from 'electron';
 import fs from 'fs-extra';
 
 import GithubLoginModel from '../models/github-login-model';
@@ -102,12 +100,6 @@ interface CreateDialogProps {
   };
   error?: GitError;
   inProgress: boolean;
-
-  // Atom environment
-  config: Config;
-  commands: CommandRegistry;
-  workspace: Workspace;
-  currentWindow: BaseWindow;
 }
 
 export default function CreateDialog(props: CreateDialogProps) {

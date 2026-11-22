@@ -2,8 +2,7 @@ import type {
   CursorPositionChangedEvent,
   Selection,
   SelectionChangedEvent,
-  TextEditorElement,
-  Workspace
+  TextEditorElement
 } from 'atom';
 import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
 import {
@@ -126,8 +125,6 @@ interface ExtraTextEditorProps {
    * marker layers, and decorations.
    */
   children?: JSX.Element;
-
-  workspace?: Workspace;
 }
 
 export type TextEditorProps = TextEditorUpdateProps &

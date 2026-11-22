@@ -1,13 +1,5 @@
 import { useQuery } from '@tanstack/solid-query';
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { Disposable, TextEditor } from 'atom';
 import pProps from 'p-props';
 import {
   Accessor,
@@ -156,13 +148,6 @@ interface IssueishDetailContainerProps {
   repository: LocalRepository;
   loginModel: GithubLoginModel;
 
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   // Action methods
   switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
   onTitleChange(newTitle: string): void;
@@ -192,7 +177,7 @@ function useIssueishDetailContainerQuery(
   const enabled = () => typeof token() === 'string';
 
   const variables = () => {
-    let { owner, repo, issueishNumber } = params?.();
+    let { owner, repo, issueishNumber } = params?.() ?? {};
     return {
       repoOwner: owner,
       repoName: repo,
@@ -347,11 +332,6 @@ export default function IssueishDetailContainer(
         onTabSelected={props.onTabSelected}
         onOpenFilesTab={props.onOpenFilesTab}
         endpoint={props.endpoint}
-        workspace={props.workspace}
-        commands={props.commands}
-        keymaps={props.keymaps}
-        tooltips={props.tooltips}
-        config={props.config}
         itemType={props.itemType}
         destroy={props.destroy}
         refEditor={props.refEditor}

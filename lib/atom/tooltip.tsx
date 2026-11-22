@@ -1,4 +1,4 @@
-import { Disposable, TooltipManager, TooltipPlacement } from 'atom';
+import { Disposable, TooltipPlacement } from 'atom';
 import {
   createEffect,
   JSX,
@@ -9,6 +9,8 @@ import {
   splitProps
 } from 'solid-js';
 import { Portal } from 'solid-js/web';
+
+import { useAtom } from '../atom-environment';
 
 import { assignRef, EMPTY_FUNCTION } from '../helpers';
 
@@ -64,7 +66,6 @@ const VERBATIM_OPTION_PROPS: Array<keyof NativeTooltipProps> = [
 // tooltipHolder: RefHolderPropType,
 
 interface TooltipPropsExtra {
-  manager: TooltipManager;
   target?: HTMLElement;
   showDelay?: number;
   hideDelay?: number;
@@ -77,6 +78,7 @@ interface TooltipPropsExtra {
 type TooltipProps = TooltipPropsExtra & NativeTooltipProps;
 
 export default function Tooltip(rawProps: TooltipProps) {
+  const { tooltips: manager } = useAtom();
   let props = mergeProps(
     {
       getItemComponent: EMPTY_FUNCTION
@@ -110,7 +112,7 @@ export default function Tooltip(rawProps: TooltipProps) {
     if (props.children) {
       options.item = node;
     }
-    return props.manager.add(props.target, options);
+    return manager.add(props.target, options);
   };
 
   createEffect(() => {

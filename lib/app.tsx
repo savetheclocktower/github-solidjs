@@ -1,17 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
-import {
-  AbstractPaneItem,
-  CommandRegistry,
-  Config,
-  DeserializerManager,
-  GrammarRegistry,
-  KeymapManager,
-  NotificationManager,
-  Project,
-  StyleManager,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { AbstractPaneItem } from 'atom';
 import { StatusBar } from 'atom/status-bar';
 import { CompositeDisposable } from 'event-kit';
 import * as fs from 'fs-extra';
@@ -64,17 +52,6 @@ const queryClient = new QueryClient({
 });
 
 interface AppProps {
-  commands: CommandRegistry;
-  config: Config;
-  deserializers: DeserializerManager;
-  grammars: GrammarRegistry;
-  keymaps: KeymapManager;
-  notifications: NotificationManager;
-  project: Project;
-  styles: StyleManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   configDirPath: ReturnType<typeof atom.getConfigDirPath>;
   getLoadSettings: typeof atom.getLoadSettings;
 

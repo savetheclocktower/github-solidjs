@@ -2,6 +2,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  JSX,
   mergeProps,
   onMount
 } from 'solid-js';
@@ -12,12 +13,21 @@ import Author from '../models/author';
 
 import { EMPTY_FUNCTION } from '../helpers';
 
-// commands: object
-// onSubmit?: function
-// onCancel?: function
-// name?: string
+interface CoAuthorFormProps {
+  /**
+   * Initial name, prefilled from what the user typed in the co-author picker.
+   */
+  name?: string;
+  /**
+   * Called with the new co-author when the user confirms a valid name and
+   * email.
+   */
+  onSubmit?: (author: Author) => void;
+  /** Called when the user cancels (Escape, or the Cancel button). */
+  onCancel?: () => void;
+}
 
-export default function CoAuthorForm(rawProps) {
+export default function CoAuthorForm(rawProps: CoAuthorFormProps) {
   const props = mergeProps(
     {
       onSubmit: EMPTY_FUNCTION,
@@ -31,14 +41,18 @@ export default function CoAuthorForm(rawProps) {
   let [submitDisabled, setSubmitDisabled] = createSignal(true);
 
   const focusFirstInput = () => {
-    requestAnimationFrame(nameInputRef.focus());
+    requestAnimationFrame(() => nameInputRef?.focus());
   };
 
-  const handleNameChange = (event) => {
-    setName(event.target.value);
+  const handleNameChange: JSX.ChangeEventHandler<HTMLInputElement, Event> = (
+    event
+  ) => {
+    setName(event.currentTarget?.value);
   };
 
-  const handleEmailChange = (event) => {
+  const handleEmailChange: JSX.ChangeEventHandler<HTMLInputElement, Event> = (
+    event
+  ) => {
     setEmail(event.target.value);
   };
 
@@ -48,11 +62,11 @@ export default function CoAuthorForm(rawProps) {
 
   const handleConfirm = () => {
     if (!isInputValid) return;
-    props.onSubmit(new Author(email(), name()));
+    props.onSubmit(new Author(email(), name() ?? ''));
   };
 
-  let nameInputRef;
-  let emailInputRef;
+  let nameInputRef: HTMLInputElement | undefined = undefined;
+  let emailInputRef: HTMLInputElement | undefined = undefined;
 
   onMount(() => focusFirstInput());
 
@@ -68,7 +82,7 @@ export default function CoAuthorForm(rawProps) {
 
   return (
     <div class="github-CoAuthorForm native-key-bindings">
-      <Commands registry={props.commands} target=".github-CoAuthorForm">
+      <Commands target=".github-CoAuthorForm">
         <Command command="core:cancel" callback={handleCancel} />
         <Command command="core:confirm" callback={handleConfirm} />
       </Commands>

@@ -1,5 +1,4 @@
 import { ReactionContent } from '@octokit/graphql-schema';
-import { TooltipManager } from 'atom';
 
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import useAddReactionMutation from '../mutations/add-reaction';
@@ -21,9 +20,6 @@ export const EMOJI_REACTIONS_CONTROLLER_REACTABLE = graphql(
 
 interface EmojiReactionsControllerProps {
   reactable: FragmentOf<typeof EMOJI_REACTIONS_CONTROLLER_REACTABLE>;
-
-  // Atom environment
-  tooltips: TooltipManager;
 }
 
 export default function EmojiReactionsController(
@@ -62,7 +58,6 @@ export default function EmojiReactionsController(
       addReaction={addReaction}
       removeReaction={removeReaction}
       reactable={reactable()}
-      tooltips={props.tooltips}
     />
   );
 }

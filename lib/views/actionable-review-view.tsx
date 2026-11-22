@@ -144,7 +144,7 @@ export default function ActionableReviewView(
 
   const editorContent = () => (
     <div class={editorClassNames()} ref={setRoot}>
-      <Commands registry={commands} target={root()}>
+      <Commands target={root()}>
         <Command
           command="github-solidjs:submit-comment"
           callback={onSubmitUpdate}

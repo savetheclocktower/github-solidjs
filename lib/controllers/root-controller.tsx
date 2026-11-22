@@ -59,8 +59,8 @@ import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
 import GitTimingsView from '../views/git-timings-view';
 import ObserveModel from '../views/observe-model';
-import { openCommitDetailItem } from '../views/open-commit-dialog';
-import { openIssueishItem } from '../views/open-issueish-dialog';
+import { useOpenCommitDetailItem } from '../views/open-commit-dialog';
+import { useOpenIssueishItem } from '../views/open-issueish-dialog';
 
 import DialogsController, {
   AbstractDialogRequest,
@@ -238,10 +238,7 @@ export default function RootController(props: RootControllerProps) {
     const repo = props.repository;
     dialogRequest.onProgressingAccept(async (url: string) => {
       const workdir = repo.getWorkingDirectoryPath() ?? '';
-      await openIssueishItem(url, {
-        workspace: workspace,
-        workdir
-      });
+      await useOpenIssueishItem(url, workdir);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -253,7 +250,7 @@ export default function RootController(props: RootControllerProps) {
     const dialogRequest = DialogRequests.commit();
     const repository = props.repository;
     dialogRequest.onProgressingAccept(async (ref: string) => {
-      await openCommitDetailItem(ref, { workspace, repository });
+      await useOpenCommitDetailItem(ref, repository);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -763,8 +760,7 @@ export default function RootController(props: RootControllerProps) {
     <>
       {/* COMMANDS */}
       <>
-        {/* @ts-ignore Will fix in @pulsar-edit/types */}
-        <Commands registry={commands} target="atom-workspace">
+        <Commands target="atom-workspace">
           <Command
             command="github-solidjs:toggle-commit-preview"
             callback={toggleCommitPreviewItem}
@@ -846,8 +842,7 @@ export default function RootController(props: RootControllerProps) {
             }
 
             return (
-              // @ts-ignore Will fix in @pulsar-edit/types
-              <Commands registry={commands} target="atom-workspace">
+              <Commands target="atom-workspace">
                 <Command
                   command="github-solidjs:publish-repository"
                   callback={() => openPublishDialog(props.repository)}
@@ -865,12 +860,7 @@ export default function RootController(props: RootControllerProps) {
         onConsumeStatusBar={onConsumeStatusBar}
       >
         <StatusBarTileController
-          workspace={workspace}
           repository={props.repository}
-          commands={commands}
-          notifications={notifications}
-          tooltips={tooltips}
-          confirm={confirm}
           toggleGitTab={gitTabTracker.toggle}
           toggleGithubTab={githubTabTracker.toggle}
         />
@@ -907,10 +897,8 @@ export default function RootController(props: RootControllerProps) {
           {(item) => (
             <GithubTabItemView
               item={item}
-              workspace={workspace}
               repository={props.repository}
               loginModel={props.loginModel}
-              commands={commands}
               currentWorkDir={props.currentWorkDir}
               getCurrentWorkDirs={getCurrentWorkDirs}
               onDidChangeWorkDirs={onDidChangeWorkDirs}
@@ -931,11 +919,6 @@ export default function RootController(props: RootControllerProps) {
             <ChangedFileItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              tooltips={tooltips}
-              commands={commands}
-              keymaps={keymaps}
-              workspace={workspace}
-              config={config}
               discardLines={discardLines}
               undoLastDiscard={undoLastDiscard}
               surfaceFileAtPath={surfaceFromFileAtPath}
@@ -949,11 +932,6 @@ export default function RootController(props: RootControllerProps) {
             <CommitPreviewItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              workspace={workspace}
-              commands={commands}
-              keymaps={keymaps}
-              tooltips={tooltips}
-              config={config}
               discardLines={discardLines}
               undoLastDiscard={undoLastDiscard}
               surfaceToCommitPreviewButton={surfaceToCommitPreviewButton}
@@ -967,11 +945,6 @@ export default function RootController(props: RootControllerProps) {
             <CommitDetailItemView
               item={item}
               workdirContextPool={props.workdirContextPool}
-              workspace={workspace}
-              commands={commands}
-              keymaps={keymaps}
-              tooltips={tooltips}
-              config={config}
               surfaceCommit={surfaceToRecentCommit}
             />
           )}
@@ -984,11 +957,6 @@ export default function RootController(props: RootControllerProps) {
               item={item}
               workdirContextPool={props.workdirContextPool}
               loginModel={props.loginModel}
-              workspace={workspace}
-              commands={commands}
-              keymaps={keymaps}
-              tooltips={tooltips}
-              config={config}
             />
           )}
         </PaneItemHost>
@@ -1000,11 +968,6 @@ export default function RootController(props: RootControllerProps) {
               item={item}
               workdirContextPool={props.workdirContextPool}
               loginModel={props.loginModel}
-              workspace={workspace}
-              tooltips={tooltips}
-              config={config}
-              commands={commands}
-              confirm={confirm}
             />
           )}
         </PaneItemHost>
@@ -1016,7 +979,6 @@ export default function RootController(props: RootControllerProps) {
 
         {/* Cache. */}
         {/* <PaneItem
-          workspace={workspace}
           uriPattern={GitCacheView.URI_PATTERN}
         >
           {(ref) => (
@@ -1030,20 +992,13 @@ export default function RootController(props: RootControllerProps) {
 
       <DialogsController
         loginModel={props.loginModel}
-        currentWindow={getCurrentWindow()}
-        workspace={workspace}
-        commands={commands}
-        config={config}
         request={currentDialogRequest()}
       />
       <Show when={props.repository}>
         <RepositoryConflictController
-          workspace={workspace}
-          config={config}
           repository={props.repository}
           resolutionProgress={props.resolutionProgress}
           refreshResolutionProgress={refreshResolutionProgress}
-          commands={commands}
         />
         <CommentDecorationsContainer
           localRepository={props.repository}

@@ -1,6 +1,7 @@
-import { Workspace } from 'atom';
 import { shell } from 'electron';
 import { For } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -28,9 +29,6 @@ interface IssueishSearchesControllerProps {
   endpoint: Endpoint;
   token: string;
 
-  // Atom environment
-  workspace: Workspace;
-
   // Repository model attributes
   workingDirectory?: string;
   remote: AbstractRemote;
@@ -46,6 +44,7 @@ interface IssueishSearchesControllerProps {
 export default function IssueishSearchesController(
   props: IssueishSearchesControllerProps
 ) {
+  const { workspace } = useAtom();
   const searches = () => [
     Search.inRemote(props.remote, 'Open pull requests', 'type:pr state:open')
   ];
@@ -58,7 +57,7 @@ export default function IssueishSearchesController(
       number: String(issueish.getNumber()),
       workdir: props.workingDirectory ?? ''
     });
-    return props.workspace.open(uri);
+    return workspace.open(uri);
   };
 
   const onOpenSearch = async (search: Search) => {
@@ -68,7 +67,7 @@ export default function IssueishSearchesController(
 
   const onOpenIssueish = (issueish: Issueish) => {
     CONSOLE.log('onOpenIssueish:', issueish);
-    return props.workspace.open(
+    return workspace.open(
       IssueishDetailItem.buildURI({
         host: props.endpoint.getHost(),
         owner: props.remote.getOwner()!,
@@ -91,7 +90,6 @@ export default function IssueishSearchesController(
         branches={props.branches}
         aheadCount={props.aheadCount}
         pushInProgress={props.pushInProgress}
-        workspace={props.workspace}
         workingDirectory={props.workingDirectory}
         onOpenIssueish={onOpenIssueish}
         onOpenReviews={onOpenReviews}

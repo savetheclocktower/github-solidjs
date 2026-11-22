@@ -2,14 +2,7 @@ import {
   CommentAuthorAssociation,
   PullRequestReviewState
 } from '@octokit/graphql-schema';
-import {
-  CommandRegistry,
-  Config,
-  Disposable,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { Disposable, TextEditor } from 'atom';
 import cx from 'classnames';
 import { CompositeDisposable } from 'event-kit';
 import * as path from 'path';
@@ -41,7 +34,6 @@ import {
   RCAReviewComment,
   RCAReviewThread
 } from '../accumulators/review-threads-accumulator';
-import { Confirm } from '../app';
 import {
   eventHasElementTarget,
   GHOST_USER,
@@ -116,13 +108,6 @@ interface ReviewsViewProps {
   repo: string;
   owner: string;
   workdir: string;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  confirm: Confirm;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 
   // Action methods
   openFile(filePath: string, lineNumber: number): Promise<void>;
@@ -372,12 +357,9 @@ export default function ReviewsView(props: ReviewsViewProps) {
                   comment={comment}
                   openIssueish={props.openIssueish}
                   openIssueishLinkInNewTab={openIssueishLinkInNewTab}
-                  tooltips={props.tooltips}
                   renderEditedLink={renderEditedLink}
                   renderAuthorAssociation={renderAuthorAssociation}
                   isPosting={isPosting}
-                  confirm={props.confirm}
-                  commands={props.commands}
                   updateComment={props.updateComment}
                 />
               );
@@ -563,7 +545,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
           </button>
           <Show when={props.checkoutOperation.isEnabled()}>
             <Tooltip
-              manager={props.tooltips}
               target={refJumpToFileButton}
               title={jumpToFileDisabledLabel}
               showDelay={200}
@@ -577,7 +558,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
             fileName={nativePath}
             diffRow={rootComment.line!}
             maxRowCount={props.contextLines}
-            config={props.config}
           />
         </Show>
 
@@ -675,11 +655,11 @@ export default function ReviewsView(props: ReviewsViewProps) {
   return (
     <div class="github-Reviews" ref={setRefRoot}>
       {/* COMMANDS */}
-      <Commands registry={props.commands} target={refRoot()}>
+      <Commands target={refRoot()}>
         <Command command="github:more-context" callback={props.moreContext} />
         <Command command="github:less-context" callback={props.lessContext} />
       </Commands>
-      <Commands registry={props.commands} target=".github-Review-reply">
+      <Commands target=".github-Review-reply">
         <Command
           command="github:submit-comment"
           callback={submitCurrentComment}

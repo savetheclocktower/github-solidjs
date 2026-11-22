@@ -1,10 +1,4 @@
-import {
-  CommandRegistry,
-  CompositeDisposable,
-  NotificationManager,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { CompositeDisposable } from 'atom';
 import pProps from 'p-props';
 import {
   createMemo,
@@ -61,12 +55,6 @@ async function originExists(repository: Repository) {
 }
 
 interface StatusBarTileControllerProps {
-  commands: CommandRegistry;
-  notifications: NotificationManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-  confirm: typeof atom.confirm;
-
   repository: Repository;
 
   toggleGitTab?(): unknown;
@@ -188,7 +176,7 @@ export default function StatusBarTileController(
   return (
     <Show when={data()}>
       <Show when={props.repository.showStatusBarTiles()}>
-        <Commands registry={props.commands} target="atom-workspace">
+        <Commands target="atom-workspace">
           <Command
             command="github-solidjs:fetch"
             callback={fetchRepoHandler(data()!)}
@@ -224,9 +212,6 @@ export default function StatusBarTileController(
           trigger="click"
           className="github-StatusBarTileController-tooltipMenu">
           <BranchMenuView
-            workspace={props.workspace}
-            notificationManager={props.notificationManager}
-            commands={props.commands}
             checkout={checkout}
             branches={repoProps.branches}
             currentBranch={repoProps.currentBranch}
@@ -242,7 +227,6 @@ export default function StatusBarTileController(
           push={pushRepoHandler(data()!)}
           pull={pullRepoHandler(data()!)}
           fetch={fetchRepoHandler(data()!)}
-          tooltips={props.tooltips}
           currentBranch={data()!.currentBranch}
           currentRemote={data()!.currentRemote!}
           behindCount={data()!.behindCount}

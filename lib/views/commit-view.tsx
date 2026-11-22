@@ -1,15 +1,11 @@
 import { Select } from '@thisbeyond/solid-select';
 import {
   CommandEvent,
-  CommandRegistry,
   CompositeDisposable,
-  Config,
   TextBuffer,
   TextEditor,
   TextEditorComponent,
-  TextEditorElement,
-  TooltipManager,
-  Workspace
+  TextEditorElement
 } from 'atom';
 import cx from 'classnames';
 import {
@@ -27,6 +23,7 @@ import {
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
 import Tooltip from '../atom/tooltip';
+import { useAtom } from '../atom-environment';
 
 import Author, { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
@@ -162,11 +159,6 @@ function HardWrapIcon(props: HardWrapIconProps) {
 }
 
 interface CommitViewProps {
-  commands: CommandRegistry;
-  config: Config;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   lastCommit: AbstractCommit;
   currentBranch: AbstractBranch;
   isMerging: boolean;
@@ -202,6 +194,8 @@ export default function CommitView(props: CommitViewProps) {
   const [showCoAuthorInput, setShowCoAuthorInput] = createSignal(false);
   const [showCoAuthorForm, setShowCoAuthorForm] = createSignal(false);
   const [coAuthorInput, setCoAuthorInput] = createSignal('');
+
+  const { config, tooltips, workspace } = useAtom();
 
   const [autoWrap, setAutoWrap] = createSignal<boolean>(false);
   const [messageBuffer, setMessageBuffer] = createSignal(null);
@@ -246,9 +240,9 @@ export default function CommitView(props: CommitViewProps) {
   createEffect(() => scheduleShowWorking(props.isCommitting));
 
   onMount(() => {
-    setAutoWrap(props.config.get(configKey('automaticCommitMessageWrapping')));
+    setAutoWrap(config.get(configKey('automaticCommitMessageWrapping')));
     subscriptions.add(
-      props.config.onDidChange(
+      config.onDidChange(
         configKey('automaticCommitMessageWrapping'),
         ({ newValue }) => setAutoWrap(newValue)
       ),
@@ -414,12 +408,12 @@ export default function CommitView(props: CommitViewProps) {
       return;
     }
 
-    let excluded = props.config.get(configKey('excludedUsers'));
+    let excluded = config.get(configKey('excludedUsers'));
     if (excluded !== '') {
       excluded += ', ';
     }
     excluded += (author as AbstractAuthor).getEmail();
-    props.config.set(configKey('excludedUsers'), excluded);
+    config.set(configKey('excludedUsers'), excluded);
   };
 
   const hasFocus = () => {
@@ -485,13 +479,10 @@ export default function CommitView(props: CommitViewProps) {
   );
 
   const toggleHardWrap = () => {
-    const currentSetting = props.config.get(
+    const currentSetting = config.get(
       configKey('automaticCommitMessageWrapping')
     );
-    props.config.set(
-      configKey('automaticCommitMessageWrapping'),
-      !currentSetting
-    );
+    config.set(configKey('automaticCommitMessageWrapping'), !currentSetting);
   };
 
   const commitIsEnabled = (amend: boolean = false) => {
@@ -545,7 +536,7 @@ export default function CommitView(props: CommitViewProps) {
 
   return (
     <div class="github-CommitView" ref={refRoot} data-key={key()}>
-      <Commands registry={props.commands} target="atom-workspace">
+      <Commands target="atom-workspace">
         <Command command="github-solidjs:commit" callback={() => commit()} />
         <Command
           command="github-solidjs:amend-last-commit"
@@ -556,10 +547,7 @@ export default function CommitView(props: CommitViewProps) {
           callback={toggleExpandedCommitMessageEditor}
         />
       </Commands>
-      <Commands
-        registry={props.commands}
-        target=".github-CommitView-coAuthorEditor"
-      >
+      <Commands target=".github-CommitView-coAuthorEditor">
         <Command
           command="github-solidjs:selectbox-down"
           callback={proxyKeyCode(40)}
@@ -609,10 +597,7 @@ export default function CommitView(props: CommitViewProps) {
           callback={excludeCoAuthor}
         />
       </Commands>
-      <Commands
-        registry={props.commands}
-        target=".github-CommitView-commitPreview"
-      >
+      <Commands target=".github-CommitView-commitPreview">
         <Command
           command="github-solidjs:dive"
           callback={props.activateCommitPreview}
@@ -649,7 +634,6 @@ export default function CommitView(props: CommitViewProps) {
           autoHeight={false}
           scrollPastEnd={false}
           buffer={props.messageBuffer}
-          workspace={props.workspace}
           didChangeCursorPosition={didMoveCursor}
         />
         <button
@@ -660,7 +644,6 @@ export default function CommitView(props: CommitViewProps) {
           <CoAuthorToggleIcon focused={showCoAuthorInput()} />
         </button>
         <Tooltip
-          manager={props.tooltips}
           target={coAuthorToggleButtonRef}
           title={`${showCoAuthorInput() ? 'Remove' : 'Add'} co-authors`}
           showDelay={TOOLTIP_DELAY}
@@ -676,7 +659,6 @@ export default function CommitView(props: CommitViewProps) {
           />
         </button>
         <Tooltip
-          manager={props.tooltips}
           target={hardWrapToggleButtonRef}
           class="github-CommitView-hardwrap-tooltip"
           title="Toggle hard wrap on commit"
@@ -688,7 +670,6 @@ export default function CommitView(props: CommitViewProps) {
           onClick={toggleExpandedCommitMessageEditor}
         />
         <Tooltip
-          manager={props.tooltips}
           target={expandToggleButtonRef}
           class="github-CommitView-expandButton-tooltip"
           title="Expand commit message editor"
@@ -699,7 +680,6 @@ export default function CommitView(props: CommitViewProps) {
       <Show when={showCoAuthorForm()}>
         <CoAuthorForm
           ref={refCoAuthorForm}
-          commands={props.commands}
           onSubmit={submitNewCoAuthor}
           onCancel={cancelNewCoAuthor}
           name={coAuthorInput()}
@@ -759,7 +739,6 @@ export default function CommitView(props: CommitViewProps) {
         </button>
         <Show when={commitIsEnabledIfNotAmending()}>
           <Tooltip
-            manager={props.tooltips}
             target={commitButtonRef}
             class="github-CommitView-button-tooltip"
             title={`${modKey}-enter to commit`}

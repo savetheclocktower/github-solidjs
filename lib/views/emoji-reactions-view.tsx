@@ -1,4 +1,4 @@
-import { Disposable, TooltipManager } from 'atom';
+import { Disposable } from 'atom';
 import cx from 'classnames';
 import { createSignal, For, Show } from 'solid-js';
 
@@ -26,8 +26,6 @@ export const EMOJI_REACTIONS_VIEW_REACTABLE = graphql(`
 
 interface EmojiReactionsViewProps {
   reactable: FragmentOf<typeof EMOJI_REACTIONS_VIEW_REACTABLE>;
-
-  tooltips: TooltipManager;
 
   addReaction: ActionMethods['addReaction'];
   removeReaction: ActionMethods['removeReaction'];
@@ -65,7 +63,6 @@ export default function EmojiReactionsView(props: EmojiReactionsViewProps) {
             disabled={!reactable().viewerCanReact}
           />
           <Tooltip
-            manager={props.tooltips}
             target={refAddButton}
             trigger="click"
             class="github-Popover"

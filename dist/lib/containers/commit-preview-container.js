@@ -1,0 +1,164 @@
+'use strict';
+
+var atom = require('atom');
+var index = require('../../index4.js');
+var solid = require('../../solid.js');
+var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
+var lib_controllers_commitPreviewController = require('../controllers/commit-preview-controller.js');
+var lib_views_loadingView = require('../views/loading-view.js');
+require('util');
+require('../controllers/multi-file-patch-controller.js');
+require('path');
+require('../atom-environment.js');
+require('../../git-shell-out-strategy.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('../../event-kit.js');
+require('../../index.js');
+require('../../_commonjsHelpers.js');
+require('fs');
+require('constants');
+require('stream');
+require('assert');
+require('os');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('../../helpers.js');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
+require('../models/author.js');
+require('../git-temp-dir.js');
+require('../models/patch/file.js');
+require('../package-config.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../../console.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
+require('../views/multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/commands.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../controllers/comment-gutter-decoration-controller.js');
+require('../views/file-patch-header-view.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../views/hunk-header-view.js');
+require('../atom/keystroke.js');
+require('../atom/tooltip.js');
+
+function CommitPreviewContainer(props) {
+  let [renderStatusOverrides, setRenderStatusOverrides] = solid.createSignal({});
+  let patchBuffer = new lib_models_patch_patchBuffer();
+  const emitter = new atom.Emitter();
+  const onWillUpdatePatch = cb => {
+    return emitter.on('will-update-patch', cb);
+  };
+  const onDidUpdatePatch = cb => {
+    return emitter.on('did-update-patch', cb);
+  };
+  let [fetchIsEnabled, setFetchIsEnabled] = solid.createSignal(false);
+  props.repository.onDidChangeState(() => {
+    if (!props.repository.isLoading()) {
+      setFetchIsEnabled(true);
+    }
+  });
+  let fetchData = () => {
+    let repo = props.repository;
+    let builderOpts = {
+      renderStatusOverrides: renderStatusOverrides()
+    };
+    if (props.largeDiffThreshold !== undefined) {
+      builderOpts.largeDiffThreshold = props.largeDiffThreshold;
+    }
+    const before = () => emitter.emit('will-update-patch');
+    const after = patch => emitter.emit('did-update-patch', patch);
+    return index.pProps({
+      multiFilePatch: repo.getStagedChangesPatch({
+        patchBuffer,
+        builder: builderOpts,
+        before,
+        after
+      })
+    });
+  };
+  let [data] = solid.createResource(fetchIsEnabled, fetchData);
+  let currentMultiFilePatch = () => data()?.multiFilePatch;
+  let sub = new atom.CompositeDisposable();
+  solid.createEffect(prevMultiFilePatch => {
+    if (currentMultiFilePatch() !== prevMultiFilePatch) {
+      sub.dispose();
+      if (currentMultiFilePatch()) {
+        let disposables = currentMultiFilePatch()?.getFilePatches().reduce((acc, fp) => {
+          let filePath = fp.getPath();
+          if (!filePath) return acc;
+          let disposable = fp.onDidChangeRenderStatus(() => {
+            setRenderStatusOverrides(prevRenderStatusOverrides => {
+              return {
+                ...prevRenderStatusOverrides,
+                [filePath]: fp.getRenderStatus()
+              };
+            });
+          });
+          acc.push(disposable);
+          return acc;
+        }, []) ?? [];
+        sub = new atom.CompositeDisposable(...disposables);
+      }
+      return currentMultiFilePatch();
+    }
+    return null;
+  }, currentMultiFilePatch());
+  return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return solid.createComponent(lib_views_loadingView, {});
+    },
+    get children() {
+      return solid.createComponent(solid.Match, {
+        get when() {
+          return !!data();
+        },
+        get children() {
+          return solid.createComponent(lib_controllers_commitPreviewController, solid.mergeProps({
+            stagingStatus: "staged",
+            onWillUpdatePatch: onWillUpdatePatch,
+            onDidUpdatePatch: onDidUpdatePatch
+          }, props, data, {
+            get multiFilePatch() {
+              return data().multiFilePatch;
+            }
+          }));
+        }
+      });
+    }
+  });
+}
+
+module.exports = CommitPreviewContainer;

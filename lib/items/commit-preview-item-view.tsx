@@ -1,11 +1,4 @@
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { TextEditor } from 'atom';
 import { splitProps } from 'solid-js';
 
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -26,12 +19,6 @@ export interface CommitPreviewItemViewProps {
   ): unknown;
   undoLastDiscard(): unknown;
   surfaceToCommitPreviewButton(): unknown;
-
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 }
 
 export interface CommitPreviewItemViewParams {

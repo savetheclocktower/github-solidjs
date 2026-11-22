@@ -12,7 +12,7 @@ import { Diff, parse as parseDiff } from 'what-the-diff';
 import { parse as parseStatus } from 'what-the-status';
 
 import AsyncQueue from './async-queue';
-import GitPromptServer from './git-prompt-server';
+import GitPromptServer, { type PromptCallback } from './git-prompt-server';
 import GitTempDir from './git-temp-dir';
 import {
   CO_AUTHOR_REGEX,
@@ -119,13 +119,9 @@ type BeforeRunEvent = {
 export type GitShellOutStrategyOptions = {
   parallelism?: number;
   queue?: AsyncQueue;
-  prompt?: (query: unknown) => Promise<unknown>;
+  prompt?: PromptCallback;
   workerManager?: WorkerManager;
 };
-// {
-//   prompt: unknown;
-//   includeUsername: boolean;
-// }
 // { username?: string; password: String }
 
 type GitShellOutStrategyExecOptions = {
@@ -287,12 +283,6 @@ const DISABLE_COLOR_FLAGS = [
  */
 const EXPAND_TILDE_REGEX = new RegExp('^~([^\\\\/]*)[\\\\/]');
 
-// (query: {
-//   prompt: unknown;
-//   includeUsername: boolean;
-// }) => Promise<{ username?: string; password: String }>
-type PromptCallback = (query: string) => Promise<unknown>;
-
 export default class GitShellOutStrategy {
   static defaultExecArgs: GitShellOutStrategyExecOptions = {
     stdin: null,
@@ -306,13 +296,7 @@ export default class GitShellOutStrategy {
   commandQueue: AsyncQueue;
   workerManager?: WorkerManager;
 
-  prompt?: (query: string) => Promise<unknown>;
-
-  // prompt?: (query: {
-  //   prompt: string;
-  //   includeUsername: boolean;
-  // }) => Promise<unknown>;
-  // { username?: string; password: String }
+  prompt?: PromptCallback;
 
   constructor(
     workingDir: string | null,

@@ -70,9 +70,8 @@ export default function Panel(rawProps: PanelProps) {
 
   const addOnDidDestroy = () => {
     didDestroyDisposable?.dispose();
-    didDestroyDisposable = panel.onDidDestroy(() =>
-      props.onDidClosePanel(panel)
-    );
+    const onDidClosePanel = props.onDidClosePanel;
+    didDestroyDisposable = panel.onDidDestroy(() => onDidClosePanel(panel));
     subscriptions.add(didDestroyDisposable);
   };
 

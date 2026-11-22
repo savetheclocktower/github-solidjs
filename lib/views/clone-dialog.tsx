@@ -1,8 +1,11 @@
 import { CompositeDisposable, TextBuffer } from 'atom';
 import * as path from 'path';
-import { createSignal, onMount } from 'solid-js';
+import { createSignal, onCleanup, onMount, untrack } from 'solid-js';
 import * as url from 'url';
 
+import { useAtom } from '../atom-environment';
+
+import { GitError } from '../git-shell-out-strategy';
 import TabGroup from '../tab-group';
 
 import DialogView from './dialog-view';
@@ -22,11 +25,22 @@ import { TabbableTextEditor } from './tabbable';
 // commands: object,
 // config: Config
 
-export default function CloneDialog(props) {
-  let params = props.request.getParams();
+interface CloneDialogProps {
+  request: {
+    getParams(): Record<string, string>;
+    accept(source: TextBuffer, destination: TextBuffer): unknown;
+    cancel(): unknown;
+  };
+  inProgress?: boolean;
+  error?: GitError;
+}
+
+export default function CloneDialog(props: CloneDialogProps) {
+  const { config } = useAtom();
+  let params = untrack(() => props.request.getParams());
   let sourceURL = new TextBuffer({ text: params.sourceURL });
   let destinationPath = new TextBuffer({
-    text: params.destPath ?? props.config.get('core.projectHome')
+    text: params.destPath ?? config.get('core.projectHome')
   });
   let destinationPathModified = false;
 
@@ -35,12 +49,10 @@ export default function CloneDialog(props) {
   const didChangeSourceUrl = () => {
     if (!destinationPathModified) {
       const name =
-        path.basename(url.parse(sourceURL.getText()).pathname, '.git') || '';
+        path.basename(url.parse(sourceURL.getText()).pathname ?? '', '.git') ||
+        '';
       if (name.length > 0) {
-        const proposedPath = path.join(
-          props.config.get('core.projectHome'),
-          name
-        );
+        const proposedPath = path.join(config.get('core.projectHome'), name);
         destinationPath.setText(proposedPath);
         destinationPathModified = false;
       }
@@ -57,8 +69,8 @@ export default function CloneDialog(props) {
     sourceURL.onDidChange(didChangeSourceUrl),
     destinationPath.onDidChange(didChangeDestinationPath)
   );
+  onCleanup(() => subs.dispose());
 
-  // TODO TabGroup?
   let tabGroup = new TabGroup();
 
   const accept = async () => {
@@ -81,15 +93,13 @@ export default function CloneDialog(props) {
     <DialogView
       progressMessage="cloning..."
       acceptEnabled={acceptEnabled()}
-      acceptClassNames="icon icon-repo-clone"
+      acceptClassName="icon icon-repo-clone"
       acceptText="Clone"
       accept={accept}
       cancel={props.request.cancel}
       tabGroup={tabGroup}
-      inProgress={props.inProgress}
+      inProgress={props.inProgress ?? false}
       error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
     >
       <label class="dialog">
         Clone from
@@ -97,7 +107,6 @@ export default function CloneDialog(props) {
           autofocus
           mini
           tabGroup={tabGroup}
-          commands={props.commands}
           class="github-Clone-sourceURL"
           readOnly={props.inProgress}
           buffer={sourceURL}
@@ -108,7 +117,6 @@ export default function CloneDialog(props) {
         To directory
         <TabbableTextEditor
           tabGroup={tabGroup}
-          commands={props.commands}
           class="github-Clone-destinationPath"
           mini
           readOnly={props.inProgress}

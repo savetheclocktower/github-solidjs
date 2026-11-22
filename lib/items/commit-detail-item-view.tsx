@@ -1,11 +1,4 @@
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { TextEditor } from 'atom';
 import { splitProps } from 'solid-js';
 
 import WorkdirContextPool from '../models/workdir-context-pool';
@@ -21,14 +14,6 @@ export interface CommitDetailItemViewParams {
 
 export interface CommitDetailItemViewProps {
   workdirContextPool: WorkdirContextPool;
-
-  // Atom environment
-  config: Config;
-  commands: CommandRegistry;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
-
   surfaceCommit(): unknown;
 }
 

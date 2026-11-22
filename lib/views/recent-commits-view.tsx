@@ -1,10 +1,11 @@
-import { Clipboard, CommandEvent, CommandRegistry } from 'atom';
+import { CommandEvent } from 'atom';
 import cx from 'classnames';
 import moment from 'moment';
 import * as Emoji from 'node-emoji';
 import { createEffect, For, Match, Show, Switch } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
+import { useAtom } from '../atom-environment';
 
 import { AbstractCommit } from '../models/commit';
 
@@ -19,20 +20,18 @@ const { emojify } = Emoji;
 export const RECENT_COMMIT = 'recent-commit';
 
 interface RecentCommitViewProps {
-  clipboard: Clipboard;
-  commands: CommandRegistry;
-
   commit: AbstractCommit;
 
   isMostRecent: boolean;
   isSelected: boolean;
 
-  openCommit(commit: AbstractCommit): unknown;
+  openCommit(): unknown;
   undoLastCommit(): unknown;
 }
 
 function RecentCommitView(props: RecentCommitViewProps) {
   let refRoot: HTMLLIElement | undefined;
+  const { clipboard } = useAtom();
 
   createEffect((wasSelected) => {
     if (props.isSelected && !wasSelected) {
@@ -60,21 +59,17 @@ function RecentCommitView(props: RecentCommitViewProps) {
 
   const copyCommitSha = (event: CommandEvent) => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.getSha() ?? '');
+    clipboard.write(props.commit.getSha() ?? '');
   };
 
   const copyCommitSubject = (event: CommandEvent) => {
     event.stopPropagation();
-    props.clipboard.write(props.commit.getMessageSubject() ?? '');
+    clipboard.write(props.commit.getMessageSubject() ?? '');
   };
 
   return (
-    <li
-      ref={refRoot}
-      class={classNames()}
-      onClick={[props.openCommit, props.commit]}
-    >
-      <Commands registry={props.commands} target={refRoot}>
+    <li ref={refRoot} class={classNames()} onClick={() => props.openCommit()}>
+      <Commands target={refRoot}>
         <Command
           command="github-solidjs:copy-commit-sha"
           callback={copyCommitSha}
@@ -128,10 +123,6 @@ interface RecentCommitsViewProps {
   isLoading: boolean;
   selectedCommitSha: string;
 
-  // Atom environment
-  clipboard: Clipboard;
-  commands: CommandRegistry;
-
   // Action methods
   openCommit(options: { sha: string; preserveFocus?: boolean }): unknown;
   undoLastCommit(): unknown;
@@ -166,7 +157,7 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
         focusStop(RECENT_COMMIT)
       )}
     >
-      <Commands registry={props.commands} target={refRoot}>
+      <Commands target={refRoot}>
         <Command command="core:move-down" callback={props.selectNextCommit} />
         <Command command="core:move-up" callback={props.selectPreviousCommit} />
         <Command command="github-solidjs:dive" callback={openSelectedCommit} />
@@ -182,8 +173,6 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
             <For each={props.commits}>
               {(commit, i) => (
                 <RecentCommitView
-                  commands={props.commands}
-                  clipboard={props.clipboard}
                   isMostRecent={i() === 0}
                   commit={commit}
                   undoLastCommit={props.undoLastCommit}

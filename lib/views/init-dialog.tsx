@@ -1,4 +1,5 @@
 import { TextBuffer } from 'atom';
+import { GitError } from 'dugite';
 import { createEffect, createSignal, onCleanup } from 'solid-js';
 
 import TabGroup from '../tab-group';
@@ -18,7 +19,18 @@ import { TabbableTextEditor } from './tabbable';
 // // Atom environment
 // workspace: PropTypes.object.isRequired,
 // commands: PropTypes.object.isRequired
-export default function InitDialog(props) {
+
+interface InitDialogProps {
+  request: {
+    getParams(): Record<string, string>;
+    accept(value: unknown): unknown;
+    cancel(): unknown;
+  };
+  inProgress?: boolean;
+  error?: GitError;
+}
+
+export default function InitDialog(props: InitDialogProps) {
   const tabGroup = new TabGroup();
 
   const destinationPathBuffer = new TextBuffer({
@@ -49,21 +61,17 @@ export default function InitDialog(props) {
     <DialogView
       progressMessage="Initializing…"
       acceptEnabled={acceptEnabled()}
-      acceptclass="icon icon-repo-create"
+      acceptClassName="icon icon-repo-create"
       acceptText="Init"
       accept={accept}
       cancel={props.request.cancel}
       tabGroup={tabGroup}
-      inProgress={props.inProgress}
-      error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
+      inProgress={props.inProgress ?? false}
     >
       <label class="github-DialogLabel">
         Initialize git repository in directory
         <TabbableTextEditor
           tabGroup={tabGroup}
-          commands={props.commands}
           autofocus
           mini
           preselect

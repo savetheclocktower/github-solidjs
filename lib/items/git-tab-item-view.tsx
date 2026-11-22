@@ -17,15 +17,6 @@ import GitTabItem from './git-tab-item';
 import GitTabItemContext from './git-tab-item-context';
 
 export interface GitTabItemViewProps {
-  // workspace: Workspace;
-  // commands: CommandRegistry;
-  // notifications: NotificationManager;
-  // tooltips: TooltipManager;
-  // grammars: GrammarRegistry;
-  // project: Project;
-  // confirm: typeof atom.confirm;
-  // config: Config;
-
   repository: Repository;
   repositoryState: RepositoryState;
   loginModel: GitHubLoginModel;

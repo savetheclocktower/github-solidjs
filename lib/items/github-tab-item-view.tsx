@@ -1,4 +1,4 @@
-import { CommandRegistry, Disposable, Workspace } from 'atom';
+import { Disposable } from 'atom';
 import { createEffect, splitProps } from 'solid-js';
 
 import GithubLoginModel from '../models/github-login-model';
@@ -18,9 +18,6 @@ export interface GithubTabItemViewProps {
     workDir: string,
     lock: boolean | null | undefined
   ) => Promise<void>;
-
-  commands: CommandRegistry;
-  workspace: Workspace;
 
   changeWorkingDirectory(workDir: string): Promise<void>;
   onDidChangeWorkDirs(

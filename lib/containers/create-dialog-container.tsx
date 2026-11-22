@@ -3,8 +3,6 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { CommandRegistry, Config, Workspace } from 'atom';
-import type { BaseWindow } from 'electron';
 import { createSignal, Match, Switch } from 'solid-js';
 
 // import { PAGE_SIZE } from '../views/repository-home-selection-view';
@@ -70,12 +68,6 @@ interface CreateDialogContainerProps {
   };
   error?: GitError;
   inProgress: boolean;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  workspace: Workspace;
-  currentWindow: BaseWindow;
 }
 
 type QueryResult = ResultOf<typeof QUERY>;

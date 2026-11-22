@@ -39,12 +39,10 @@ const MARKER_PROPS: Array<keyof NativeMarkerProps> = [
 
 // Given a bundle of props, pick out the ones that matter to marker
 // construction and put them in a plain object.
-function pickMarkerOptions(props: NativeMarkerProps): CustomMarkerProperties {
+function pickMarkerOptions(source: NativeMarkerProps): CustomMarkerProperties {
   const options: CustomMarkerProperties = {};
-  const stableProps = untrack(() => props);
   for (const key of MARKER_PROPS) {
-    if (stableProps[key] !== undefined)
-      (options as any)[key] = stableProps[key];
+    if (source[key] !== undefined) options[key] = source[key];
   }
   return options;
 }

@@ -44,7 +44,6 @@ export default function RemoteController(props: RemoteControllerProps) {
           token={props.token as string}
           workingDirectory={props.workingDirectory}
           repository={props.repository}
-          workspace={props.workspace}
           remote={props.remote}
           remotes={props.remotes}
           branches={props.branches}

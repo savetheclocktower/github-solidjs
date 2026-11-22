@@ -1,6 +1,7 @@
-import { CommandRegistry, Config, Workspace } from 'atom';
 import { createMemo, createSignal, splitProps, ValidComponent } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+
+import { useAtom } from '../atom-environment';
 
 import GithubLoginModel from '../models/github-login-model';
 
@@ -101,15 +102,11 @@ interface DialogsControllerProps {
   // Model
   loginModel: GithubLoginModel;
   request: AbstractDialogRequest;
-
-  // Atom environment
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
-  commands: CommandRegistry;
-  config: Config;
-  workspace: Workspace;
 }
 
 export default function DialogsController(props: DialogsControllerProps) {
+  const { commands, config, workspace, getCurrentWindow } = useAtom();
+  const currentWindow = getCurrentWindow();
   const [pendingRequest, setPendingRequest] =
     createSignal<AbstractDialogRequest | null>(null);
   const [requestErrorTuple, setRequestErrorTuple] = createSignal<
@@ -156,9 +153,6 @@ export default function DialogsController(props: DialogsControllerProps) {
       loginModel: props.loginModel,
       request: wrapped,
       inProgress: pendingRequest() === props.request,
-      currentWindow: props.currentWindow,
-      commands: props.commands,
-      config: props.config,
       error:
         requestErrorTuple()[0] === props.request ? requestErrorTuple()[1] : null
     };

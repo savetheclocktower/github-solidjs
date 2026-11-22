@@ -1,13 +1,6 @@
 import { Tabs, type TabsRootProps } from '@ark-ui/solid/tabs';
 import { useQuery } from '@tanstack/solid-query';
-import {
-  CommandRegistry,
-  Config,
-  KeymapManager,
-  TextEditor,
-  TooltipManager,
-  Workspace
-} from 'atom';
+import { TextEditor } from 'atom';
 import cx from 'classnames';
 import { createEffect, onCleanup, onMount, Ref } from 'solid-js';
 
@@ -205,13 +198,6 @@ interface PullRequestDetailViewProps {
 
   // Connection information
   endpoint: Endpoint;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  keymaps: KeymapManager;
-  tooltips: TooltipManager;
-  workspace: Workspace;
 
   // Action functions
   openCommit(commit: { sha: string }): Promise<object>;
@@ -415,10 +401,7 @@ export default function PullRequestDetailView(
                 markdown={pr().bodyHTML || '<em>No description provided.</em>'}
                 switchToIssueish={props.switchToIssueish}
               />
-              <EmojiReactionsController
-                reactable={pr()}
-                tooltips={props.tooltips}
-              />
+              <EmojiReactionsController reactable={pr()} />
               {/* <PullRequestTimelineController
                 onBranch={onBranch}
                 openCommit={props.openCommit}

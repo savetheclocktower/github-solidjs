@@ -1,17 +1,25 @@
+type Focusable = HTMLElement | SVGElement;
+
+interface TabNode {
+  next: Focusable;
+  previous: Focusable;
+}
+
 export default class TabGroup {
-  nodesByElement = new Map();
-  lastElement = null;
-  autofocusTarget = null;
+  nodesByElement = new Map<Focusable, TabNode>();
+  lastElement: Focusable | null = null;
+  autofocusTarget: Focusable | null = null;
 
   /**
    * Add an element to the tab group.
    *
-   * @param {Node} element The element to add.
-   * @param {boolean} autofocus Whether this element should be the new target
+   * @param element The element to add.
+   * @param autofocus Whether this element should be the new target
    *   when auto-focusing.
    */
-  appendElement(element, autofocus) {
-    const lastNode = this.nodesByElement.get(this.lastElement) ?? {
+  appendElement(element: Focusable, autofocus = false) {
+    const lastNode = (this.lastElement &&
+      this.nodesByElement.get(this.lastElement)) ?? {
       next: element,
       previous: element
     };
@@ -19,7 +27,7 @@ export default class TabGroup {
     const previous = this.lastElement ?? element;
 
     this.nodesByElement.set(element, { next, previous });
-    this.nodesByElement.get(lastNode.next).previous = element;
+    this.nodesByElement.get(lastNode.next)!.previous = element;
     lastNode.next = element;
 
     this.lastElement = element;
@@ -32,16 +40,16 @@ export default class TabGroup {
   /**
    * Remove an element from the tab group.
    *
-   * @param {Node} element The element to remove.
+   * @param element The element to remove.
    */
-  removeElement(element) {
+  removeElement(element: Focusable) {
     const node = this.nodesByElement.get(element);
     if (node) {
       const beforeNode = this.nodesByElement.get(node.previous);
       const afterNode = this.nodesByElement.get(node.next);
 
-      beforeNode.next = node.next;
-      afterNode.previous = node.previous;
+      if (beforeNode) beforeNode.next = node.next;
+      if (afterNode) afterNode.previous = node.previous;
     }
 
     this.nodesByElement.delete(element);
@@ -51,11 +59,10 @@ export default class TabGroup {
    * Return the item in the tab group after the specified element, or
    * `undefined` if none exists.
    *
-   * @param {Node} element The element from which to start.
+   * @param element The element from which to start.
    */
-  after(element) {
-    const node = this.nodesByElement.get(element) || { next: undefined };
-    return node.next;
+  after(element: Focusable): Focusable | undefined {
+    return this.nodesByElement.get(element)?.next;
   }
 
   /**
@@ -63,9 +70,9 @@ export default class TabGroup {
    *
    * If there is no such item, takes no action.
    *
-   * @param {Node} element The element from which to start.
+   * @param element The element from which to start.
    */
-  focusAfter(element) {
+  focusAfter(element: Focusable) {
     const original = this.getCurrentFocus();
     let next = this.after(element);
     while (next && next !== element) {
@@ -82,11 +89,10 @@ export default class TabGroup {
    * Return the item in the tab group before the specified element, or
    * `undefined` if none exists.
    *
-   * @param {Node} element The element from which to start.
+   * @param element The element from which to start.
    */
-  before(element) {
-    const node = this.nodesByElement.get(element) || { previous: undefined };
-    return node.previous;
+  before(element: Focusable): Focusable | undefined {
+    return this.nodesByElement.get(element)?.previous;
   }
 
   /**
@@ -94,9 +100,9 @@ export default class TabGroup {
    *
    * If there is no such item, takes no action.
    *
-   * @param {Node} element The element from which to start.
+   * @param element The element from which to start.
    */
-  focusBefore(element) {
+  focusBefore(element: Focusable) {
     const original = this.getCurrentFocus();
     let previous = this.before(element);
     while (previous && previous !== element) {
@@ -127,7 +133,7 @@ export default class TabGroup {
   /**
    * Tests whether this element already belongs to the tab group.
    */
-  hasElement(element) {
+  hasElement(element: Focusable) {
     return this.nodesByElement.has(element);
   }
 }

@@ -237,7 +237,7 @@ export default class Conflict {
     this.resolution = null;
   }
 
-  getKey(): string | undefined {
+  getKey(): number | undefined {
     return this.getSide(OURS)?.getMarker()?.id;
   }
 

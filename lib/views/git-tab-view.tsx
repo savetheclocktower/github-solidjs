@@ -195,9 +195,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     return (
       <>
         <StagingView
-          commands={commands}
-          notifications={notifications}
-          workspace={workspace}
           stagedChanges={props.stagedChanges}
           stagingOperationInProgress={props.stagingOperationInProgress}
           unstagedChanges={props.unstagedChanges}

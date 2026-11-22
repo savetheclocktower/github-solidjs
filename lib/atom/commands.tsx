@@ -1,17 +1,18 @@
-import { CommandRegistry, CommandRegistryListener } from 'atom';
+import { CommandRegistryListener } from 'atom';
 import {
+  Accessor,
   createContext,
   createEffect,
   JSX,
   onCleanup,
-  splitProps,
   useContext
 } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 type CommandTarget = string | Node;
 
 interface CommandsProps {
-  registry: CommandRegistry;
   /**
    * The target within which the commands should have an effect. Can be a
    * specific `HTMLElement` or a string that functions as a CSS selector
@@ -22,21 +23,15 @@ interface CommandsProps {
   children: JSX.Element;
 }
 
-interface CommandsContextValue {
-  registry?: CommandRegistry;
-  target?: CommandTarget;
-}
-
-const CommandsContext = createContext<CommandsContextValue>({});
-
-const CONTEXT_PROPS: Array<keyof CommandsContextValue> = ['registry', 'target'];
+const CommandTargetContext =
+  createContext<Accessor<CommandTarget | undefined>>();
 
 export default function Commands(props: CommandsProps) {
-  let [commandProps] = splitProps(props, CONTEXT_PROPS);
+  const target = () => props.target;
   return (
-    <CommandsContext.Provider value={commandProps}>
+    <CommandTargetContext.Provider value={target}>
       {props.children}
-    </CommandsContext.Provider>
+    </CommandTargetContext.Provider>
   );
 }
 
@@ -57,16 +52,14 @@ type CommandProps<TTarget extends EventTarget = EventTarget> = {
  * descendant of `Commands`.
  */
 export function Command(props: CommandProps) {
-  const inheritedProps = useContext(CommandsContext);
+  const target = useContext(CommandTargetContext);
+  const { commands } = useAtom();
+  if (!target) throw new Error('Command must be a descendant of Commands');
 
   createEffect(() => {
-    const { registry, target } = inheritedProps;
-    if (!registry || !target) return;
-    const sub = registry.add<typeof target>(
-      target,
-      props.command,
-      props.callback
-    );
+    const t = target();
+    if (!t) return;
+    const sub = commands.add<typeof t>(t, props.command, props.callback);
     onCleanup(() => sub.dispose());
   });
 

@@ -1,5 +1,4 @@
 import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
-import { CommandRegistry, Config, TooltipManager, Workspace } from 'atom';
 import pProps from 'p-props';
 import {
   Accessor,
@@ -64,13 +63,6 @@ interface ReviewsContainerProps {
   loginModel: GithubLoginModel;
   workdirContextPool: WorkdirContextPool;
   initThreadID?: string;
-
-  // Atom environment
-  workspace: Workspace;
-  config: Config;
-  commands: CommandRegistry;
-  tooltips: TooltipManager;
-  confirm: typeof atom.confirm;
 
   // Action methods
 }

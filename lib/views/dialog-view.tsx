@@ -2,7 +2,6 @@ import { JSX, mergeProps, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import Panel from '../atom/panel';
-import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import TabGroup from '../tab-group';
@@ -39,12 +38,10 @@ export default function DialogView(rawProps: DialogViewProps) {
     rawProps
   );
 
-  const { commands } = useAtom();
-
   return (
     <Panel location="modal">
       <div class="github-Dialog">
-        <Commands registry={commands} target=".github-Dialog">
+        <Commands target=".github-Dialog">
           <Command
             command="core:confirm"
             callback={() => void props.accept()}

@@ -1,8 +1,10 @@
+import { Disposable } from 'atom';
 import cx from 'classnames';
 import {
   createEffect,
   createSignal,
   Match,
+  onCleanup,
   splitProps,
   Switch
 } from 'solid-js';
@@ -18,7 +20,7 @@ interface MergeConflictListItemViewProps {
   registerItemElement(
     item: SimpleMergeConflictItem,
     element: HTMLDivElement
-  ): unknown;
+  ): Disposable;
 
   onDoubleClick(event: MouseEvent): unknown;
   onContextMenu(event: MouseEvent): unknown;
@@ -42,7 +44,8 @@ export default function MergeConflictListItemView(
   createEffect(() => {
     let div = itemRef();
     if (!div) return;
-    props.registerItemElement(local.mergeConflict, div);
+    let sub = props.registerItemElement(local.mergeConflict, div);
+    onCleanup(() => sub.dispose());
   });
 
   const fileStatus = () =>

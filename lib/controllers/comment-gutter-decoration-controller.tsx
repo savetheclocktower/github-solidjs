@@ -1,4 +1,5 @@
-import { Range, TextEditor, Workspace } from 'atom';
+import { Range, TextEditor } from 'atom';
+import cx from 'classnames';
 import { mergeProps } from 'solid-js';
 
 import Decoration from '../atom/decoration';
@@ -12,7 +13,6 @@ import { Endpoint } from '../models/endpoint';
 // threadId: PropTypes.string.isRequired,
 // extraClasses: PropTypes.array,
 //
-// workspace: PropTypes.object.isRequired,
 // endpoint: EndpointPropType.isRequired,
 // owner: PropTypes.string.isRequired,
 // repo: PropTypes.string.isRequired,
@@ -34,8 +34,6 @@ interface CommentGutterDecorationControllerProps {
   number: number;
   workdir: string;
   editor?: TextEditor;
-
-  workspace: Workspace;
 }
 
 export default function CommentGutterDecorationController(
@@ -63,9 +61,12 @@ export default function CommentGutterDecorationController(
     //   number: props.number,
     //   workdir: props.workdir
     // });
-    // const reviewsItem = await props.workspace.open(uri, { searchAllPanes: true });
+    // const reviewsItem = await workspace.open(uri, { searchAllPanes: true });
     // reviewsItem.jumpToThread(threadId);
   };
+
+  const decorationClasses = () =>
+    cx('github-editorCommentGutterIcon', props.extraClasses);
 
   return (
     <Marker
@@ -78,7 +79,7 @@ export default function CommentGutterDecorationController(
         editor={props.editor}
         type="gutter"
         gutterName="github-comment-icon"
-        class={`github-editorCommentGutterIcon ${props.extraClasses.join(' ')}`}
+        class={decorationClasses()}
       >
         <button
           class="icon icon-comment"
