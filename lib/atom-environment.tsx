@@ -37,6 +37,7 @@ export interface AtomServices {
   beep: typeof atom.beep;
   confirm: typeof atom.confirm;
   getCurrentWindow: typeof atom.getCurrentWindow;
+  getLoadSettings: typeof atom.getLoadSettings;
 }
 
 const AtomServicesContext = createContext<AtomServices>();
@@ -57,7 +58,8 @@ function atomServices(env: AtomEnvironment): AtomServices {
 
     beep: env.beep.bind(env),
     confirm: env.confirm.bind(env),
-    getCurrentWindow: env.getCurrentWindow.bind(env)
+    getCurrentWindow: env.getCurrentWindow.bind(env),
+    getLoadSettings: env.getLoadSettings.bind(env)
   };
 }
 

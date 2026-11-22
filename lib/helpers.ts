@@ -11,6 +11,7 @@ import temp from 'temp';
 import ChangedFileItem from './items/changed-file-item';
 import Author, { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
+import { RefCallback } from './utils/types';
 
 const domPurify = createDOMPurify();
 marked.setOptions({
@@ -21,11 +22,6 @@ marked.setOptions({
 
 let DUGITE_PATH: string;
 const SHARED_MODULE_PATHS = new Map();
-
-// STUB!
-export class RefHolder {
-  constructor() {}
-}
 
 export async function wait(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
@@ -544,19 +540,13 @@ export function isTextEditor(item: any): item is TextEditor {
   return item instanceof TextEditor;
 }
 
-function isRefSetter<T>(ref: Ref<T>): ref is (val: T) => void {
-  return typeof ref === 'function' && ref.length === 1;
-}
-
-export function assignRef<T extends Exclude<unknown, Function>>(
-  ref: Ref<T>,
-  value: T
-) {
-  if (isRefSetter(ref)) {
-    ref(value);
-  } else {
-    ref = value;
-  }
+/**
+ * Deliver `value` to a ref prop. Only a function can receive it. For the `ref`
+ * prop, Solid's compiler turns a parent's `ref={variable}` into one; any other
+ * prop name must be given a function (see `RefCallback`).
+ */
+export function assignRef<T>(ref: Ref<T> | undefined, value: T) {
+  if (typeof ref === 'function') (ref as RefCallback<T>)(value);
 }
 
 /**
@@ -569,10 +559,10 @@ export function mergeRefs<T>(...refs: Array<((value: T) => void) | undefined>) {
   };
 }
 
-export function debounce<
-  TReturnType extends unknown,
-  TParameters extends unknown[]
->(fn: (...args: TParameters) => TReturnType, waitMs: number) {
+export function debounce<TReturnType, TParameters extends unknown[]>(
+  fn: (...args: TParameters) => TReturnType,
+  waitMs: number
+) {
   let timeout: ReturnType<typeof setTimeout>;
   return (...args: Parameters<typeof fn>) => {
     return new Promise<TReturnType>((resolve) => {

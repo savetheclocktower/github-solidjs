@@ -5,7 +5,7 @@ import {
   useInfiniteQuery
 } from '@tanstack/solid-query';
 import { Option } from '@thisbeyond/solid-select';
-import { CommandRegistry, TextBuffer } from 'atom';
+import { TextBuffer } from 'atom';
 import {
   createEffect,
   createMemo,
@@ -145,9 +145,6 @@ interface RepositoryHomeSelectionViewProps {
 
   // Selection callback
   didChangeOwnerID(ownerID: string): unknown;
-
-  // Atom environment
-  commands: CommandRegistry;
 }
 
 export default function RepositoryHomeSelectionView(
@@ -241,7 +238,6 @@ export default function RepositoryHomeSelectionView(
     <div class="github-RepositoryName">
       <TabbableSelect
         tabGroup={props.tabGroup}
-        commands={props.commands}
         autofocus={props.autofocusOwner}
         class="github-RepositoryHome-owner"
         isOptionDisabled={(option: OwnerOption) => option.disabled}
@@ -266,7 +262,6 @@ export default function RepositoryHomeSelectionView(
       <span class="github-RepositoryHome-separator">/</span>
       <TabbableTextEditor
         tabGroup={props.tabGroup}
-        commands={props.commands}
         autofocus={props.autofocusName}
         mini={true}
         buffer={props.nameBuffer}

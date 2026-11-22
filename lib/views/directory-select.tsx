@@ -1,7 +1,9 @@
 import remote from '@electron/remote';
-import { CommandRegistry, TextBuffer } from 'atom';
+import { TextBuffer } from 'atom';
 import { type BaseWindow, type OpenDialogOptions } from 'electron';
 import { mergeProps } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import TabGroup from '../tab-group';
 
@@ -14,13 +16,11 @@ interface DirectorySelectProps {
   disabled?: boolean;
   showOpenDialog?(): unknown;
   tabGroup: TabGroup;
-
-  // Atom environment
-  commands: CommandRegistry;
-  currentWindow: BaseWindow;
 }
 
 export default function DirectorySelect(rawProps: DirectorySelectProps) {
+  const { getCurrentWindow } = useAtom();
+  const currentWindow = getCurrentWindow();
   const props = mergeProps(
     {
       disabled: false,
@@ -31,7 +31,7 @@ export default function DirectorySelect(rawProps: DirectorySelectProps) {
   );
 
   const chooseDirectory = async () => {
-    let result = await props.showOpenDialog(props.currentWindow, {
+    let result = await props.showOpenDialog(currentWindow, {
       defaultPath: props.buffer.getText(),
       properties: ['openDirectory', 'createDirectory', 'promptToCreate']
     });
@@ -47,14 +47,12 @@ export default function DirectorySelect(rawProps: DirectorySelectProps) {
         class="github-DirectorySelect-destinationPath"
         mini={true}
         tabGroup={props.tabGroup}
-        commands={props.commands}
         readOnly={props.disabled}
         buffer={props.buffer}
       />
       <TabbableButton
         class="btn icon icon-file-directory github-Dialog-rightBumper"
         tabGroup={props.tabGroup}
-        commands={props.commands}
         disabled={props.disabled}
         onClick={chooseDirectory}
       />

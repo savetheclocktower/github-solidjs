@@ -271,7 +271,9 @@ export default class GithubPackage {
     this.contextPool = new WorkdirContextPool({
       window,
       workspace,
+      // TODO: Remove this?
       promptCallback: (_query) => {
+        return Promise.reject(new Error('Not connected'));
         // TODO: We can't call into `RootController` like this; figure out what
         // we can do instead.
         // this.controller.openCredentialsDialog(query)

@@ -9,7 +9,8 @@
     "build": "rollup -c",
     "graphql:cache": "gql.tada turbo",
     "lint": "eslint lib",
-    "lint:fix": "eslint lib --fix"
+    "lint:fix": "eslint lib --fix",
+    "typecheck": "tsc --noEmit -p ."
   },
   "repository": "https://github.com/savetheclocktower/github-solidjs",
   "license": "MIT",

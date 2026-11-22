@@ -4,7 +4,7 @@ import { Dynamic } from 'solid-js/web';
 
 import GithubLoginModel from '../models/github-login-model';
 
-import { CredentialQuery } from '../git-prompt-server';
+import { CredentialAnswer, CredentialQuery } from '../git-prompt-server';
 import { GitError } from '../git-shell-out-strategy';
 import { EMPTY_FUNCTION } from '../helpers';
 import { PartialBy } from '../utils/types';
@@ -220,7 +220,7 @@ export const DialogRequests = {
       'includeUsername' | 'includeRemember' | 'prompt'
     >
   ) {
-    return new DialogRequest('credential', {
+    return new DialogRequest<[CredentialAnswer]>('credential', {
       includeUsername: false,
       includeRemember: false,
       prompt: 'Please authenticate',

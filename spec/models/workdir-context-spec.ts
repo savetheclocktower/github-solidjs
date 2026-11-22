@@ -2,6 +2,7 @@ import { FilesystemChangeEvent } from 'atom';
 import { CompositeDisposable, Disposable } from 'event-kit';
 import path from 'path';
 
+import { PromptCallback } from '../../lib/git-prompt-server';
 import WorkdirContext from '../../lib/models/workdir-context';
 import { cloneRepository } from '../helpers';
 import { assert } from '../helpers';
@@ -10,7 +11,7 @@ describe('WorkdirContext', function () {
   let context: WorkdirContext;
   let workingDirectory: string;
   let subs: CompositeDisposable;
-  let mockPromptCallback: (query: string) => string;
+  let mockPromptCallback: PromptCallback;
 
   beforeEach(async function () {
     workingDirectory = await cloneRepository('three-files');
@@ -23,7 +24,7 @@ describe('WorkdirContext', function () {
       () => new Disposable()
     );
 
-    mockPromptCallback = (query) => 'reply';
+    mockPromptCallback = async (_query) => ({ password: 'x' });
 
     context = new WorkdirContext(workingDirectory, {
       window,
@@ -33,7 +34,7 @@ describe('WorkdirContext', function () {
   });
 
   afterEach(async function () {
-    context && (await context.destroy());
+    if (context) await context.destroy();
     subs.dispose();
   });
 
@@ -95,7 +96,7 @@ describe('WorkdirContext', function () {
     await context.getObserverStartedPromise();
 
     await context.destroy();
-    await assert.isFalse(context.getChangeObserver().isStarted());
+    assert.isFalse(context.getChangeObserver().isStarted());
   });
 
   it('can be destroyed twice', async function () {

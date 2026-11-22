@@ -1,9 +1,10 @@
 import { RepositoryVisibility } from '@octokit/graphql-schema';
-import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
-import type { BaseWindow } from 'electron';
+import { TextBuffer } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import path from 'path';
-import { createEffect, createSignal, on, onCleanup } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import { useConfig } from '../hooks/use-config';
@@ -12,11 +13,6 @@ import CreateDialogView from '../views/create-dialog-view';
 import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 
 // import CreateDialogView from '../views/create-dialog-view';
-
-type ConfigOnDidChangeHandler<T> = (values: {
-  oldValue?: T;
-  newValue: T;
-}) => unknown;
 
 export type AcceptProps = {
   ownerID: string;
@@ -27,7 +23,7 @@ export type AcceptProps = {
   protocol: 'https' | 'ssh';
 };
 
-type CreateDialogControllerProps = {
+export type CreateDialogControllerProps = {
   // Model
   request: {
     identifier: 'create' | 'publish';
@@ -37,12 +33,6 @@ type CreateDialogControllerProps = {
   };
   isLoading: boolean;
   inProgress: boolean;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  workspace: Workspace;
-  currentWindow: BaseWindow;
 } & (
   | { user: null; error: GitError }
   | { user: RepositoryHomeSelectionUser; error?: GitError }
@@ -51,28 +41,58 @@ type CreateDialogControllerProps = {
 export default function CreateDialogController(
   props: CreateDialogControllerProps
 ) {
-  const [params, setParams] = createSignal<Record<string, string | undefined>>(
-    {}
+  const { config } = useAtom();
+  // A dialog instance serves one request; its parameters don't change.
+  const { localDir } = untrack(() => props.request.getParams());
+  const projectHome = useConfig<string>('core.projectHome');
+  const sourceRemoteName = useConfig<string>(configKey('sourceRemoteName'));
+  const selectedProtocol = useConfig<'https' | 'ssh'>(
+    configKey('remoteFetchProtocol')
   );
-  const projectHome = useConfig<string>(props.config, 'core.projectHome');
+  const setSelectedProtocol = (newProtocol: 'https' | 'ssh') => {
+    config.set(configKey('remoteFetchProtocol'), newProtocol);
+  };
 
-  const repoName = new TextBuffer({
-    text: params().localDir ? path.basename(params().localDir!) : ''
+  const [selectedOwnerID, setSelectedOwnerID] = createSignal<string>(
+    untrack(() => props.user?.id) ?? ''
+  );
+
+  const repoNameBuffer = new TextBuffer({
+    text: localDir ? path.basename(localDir) : ''
+  });
+  const localPathBuffer = new TextBuffer({
+    text: localDir || untrack(projectHome)
+  });
+  const sourceRemoteNameBuffer = new TextBuffer({
+    text: sourceRemoteName()
   });
 
-  const localPath = new TextBuffer({
-    text: params().localDir ?? projectHome()
-  });
+  // Sync the contents of the source remote name buffer with the config
+  // setting.
+  createEffect(
+    on(
+      sourceRemoteName,
+      (value) => {
+        if (value !== sourceRemoteNameBuffer.getText())
+          sourceRemoteNameBuffer.setText(value);
+      },
+      { defer: true }
+    )
+  );
 
-  const sourceRemoteName = new TextBuffer({
-    text: props.config.get(configKey('sourceRemoteName'))
-  });
+  createEffect(
+    on(
+      () => props.user,
+      () => recheckAcceptEnablement(),
+      { defer: true }
+    )
+  );
 
   const acceptIsEnabled = () => {
     return (
-      !repoName.isEmpty() &&
-      !localPath.isEmpty() &&
-      !sourceRemoteName.isEmpty() &&
+      !repoNameBuffer.isEmpty() &&
+      !localPathBuffer.isEmpty() &&
+      !sourceRemoteNameBuffer.isEmpty() &&
       props.user !== null
     );
   };
@@ -81,28 +101,18 @@ export default function CreateDialogController(
     createSignal<boolean>(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] =
     createSignal<RepositoryVisibility>('PUBLIC');
-  const [selectedProtocol, setSelectedProtocol] = createSignal<'https' | 'ssh'>(
-    props.config.get(configKey('remoteFetchProtocol'))
-  );
-  const [selectedOwnerID, setSelectedOwnerID] = createSignal<string>(
-    props.user?.id ?? ''
-  );
-  createEffect(
-    on(
-      () => props.request,
-      (req) => setParams(req.getParams())
-    )
-  );
   const modified = { repoName: false, localPath: false };
 
   const didChangeRepoName = () => {
     modified.repoName = true;
     if (!modified.localPath) {
-      if (localPath.getText() === projectHome()) {
-        localPath.setText(path.join(projectHome(), repoName.getText()));
+      if (localPathBuffer.getText() === projectHome()) {
+        localPathBuffer.setText(
+          path.join(projectHome(), repoNameBuffer.getText())
+        );
       } else {
-        let dirName = path.dirname(localPath.getText());
-        localPath.setText(path.join(dirName, repoName.getText()));
+        let dirName = path.dirname(localPathBuffer.getText());
+        localPathBuffer.setText(path.join(dirName, repoNameBuffer.getText()));
       }
       modified.localPath = false;
     }
@@ -116,7 +126,7 @@ export default function CreateDialogController(
   const didChangeLocalPath = () => {
     modified.localPath = true;
     if (!modified.repoName) {
-      repoName.setText(path.basename(localPath.getText()));
+      repoNameBuffer.setText(path.basename(localPathBuffer.getText()));
       modified.repoName = false;
     }
     recheckAcceptEnablement();
@@ -131,42 +141,12 @@ export default function CreateDialogController(
     recheckAcceptEnablement();
   };
 
-  const didChangeProtocol = (protocol: 'https' | 'ssh') => {
-    setSelectedProtocol(protocol);
-    writeRemoteFetchProtocolSetting(protocol);
-  };
-
-  const readSourceRemoteNameSetting: ConfigOnDidChangeHandler<string> = ({
-    newValue
-  }) => {
-    if (newValue !== sourceRemoteName.getText()) {
-      sourceRemoteName.setText(newValue);
-    }
-  };
-
   const writeSourceRemoteNameSetting = () => {
-    if (
-      props.config.get(configKey('sourceRemoteName')) !==
-      sourceRemoteName.getText()
-    ) {
-      props.config.set(
+    if (sourceRemoteName() !== sourceRemoteNameBuffer.getText()) {
+      config.set(
         configKey('sourceRemoteName'),
-        sourceRemoteName.getText()
+        sourceRemoteNameBuffer.getText()
       );
-    }
-  };
-
-  const readRemoteFetchProtocolSetting: ConfigOnDidChangeHandler<
-    'https' | 'ssh'
-  > = ({ newValue }) => {
-    if (newValue !== selectedProtocol()) {
-      setSelectedProtocol(newValue);
-    }
-  };
-
-  const writeRemoteFetchProtocolSetting = (protocol: 'https' | 'ssh') => {
-    if (props.config.get(configKey('remoteFetchProtocol')) !== protocol) {
-      props.config.set(configKey('remoteFetchProtocol'), protocol);
     }
   };
 
@@ -184,41 +164,33 @@ export default function CreateDialogController(
 
     return props.request.accept({
       ownerID,
-      name: repoName.getText(),
+      name: repoNameBuffer.getText(),
       visibility: selectedVisibility(),
-      localPath: localPath.getText(),
+      localPath: localPathBuffer.getText(),
       protocol: selectedProtocol(),
-      sourceRemoteName: sourceRemoteName.getText()
+      sourceRemoteName: sourceRemoteNameBuffer.getText()
     });
   };
 
-  let subs = new CompositeDisposable(
-    repoName.onDidChange(didChangeRepoName),
-    localPath.onDidChange(didChangeLocalPath),
-    sourceRemoteName.onDidChange(didChangeSourceRemoteName),
-    props.config.onDidChange(
-      configKey('sourceRemoteName'),
-      readSourceRemoteNameSetting
-    ),
-    props.config.onDidChange(
-      configKey('remoteFetchProtocol'),
-      readRemoteFetchProtocolSetting
-    )
+  const subs = new CompositeDisposable(
+    repoNameBuffer.onDidChange(didChangeRepoName),
+    localPathBuffer.onDidChange(didChangeLocalPath),
+    sourceRemoteNameBuffer.onDidChange(didChangeSourceRemoteName)
   );
 
-  onCleanup(() => subs?.dispose());
+  onCleanup(() => subs.dispose());
 
   return (
     <CreateDialogView
       selectedOwnerID={selectedOwnerID()}
-      repoName={repoName}
+      repoName={repoNameBuffer}
       selectedVisibility={selectedVisibility()}
-      localPath={localPath}
-      sourceRemoteName={sourceRemoteName}
+      localPath={localPathBuffer}
+      sourceRemoteNameBuffer={sourceRemoteNameBuffer}
       selectedProtocol={selectedProtocol()}
       didChangeOwnerID={didChangeOwnerID}
       didChangeVisibility={didChangeVisibility}
-      didChangeProtocol={didChangeProtocol}
+      didChangeProtocol={setSelectedProtocol}
       acceptEnabled={acceptEnabled()}
       accept={accept}
       {...props}

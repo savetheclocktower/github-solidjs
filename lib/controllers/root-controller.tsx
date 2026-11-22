@@ -25,14 +25,13 @@ import GitHubLoginModel from '../models/github-login-model';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
 import WorkdirContextPool, {
-  DidChangeContextsEvent,
-  PromptCallback
+  DidChangeContextsEvent
 } from '../models/workdir-context-pool';
 
 import CommentDecorationsContainer from '../containers/comment-decorations-container';
 
 import ActionPipelineManager from '../action-pipeline';
-import { CredentialAnswer } from '../git-prompt-server';
+import { CredentialAnswer, PromptCallback } from '../git-prompt-server';
 import { GitError } from '../git-shell-out-strategy';
 import {
   autobind,
@@ -1047,8 +1046,6 @@ export default function RootController(props: RootControllerProps) {
           commands={commands}
         />
         <CommentDecorationsContainer
-          workspace={workspace}
-          commands={commands}
           localRepository={props.repository}
           loginModel={props.loginModel}
         />

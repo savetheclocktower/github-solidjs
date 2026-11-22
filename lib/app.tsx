@@ -19,8 +19,10 @@ import * as path from 'path';
 import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 
 import AsyncQueue from './async-queue';
+import { useAtom } from './atom-environment';
 import RootController from './controllers/root-controller';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
+import { PromptCallback } from './git-prompt-server';
 import { PackageDelegate } from './github-package';
 import { fileExists } from './helpers';
 import GitHubLoginModel from './models/github-login-model';
@@ -61,8 +63,6 @@ const queryClient = new QueryClient({
   }
 });
 
-type OpenCredentialsDialog = { open: (query: string) => void };
-
 interface AppProps {
   commands: CommandRegistry;
   config: Config;
@@ -76,8 +76,6 @@ interface AppProps {
   workspace: Workspace;
 
   configDirPath: ReturnType<typeof atom.getConfigDirPath>;
-  confirm: typeof atom.confirm;
-  currentWindow: ReturnType<typeof atom.getCurrentWindow>;
   getLoadSettings: typeof atom.getLoadSettings;
 
   loginModel?: GitHubLoginModel;
@@ -102,15 +100,18 @@ export default function App(props: AppProps) {
   console.warn('[App] ENTRY!');
   const criteria = () => {
     return {
-      projectPathCount: props.project.getPaths().length,
+      projectPathCount: project.getPaths().length,
       initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
     };
   };
 
+  const { confirm, config, notifications, project, styles, workspace } =
+    useAtom();
+
   const pipelineManager = getRepoPipelineManager({
-    confirm: props.confirm,
-    notifications: props.notifications,
-    workspace: props.workspace
+    confirm,
+    notifications,
+    workspace
   });
 
   const configDirPath = () => props.configDirPath;
@@ -176,7 +177,7 @@ export default function App(props: AppProps) {
     let isNewProject = state().firstRun ?? state().newProject;
 
     setStartOpen(!!(firstRun || isNewProject));
-    setStartRevealed(startOpen() && !props.config.get('welcome.showOnStartup'));
+    setStartRevealed(startOpen() && !config.get('welcome.showOnStartup'));
 
     if (firstRun) {
       await fs.writeFile(
@@ -187,10 +188,10 @@ export default function App(props: AppProps) {
     }
 
     subs.add(
-      props.workspace
+      workspace
         .getCenter()
         .onDidChangeActivePaneItem(handleActivePaneItemChange),
-      props.project.onDidChangePaths(handleProjectPathsChange),
+      project.onDidChangePaths(handleProjectPathsChange),
       styleCalculator.startWatching(
         'github-package-styles',
         [
@@ -280,7 +281,7 @@ export default function App(props: AppProps) {
   createEffect(() => {
     if (!props.delegate) return;
     subs.add(
-      // @ts-ignore
+      // @ts-ignore Investigate.
       props.delegate.onWillActivate(onActivate),
       props.delegate.onWillConsumeStatusBar(onConsumeStatusBar),
       props.delegate.onWillDeactivate(onDeactivate)
@@ -290,20 +291,26 @@ export default function App(props: AppProps) {
   const workdirCache = new WorkdirCache();
   const contextPool = new WorkdirContextPool({
     window,
-    workspace: props.workspace,
-    promptCallback(query: string) {
-      let dialog = openCredentialsDialog();
-      if (!dialog) return;
-      return dialog.open(query);
-      // TODO: We can't call into `RootController` like this; figure out what
-      // we can do instead.
-      // controller.openCredentialsDialog(query)
+    workspace,
+    promptCallback: (query) => {
+      return (
+        openCredentialsDialog?.(query) ??
+        Promise.reject(new Error('Credentials dialog not available'))
+      );
     },
+    // promptCallback(query: string) {
+    //   let dialog = openCredentialsDialog();
+    //   if (!dialog) return;
+    //   return dialog.open(query);
+    // TODO: We can't call into `RootController` like this; figure out what
+    // we can do instead.
+    // controller.openCredentialsDialog(query)
+    // },
     pipelineManager
   });
 
   const switchboard = new Switchboard();
-  const styleCalculator = new StyleCalculator(props.styles, props.config);
+  const styleCalculator = new StyleCalculator(styles, config);
 
   const loginModel = props.loginModel ?? new GitHubLoginModel();
 
@@ -317,7 +324,7 @@ export default function App(props: AppProps) {
 
     subs.add(
       // Staging and unstaging operations
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidBeginStageOperation((payload) => {
         if (payload.stage && payload.line) {
           Yardstick.begin('stageLine');
@@ -341,11 +348,11 @@ export default function App(props: AppProps) {
           Yardstick.begin('unstageSymlink');
         }
       }),
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidUpdateRepository(() => {
         Yardstick.mark(stagingSeries, 'update-repository');
       }),
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidFinishRender((context) => {
         if (context === 'RootController.showFilePatchForPath') {
           Yardstick.finish(stagingSeries);
@@ -353,19 +360,19 @@ export default function App(props: AppProps) {
       }),
 
       // Active context changes
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidScheduleActiveContextUpdate(() => {
         Yardstick.begin('activeContextChange');
       }),
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidBeginActiveContextUpdate(() => {
         Yardstick.mark('activeContextChange', 'queue-wait');
       }),
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidFinishContextChangeRender(() => {
         Yardstick.mark('activeContextChange', 'render');
       }),
-      // @ts-ignore
+      // @ts-ignore TODO: Revisit
       switchboard.onDidFinishActiveContextUpdate(() => {
         Yardstick.finish('activeContextChange');
       })
@@ -419,14 +426,12 @@ export default function App(props: AppProps) {
   setupYardstick();
 
   const refreshAtomGitRepository = async (workdir: string) => {
-    // @ts-ignore
-    let directory = props.project.getDirectoryForProjectPath(workdir);
+    let directory = project.getDirectoryForProjectPath(workdir);
     if (!directory) return;
 
-    const atomGitRepo = await props.project.repositoryForDirectory(directory);
+    const atomGitRepo = await project.repositoryForDirectory(directory);
     if (!atomGitRepo) return;
 
-    // @ts-ignore
     await atomGitRepo.refreshStatus();
   };
 
@@ -441,7 +446,7 @@ export default function App(props: AppProps) {
   // Internal utility function to normalize paths not contained within a git
   // working tree.
   const workdirForNonGitPath = async (sourcePath: string) => {
-    const containingRoot = props.project
+    const containingRoot = project
       .getDirectories()
       .find((root) => root.contains(sourcePath));
     if (containingRoot) {
@@ -490,7 +495,7 @@ export default function App(props: AppProps) {
     // Identify paths that *could* contribute a git working directory to the pool. This is drawn from
     // the roots of open projects, the currently locked context if one is present, and the path of the
     // open workspace item.
-    const candidatePaths = new Set(props.project.getPaths());
+    const candidatePaths = new Set(project.getPaths());
     console.log('[App] Candidate paths:', candidatePaths);
     if (lockedContext()) {
       // @ts-ignore
@@ -502,7 +507,7 @@ export default function App(props: AppProps) {
     }
     const activeItemPath = pathForPaneItem(
       // TODO: Fix @pulsar-edit/types
-      props.workspace.getCenter().getActivePaneItem() as AbstractPaneItem
+      workspace.getCenter().getActivePaneItem() as AbstractPaneItem
     );
     if (activeItemPath) {
       candidatePaths.add(activeItemPath);
@@ -534,7 +539,7 @@ export default function App(props: AppProps) {
         // open project so we can prefer them later.
         if (candidatePath === activeItemPath) {
           activeItemWorkdir = workdir;
-        } else if (candidatePath === props.project.getPaths()[0]) {
+        } else if (candidatePath === project.getPaths()[0]) {
           firstProjectWorkdir = workdir;
         }
         return typeof workdir === 'string';
@@ -552,7 +557,7 @@ export default function App(props: AppProps) {
       if (usePath === activeItemPath && typeof activeItemWorkdir === 'string') {
         useWorkdir = activeItemWorkdir;
       } else if (
-        usePath === props.project.getPaths()[0] &&
+        usePath === project.getPaths()[0] &&
         typeof firstProjectWorkdir === 'string'
       ) {
         useWorkdir = firstProjectWorkdir;
@@ -584,7 +589,7 @@ export default function App(props: AppProps) {
     // No projects. Revert to the absent context unless we've guessed that more
     // projects are on the way.
     if (
-      props.project.getPaths().length === 0 &&
+      project.getPaths().length === 0 &&
       !activeContext()?.getRepository().isUndetermined()
     ) {
       return WorkdirContext.absent({ pipelineManager: pipelineManager });
@@ -612,7 +617,7 @@ export default function App(props: AppProps) {
     usePath?: string | null | undefined;
     lock?: boolean | null | undefined;
   } = {}) => {
-    if (props.workspace.isDestroyed()) return;
+    if (workspace.isDestroyed()) return;
 
     // @ts-ignore
     switchboard.didBeginActiveContextUpdate();
@@ -656,7 +661,7 @@ export default function App(props: AppProps) {
 
     let itemPath = pathForPaneItem(
       // TODO: Fix @pulsar-edit/types
-      props.workspace.getCenter().getActivePaneItem() as AbstractPaneItem
+      workspace.getCenter().getActivePaneItem() as AbstractPaneItem
     );
     scheduleActiveContextUpdate({ usePath: itemPath, lock: false });
   };
@@ -693,8 +698,8 @@ export default function App(props: AppProps) {
     await repository.init();
     workdirCache.invalidate();
 
-    if (!props.project.contains(projectPath)) {
-      props.project.addPath(projectPath);
+    if (!project.contains(projectPath)) {
+      project.addPath(projectPath);
     }
 
     await refreshAtomGitRepository(projectPath);
@@ -719,39 +724,21 @@ export default function App(props: AppProps) {
       repository.destroy();
     } else {
       repository = new Repository(projectPath, undefined, { pipelineManager });
-      // @ts-ignore
       await repository.clone(remoteUrl, sourceRemoteName);
     }
 
     workdirCache.invalidate();
-    props.project.addPath(projectPath);
+    project.addPath(projectPath);
 
     await scheduleActiveContextUpdate();
   };
 
-  const [openCredentialsDialog, setOpenCredentialsDialog] =
-    createSignal<OpenCredentialsDialog>();
-
-  let refOpenCredentialsDialog = (dialog: OpenCredentialsDialog['open']) => {
-    setOpenCredentialsDialog({ open: dialog });
-  };
+  let openCredentialsDialog: PromptCallback | undefined;
 
   return (
     <QueryClientProvider client={queryClient}>
       <RootController
-        registerCredentialsDialog={refOpenCredentialsDialog}
-        workspace={props.workspace}
-        deserializers={props.deserializers}
-        commands={props.commands}
-        notifications={props.notifications}
-        tooltips={props.tooltips}
-        grammars={props.grammars}
-        config={props.config}
-        project={props.project}
-        confirm={props.confirm}
-        keymaps={props.keymaps}
-        styles={props.styles}
-        currentWindow={props.currentWindow}
+        registerCredentialsDialog={(open) => (openCredentialsDialog = open)}
         workdirContextPool={contextPool}
         loginModel={loginModel}
         repository={activeRepository()!}

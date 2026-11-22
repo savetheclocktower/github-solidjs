@@ -1,4 +1,4 @@
-import { CommandRegistry, TextBuffer } from 'atom';
+import { TextBuffer } from 'atom';
 import cx from 'classnames';
 
 import TabGroup from '../tab-group';
@@ -10,9 +10,6 @@ interface RemoteConfigurationViewProps {
   currentProtocol: 'https' | 'ssh';
   sourceRemoteBuffer: TextBuffer;
   didChangeProtocol(newValue: string): unknown;
-
-  // Atom environment
-  commands: CommandRegistry;
 }
 
 export default function RemoteConfigurationView(
@@ -39,9 +36,7 @@ export default function RemoteConfigurationView(
 
   return (
     <details class="github-RemoteConfiguration-details block">
-      <TabbableSummary tabGroup={props.tabGroup} commands={props.commands}>
-        Advanced
-      </TabbableSummary>
+      <TabbableSummary tabGroup={props.tabGroup}>Advanced</TabbableSummary>
       <main>
         <div class="github-RemoteConfiguration-protocol block">
           <span class="github-RemoteConfiguration-protocolHeading">
@@ -50,7 +45,6 @@ export default function RemoteConfigurationView(
           <label class={httpsClassNames()}>
             <TabbableInput
               tabGroup={props.tabGroup}
-              commands={props.commands}
               class="input-radio"
               type="radio"
               name="protocol"
@@ -63,7 +57,6 @@ export default function RemoteConfigurationView(
           <label class={sshClassNames()}>
             <TabbableInput
               tabGroup={props.tabGroup}
-              commands={props.commands}
               class="input-radio"
               type="radio"
               name="protocol"
@@ -80,7 +73,6 @@ export default function RemoteConfigurationView(
             <TabbableTextEditor
               class="github-RemoteConfiguration-sourceRemoteName"
               tabGroup={props.tabGroup}
-              commands={props.commands}
               mini={true}
               autoWidth={false}
               buffer={props.sourceRemoteBuffer}

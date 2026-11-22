@@ -1,8 +1,8 @@
-import { CommandRegistry, Workspace } from 'atom';
 import { JSX, mergeProps, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import Panel from '../atom/panel';
+import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import TabGroup from '../tab-group';
@@ -26,10 +26,6 @@ interface DialogViewProps {
   inProgress: boolean;
   error?: GitError;
 
-  // Atom environment
-  commands: CommandRegistry;
-  workspace: Workspace;
-
   // Form content
   children: JSX.Element;
 }
@@ -43,10 +39,12 @@ export default function DialogView(rawProps: DialogViewProps) {
     rawProps
   );
 
+  const { commands } = useAtom();
+
   return (
-    <Panel workspace={props.workspace} location="modal">
+    <Panel location="modal">
       <div class="github-Dialog">
-        <Commands registry={props.commands} target=".github-Dialog">
+        <Commands registry={commands} target=".github-Dialog">
           <Command
             command="core:confirm"
             callback={() => void props.accept()}
@@ -76,7 +74,6 @@ export default function DialogView(rawProps: DialogViewProps) {
           <div class="github-DialogButtons">
             <TabbableButton
               tabGroup={props.tabGroup}
-              commands={props.commands}
               class="btn github-Dialog-cancelButton"
               onClick={props.cancel}
             >
@@ -84,7 +81,6 @@ export default function DialogView(rawProps: DialogViewProps) {
             </TabbableButton>
             <TabbableButton
               tabGroup={props.tabGroup}
-              commands={props.commands}
               class={`btn btn-primary github-Dialog-acceptButton ${props.acceptClassName ?? ''}`}
             >
               {props.acceptText}

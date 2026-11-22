@@ -9,8 +9,6 @@ export type DidChangeContextEvent = {
   removed?: Set<string>;
 };
 
-export type PromptCallback = (query: string) => unknown;
-
 export type DidChangeContextsEvent = {
   added?: Set<string>;
   removed?: Set<string>;

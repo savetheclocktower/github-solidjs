@@ -1,6 +1,5 @@
 import { RepositoryVisibility } from '@octokit/graphql-schema';
-import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
-import type { BaseWindow } from 'electron';
+import { TextBuffer } from 'atom';
 import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
@@ -44,7 +43,7 @@ type CreateDialogViewProps = {
   selectedVisibility: RepositoryVisibility;
   repoName: TextBuffer;
   localPath: TextBuffer;
-  sourceRemoteName: TextBuffer;
+  sourceRemoteNameBuffer: TextBuffer;
   selectedProtocol: 'https' | 'ssh';
   acceptEnabled: boolean;
 
@@ -53,12 +52,6 @@ type CreateDialogViewProps = {
   didChangeVisibility(newValue: string): unknown;
   didChangeProtocol(newProtocol: 'https' | 'ssh'): unknown;
   accept(): unknown;
-
-  // Atom environment
-  commands: CommandRegistry;
-  config: Config;
-  workspace: Workspace;
-  currentWindow: BaseWindow;
 } & (
   | { user: null; error: GitError }
   | { user: RepositoryHomeSelectionUser; error?: GitError }
@@ -84,8 +77,6 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
       tabGroup={tabGroup}
       inProgress={props.inProgress}
       error={props.error}
-      workspace={props.workspace}
-      commands={props.commands}
     >
       <h1 class="github-Create-header">
         <Octicon icon="globe" />
@@ -95,7 +86,6 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
         <Show when={!!props.user}>
           <RepositoryHomeSelectionView
             tabGroup={tabGroup}
-            commands={props.commands}
             autofocusName
             user={props.user!}
             nameBuffer={props.repoName}
@@ -110,7 +100,6 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
         <label class="github-Create-visibilityOption input-label">
           <TabbableInput
             tabGroup={tabGroup}
-            commands={props.commands}
             class="input-radio"
             type="radio"
             name="visibility"
@@ -124,7 +113,6 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
         <label class="github-Create-visibilityOption input-label">
           <TabbableInput
             tabGroup={tabGroup}
-            commands={props.commands}
             class="input-radio"
             type="radio"
             name="visibility"
@@ -139,18 +127,15 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
       <div class="github-Create-localPath">
         <DirectorySelect
           tabGroup={tabGroup}
-          commands={props.commands}
-          currentWindow={props.currentWindow}
           buffer={props.localPath}
           disabled={props.request.identifier === 'publish'}
         />
       </div>
       <RemoteConfigurationView
         tabGroup={tabGroup}
-        commands={props.commands}
         currentProtocol={props.selectedProtocol}
         didChangeProtocol={props.didChangeProtocol}
-        sourceRemoteBuffer={props.sourceRemoteName}
+        sourceRemoteBuffer={props.sourceRemoteNameBuffer}
       />
     </DialogView>
   );

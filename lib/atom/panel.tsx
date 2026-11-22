@@ -3,6 +3,8 @@ import { CompositeDisposable, Disposable } from 'atom';
 import { createEffect, JSX, mergeProps, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
+import { useAtom } from '../atom-environment';
+
 import { EMPTY_FUNCTION } from '../helpers';
 
 type PanelLocation =
@@ -40,7 +42,6 @@ function addPanelForLocation<T>(
 }
 
 interface PanelProps {
-  workspace: Workspace;
   location: PanelLocation;
   options?: AddPanelOptions<unknown>;
   onDidClosePanel?(panel: Panel): Disposable;
@@ -56,6 +57,7 @@ export default function Panel(rawProps: PanelProps) {
     },
     rawProps
   );
+  const { workspace } = useAtom();
 
   const node = document.createElement('div');
   node.classList.add('atom-panel');
@@ -79,7 +81,7 @@ export default function Panel(rawProps: PanelProps) {
     let options = mergeProps(props.options, { item });
 
     panel = addPanelForLocation<typeof node>(
-      props.workspace,
+      workspace,
       props.location,
       options
     );

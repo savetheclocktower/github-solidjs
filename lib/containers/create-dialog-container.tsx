@@ -4,7 +4,6 @@ import {
   useInfiniteQuery
 } from '@tanstack/solid-query';
 import { CommandRegistry, Config, Workspace } from 'atom';
-// @ts-ignore
 import type { BaseWindow } from 'electron';
 import { createSignal, Match, Switch } from 'solid-js';
 

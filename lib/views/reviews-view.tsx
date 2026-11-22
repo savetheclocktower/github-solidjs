@@ -733,8 +733,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
                       <div class="github-ReviewSummary">
                         <ActionableReviewView
                           originalContent={review}
-                          confirm={props.confirm}
-                          commands={props.commands}
                           contentUpdater={props.updateSummary}
                           render={(showActionsMenu) => {
                             return (
