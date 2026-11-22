@@ -1,19 +1,19 @@
 import {
   AnyVariables,
   type Client,
-  DocumentInput,
   createClient,
-  fetchExchange
+  DocumentInput,
+  fetchExchange,
+  OperationResult
 } from '@urql/core';
-
 import {
   Accessor,
-  JSX,
-  Resource,
   createContext,
   createEffect,
   createMemo,
   createSignal,
+  JSX,
+  Resource,
   useContext
 } from 'solid-js';
 
@@ -71,23 +71,33 @@ interface GithubClientProviderProps {
   children: JSX.Element;
 }
 
+function unwrapResult<QR, QP extends AnyVariables>(
+  result: OperationResult<QR, QP>
+) {
+  if (result.error) throw QueryError.fromCombinedError(result.error);
+  if (!result.data) throw new UnknownQueryError('No data in response');
+  return result.data;
+}
+
+/**
+ * Makes a GraphQL request.
+ */
 export async function gqlQuery<QR, QP extends AnyVariables = AnyVariables>(
   client: Client,
   query: DocumentInput<QR, QP>,
   variables?: QP
 ) {
   let result = await client.query<QR, QP>(query, variables ?? ({} as QP));
-  if (result.error) {
-    let error = new QueryError(result.error.message);
-    if (result.error.graphQLErrors) {
-      error.addErrors(...result.error.graphQLErrors);
-    }
-    throw error;
-  }
-  if (!result.data) {
-    throw new UnknownQueryError(new Error('No response'));
-  }
-  return result.data;
+  return unwrapResult(result);
+}
+
+export async function gqlMutation<QR, QP extends AnyVariables = AnyVariables>(
+  client: Client,
+  mutation: DocumentInput<QR, QP>,
+  variables?: QP
+) {
+  let result = await client.mutation<QR, QP>(mutation, variables ?? ({} as QP));
+  return unwrapResult(result);
 }
 
 export function GithubClientProvider(props: GithubClientProviderProps) {

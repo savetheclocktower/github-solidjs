@@ -2,7 +2,7 @@ import { Clipboard, CommandEvent, CommandRegistry } from 'atom';
 import cx from 'classnames';
 import moment from 'moment';
 import * as Emoji from 'node-emoji';
-import { For, Match, Show, Switch, createEffect } from 'solid-js';
+import { createEffect, For, Match, Show, Switch } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 
@@ -42,12 +42,11 @@ function RecentCommitView(props: RecentCommitViewProps) {
     return props.isSelected;
   }, false);
 
-  let classNames = () => (
+  let classNames = () =>
     cx('github-RecentCommit', {
-    'most-recent': props.isMostRecent,
-    'is-selected': props.isSelected
-    })
-  );
+      'most-recent': props.isMostRecent,
+      'is-selected': props.isSelected
+    });
 
   const undoLastCommit = (event: MouseEvent) => {
     event.stopPropagation();

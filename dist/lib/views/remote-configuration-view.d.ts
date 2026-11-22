@@ -1,5 +1,5 @@
-import TabGroup from '../tab-group';
 import { CommandRegistry, TextBuffer } from 'atom';
+import TabGroup from '../tab-group';
 interface RemoteConfigurationViewProps {
     tabGroup: TabGroup;
     currentProtocol: 'https' | 'ssh';

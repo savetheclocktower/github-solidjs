@@ -13,6 +13,7 @@ var lib_views_tabbable = require('./tabbable.js');
 require('../../graphql.web.js');
 require('../../console.js');
 require('./query-error-view.js');
+require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');
 require('../../helpers.js');

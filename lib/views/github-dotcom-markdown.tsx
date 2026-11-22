@@ -10,10 +10,10 @@ import IssueishTooltipItem from '../items/issueish-tooltip-item';
 import UserMentionTooltipItem from '../items/user-mention-tooltip-item';
 
 import {
-  openLinkInBrowser as defaultOpenLinkInBrowser,
   getDataFromGithubUrl,
   handleClickEvent,
-  openIssueishLinkInNewTab
+  openIssueishLinkInNewTab,
+  openLinkInBrowser as defaultOpenLinkInBrowser
 } from './issueish-link';
 
 // TODO: Further simplification. We don't need to do this whole HOC thing.

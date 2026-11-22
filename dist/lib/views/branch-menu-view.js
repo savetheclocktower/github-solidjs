@@ -5,6 +5,7 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
 require('../../_commonjsHelpers.js');
@@ -25,7 +26,6 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -36,6 +36,7 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('./git-timings-view.js');
 require('../atom/octicon.js');
 require('../worker-manager.js');
@@ -63,17 +64,13 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<select>`),
   _tmpl$4 = /*#__PURE__*/web.template(`<option>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div class=github-BranchMenuView><div class=github-BranchMenuView-selector><span></span><button type=button class="github-BranchMenuView-item github-BranchMenuView-button btn">New Branch`);
-const NULL_FUNCTION = () => null;
-function BranchMenuView(rawProps) {
-  const props = solid.mergeProps({
-    loadingComponent: NULL_FUNCTION,
-    emptyComponent: NULL_FUNCTION,
-    moreComponent: NULL_FUNCTION,
-    reviewsButton: NULL_FUNCTION,
-    onClickItem: lib_helpers.EMPTY_FUNCTION
-  }, rawProps);
+function BranchMenuView(props) {
   let [createNew, setCreateNew] = solid.createSignal(false);
   let [checkedOutBranch, setCheckedOutBranch] = solid.createSignal(null);
+  const {
+    commands
+  } = lib_atomEnvironment.useAtom();
+  let refEditorElement;
   const didSelectItem = async event => {
     if (!lib_helpers.eventHasTargetValue(event)) return;
     let branchName = event.target.value;
@@ -87,27 +84,22 @@ function BranchMenuView(rawProps) {
         createNew: true
       });
     } else {
-      // TODO: Weird magic with promises
-      // await new Promise((resolve) => {
-      //   setCreateNew(true);
-      // })
       setCreateNew(true);
-      // TODO: Schedule focus
+      refEditorElement?.focus();
     }
   };
   const checkout = async (branchName, options = {}) => {
-    if (!refEditorElement) return;
-    refEditorElement.classList.remove('is-focused');
+    refEditorElement?.classList.remove('is-focused');
     // TODO: Weird promise magic
     setCheckedOutBranch(branchName);
     try {
-      await props.checkout(branchName, options);
+      await props.checkout?.(branchName, options);
       // TODO: Weird promise magic
       setCheckedOutBranch(null);
       setCreateNew(false);
-      refEditorElement.getModel().setText('');
+      refEditorElement?.getModel().setText('');
     } catch (error) {
-      refEditorElement.classList.add('is-focused');
+      refEditorElement?.classList.add('is-focused');
       // TODO: Weird promise magic
       setCheckedOutBranch(null);
       if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
@@ -116,20 +108,14 @@ function BranchMenuView(rawProps) {
   const cancelCreateNewBranch = () => {
     setCreateNew(false);
   };
-  let refEditorElement;
   let branchNames = () => {
     let result = [];
     for (let name of props.branches.getNames()) {
       if (name) result.push(name);
     }
-    let checkedOutBranchName = checkedOutBranch();
-    if (checkedOutBranchName) {
-      result.push(checkedOutBranchName);
-    } else {
-      let current = currentBranchName();
-      if (current && !result.includes(current)) {
-        result.push(current);
-      }
+    const pending = checkedOutBranch();
+    if (pending && !result.includes(pending)) {
+      result.push(pending);
     }
     return result;
   };
@@ -144,8 +130,8 @@ function BranchMenuView(rawProps) {
     hidden: !!createNew()
   });
   const iconClassNames = () => index.classnames('github-BranchMenuView-item', 'icon', {
-    'icon-git-branch': !disableControls,
-    'icon-sync': disableControls
+    'icon-git-branch': !disableControls(),
+    'icon-sync': disableControls()
   });
   const newBranchEditor = (() => {
     var _el$ = _tmpl$();
@@ -162,12 +148,13 @@ function BranchMenuView(rawProps) {
     solid.createRenderEffect(() => web.className(_el$, branchEditorClassNames()));
     return _el$;
   })();
+  const selectedBranchName = () => checkedOutBranch() ?? currentBranchName();
   const selectBranchView = (() => {
     var _el$2 = _tmpl$3();
     _el$2.addEventListener("change", didSelectItem);
     web.insert(_el$2, solid.createComponent(solid.Show, {
       get when() {
-        return props.currentBranch.isDetached;
+        return props.currentBranch.isDetached();
       },
       get children() {
         var _el$3 = _tmpl$2();
@@ -199,7 +186,7 @@ function BranchMenuView(rawProps) {
       e: undefined,
       t: undefined
     });
-    solid.createRenderEffect(() => _el$2.value = currentBranchName());
+    solid.createRenderEffect(() => _el$2.value = selectedBranchName());
     return _el$2;
   })();
   return (() => {
@@ -208,9 +195,7 @@ function BranchMenuView(rawProps) {
       _el$7 = _el$6.firstChild,
       _el$8 = _el$7.nextSibling;
     web.insert(_el$5, solid.createComponent(lib_atom_commands.default, {
-      get registry() {
-        return props.commands;
-      },
+      registry: commands,
       target: ".github-BranchMenuView-editor atom-text-editor[mini]",
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {

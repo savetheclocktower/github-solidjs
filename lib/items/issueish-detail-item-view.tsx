@@ -16,7 +16,10 @@ import WorkdirContextPool from '../models/workdir-context-pool';
 
 import IssueishDetailContainer from '../containers/issueish-detail-container';
 
-import IssueishDetailItem, { OpenFilesTabEvent, SubTab } from './issueish-detail-item';
+import IssueishDetailItem, {
+  OpenFilesTabEvent,
+  SubTab
+} from './issueish-detail-item';
 
 export interface IssueishDetailItemViewProps {
   // Package models

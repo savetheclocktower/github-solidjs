@@ -22,8 +22,8 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('./author.js');
-require('../package-config.js');
 require('@electron/remote');
+require('../package-config.js');
 
 const FOCUS = Symbol('focus');
 class WorkspaceChangeObserver {
@@ -116,7 +116,6 @@ class WorkspaceChangeObserver {
     });
     this.currentFileWatcher.onDidError(error => {
       const workingDirectory = repository.getWorkingDirectoryPath();
-      // eslint-disable-next-line no-console
       console.warn(`Error in WorkspaceChangeObserver in ${workingDirectory}:`, error);
       this.stopCurrentFileWatcher();
     });

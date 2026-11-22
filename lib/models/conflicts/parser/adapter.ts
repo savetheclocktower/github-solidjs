@@ -1,4 +1,4 @@
-import { TextEditor } from "atom";
+import { TextEditor } from 'atom';
 
 export interface AbstractAdapter {
   getCurrentRow(): number | undefined;
@@ -80,7 +80,10 @@ export class ChunkAdapter implements AbstractAdapter {
   advanceRow() {
     this.lineStartPosition = this.lineEndRx.lastIndex;
     if (this.lineEndRx.test(this.chunk)) {
-      this.currentLine = this.chunk.slice(this.lineStartPosition, this.lineEndRx.lastIndex);
+      this.currentLine = this.chunk.slice(
+        this.lineStartPosition,
+        this.lineEndRx.lastIndex
+      );
     } else {
       this.currentLine = this.chunk.slice(this.lineStartPosition);
       this.eof = true;

@@ -1,4 +1,3 @@
-import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
 import type {
   CursorPositionChangedEvent,
   Selection,
@@ -6,21 +5,23 @@ import type {
   TextEditorElement,
   Workspace
 } from 'atom';
-import type Marker from './marker';
-import type MarkerLayer from './marker-layer';
-import type Decoration from './decoration';
+import { CompositeDisposable, TextBuffer, TextEditor } from 'atom';
 import {
-  JSX,
-  Ref,
   createContext,
   createEffect,
+  JSX,
   mergeProps,
   onCleanup,
   onMount,
+  Ref,
   splitProps
 } from 'solid-js';
 
-import { EMPTY_FUNCTION, assignRef } from '../helpers';
+import { assignRef, EMPTY_FUNCTION } from '../helpers';
+
+import type Decoration from './decoration';
+import type Marker from './marker';
+import type MarkerLayer from './marker-layer';
 
 interface TextEditorUpdateProps {
   /**

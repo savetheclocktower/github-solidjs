@@ -3139,3 +3139,4 @@ exports.QueryClientProvider = QueryClientProvider;
 exports.useInfiniteQuery = useInfiniteQuery;
 exports.useMutation = useMutation;
 exports.useQuery = useQuery;
+exports.useQueryClient = useQueryClient;

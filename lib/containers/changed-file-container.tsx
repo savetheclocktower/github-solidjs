@@ -1,14 +1,14 @@
 import { TextEditor } from 'atom';
-import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
+import { CompositeDisposable, Emitter } from 'event-kit';
 import pProps from 'p-props';
 import {
-  Match,
-  Ref,
-  Switch,
   createEffect,
   createSignal,
+  Match,
   on,
-  onCleanup
+  onCleanup,
+  Ref,
+  Switch
 } from 'solid-js';
 
 import ModelObserver from '../models/model-observer';

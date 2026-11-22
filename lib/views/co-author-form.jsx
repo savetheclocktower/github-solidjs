@@ -1,18 +1,30 @@
-import { createEffect, createMemo, createSignal, mergeProps, onMount } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  mergeProps,
+  onMount
+} from 'solid-js';
+
 import Commands, { Command } from '../atom/commands';
-import { EMPTY_FUNCTION } from '../helpers';
+
 import Author from '../models/author';
+
+import { EMPTY_FUNCTION } from '../helpers';
 
 // commands: object
 // onSubmit?: function
 // onCancel?: function
 // name?: string
 
-export default function CoAuthorForm (rawProps) {
-  const props = mergeProps({
-    onSubmit: EMPTY_FUNCTION,
-    onCancel: EMPTY_FUNCTION
-  }, rawProps);
+export default function CoAuthorForm(rawProps) {
+  const props = mergeProps(
+    {
+      onSubmit: EMPTY_FUNCTION,
+      onCancel: EMPTY_FUNCTION
+    },
+    rawProps
+  );
 
   let [name, setName] = createSignal(props.name);
   let [email, setEmail] = createSignal('');
@@ -48,7 +60,7 @@ export default function CoAuthorForm (rawProps) {
     if (!name()) return false;
     if (!email().includes('@')) return false;
     return true;
-  })
+  });
 
   createEffect(() => {
     setSubmitDisabled(!isInputValid());
@@ -85,8 +97,19 @@ export default function CoAuthorForm (rawProps) {
         />
       </label>
       <footer class="github-CoAuthorForm-row has-buttons">
-        <button class="btn github-CancelButton" tabIndex="3" onClick={handleCancel}>Cancel</button>
-        <button class="btn btn-primary" disabled={submitDisabled()} tabIndex="4" onClick={handleConfirm}>
+        <button
+          class="btn github-CancelButton"
+          tabIndex="3"
+          onClick={handleCancel}
+        >
+          Cancel
+        </button>
+        <button
+          class="btn btn-primary"
+          disabled={submitDisabled()}
+          tabIndex="4"
+          onClick={handleConfirm}
+        >
           Add Co-Author
         </button>
       </footer>

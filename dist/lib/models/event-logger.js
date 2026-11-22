@@ -1,9 +1,10 @@
 'use strict';
 
-var lib_packageConfig = require('../package-config.js');
 var remote = require('@electron/remote');
 var path = require('path');
+var lib_packageConfig = require('../package-config.js');
 
+// @ts-ignore
 let headless = null;
 class EventLogger {
   constructor(kind) {
@@ -65,11 +66,9 @@ class EventLogger {
   }
   shortLog(line) {
     if (headless) {
-      // eslint-disable-next-line no-console
       console.log(`${this.getShortName()}: ${line}`);
       return;
     }
-    // eslint-disable-next-line no-console
     console.log('%c%s%c: %s', 'font-weight: bold; color: blue;', this.getShortName(), 'font-weight: normal; color: black;', line);
   }
 }

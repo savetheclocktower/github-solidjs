@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/solid-query';
-import { Match, Show, Switch, render } from 'solid-js/web';
+import { Match, Show, Switch } from 'solid-js';
+import { render } from 'solid-js/web';
 
 import Octicon from '../atom/octicon';
 
 import { USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER } from '../containers/user-mention-tooltip-container';
 
-import { ResultOf, graphql } from '../graphql/index';
+import { graphql, ResultOf } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 

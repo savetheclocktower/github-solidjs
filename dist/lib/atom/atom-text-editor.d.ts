@@ -1,5 +1,5 @@
-import { TextBuffer, TextEditor } from 'atom';
 import type { CursorPositionChangedEvent, Selection, SelectionChangedEvent, TextEditorElement, Workspace } from 'atom';
+import { TextBuffer, TextEditor } from 'atom';
 import { JSX, Ref } from 'solid-js';
 interface TextEditorUpdateProps {
     /**

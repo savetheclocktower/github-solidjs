@@ -1,6 +1,5 @@
-import { configKey } from '../package-config';
 import { Config } from 'atom';
-import { Show, createEffect, createSignal, on } from 'solid-js';
+import { createEffect, createSignal, on, Show } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Decoration from '../atom/decoration';
@@ -11,6 +10,7 @@ import MultiFilePatch from '../models/patch/multi-file-patch';
 import PatchBuffer, { LayerName } from '../models/patch/patch-buffer';
 
 import { blankLabel } from '../helpers';
+import { configKey } from '../package-config';
 
 interface PatchPreviewViewProps {
   multiFilePatch: MultiFilePatch;

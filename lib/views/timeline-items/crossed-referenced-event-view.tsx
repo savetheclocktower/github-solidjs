@@ -1,5 +1,3 @@
-
-
 import { graphql } from '../../graphql/index';
 
 export const CROSS_REFERENCED_EVENT_VIEW_ITEM = graphql(`

@@ -1,13 +1,13 @@
 'use strict';
 
 var web = require('../../web.js');
-var lib_packageConfig = require('../package-config.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_decoration = require('../atom/decoration.js');
 var lib_atom_gutter = require('../atom/gutter.js');
 var lib_atom_markerLayer = require('../../marker.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');

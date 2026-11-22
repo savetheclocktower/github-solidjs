@@ -1,7 +1,7 @@
 import { CommandRegistry, TextEditor } from 'atom';
 import compareSets from 'compare-sets';
 import { CompositeDisposable } from 'event-kit';
-import { For, Show, createSignal, onCleanup, onMount } from 'solid-js';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 

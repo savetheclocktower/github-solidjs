@@ -805,22 +805,27 @@ function MarkerTooltip(props) {
     web.style(_el$, divStyles);
     web.insert(_el$3, () => props.marker.label);
     web.style(_el$4, ulStyles);
-    web.insert(_el$4, () => props.marker.getTimings().map(({
-      name,
-      start,
-      end
-    }) => {
-      if (!end) return null;
-      let duration = end - start;
-      return (() => {
-        var _el$5 = _tmpl$2(),
-          _el$6 = _el$5.firstChild,
-          _el$8 = _el$6.nextSibling;
-          _el$8.nextSibling;
-        web.insert(_el$5, name, _el$6);
-        web.insert(_el$5, () => Math.floor(duration * 100 / 100), _el$8);
-        return _el$5;
-      })();
+    web.insert(_el$4, solid.createComponent(solid.For, {
+      get each() {
+        return props.marker.getTimings();
+      },
+      children: ({
+        name,
+        start,
+        end
+      }) => {
+        if (!end) return null;
+        let duration = end - start;
+        return (() => {
+          var _el$5 = _tmpl$2(),
+            _el$6 = _el$5.firstChild,
+            _el$8 = _el$6.nextSibling;
+            _el$8.nextSibling;
+          web.insert(_el$5, name, _el$6);
+          web.insert(_el$5, () => Math.floor(duration * 100 / 100), _el$8);
+          return _el$5;
+        })();
+      }
     }));
     return _el$;
   })();
@@ -884,19 +889,22 @@ function MarkerSpan(props) {
       "onMouseOver": handleMouseOver,
       "onMouseOut": handleMouseOut
     }), false, true);
-    web.insert(_el$9, () => percentages.map(({
-      color,
-      percent
-    }) => {
-      let style = {
-        width: `${percent}%`,
-        background: color
-      };
-      return (() => {
-        var _el$0 = _tmpl$4();
-        solid.createRenderEffect(_$p => web.style(_el$0, style, _$p));
-        return _el$0;
-      })();
+    web.insert(_el$9, solid.createComponent(solid.For, {
+      each: percentages,
+      children: ({
+        color,
+        percent
+      }) => {
+        let style = {
+          width: `${percent}%`,
+          background: color
+        };
+        return (() => {
+          var _el$0 = _tmpl$4();
+          solid.createRenderEffect(_$p => web.style(_el$0, style, _$p));
+          return _el$0;
+        })();
+      }
     }));
     return _el$9;
   })();

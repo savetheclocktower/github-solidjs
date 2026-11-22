@@ -4,21 +4,21 @@ import {
   useInfiniteQuery
 } from '@tanstack/solid-query';
 import { Disposable } from 'atom';
-import { For, JSX, Match, Switch, mergeProps } from 'solid-js';
+import { JSX, Match, mergeProps, Switch } from 'solid-js';
 
 import {
   FragmentOf,
-  ResultOf,
-  VariablesOf,
   graphql,
-  readFragment
+  readFragment,
+  ResultOf,
+  VariablesOf
 } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
+import { NonNullableList } from '../types/util';
 import { CHECK_RUN_VIEW_CHECK_RUN } from '../views/check-run-view';
 import { CHECK_SUITE_VIEW_CHECK_SUITE } from '../views/check-suite-view';
-import { NonNullableList } from '../types/util';
 import { QueryError } from '../views/query-error-view';
 
 import Accumulator from './accumulator';

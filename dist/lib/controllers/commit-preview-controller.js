@@ -4,7 +4,6 @@ var lib_controllers_multiFilePatchController = require('./multi-file-patch-contr
 var solid = require('../../solid.js');
 require('path');
 require('../../git-shell-out-strategy.js');
-require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -33,6 +32,7 @@ require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../../web.js');
 require('../atom/octicon.js');

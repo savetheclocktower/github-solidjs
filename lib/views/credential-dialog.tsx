@@ -1,5 +1,5 @@
 import { CommandRegistry, Workspace } from 'atom';
-import { Show, createSignal, onMount } from 'solid-js';
+import { createSignal, onMount, Show } from 'solid-js';
 
 import { GitError } from '../git-shell-out-strategy';
 import { eventHasTargetValue } from '../helpers';

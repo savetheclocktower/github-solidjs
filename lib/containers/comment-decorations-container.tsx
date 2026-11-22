@@ -2,11 +2,12 @@
 // import ObserveModel from '../views/observe-model';
 // import RelayEnvironment from '../views/relay-environment';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
-import { CommandRegistry, Workspace } from 'atom';
 // import { QueryRenderer, graphql } from 'react-relay';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import { createResource, createSignal, onCleanup } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import BranchSet from '../models/branch-set';
 import GithubLoginModel from '../models/github-login-model';
@@ -18,20 +19,12 @@ import Repository from '../models/repository';
 // import CommentPositioningContainer from './comment-positioning-container';
 // import PullRequestPatchContainer from './pr-patch-container';
 
-// workspace: PropTypes.object.isRequired,
-// commands: PropTypes.object.isRequired,
 // localRepository: PropTypes.object.isRequired,
 // loginModel: GithubLoginModelPropType.isRequired,
-// reportRelayError: PropTypes.func.isRequired,
 
 interface CommentDecorationsContainerProps {
-  commands: CommandRegistry;
-  workspace: Workspace;
-
   localRepository: Repository;
   loginModel: GithubLoginModel;
-
-  reportRelayError(friendlyMessage: string, error: any): unknown;
 }
 
 interface CommentDecorationsContainerData {
@@ -45,6 +38,7 @@ export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
   const [loadedRepo, setLoadedRepo] = createSignal<boolean>(false);
+  const { commands, workspace } = useAtom();
 
   const subs = new CompositeDisposable();
   onCleanup(() => subs?.dispose());
@@ -87,10 +81,6 @@ export default function CommentDecorationsContainer(
 
   const fetchCommentData = () => {
     // TODO: GraphQL request.
-    return Promise.resolve({
-      repository: null,
-      reportRelayError() {} // TEMP
-    });
   };
 
   // Once the real repo has loaded, fetch repository data…

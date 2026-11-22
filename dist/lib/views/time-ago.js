@@ -66,7 +66,7 @@ function TimeAgo(rawProps) {
     get title() {
       return props.time;
     },
-    get className() {
+    get ["class"]() {
       return classNames();
     },
     children: display

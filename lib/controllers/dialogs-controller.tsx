@@ -1,5 +1,5 @@
 import { CommandRegistry, Config, Workspace } from 'atom';
-import { createMemo, createSignal, splitProps,ValidComponent } from 'solid-js';
+import { createMemo, createSignal, splitProps, ValidComponent } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 
 import GithubLoginModel from '../models/github-login-model';
@@ -44,9 +44,9 @@ export interface AbstractDialogRequest {
   cancel(): void;
 }
 
-export class DialogRequest<TParams extends unknown[] = [string]>
-  implements AbstractDialogRequest
-{
+export class DialogRequest<
+  TParams extends unknown[] = [string]
+> implements AbstractDialogRequest {
   identifier: DialogRequestIdentifier;
   params: Record<string, unknown>;
 
@@ -214,7 +214,12 @@ export const DialogRequests = {
     });
   },
 
-  credential(opts: PartialBy<CredentialQuery, 'includeUsername' | 'includeRemember' | 'prompt'>) {
+  credential(
+    opts: PartialBy<
+      CredentialQuery,
+      'includeUsername' | 'includeRemember' | 'prompt'
+    >
+  ) {
     return new DialogRequest('credential', {
       includeUsername: false,
       includeRemember: false,

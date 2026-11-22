@@ -1,6 +1,6 @@
+import { AbstractVisitor } from '../conflict';
 import { Position } from '../position';
 import { AbstractAdapter } from './adapter';
-import { AbstractVisitor } from '../conflict';
 type ParserStep = (parser: ConflictParser) => boolean;
 type VisitMethodName = 'visitTheirSide' | 'visitOurSide';
 export declare class Result {

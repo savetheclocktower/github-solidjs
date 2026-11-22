@@ -18,7 +18,9 @@ export interface CredentialAnswer {
   remember?: boolean;
 }
 
-export type PromptCallback = (query: CredentialQuery) => Promise<CredentialAnswer>;
+export type PromptCallback = (
+  query: CredentialQuery
+) => Promise<CredentialAnswer>;
 
 function isNetAddressInfo(item: any): item is net.AddressInfo {
   return 'port' in item;

@@ -1,10 +1,8 @@
 import { Menu, MenuItem, shell } from '@electron/remote';
-import { JSX, createEffect, createSignal, mergeProps, on } from 'solid-js';
+import { createEffect, createSignal, JSX, mergeProps, on } from 'solid-js';
 
 import { Endpoint } from '../models/endpoint';
 import Issueish from '../models/issueish';
-
-import { GithubRepository } from '../containers/remote-container';
 
 import { CHECK_SUITES_ACCUMULATOR_COMMIT } from '../accumulators/check-suites-accumulator';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';

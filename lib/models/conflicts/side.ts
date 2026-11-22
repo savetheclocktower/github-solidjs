@@ -1,8 +1,14 @@
-import { DisplayMarker, PointCompatible, SharedDecorationOptions, TextEditor } from 'atom';
-import { deleteMarkerIn } from './marker-tools';
-import { Source } from './source';
-import { Position } from './position';
+import {
+  DisplayMarker,
+  PointCompatible,
+  SharedDecorationOptions,
+  TextEditor
+} from 'atom';
+
 import Banner from './banner';
+import { deleteMarkerIn } from './marker-tools';
+import { Position } from './position';
+import { Source } from './source';
 
 export default class Side {
   editor: TextEditor;
@@ -133,6 +139,9 @@ export default class Side {
 
   appendText(text: string) {
     const insertionPoint = this.getMarker().getBufferRange().end;
-    return this.editor.setTextInBufferRange([insertionPoint, insertionPoint], text);
+    return this.editor.setTextInBufferRange(
+      [insertionPoint, insertionPoint],
+      text
+    );
   }
 }

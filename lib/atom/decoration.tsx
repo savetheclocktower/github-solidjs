@@ -4,19 +4,20 @@ import {
   type DecorationOptions,
   DisplayMarker,
   DisplayMarkerLayer,
-  Disposable,
   LayerDecoration,
   MarkerLayer,
   TextEditor
 } from 'atom';
 import cx from 'classnames';
 import {
-  JSX,
-  Show,
   createEffect,
+  JSX,
   mergeProps,
+  on,
   onCleanup,
+  Show,
   splitProps,
+  untrack,
   useContext
 } from 'solid-js';
 import { Portal } from 'solid-js/web';
@@ -139,26 +140,73 @@ function BareDecoration(rawProps: BareDecorationProps) {
 
   let [decorationProps] = splitProps(props, DECORATION_PROPS);
 
-  let decoration: Decoration | LayerDecoration;
-  let subEditor = new Disposable();
-  let subDecorable = new Disposable();
-  let subGutter = new Disposable();
+  let decoration:
+    | { kind: 'marker'; value: Decoration }
+    | { kind: 'layer'; value: LayerDecoration }
+    | undefined;
 
-  let node: HTMLDivElement | undefined;
-
-  if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
-    node = document.createElement('div');
-    node.className = cx('react-atom-decoration', props.class);
-  }
+  // Editor is fixed over the lifetime of the component.
+  const editor = untrack(() => props.editor);
+  // So is type; it'd be weird if that changed.
+  const type = untrack(() => props.type);
 
   // Some kinds of decorations just apply a class name to an empty element.
-  // Others inject arbitrary content into the editor.
-  const usesItem = () => node !== null;
+  // Others inject arbitrary content into the editor, which needs an element to
+  // render into.
+  let node: HTMLDivElement | undefined = undefined;
+  if (type && ['gutter', 'overlay', 'block'].includes(type)) {
+    node = document.createElement('div');
+  }
 
-  const observeParents = () => {
-    let { editor, marker, layer, decorateMethod } = props;
+  createEffect(
+    on(
+      () => props.class,
+      (newClass) => {
+        if (node) {
+          node.className = cx('react-atom-decoration', newClass);
+        } else if (decoration && !decoration.value.isDestroyed()) {
+          const opts = buildDecorationOptions(decorationProps);
+          if (decoration.kind === 'marker') {
+            decoration.value.setProperties(opts);
+          } else {
+            decoration.value.setProperties(opts as DecorationLayerOptions);
+          }
+        }
+      }
+    )
+  );
 
-    decoration?.destroy();
+  const createDecoration = (
+    editor: TextEditor,
+    decorateMethod: 'decorateMarker' | 'decorateMarkerLayer',
+    target: Decorable
+  ) => {
+    decoration?.value.destroy();
+    let opts = untrack(() => buildDecorationOptions(decorationProps));
+    if (node) opts.item = node;
+    if (decorateMethod === 'decorateMarker') {
+      decoration = {
+        kind: 'marker',
+        value: editor.decorateMarker(target as DisplayMarker, opts)
+      };
+    } else {
+      decoration = {
+        kind: 'layer',
+        value: editor.decorateMarkerLayer(
+          target as DisplayMarkerLayer,
+          opts as DecorationLayerOptions
+        )
+      };
+    }
+  };
+
+  onCleanup(() => decoration?.value.destroy());
+
+  // Decoration shouldn't happen until an editor is visible.
+  createEffect(() => {
+    let { marker, layer, decorateMethod } = props;
+
+    decoration?.value.destroy();
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
     if (layer) {
@@ -196,54 +244,25 @@ function BareDecoration(rawProps: BareDecorationProps) {
 
     // Delay decoration creation when it's a gutter type; instead wait for the
     // `Gutter` to be added to the editor first.
-    if (props.type === 'gutter') {
-      if (!props.gutterName) {
+    if (type === 'gutter') {
+      const gutterName = props.gutterName;
+      if (!gutterName) {
         throw new Error(
           'You are trying to decorate a gutter but did not supply the `gutterName` prop.'
         );
       }
-      subGutter = editor.observeGutters((gutter) => {
-        if (
-          gutter.name &&
-          gutter.name === props.gutterName &&
-          decorationTarget
-        ) {
+      const sub = editor.observeGutters((gutter) => {
+        if (gutter.name && gutter.name === gutterName && decorationTarget) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }
       });
+      onCleanup(() => sub.dispose());
       return;
     }
     if (decorationTarget) {
       createDecoration(editor, decorateMethod, decorationTarget);
     }
-  };
-
-  const createDecoration = (
-    editor: TextEditor,
-    decorateMethod: 'decorateMarker' | 'decorateMarkerLayer',
-    target: Decorable
-  ) => {
-    let opts = buildDecorationOptions(decorationProps);
-    if (usesItem() && node) opts.item = node;
-    if (decorateMethod === 'decorateMarker') {
-      decoration = editor.decorateMarker(target as DisplayMarker, opts);
-    } else {
-      decoration = editor.decorateMarkerLayer(
-        target as DisplayMarkerLayer,
-        opts as DecorationLayerOptions
-      );
-    }
-  };
-
-  onCleanup(() => {
-    decoration?.destroy();
-    subEditor?.dispose();
-    subDecorable?.dispose();
-    subGutter?.dispose();
   });
-
-  // Decoration shouldn't happen until an editor is visible.
-  createEffect(() => observeParents());
 
   // TODO: Create convenience class around SolidJS’s `Portal` that
   // automatically wraps the inner content in a `div` with a known class name.
@@ -256,7 +275,7 @@ function BareDecoration(rawProps: BareDecorationProps) {
   // the CSS; we'd want it to do `display: contents` cases so we could pretend
   // the `div` isn't even there.
   return (
-    <Show when={node && usesItem()}>
+    <Show when={node}>
       <Portal mount={node!}>
         <div class="atom-solidjs-portal-dummy">{props.children}</div>
       </Portal>
@@ -299,17 +318,17 @@ export default function Decoration(props: DecorationProps) {
   } = decorable ?? {};
 
   let layer = () => markerLayer ?? layerRef;
-  let editor = () => editorFromContext ?? props.editor;
+  let editor = untrack(() => editorFromContext ?? props.editor);
 
   let marker = () => {
     if (isDisplayMarker(props.decorable)) {
       return props.decorable;
     } else if (markerRef) {
-      return markerRef;
+      return markerRef();
     }
   };
 
-  if (!editor()) {
+  if (!editor) {
     throw new Error(
       'Decoration must designate a TextEditor via either props or context'
     );
@@ -328,7 +347,7 @@ export default function Decoration(props: DecorationProps) {
   return (
     <BareDecoration
       {...props}
-      editor={editor()!}
+      editor={editor}
       layer={layer()}
       marker={marker()}
       decorateMethod={decorateMethod()}

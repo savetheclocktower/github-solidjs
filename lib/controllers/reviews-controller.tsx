@@ -5,7 +5,6 @@ import {
   TooltipManager,
   Workspace
 } from 'atom';
-
 import * as path from 'path';
 import { createEffect, createSignal, on, onMount } from 'solid-js';
 
@@ -26,10 +25,13 @@ import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import IssueishDetailItem from '../items/issueish-detail-item';
 import useAddPrReviewMutation from '../mutations/add-pr-review';
 import useAddPrReviewCommentMutation from '../mutations/add-pr-review-comment';
+import useDeletePrReviewMutation from '../mutations/delete-pr-review';
 import useResolvePrReviewThreadMutation from '../mutations/resolve-review-thread';
 import useSubmitPrReviewMutation from '../mutations/submit-pr-review';
 import useUnresolvePrReviewThreadMutation from '../mutations/unresolve-review-thread';
-import { QueryError } from '../views/query-error-view';
+import useUpdatePrReviewCommentMutation from '../mutations/update-pr-review-comment';
+import useUpdatePrReviewSummaryMutation from '../mutations/update-pr-review-summary';
+import { QueryError, useReportQueryError } from '../views/query-error-view';
 import ReviewsView from '../views/reviews-view';
 
 import PullRequestCheckoutController, {
@@ -37,7 +39,7 @@ import PullRequestCheckoutController, {
   PR_CHECKOUT_CONTROLLER_REPOSITORY
 } from './pr-checkout-controller';
 
-// Milliseconds to update highlightedThreadIDs
+// Milliseconds to update `highlightedThreadIDs`.
 const FLASH_DELAY = 1500;
 
 export const REVIEWS_CONTROLLER_REPOSITORY = graphql(
@@ -135,12 +137,6 @@ const ImmutableSet = {
 };
 
 export default function ReviewsController(props: ReviewsControllerProps) {
-  const addReview = useAddPrReviewMutation();
-  const addReviewComment = useAddPrReviewCommentMutation();
-  const resolveReviewThread = useResolvePrReviewThreadMutation();
-  const submitReview = useSubmitPrReviewMutation();
-  const unresolveReviewThread = useUnresolvePrReviewThreadMutation();
-
   const [contextLines, setContextLines] = createSignal<number>(4);
   const [postingToThreadID, setPostingToThreadID] = createSignal<string | null>(
     null
@@ -159,11 +155,25 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     Set<string>
   >(new Set());
 
+  const reportQueryError = useReportQueryError();
+
   const pr = () =>
     readFragment(REVIEWS_CONTROLLER_PULL_REQUEST, props.pullRequest);
   const viewer = () => readFragment(REVIEWS_CONTROLLER_VIEWER, props.viewer);
   const repo = () =>
     readFragment(REVIEWS_CONTROLLER_REPOSITORY, props.repository);
+
+  const prId = () => pr().id;
+
+  const deleteReviewMutation = useDeletePrReviewMutation(prId);
+
+  const addReview = useAddPrReviewMutation(prId);
+  const addReviewComment = useAddPrReviewCommentMutation(prId);
+  const resolveReviewThread = useResolvePrReviewThreadMutation(prId);
+  const submitReview = useSubmitPrReviewMutation(prId);
+  const unresolveReviewThread = useUnresolvePrReviewThreadMutation(prId);
+  const updatePrReviewCommentMutation = useUpdatePrReviewCommentMutation(prId);
+  const updatePrReviewSummaryMutation = useUpdatePrReviewSummaryMutation(prId);
 
   const openFile = async (filePath: string, lineNumber: number) => {
     await props.workspace.open(path.join(props.workdir, filePath), {
@@ -267,14 +277,13 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     hideThreadID(thread.id);
 
     try {
-      resolveReviewThread.mutateAsync({
+      await resolveReviewThread.mutateAsync({
         threadId: thread.id
-        // viewerID: props.viewer.id,
-        // viewerLogin: props.viewer.login
       });
+      highlightThread(thread.id);
     } catch (err) {
       showThreadID(thread.id);
-      console.error('Unable to resolve the comment thread:', err);
+      reportQueryError('Unable to unresolve the comment thread', err);
     }
   };
 
@@ -282,14 +291,14 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     if (!thread.viewerCanUnresolve) return;
 
     try {
-      unresolveReviewThread.mutateAsync({
+      await unresolveReviewThread.mutateAsync({
         threadId: thread.id
         // viewerID: props.viewer.id,
         // viewerLogin: props.viewer.login
       });
       highlightThread(thread.id);
     } catch (err) {
-      console.error('Unable to unresolve the comment thread:', err);
+      reportQueryError('Unable to unresolve the comment thread', err);
     }
   };
 
@@ -336,22 +345,24 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     } catch (error) {
       callbacks.didFailComment?.();
 
-      if (pendingReviewID !== null) {
+      if (pendingReviewID != null) {
         try {
-          await Promise.reject('Unimplemented');
-          // TODO
-          // await deleteReviewMutation.mutateAsync({
-          //   reviewID: pendingReviewID,
-          //   pullRequestID: props.pullRequest.id
-          // });
+          await deleteReviewMutation.mutateAsync(
+            {
+              pullRequestReviewId: pendingReviewID
+            },
+            {}
+          );
         } catch (e) {
           if (QueryError.is(error) && QueryError.is(e)) {
             error.addErrors(...(e.errors ?? []));
           } else {
-            console.warn('Unable to delete pending review', e);
+            reportQueryError('Unable to delete pending review', e);
           }
         }
       }
+
+      reportQueryError('Unable to update comment', error);
       // TODO: Report error?
     } finally {
       setPostingToThreadID(null);
@@ -360,28 +371,26 @@ export default function ReviewsController(props: ReviewsControllerProps) {
 
   const updateComment = async (commentId: string, commentBody: string) => {
     try {
-      await Promise.reject('Unimplemented');
-      // TODO
-      // await updatePrReviewCommentMutation.mutateAsync({
-      //   commentId,
-      //   commentBody
-      // });
+      await updatePrReviewCommentMutation.mutateAsync({
+        pullRequestReviewCommentId: commentId,
+        body: commentBody
+      });
     } catch (error) {
-      // TODO: Report?
+      reportQueryError('Unable to update comment', error);
+      // Rethrow keeps us in edit mode.
       throw error;
     }
   };
 
   const updateSummary = async (reviewId: string, reviewBody: string) => {
     try {
-      await Promise.reject('Unimplemented');
-      // TODO
-      // await updatePrReviewSummaryMutation.mutateAsync({
-      //   reviewId,
-      //   reviewBody
-      // });
+      await updatePrReviewSummaryMutation.mutateAsync({
+        pullRequestReviewId: reviewId,
+        body: reviewBody
+      });
     } catch (error) {
-      // TODO: Report?
+      reportQueryError('Unable to update review summary', error);
+      // Rethrow keeps us in edit mode.
       throw error;
     }
   };

@@ -2,12 +2,12 @@ import { TextEditor } from 'atom';
 import { CompositeDisposable, Disposable, Emitter } from 'atom';
 import pProps from 'p-props';
 import {
-  Match,
-  Ref,
-  Switch,
   createEffect,
   createResource,
-  createSignal
+  createSignal,
+  Match,
+  Ref,
+  Switch
 } from 'solid-js';
 
 import { BuildFilePatchOptions } from '../models/patch/builder';

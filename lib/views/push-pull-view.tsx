@@ -1,10 +1,10 @@
 import { TooltipManager } from 'atom';
 import cx from 'classnames';
-import { Show, createMemo, mergeProps } from 'solid-js';
+import { createMemo, mergeProps, Show } from 'solid-js';
 
 import Tooltip from '../atom/tooltip';
 
-import Branch, { AbstractBranch } from '../models/branch';
+import { AbstractBranch } from '../models/branch';
 import { AbstractRemote } from '../models/remote';
 
 type TileState = {

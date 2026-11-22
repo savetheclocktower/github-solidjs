@@ -1,11 +1,13 @@
-import { JSX, Show, mergeProps } from 'solid-js';
+import { CommandRegistry, Workspace } from 'atom';
+import { JSX, mergeProps, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import Panel from '../atom/panel';
-import { TabbableButton } from './tabbable';
-import { CommandRegistry, Workspace } from 'atom';
-import TabGroup from '../tab-group';
+
 import { GitError } from '../git-shell-out-strategy';
+import TabGroup from '../tab-group';
+
+import { TabbableButton } from './tabbable';
 
 interface DialogViewProps {
   // Customization
@@ -22,7 +24,7 @@ interface DialogViewProps {
   // State
   tabGroup: TabGroup;
   inProgress: boolean;
-  error?: GitError
+  error?: GitError;
 
   // Atom environment
   commands: CommandRegistry;
@@ -32,11 +34,11 @@ interface DialogViewProps {
   children: JSX.Element;
 }
 
-export default function DialogView (rawProps: DialogViewProps) {
+export default function DialogView(rawProps: DialogViewProps) {
   let props = mergeProps(
     {
       acceptEnabled: true,
-      acceptText: 'Accept',
+      acceptText: 'Accept'
     },
     rawProps
   );
@@ -45,28 +47,27 @@ export default function DialogView (rawProps: DialogViewProps) {
     <Panel workspace={props.workspace} location="modal">
       <div class="github-Dialog">
         <Commands registry={props.commands} target=".github-Dialog">
-          <Command command="core:confirm" callback={() => void props.accept()} />
+          <Command
+            command="core:confirm"
+            callback={() => void props.accept()}
+          />
           <Command command="core:cancel" callback={() => void props.cancel()} />
         </Commands>
-        <Show
-          when={props.prompt}
-        >
+        <Show when={props.prompt}>
           <header class="github-DialogPrompt">{props.prompt}</header>
         </Show>
         <main class="github-DialogForm">{props.children}</main>
         <footer class="github-DialogFooter">
           <div class="github-DialogInfo">
-            <Show
-              when={props.progressMessage && props.inProgress}
-            >
+            <Show when={props.progressMessage && props.inProgress}>
               <>
                 <span class="inline-block loading loading-spinner-small" />
-                <span class="github-DialogProgress-message">{props.progressMessage}</span>
+                <span class="github-DialogProgress-message">
+                  {props.progressMessage}
+                </span>
               </>
             </Show>
-            <Show
-              when={!!props.error}
-            >
+            <Show when={!!props.error}>
               <ul class="error-messages">
                 <li>{props.error!.userMessage ?? props.error!.message}</li>
               </ul>

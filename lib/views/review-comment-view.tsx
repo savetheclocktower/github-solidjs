@@ -107,7 +107,6 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
           {/* <EmojiReactionsController
             reactable={comment}
             tooltips={props.tooltips}
-            reportRelayError={props.reportRelayError}
           /> */}
         </div>
       </div>
@@ -118,8 +117,6 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
     <ActionableReviewView
       originalContent={props.comment}
       isPosting={props.isPosting}
-      confirm={props.confirm}
-      commands={props.commands}
       contentUpdater={props.updateComment}
       render={renderComment}
     />

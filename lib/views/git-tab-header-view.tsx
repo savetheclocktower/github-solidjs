@@ -1,5 +1,5 @@
 import path from 'path';
-import { For, createEffect } from 'solid-js';
+import { createEffect, For } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 

@@ -3,10 +3,9 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var solid = require('../../solid.js');
-var atom = require('atom');
 
 const CommandsContext = solid.createContext({});
-const CONTEXT_PROPS = ["registry", "target"];
+const CONTEXT_PROPS = ['registry', 'target'];
 function Commands(props) {
   let [commandProps] = solid.splitProps(props, CONTEXT_PROPS);
   return solid.createComponent(CommandsContext.Provider, {
@@ -29,15 +28,14 @@ function Commands(props) {
  */
 function Command(props) {
   const inheritedProps = solid.useContext(CommandsContext);
-  let subCommand = new atom.Disposable();
   solid.createEffect(() => {
-    if (!inheritedProps.registry || !inheritedProps.target) return;
-    subCommand?.dispose();
-    if (typeof inheritedProps.target === 'string') {
-      subCommand = inheritedProps.registry.add(inheritedProps.target, props.command, props.callback);
-    } else {
-      subCommand = inheritedProps.registry.add(inheritedProps.target, props.command, props.callback);
-    }
+    const {
+      registry,
+      target
+    } = inheritedProps;
+    if (!registry || !target) return;
+    const sub = registry.add(target, props.command, props.callback);
+    solid.onCleanup(() => sub.dispose());
   });
   return null;
 }

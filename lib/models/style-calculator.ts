@@ -21,7 +21,7 @@ export default class StyleCalculator {
    * Returns a {@link CompositeDisposable}; dispose of it when you want to stop
    * watching for configuration changes.
    */
-  startWatching (
+  startWatching(
     sourcePath: string,
     configsToWatch: string[],
     getStylesheetFn: (config: Config) => string
@@ -30,15 +30,13 @@ export default class StyleCalculator {
     const updateStyles = () => this.updateStyles(sourcePath, getStylesheetFn);
 
     for (let configToWatch of configsToWatch) {
-      subscriptions.add(
-        this.config.onDidChange(configToWatch, updateStyles)
-      );
+      subscriptions.add(this.config.onDidChange(configToWatch, updateStyles));
     }
     updateStyles();
     return subscriptions;
   }
 
-  updateStyles (
+  updateStyles(
     sourcePath: string,
     getStylesheetFn: (config: Config) => string
   ) {

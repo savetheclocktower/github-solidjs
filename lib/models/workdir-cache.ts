@@ -1,10 +1,10 @@
-import { configKey } from '../package-config';
 import fs from 'fs-extra';
 import path from 'path';
 
 import CompositeGitStrategy from '../composite-git-strategy';
 import { GitError } from '../git-shell-out-strategy';
 import { toNativePathSep } from '../helpers';
+import { configKey } from '../package-config';
 
 /**
  * Locate the nearest git working directory above a given starting point,
@@ -69,7 +69,6 @@ export default class WorkdirCache {
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
       if (atom.config.get(configKey('reportCannotLocateWorkspaceError'))) {
-        // eslint-disable-next-line no-console
         console.error(
           `Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`,
           e

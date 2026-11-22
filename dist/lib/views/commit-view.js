@@ -3,7 +3,6 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var lib_packageConfig = require('../package-config.js');
 var index$1 = require('../../index6.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
@@ -13,6 +12,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_models_author = require('../models/author.js');
 var lib_views_observeModel = require('./observe-model.js');
 require('../../_commonjsHelpers.js');

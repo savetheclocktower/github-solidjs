@@ -1,16 +1,8 @@
 import { InfiniteData, UseInfiniteQueryResult } from '@tanstack/solid-query';
 import { Disposable } from 'atom';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  on,
-  onCleanup,
-  onMount
-} from 'solid-js';
+import { createEffect, createMemo, on, onCleanup, onMount } from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
 
-import { wait } from '../helpers';
 import Console from '../utils/console';
 import Timer from '../utils/timer';
 import { QueryError } from '../views/query-error-view';

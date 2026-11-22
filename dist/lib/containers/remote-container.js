@@ -63,6 +63,7 @@ require('../views/create-pull-request-tile.js');
 require('./issueish-search-container.js');
 require('../items/reviews-item.js');
 require('../../graphql.web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');

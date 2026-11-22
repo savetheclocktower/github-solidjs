@@ -1,11 +1,11 @@
-import { UseQueryOptions, useQuery } from '@tanstack/solid-query';
+import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
 import {
   Accessor,
-  Match,
-  Switch,
   createEffect,
+  Match,
   mergeProps,
-  on
+  on,
+  Switch
 } from 'solid-js';
 
 import { Endpoint } from '../models/endpoint';
@@ -16,7 +16,7 @@ import IssueishListController, {
   ISSUEISH_LIST_CONTROLLER_RESULTS
 } from '../controllers/issueish-list-controller';
 
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { CHECK_RUN_PAGE_SIZE, CHECK_SUITE_PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';

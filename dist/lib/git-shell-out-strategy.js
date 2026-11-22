@@ -2,7 +2,6 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('./package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -20,6 +19,7 @@ require('../helpers.js');
 require('./models/author.js');
 require('./models/patch/file.js');
 var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+require('./package-config.js');
 require('./views/git-timings-view.js');
 require('./worker-manager.js');
 require('../_commonjsHelpers.js');

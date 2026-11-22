@@ -11,8 +11,10 @@ export default class TabGroup {
    *   when auto-focusing.
    */
   appendElement(element, autofocus) {
-    const lastNode = this.nodesByElement.get(this.lastElement) ??
-      { next: element, previous: element };
+    const lastNode = this.nodesByElement.get(this.lastElement) ?? {
+      next: element,
+      previous: element
+    };
     const next = lastNode.next;
     const previous = this.lastElement ?? element;
 
@@ -83,7 +85,7 @@ export default class TabGroup {
    * @param {Node} element The element from which to start.
    */
   before(element) {
-    const node = this.nodesByElement.get(element) || {previous: undefined};
+    const node = this.nodesByElement.get(element) || { previous: undefined };
     return node.previous;
   }
 
@@ -125,7 +127,7 @@ export default class TabGroup {
   /**
    * Tests whether this element already belongs to the tab group.
    */
-  hasElement (element) {
+  hasElement(element) {
     return this.nodesByElement.has(element);
   }
 }

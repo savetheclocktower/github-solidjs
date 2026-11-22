@@ -1,61 +1,30 @@
-import {
-  CommandRegistry,
-  NotificationManager,
-  TextEditorElement,
-  Workspace
-} from 'atom';
+import { TextEditorElement } from 'atom';
 import classnames from 'classnames';
-import { For, Show, createSignal, mergeProps } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
+import { useAtom } from '../atom-environment';
 
 import Branch from '../models/branch';
 import BranchSet from '../models/branch-set';
-import Repository from '../models/repository';
 
 import { GitError } from '../git-shell-out-strategy';
-import { EMPTY_FUNCTION, eventHasTargetValue } from '../helpers';
-
-const NULL_FUNCTION = () => null;
-
-// ATOM ENVIRONMENT
-// workspace: object
-// commands: object
-// notificationManager: object
-
-// MODEL
-// repository?: object
-// branches: BranchSetPropType
-// currentBranch: BranchPropType
-// checkout?: function
+import { eventHasTargetValue } from '../helpers';
 
 interface BranchMenuViewProps {
-  commands: CommandRegistry;
-  notificationManager: NotificationManager;
-  workspace: Workspace;
-
-  repository?: Repository;
   branches: BranchSet;
   currentBranch: Branch;
-  checkout(branchName: string, options: unknown): unknown;
+  checkout?(branchName: string, options: unknown): unknown;
 }
 
-export default function BranchMenuView(rawProps: BranchMenuViewProps) {
-  const props = mergeProps(
-    {
-      loadingComponent: NULL_FUNCTION,
-      emptyComponent: NULL_FUNCTION,
-      moreComponent: NULL_FUNCTION,
-      reviewsButton: NULL_FUNCTION,
-      onClickItem: EMPTY_FUNCTION
-    },
-    rawProps
-  );
+export default function BranchMenuView(props: BranchMenuViewProps) {
   let [createNew, setCreateNew] = createSignal<boolean>(false);
   let [checkedOutBranch, setCheckedOutBranch] = createSignal<string | null>(
     null
   );
+  const { commands } = useAtom();
+  let refEditorElement: TextEditorElement | undefined;
 
   const didSelectItem = async (event: Event) => {
     if (!eventHasTargetValue(event)) return;
@@ -69,12 +38,8 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
       let branchName = refEditorElement.getModel().getText().trim();
       await checkout(branchName, { createNew: true });
     } else {
-      // TODO: Weird magic with promises
-      // await new Promise((resolve) => {
-      //   setCreateNew(true);
-      // })
       setCreateNew(true);
-      // TODO: Schedule focus
+      refEditorElement?.focus();
     }
   };
 
@@ -86,18 +51,17 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
       track?: boolean;
     } = {}
   ) => {
-    if (!refEditorElement) return;
-    refEditorElement.classList.remove('is-focused');
+    refEditorElement?.classList.remove('is-focused');
     // TODO: Weird promise magic
     setCheckedOutBranch(branchName);
     try {
-      await props.checkout(branchName, options);
+      await props.checkout?.(branchName, options);
       // TODO: Weird promise magic
       setCheckedOutBranch(null);
       setCreateNew(false);
-      refEditorElement.getModel().setText('');
+      refEditorElement?.getModel().setText('');
     } catch (error) {
-      refEditorElement.classList.add('is-focused');
+      refEditorElement?.classList.add('is-focused');
       // TODO: Weird promise magic
       setCheckedOutBranch(null);
       if (!GitError.is(error)) throw error;
@@ -108,21 +72,14 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
     setCreateNew(false);
   };
 
-  let refEditorElement: TextEditorElement | undefined;
-
   let branchNames = () => {
     let result: string[] = [];
     for (let name of props.branches.getNames()) {
       if (name) result.push(name);
     }
-    let checkedOutBranchName = checkedOutBranch();
-    if (checkedOutBranchName) {
-      result.push(checkedOutBranchName);
-    } else {
-      let current = currentBranchName();
-      if (current && !result.includes(current)) {
-        result.push(current);
-      }
+    const pending = checkedOutBranch();
+    if (pending && !result.includes(pending)) {
+      result.push(pending);
     }
     return result;
   };
@@ -150,8 +107,8 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
 
   const iconClassNames = () =>
     classnames('github-BranchMenuView-item', 'icon', {
-      'icon-git-branch': !disableControls,
-      'icon-sync': disableControls
+      'icon-git-branch': !disableControls(),
+      'icon-sync': disableControls()
     });
 
   const newBranchEditor = (
@@ -164,14 +121,16 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
     </div>
   );
 
+  const selectedBranchName = () => checkedOutBranch() ?? currentBranchName();
+
   const selectBranchView = (
     <select
       class={branchSelectListClassNames()}
       onChange={didSelectItem}
       disabled={disableControls()}
-      value={currentBranchName()}
+      value={selectedBranchName()}
     >
-      <Show when={props.currentBranch.isDetached}>
+      <Show when={props.currentBranch.isDetached()}>
         <option value="detached" disabled={true}>
           {props.currentBranch.getName()}
         </option>
@@ -187,7 +146,7 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
   return (
     <div class="github-BranchMenuView">
       <Commands
-        registry={props.commands}
+        registry={commands}
         target=".github-BranchMenuView-editor atom-text-editor[mini]"
       >
         <Command
@@ -198,7 +157,7 @@ export default function BranchMenuView(rawProps: BranchMenuViewProps) {
         <Command command="core:confirm" callback={createBranch} />
       </Commands>
       <div class="github-BranchMenuView-selector">
-        <span class={iconClassNames()}></span>
+        <span class={iconClassNames()} />
         {newBranchEditor}
         {selectBranchView}
         <button

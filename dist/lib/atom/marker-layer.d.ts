@@ -1,5 +1,5 @@
-import { JSX, Ref } from 'solid-js';
 import type { DisplayMarkerLayer, MarkerLayer, TextEditor } from 'atom';
+import { JSX, Ref } from 'solid-js';
 interface ExtraBareMarkerLayerProps {
     editor?: TextEditor;
     external?: DisplayMarkerLayer | MarkerLayer;

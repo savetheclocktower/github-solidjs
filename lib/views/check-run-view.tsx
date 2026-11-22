@@ -4,7 +4,7 @@ import Octicon from '../atom/octicon';
 
 import { buildStatusFromCheckResult } from '../models/build-status';
 
-import { FragmentOf, ResultOf, graphql, readFragment } from '../graphql/index';
+import { FragmentOf, graphql, readFragment, ResultOf } from '../graphql/index';
 import { ActionMethods } from '../types/action-methods';
 
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';

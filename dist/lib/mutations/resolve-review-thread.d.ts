@@ -1,4 +1,5 @@
-export default function useResolvePrReviewThreadMutation(): import("@tanstack/solid-query").UseMutationResult<{
+import { Accessor } from 'solid-js';
+export default function useResolvePrReviewThreadMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
     resolveReviewThread: {
         thread: {
             id: string;

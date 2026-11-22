@@ -4,15 +4,14 @@ import {
   useInfiniteQuery
 } from '@tanstack/solid-query';
 import { Disposable } from 'atom';
-
 import { JSX } from 'solid-js/jsx-runtime';
 
 import {
   FragmentOf,
-  ResultOf,
-  VariablesOf,
   graphql,
-  readFragment
+  readFragment,
+  ResultOf,
+  VariablesOf
 } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';

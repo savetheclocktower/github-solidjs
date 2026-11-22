@@ -9,7 +9,10 @@ import { QueryResult as IssueishTooltipItemQueryResult } from '../items/issueish
 type IssueishTooltipContainerProps = IssueishTooltipItemQueryResult;
 
 type Resource = NonNullable<IssueishTooltipItemQueryResult['resource']>;
-type IssueishResource = Extract<Resource, { __typename: 'Issue' | 'PullRequest' }>;
+type IssueishResource = Extract<
+  Resource,
+  { __typename: 'Issue' | 'PullRequest' }
+>;
 
 const typeAndStateToIcon: Record<
   IssueishResource['__typename'],
@@ -63,13 +66,15 @@ export default function IssueishTooltipContainer(
               <h3 class="issueish-title">{resource().title}</h3>
             </div>
             <div class="issueish-badge-and-link">
-              <span class={cx('issueish-badge', 'badge', state().toLowerCase())}>
+              <span
+                class={cx('issueish-badge', 'badge', state().toLowerCase())}
+              >
                 <Octicon icon={icon()} />
                 {state().toLowerCase()}
               </span>
               <span class="issueish-link">
-                {resource().repository.owner.login}/{resource().repository.name}#
-                {resource().number}
+                {resource().repository.owner.login}/{resource().repository.name}
+                #{resource().number}
               </span>
             </div>
           </div>

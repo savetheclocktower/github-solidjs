@@ -1,11 +1,18 @@
 import type {
-AtomEnvironment,
-  Clipboard, CommandRegistry, Config, DeserializerManager, GrammarRegistry,
-  KeymapManager, NotificationManager, Project, StyleManager, TooltipManager,
+  AtomEnvironment,
+  Clipboard,
+  CommandRegistry,
+  Config,
+  DeserializerManager,
+  GrammarRegistry,
+  KeymapManager,
+  NotificationManager,
+  Project,
+  StyleManager,
+  TooltipManager,
   Workspace
 } from 'atom';
 import { createContext, JSX, untrack, useContext } from 'solid-js';
-
 
 /**
  * The parts of `AtomEnvironment` that components use. This is a subset of the
@@ -34,7 +41,7 @@ export interface AtomServices {
 
 const AtomServicesContext = createContext<AtomServices>();
 
-function atomServices (env: AtomEnvironment): AtomServices {
+function atomServices(env: AtomEnvironment): AtomServices {
   return {
     workspace: env.workspace,
     commands: env.commands,
@@ -68,6 +75,7 @@ export function AtomServicesProvider(props: {
 
 export function useAtom(): AtomServices {
   const services = useContext(AtomServicesContext);
-  if (!services) throw new Error('useAtom() called outside <AtomServicesProvider>');
+  if (!services)
+    throw new Error('useAtom() called outside <AtomServicesProvider>');
   return services;
 }

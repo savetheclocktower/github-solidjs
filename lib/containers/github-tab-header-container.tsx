@@ -1,7 +1,6 @@
-import { UseQueryOptions, createQuery, useQuery } from '@tanstack/solid-query';
+import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
 import { Disposable } from 'atom';
-
-import { Accessor, Match, Switch, createEffect, createMemo } from 'solid-js';
+import { Accessor, createEffect, createMemo, Match, Switch } from 'solid-js';
 
 import Author, { NULL_AUTHOR } from '../models/author';
 import { Endpoint } from '../models/endpoint';

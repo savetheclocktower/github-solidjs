@@ -1,8 +1,8 @@
 'use strict';
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
 var index = require('../../index2.js');
+var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-FilePatchView-metaControls><button>`),

@@ -1,4 +1,3 @@
-import { configKey } from './package-config';
 // @ts-ignore
 import remote from '@electron/remote';
 import * as childProcess from 'child_process';
@@ -17,7 +16,6 @@ import GitPromptServer from './git-prompt-server';
 import GitTempDir from './git-temp-dir';
 import {
   CO_AUTHOR_REGEX,
-  LINE_ENDING_REGEX,
   extractCoAuthorsAndRawCommitMessage,
   fileExists,
   getAtomHelperPath,
@@ -26,6 +24,7 @@ import {
   isBinary,
   isFileExecutable,
   isFileSymlink,
+  LINE_ENDING_REGEX,
   normalizeGitHelperPath,
   toGitPathSep,
   toNativePathSep
@@ -34,11 +33,12 @@ import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
 import File from './models/patch/file';
 import {
+  isStatusCode,
   RawStatusEntry,
   StatusName,
-  isStatusCode,
   statusNameForStatusCode
 } from './models/repository-states/state';
+import { configKey } from './package-config';
 import GitTimingsView, { Marker } from './views/git-timings-view';
 import WorkerManager from './worker-manager';
 
@@ -351,7 +351,6 @@ export default class GitShellOutStrategy {
     args: Arg[],
     options: GitShellOutStrategyExecOptions = GitShellOutStrategy.defaultExecArgs
   ): Promise<string> {
-    /* eslint-disable no-console, no-control-regex */
     const {
       stdin,
       useGitPromptServer,
@@ -424,9 +423,8 @@ export default class GitShellOutStrategy {
           env.ATOM_GITHUB_CREDENTIAL_PATH = normalizeGitHelperPath(
             gitTempDir.getCredentialHelperJs()
           );
-          env.ATOM_GITHUB_ELECTRON_PATH = normalizeGitHelperPath(
-            getAtomHelperPath()
-          );
+          env.ATOM_GITHUB_ELECTRON_PATH =
+            normalizeGitHelperPath(getAtomHelperPath());
           env.ATOM_GITHUB_SOCK_ADDR = gitPromptServer.getAddress();
 
           env.ATOM_GITHUB_WORKDIR_PATH = this.workingDir ?? undefined;

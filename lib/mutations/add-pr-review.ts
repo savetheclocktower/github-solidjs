@@ -1,9 +1,11 @@
-import { useMutation } from '@tanstack/solid-query';
+import { useMutation, useQueryClient } from '@tanstack/solid-query';
+import { Accessor } from 'solid-js';
 
 import { EMOJI_REACTIONS_CONTROLLER_REACTABLE } from '../controllers/emoji-reactions-controller';
 
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
-import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
+import { gqlMutation, useGithubClient } from '../hooks/use-github-client';
+import { KEYS } from '../queries/keys';
 
 const MUTATION = graphql(
   `
@@ -39,15 +41,19 @@ type MutationResult = ResultOf<typeof MUTATION>;
 /**
  * Submit a pull request review.
  */
-export default function useAddPrReviewMutation() {
+export default function useAddPrReviewMutation(prId: Accessor<string>) {
   const client = useGithubClient();
+  const queryClient = useQueryClient();
   return useMutation(() => ({
     async mutationFn(input: MutationInput) {
-      return await gqlQuery<MutationResult, MutationParams>(
+      return await gqlMutation<MutationResult, MutationParams>(
         client(),
         MUTATION,
         { input }
       );
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: KEYS.reviewAll(prId()) });
     }
   }));
 }

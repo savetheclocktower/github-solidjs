@@ -4,12 +4,12 @@ import { Disposable, Emitter, TextBuffer } from 'atom';
 import fs from 'fs-extra';
 import memoize from 'lodash.memoize';
 import {
-  For,
-  JSX,
-  Show,
   createMemo,
   createSignal,
+  For,
+  JSX,
   onCleanup,
+  Show,
   splitProps
 } from 'solid-js';
 import { render } from 'solid-js/web';
@@ -123,15 +123,17 @@ function MarkerTooltip(props: MarkerTooltipProps) {
         <code>{props.marker.label}</code>
       </strong>
       <ul style={ulStyles}>
-        {props.marker.getTimings().map(({ name, start, end }) => {
-          if (!end) return null;
-          let duration = end - start;
-          return (
-            <li>
-              {name}: {Math.floor((duration * 100) / 100)}ms
-            </li>
-          );
-        })}
+        <For each={props.marker.getTimings()}>
+          {({ name, start, end }) => {
+            if (!end) return null;
+            let duration = end - start;
+            return (
+              <li>
+                {name}: {Math.floor((duration * 100) / 100)}ms
+              </li>
+            );
+          }}
+        </For>
       </ul>
     </div>
   );
@@ -201,10 +203,12 @@ function MarkerSpan(props: MarkerSpanProps) {
       onMouseOver={handleMouseOver}
       onMouseOut={handleMouseOut}
     >
-      {percentages.map(({ color, percent }) => {
-        let style = { width: `${percent}%`, background: color };
-        return <span class="waterfall-marker-section" style={style} />;
-      })}
+      <For each={percentages}>
+        {({ color, percent }) => {
+          let style = { width: `${percent}%`, background: color };
+          return <span class="waterfall-marker-section" style={style} />;
+        }}
+      </For>
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { DisplayMarker, PointCompatible, TextEditor } from 'atom';
-import { Source } from './source';
-import { Position } from './position';
 import Banner from './banner';
+import { Position } from './position';
+import { Source } from './source';
 export default class Side {
     editor: TextEditor;
     marker: DisplayMarker;
@@ -15,7 +15,7 @@ export default class Side {
     getBannerMarker(): DisplayMarker;
     getSource(): Source;
     getBlockMarker(): DisplayMarker;
-    getBlockPosition(): "before" | "after" | "head" | "tail" | undefined;
+    getBlockPosition(): "head" | "tail" | "before" | "after" | undefined;
     getLineCSSClass(): string;
     getBannerCSSClass(): string;
     getBlockCSSClasses(): string;

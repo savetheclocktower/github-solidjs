@@ -34,8 +34,7 @@ type RegionWhenPartialCallbacks<T = unknown> = Partial<
  * `default` property as a fallback.
  */
 type RegionWhenCallbacks<T = unknown> =
-  | RegionWhenFullCallbacks<T>
-  | RegionWhenPartialCallbacks<T>;
+  RegionWhenFullCallbacks<T> | RegionWhenPartialCallbacks<T>;
 
 export class Region {
   static origin = '';

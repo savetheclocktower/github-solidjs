@@ -1,11 +1,11 @@
 'use strict';
 
-var lib_packageConfig = require('../package-config.js');
 var atom = require('atom');
 var eventKit = require('../../event-kit.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_createDialogView = require('../views/create-dialog-view.js');
 require('../atom-environment.js');
 require('../hooks/use-model-value.js');

@@ -59,7 +59,10 @@ type CreateDialogViewProps = {
   config: Config;
   workspace: Workspace;
   currentWindow: BaseWindow;
-} & ({ user: null; error: GitError } | { user: RepositoryHomeSelectionUser; error?: GitError });
+} & (
+  | { user: null; error: GitError }
+  | { user: RepositoryHomeSelectionUser; error?: GitError }
+);
 
 export default function CreateDialogView(props: CreateDialogViewProps) {
   let text = () => DIALOG_TEXT[props.request.identifier];

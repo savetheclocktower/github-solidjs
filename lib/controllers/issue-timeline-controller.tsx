@@ -1,5 +1,3 @@
-
-
 import { graphql } from '../graphql/index';
 import { CROSS_REFERENCED_EVENTS_VIEW_NODES } from '../views/timeline-items/cross-referenced-events-view';
 import { ISSUE_COMMENT_VIEW_ITEM } from '../views/timeline-items/issue-comment-view';

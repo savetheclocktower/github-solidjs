@@ -330,7 +330,7 @@ export async function fileExists(absoluteFilePath: string) {
 
 export async function isFileExecutable(absoluteFilePath: string) {
   const stat = await fs.stat(absoluteFilePath);
-  return stat.mode & fs.constants.S_IXUSR; // eslint-disable-line no-bitwise
+  return stat.mode & fs.constants.S_IXUSR;
 }
 
 export async function isFileSymlink(absoluteFilePath: string) {
@@ -478,7 +478,6 @@ export function extractCoAuthorsAndRawCommitMessage(commitMessage: string) {
   for (const line of commitMessage.split(LINE_ENDING_REGEX)) {
     const match = line.match(CO_AUTHOR_REGEX);
     if (match) {
-      // eslint-disable-next-line no-unused-vars
       const [_, name, email] = match;
       coAuthors.push(new Author(email, name));
     } else {

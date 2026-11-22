@@ -1,12 +1,9 @@
-
-import { JSX, createSignal } from 'solid-js';
+import { createSignal, JSX } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import EnableableOperation from '../models/enableable-operation';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
-
-import type { QueryResult as IssueishDetailContainerQueryResult } from '../containers/issueish-detail-container';
 
 import { GitError } from '../git-shell-out-strategy';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
@@ -38,8 +35,8 @@ export const PR_CHECKOUT_CONTROLLER_PULL_REQUEST = graphql(`
 type CheckoutStateName = 'hidden' | 'disabled' | 'busy' | 'current';
 type CheckoutStateCases<T> =
   | // Either some of the states along with a fallback `default` case…
-  (Partial<Record<CheckoutStateName, T>> & { default: T })
-  // …or all of the states with or without a fallback `default` case.
+    (Partial<Record<CheckoutStateName, T>> & { default: T })
+    // …or all of the states with or without a fallback `default` case.
   | (Record<CheckoutStateName, T> & { default?: T });
 
 class CheckoutState {

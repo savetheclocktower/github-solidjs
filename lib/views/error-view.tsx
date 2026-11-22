@@ -1,4 +1,4 @@
-import { For, Show, mergeProps } from 'solid-js';
+import { For, mergeProps, Show } from 'solid-js';
 
 interface ErrorViewProps {
   title?: string;

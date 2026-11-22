@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/solid-query';
 import { Workspace } from 'atom';
-import { Accessor, Match, Switch, createMemo, mergeProps } from 'solid-js';
+import { Accessor, createMemo, Match, mergeProps, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -12,7 +12,7 @@ import IssueishListController, {
   ISSUEISH_LIST_CONTROLLER_RESULTS
 } from '../controllers/issueish-list-controller';
 
-import { ResultOf, graphql } from '../graphql/index';
+import { graphql, ResultOf } from '../graphql/index';
 import { CHECK_RUN_PAGE_SIZE, CHECK_SUITE_PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';

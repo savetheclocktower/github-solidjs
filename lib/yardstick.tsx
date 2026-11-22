@@ -1,6 +1,7 @@
-import { configKey } from './package-config';
 import * as fs from 'fs-extra';
 import * as path from 'path';
+
+import { configKey } from './package-config';
 
 /**
  * The maximum number of marks within a single `DurationSet`. A `DurationSet`
@@ -31,7 +32,6 @@ class DurationSet {
     this.startTimestamp = performance.now();
 
     if (atom.config.get(configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log(
         '%cbegin %c%s:begin',
         'font-weight: bold',
@@ -41,7 +41,6 @@ class DurationSet {
     }
 
     if (atom.config.get(configKey('performanceToProfile'))) {
-      // eslint-disable-next-line no-console
       console.profile(this.name);
     }
   }
@@ -50,7 +49,6 @@ class DurationSet {
     const duration = performance.now() - this.startTimestamp;
 
     if (atom.config.get(configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log(
         '%cmark %c%s:%s %c%dms',
         'font-weight: bold',
@@ -76,7 +74,6 @@ class DurationSet {
     this.mark('finish');
 
     if (atom.config.get(configKey('performanceToProfile'))) {
-      // eslint-disable-next-line no-console
       console.profileEnd(this.name);
     }
   }
@@ -99,10 +96,12 @@ let durationSets: DurationSet[] = [];
 const ACTIVE_SETS = new Map();
 
 function shouldCapture(seriesName: string, eventName: string) {
-  const anyActive = (['Console', 'Directory', 'Profile'] as const).some((kind) => {
-    const value = atom.config.get(configKey(`performanceTo${kind}`));
-    return value !== '' && value !== false;
-  });
+  const anyActive = (['Console', 'Directory', 'Profile'] as const).some(
+    (kind) => {
+      const value = atom.config.get(configKey(`performanceTo${kind}`));
+      return value !== '' && value !== false;
+    }
+  );
   if (!anyActive) {
     return false;
   }
@@ -131,7 +130,6 @@ const Yardstick = {
     await fs.writeFile(fileName, payload, { encoding: 'utf8' });
 
     if (atom.config.get(configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log(
         '%csaved %c%d series to %s',
         'font-weight: bold',

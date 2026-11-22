@@ -50,8 +50,8 @@ require('../../event-kit.js');
 require('../models/conflicts/banner.js');
 require('../models/conflicts/marker-tools.js');
 require('../models/conflicts/parser/index.js');
-require('../models/conflicts/parser/noop-visitor.js');
 require('../models/conflicts/position.js');
+require('../models/conflicts/parser/noop-visitor.js');
 require('../models/conflicts/parser/adapter.js');
 require('../models/conflicts/separator.js');
 require('../models/conflicts/side.js');
@@ -186,10 +186,10 @@ require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
 require('../models/repository.js');
 require('../action-pipeline.js');
-require('../models/repository-states/loading.js');
-require('../models/repository-states/loading-guess.js');
 require('../models/repository-states/absent.js');
 require('../models/repository-states/absent-guess.js');
+require('../models/repository-states/loading.js');
+require('../models/repository-states/loading-guess.js');
 require('../models/repository-states/cloning.js');
 require('../models/repository-states/destroyed.js');
 require('../models/repository-states/empty.js');
@@ -232,9 +232,12 @@ require('../containers/reviews-container.js');
 require('./reviews-controller.js');
 require('../mutations/add-pr-review.js');
 require('../mutations/add-pr-review-comment.js');
+require('../mutations/delete-pr-review.js');
 require('../mutations/resolve-review-thread.js');
 require('../mutations/submit-pr-review.js');
 require('../mutations/unresolve-review-thread.js');
+require('../mutations/update-pr-review-comment.js');
+require('../mutations/update-pr-review-summary.js');
 require('../views/reviews-view.js');
 require('../views/actionable-review-view.js');
 require('../hooks/use-github-login.js');
@@ -708,27 +711,6 @@ function RootController(props) {
     });
     return await Promise.all(editorPromises);
   };
-  // TODO
-  const reportRelayError = (friendlyMessage, err) => {
-    const opts = {
-      dismissable: true
-    };
-    if (err.network) {
-      // Offline
-      opts.icon = 'alignment-unalign';
-      opts.description = "It looks like you're offline right now.";
-    } else if (err.responseText) {
-      // Transient error like a 500 from the API
-      opts.description = 'The GitHub API reported a problem.';
-      opts.detail = err.responseText;
-    } else if (err.errors) {
-      // GraphQL errors
-      opts.detail = err.errors.map(e => e.message).join('\n');
-    } else {
-      opts.detail = err.stack;
-    }
-    notifications.addError(friendlyMessage, opts);
-  };
   /**
    * Asynchronously count the conflict markers present in the file specified by
    * the full path.
@@ -1100,8 +1082,7 @@ function RootController(props) {
         },
         get loginModel() {
           return props.loginModel;
-        },
-        reportRelayError: reportRelayError
+        }
       })];
     }
   }), (() => {

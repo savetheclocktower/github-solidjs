@@ -1,4 +1,5 @@
-export default function useDeletePrReviewMutation(): import("@tanstack/solid-query").UseMutationResult<{
+import { Accessor } from 'solid-js';
+export default function useDeletePrReviewMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
     deletePullRequestReview: {
         pullRequestReview: {
             id: string;

@@ -2,17 +2,17 @@ import { TextEditor } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import {
-  Match,
-  Ref,
-  Switch,
   createEffect,
   createSignal,
+  Match,
   on,
-  onCleanup
+  onCleanup,
+  Ref,
+  Switch
 } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
-import Commit, { AbstractCommit } from '../models/commit';
+import { AbstractCommit } from '../models/commit';
 import ModelObserver from '../models/model-observer';
 import { AbstractRemote } from '../models/remote';
 import Repository from '../models/repository';

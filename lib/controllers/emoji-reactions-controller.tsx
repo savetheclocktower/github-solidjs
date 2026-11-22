@@ -7,7 +7,7 @@ import useRemoveReactionMutation from '../mutations/remove-reaction';
 import EmojiReactionsView, {
   EMOJI_REACTIONS_VIEW_REACTABLE
 } from '../views/emoji-reactions-view';
-import { QueryError, UnknownQueryError } from '../views/query-error-view';
+import { useReportQueryError } from '../views/query-error-view';
 
 export const EMOJI_REACTIONS_CONTROLLER_REACTABLE = graphql(
   `
@@ -31,6 +31,7 @@ export default function EmojiReactionsController(
 ) {
   const addReactionMutation = useAddReactionMutation();
   const removeReactionMutation = useRemoveReactionMutation();
+  const reportQueryError = useReportQueryError();
   const reactable = () =>
     readFragment(EMOJI_REACTIONS_CONTROLLER_REACTABLE, props.reactable);
 
@@ -41,10 +42,7 @@ export default function EmojiReactionsController(
         content
       });
     } catch (err) {
-      if (!QueryError.is(err)) {
-        throw new UnknownQueryError(err);
-      }
-      throw err;
+      reportQueryError('Unable to add reaction emoji', err);
     }
   };
 
@@ -55,10 +53,7 @@ export default function EmojiReactionsController(
         content
       });
     } catch (err) {
-      if (!QueryError.is(err)) {
-        throw new UnknownQueryError(err);
-      }
-      throw err;
+      reportQueryError('Unable to remove reaction emoji', err);
     }
   };
 

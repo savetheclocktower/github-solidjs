@@ -5,8 +5,8 @@ import {
   PathWatcher,
   TextBuffer,
   TextEditor,
-  Workspace,
-  watchPath
+  watchPath,
+  Workspace
 } from 'atom';
 import { CompositeDisposable, Disposable, Emitter } from 'event-kit';
 import path from 'path';
@@ -149,7 +149,7 @@ export default class WorkspaceChangeObserver {
 
     this.currentFileWatcher.onDidError((error) => {
       const workingDirectory = repository.getWorkingDirectoryPath();
-      // eslint-disable-next-line no-console
+
       console.warn(
         `Error in WorkspaceChangeObserver in ${workingDirectory}:`,
         error

@@ -7,16 +7,16 @@ import {
 import { Option } from '@thisbeyond/solid-select';
 import { CommandRegistry, TextBuffer } from 'atom';
 import {
-  For,
   createEffect,
   createMemo,
+  For,
   mergeProps,
   on,
   onCleanup,
   onMount
 } from 'solid-js';
 
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import TabGroup from '../tab-group';
@@ -179,7 +179,7 @@ export default function RepositoryHomeSelectionView(
     let pages = $query.data?.pages ?? [];
     let edges = pages.length
       ? pages.flatMap((page) => organizationsOf(page)?.edges ?? [])
-      : props.user.organizations.edges ?? [];
+      : (props.user.organizations.edges ?? []);
 
     for (let edge of edges) {
       if (!edge?.node) continue;
@@ -204,7 +204,6 @@ export default function RepositoryHomeSelectionView(
 
     return result;
   });
-
 
   const schedulePageLoad = () => {
     if ($query.hasNextPage && !$query.isFetchingNextPage) {

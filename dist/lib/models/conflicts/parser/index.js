@@ -1,7 +1,7 @@
 'use strict';
 
-var lib_models_conflicts_parser_noopVisitor = require('./noop-visitor.js');
 var lib_models_conflicts_position = require('../position.js');
+var lib_models_conflicts_parser_noopVisitor = require('./noop-visitor.js');
 
 class Result {
   constructor(remainingSteps) {

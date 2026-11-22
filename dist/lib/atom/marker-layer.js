@@ -2,12 +2,11 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-require('../../solid.js');
 require('atom');
+require('../../solid.js');
+require('../../helpers.js');
 require('./atom-text-editor.js');
 var lib_atom_markerLayer = require('../../marker.js');
-require('../../helpers.js');
-require('../../web.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -25,6 +24,7 @@ require('../items/file-patch-pane-item.js');
 require('./base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('../../web.js');
 
 
 

@@ -18,10 +18,7 @@ class Task<TResult = unknown> implements AbstractTask {
   resolve!: (value: TResult) => void;
   reject!: (reason?: any) => void;
 
-  constructor(
-    fn: () => Promise<TResult>,
-    parallel: boolean = true
-  ) {
+  constructor(fn: () => Promise<TResult>, parallel: boolean = true) {
     this.fn = fn;
     this.parallel = parallel;
     this.promise = new Promise((resolve, reject) => {
@@ -30,7 +27,7 @@ class Task<TResult = unknown> implements AbstractTask {
     });
   }
 
-  async execute () {
+  async execute() {
     try {
       let value = await this.fn.call(undefined);
       this.resolve(value);
@@ -39,11 +36,11 @@ class Task<TResult = unknown> implements AbstractTask {
     }
   }
 
-  runsInParallel () {
+  runsInParallel() {
     return this.parallel;
   }
 
-  runsInSerial () {
+  runsInSerial() {
     return !this.parallel;
   }
 
@@ -71,9 +68,11 @@ class AsyncQueue {
 
   disposed: boolean = false;
 
-  constructor(options: {
-    parallelism?: number
-  } = {}) {
+  constructor(
+    options: {
+      parallelism?: number;
+    } = {}
+  ) {
     this.parallelism = options.parallelism || 1;
     this.nonParallelizableOperation = false;
     this.tasksInProgress = 0;
@@ -99,16 +98,18 @@ class AsyncQueue {
    * Private: Consume items from the queue whenever there is capacity to run a
    * task.
    */
-  private processQueue () {
+  private processQueue() {
     if (
       this.queue.length === 0 ||
       this.nonParallelizableOperation ||
       this.disposed
-    ) return;
+    )
+      return;
 
     let [task] = this.queue;
 
-    let canRunParallelOp = task.runsInParallel() && this.tasksInProgress < this.parallelism;
+    let canRunParallelOp =
+      task.runsInParallel() && this.tasksInProgress < this.parallelism;
     let canRunSerialOp = task.runsInSerial() && this.tasksInProgress === 0;
 
     if (canRunSerialOp || canRunParallelOp) {
@@ -118,10 +119,7 @@ class AsyncQueue {
     }
   }
 
-  private async processTask (
-    task: AbstractTask,
-    runsInParallel: boolean
-  ) {
+  private async processTask(task: AbstractTask, runsInParallel: boolean) {
     if (this.disposed) return;
     this.tasksInProgress++;
 
@@ -137,7 +135,7 @@ class AsyncQueue {
     }
   }
 
-  dispose () {
+  dispose() {
     this.queue = [];
     this.disposed = true;
   }

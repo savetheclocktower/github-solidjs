@@ -3,7 +3,6 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var lib_packageConfig = require('../package-config.js');
 var remote = require('@electron/remote');
 var index$1 = require('../../index2.js');
 var eventKit = require('../../event-kit.js');
@@ -17,6 +16,7 @@ var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
 var lib_items_gitTabItemContext = require('../items/git-tab-item-context.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
 var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
@@ -26,8 +26,8 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('atom');
 require('../models/list-selection.js');
+require('atom');
 require('os');
 require('events');
 require('../models/author.js');
@@ -549,7 +549,6 @@ function StagingView(rawProps) {
       let item = prev?.findItem((each, key) => each.filePath === filePath && key === stagingStatus);
       if (!item) {
         // FIXME: make staging view display no selected item
-        // eslint-disable-next-line no-console
         console.log(`Unable to find item at path ${filePath} with staging status ${stagingStatus}`);
         // Leave the selection as it was.
         return prev;

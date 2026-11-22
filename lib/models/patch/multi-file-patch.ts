@@ -482,7 +482,6 @@ export default class MultiFilePatch {
   getBufferRowForDiffPosition = (fileName: string, diffRow: number) => {
     const offsetIndex = this.diffRowOffsetIndices.get(fileName);
     if (!offsetIndex) {
-      // eslint-disable-next-line no-console
       console.error(
         'Attempt to compute buffer row for invalid diff position: file not included',
         {
@@ -499,7 +498,6 @@ export default class MultiFilePatch {
     // TypeScript complains if it isn't present.
     const result = index.lowerBound({ diffRow, offset: 0 }).data();
     if (!result) {
-      // eslint-disable-next-line no-console
       console.error(
         'Attempt to compute buffer row for invalid diff position: diff row out of range',
         {

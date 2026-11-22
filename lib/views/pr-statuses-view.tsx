@@ -19,10 +19,10 @@ import {
 } from '../accumulators/check-suites-accumulator';
 import {
   FragmentOf,
-  ResultOf,
-  VariablesOf,
   graphql,
-  readFragment
+  readFragment,
+  ResultOf,
+  VariablesOf
 } from '../graphql/index';
 import { PAGE_SIZE, toSentence } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
@@ -261,7 +261,6 @@ export default function PullRequestStatusesView(
 
   const renderWithChecks = (result: CheckSuitesAccumulatorBundle) => {
     for (const err of result.errors) {
-      // eslint-disable-next-line no-console
       console.error(err);
     }
 

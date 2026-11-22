@@ -1,8 +1,8 @@
 import { RepositoryVisibility } from '@octokit/graphql-schema';
-import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 import { CommandRegistry, Config, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { GitError } from '../git-shell-out-strategy';
+import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 export type AcceptProps = {
     ownerID: string;
     name: string;

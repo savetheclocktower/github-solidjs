@@ -36,7 +36,6 @@ function handleClickEvent(event, url) {
     return openLinkInBrowser(url);
   }
 }
-// eslint-disable-next-line no-shadow
 function openIssueishLinkInNewTab(url, options = {}) {
   const uri = getAtomUriForGithubUrl(url);
   if (uri) {

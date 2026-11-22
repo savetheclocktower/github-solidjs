@@ -1,5 +1,5 @@
 import { KeymapManager, TextEditorElement } from 'atom';
-import { Show, createMemo } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import * as _ from 'underscore-plus';
 
 interface KeystrokeProps {

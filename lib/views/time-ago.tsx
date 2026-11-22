@@ -1,8 +1,8 @@
 import cx from 'classnames';
 import moment from 'moment';
 import {
-  type JSX,
   createSignal,
+  type JSX,
   mergeProps,
   onCleanup,
   onMount
@@ -88,7 +88,7 @@ export default function TimeAgo(rawProps: TimeAgoProps) {
       key={key}
       component={props.type}
       title={props.time}
-      className={classNames()}
+      class={classNames()}
     >
       {display}
     </Dynamic>

@@ -15,8 +15,8 @@ import Repository from '../models/repository';
 import RepositoryState from '../models/repository-states/state';
 
 import {
-  StagingCallbacks,
-  isStagingStatusCallback
+  isStagingStatusCallback,
+  StagingCallbacks
 } from '../git-shell-out-strategy';
 import { equalSets, isTextEditor } from '../helpers';
 import ChangedFileItem from '../items/changed-file-item';

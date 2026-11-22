@@ -11,7 +11,11 @@ interface GithubClientProviderProps {
     token: string;
     children: JSX.Element;
 }
+/**
+ * Makes a GraphQL request.
+ */
 export declare function gqlQuery<QR, QP extends AnyVariables = AnyVariables>(client: Client, query: DocumentInput<QR, QP>, variables?: QP): Promise<NonNullable<QR>>;
+export declare function gqlMutation<QR, QP extends AnyVariables = AnyVariables>(client: Client, mutation: DocumentInput<QR, QP>, variables?: QP): Promise<NonNullable<QR>>;
 export declare function GithubClientProvider(props: GithubClientProviderProps): JSX.Element;
 export declare function useGithubClientWithToken(token: Accessor<Token> | Resource<Token>): Accessor<Client>;
 export declare function useGithubClientToken(): Accessor<string | null>;

@@ -55,7 +55,6 @@ require('../mutations/remove-reaction.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -66,6 +65,7 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../worker-manager.js');
 require('electron');
@@ -112,6 +112,7 @@ require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
 require('../../graphql.web.js');
+require('../atom-environment.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../accumulators/review-comments-accumulator.js');
@@ -497,7 +498,6 @@ exports.LoadState = void 0;
 // switchToIssueish: PropTypes.func.isRequired,
 // onTitleChange: PropTypes.func.isRequired,
 // destroy: PropTypes.func.isRequired,
-// reportRelayError: PropTypes.func.isRequired,
 //
 // // Item context
 // itemType: ItemTypePropType.isRequired,

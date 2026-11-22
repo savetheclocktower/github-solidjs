@@ -8,9 +8,12 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 var lib_mutations_addPrReview = require('../mutations/add-pr-review.js');
 var lib_mutations_addPrReviewComment = require('../mutations/add-pr-review-comment.js');
+var lib_mutations_deletePrReview = require('../mutations/delete-pr-review.js');
 var lib_mutations_resolveReviewThread = require('../mutations/resolve-review-thread.js');
 var lib_mutations_submitPrReview = require('../mutations/submit-pr-review.js');
 var lib_mutations_unresolveReviewThread = require('../mutations/unresolve-review-thread.js');
+var lib_mutations_updatePrReviewComment = require('../mutations/update-pr-review-comment.js');
+var lib_mutations_updatePrReviewSummary = require('../mutations/update-pr-review-summary.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 var lib_views_reviewsView = require('../views/reviews-view.js');
 var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js');
@@ -45,6 +48,8 @@ require('../items/file-patch-pane-item.js');
 require('../models/author.js');
 require('./reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
+require('../queries/keys.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -58,7 +63,6 @@ require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
-require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
@@ -67,7 +71,6 @@ require('../views/time-ago.js');
 require('../../moment.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../package-config.js');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -76,6 +79,7 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../worker-manager.js');
 require('querystring');
@@ -114,7 +118,7 @@ function _interopNamespaceDefault(e) {
 
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
-// Milliseconds to update highlightedThreadIDs
+// Milliseconds to update `highlightedThreadIDs`.
 const FLASH_DELAY = 1500;
 const REVIEWS_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
     fragment reviewsController_repository on Repository {
@@ -150,11 +154,6 @@ const ImmutableSet = {
   }
 };
 function ReviewsController(props) {
-  const addReview = lib_mutations_addPrReview();
-  const addReviewComment = lib_mutations_addPrReviewComment();
-  const resolveReviewThread = lib_mutations_resolveReviewThread();
-  const submitReview = lib_mutations_submitPrReview();
-  const unresolveReviewThread = lib_mutations_unresolveReviewThread();
   const [contextLines, setContextLines] = solid.createSignal(4);
   const [postingToThreadID, setPostingToThreadID] = solid.createSignal(null);
   const [scrollToThreadID, setScrollToThreadID] = solid.createSignal(props.initThreadID);
@@ -162,8 +161,18 @@ function ReviewsController(props) {
   const [commentSectionOpen, setCommentSectionOpen] = solid.createSignal(true);
   const [threadIDsOpen, setThreadIDsOpen] = solid.createSignal(new Set(props.initThreadID ? [props.initThreadID] : []));
   const [highlightedThreadIDs, setHighlightedThreadIDs] = solid.createSignal(new Set());
+  const reportQueryError = lib_views_queryErrorView.useReportQueryError();
   const pr = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_PULL_REQUEST, props.pullRequest);
   const repo = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_REPOSITORY, props.repository);
+  const prId = () => pr().id;
+  const deleteReviewMutation = lib_mutations_deletePrReview(prId);
+  const addReview = lib_mutations_addPrReview(prId);
+  const addReviewComment = lib_mutations_addPrReviewComment(prId);
+  const resolveReviewThread = lib_mutations_resolveReviewThread(prId);
+  const submitReview = lib_mutations_submitPrReview(prId);
+  const unresolveReviewThread = lib_mutations_unresolveReviewThread(prId);
+  const updatePrReviewCommentMutation = lib_mutations_updatePrReviewComment(prId);
+  const updatePrReviewSummaryMutation = lib_mutations_updatePrReviewSummary(prId);
   const openFile = async (filePath, lineNumber) => {
     await props.workspace.open(path__namespace.join(props.workdir, filePath), {
       initialLine: lineNumber - 1,
@@ -242,27 +251,26 @@ function ReviewsController(props) {
     // fails, the `onError` callback will revert it.
     hideThreadID(thread.id);
     try {
-      resolveReviewThread.mutateAsync({
+      await resolveReviewThread.mutateAsync({
         threadId: thread.id
-        // viewerID: props.viewer.id,
-        // viewerLogin: props.viewer.login
       });
+      highlightThread(thread.id);
     } catch (err) {
       showThreadID(thread.id);
-      console.error('Unable to resolve the comment thread:', err);
+      reportQueryError('Unable to unresolve the comment thread', err);
     }
   };
   const unresolveThread = async thread => {
     if (!thread.viewerCanUnresolve) return;
     try {
-      unresolveReviewThread.mutateAsync({
+      await unresolveReviewThread.mutateAsync({
         threadId: thread.id
         // viewerID: props.viewer.id,
         // viewerLogin: props.viewer.login
       });
       highlightThread(thread.id);
     } catch (err) {
-      console.error('Unable to unresolve the comment thread:', err);
+      reportQueryError('Unable to unresolve the comment thread', err);
     }
   };
   const addSingleComment = async (commentBody, threadID, replyToID, commentPath, position, callbacks = {}) => {
@@ -295,22 +303,20 @@ function ReviewsController(props) {
       });
     } catch (error) {
       callbacks.didFailComment?.();
-      if (pendingReviewID !== null) {
+      if (pendingReviewID != null) {
         try {
-          await Promise.reject('Unimplemented');
-          // TODO
-          // await deleteReviewMutation.mutateAsync({
-          //   reviewID: pendingReviewID,
-          //   pullRequestID: props.pullRequest.id
-          // });
+          await deleteReviewMutation.mutateAsync({
+            pullRequestReviewId: pendingReviewID
+          }, {});
         } catch (e) {
           if (lib_views_queryErrorView.QueryError.is(error) && lib_views_queryErrorView.QueryError.is(e)) {
             error.addErrors(...(e.errors ?? []));
           } else {
-            console.warn('Unable to delete pending review', e);
+            reportQueryError('Unable to delete pending review', e);
           }
         }
       }
+      reportQueryError('Unable to update comment', error);
       // TODO: Report error?
     } finally {
       setPostingToThreadID(null);
@@ -318,27 +324,25 @@ function ReviewsController(props) {
   };
   const updateComment = async (commentId, commentBody) => {
     try {
-      await Promise.reject('Unimplemented');
-      // TODO
-      // await updatePrReviewCommentMutation.mutateAsync({
-      //   commentId,
-      //   commentBody
-      // });
+      await updatePrReviewCommentMutation.mutateAsync({
+        pullRequestReviewCommentId: commentId,
+        body: commentBody
+      });
     } catch (error) {
-      // TODO: Report?
+      reportQueryError('Unable to update comment', error);
+      // Rethrow keeps us in edit mode.
       throw error;
     }
   };
   const updateSummary = async (reviewId, reviewBody) => {
     try {
-      await Promise.reject('Unimplemented');
-      // TODO
-      // await updatePrReviewSummaryMutation.mutateAsync({
-      //   reviewId,
-      //   reviewBody
-      // });
+      await updatePrReviewSummaryMutation.mutateAsync({
+        pullRequestReviewId: reviewId,
+        body: reviewBody
+      });
     } catch (error) {
-      // TODO: Report?
+      reportQueryError('Unable to update review summary', error);
+      // Rethrow keeps us in edit mode.
       throw error;
     }
   };

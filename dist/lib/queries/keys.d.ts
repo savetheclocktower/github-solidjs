@@ -29,4 +29,8 @@ export declare const KEYS: {
     reviewsContainerQuery: (owner: string, repo: string, number: number) => (string | number)[];
     reviewSummariesAccumulator: (id: string) => string[];
     userMentionTooltipItem: (username: string) => string[];
+    reviewAll: (prId: string) => string[];
+    reviewComments: (prId: string) => string[];
+    reviewSummaries: (prId: string) => string[];
+    reviewThreads: (prId: string) => string[];
 };

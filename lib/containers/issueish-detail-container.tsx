@@ -8,15 +8,14 @@ import {
   TooltipManager,
   Workspace
 } from 'atom';
-
 import pProps from 'p-props';
 import {
   Accessor,
+  createResource,
   Match,
   Ref,
   Resource,
-  Switch,
-  createResource
+  Switch
 } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
@@ -31,13 +30,7 @@ import IssueishDetailController, {
 
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
-import {
-  FragmentOf,
-  ResultOf,
-  VariablesOf,
-  graphql,
-  readFragment
-} from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import {
   CHECK_RUN_PAGE_SIZE,
   CHECK_SUITE_PAGE_SIZE,
@@ -58,7 +51,6 @@ import GithubLoginView from '../views/github-login-view';
 // import GithubLoginView from '../views/github-login-view';
 // import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
-import { PR_DETAIL_VIEW_REPOSITORY } from '../views/pr-detail-view';
 // import QueryErrorView from '../views/query-error-view';
 import QueryErrorView, { QueryError } from '../views/query-error-view';
 
@@ -490,7 +482,6 @@ export enum LoadState {
 // switchToIssueish: PropTypes.func.isRequired,
 // onTitleChange: PropTypes.func.isRequired,
 // destroy: PropTypes.func.isRequired,
-// reportRelayError: PropTypes.func.isRequired,
 //
 // // Item context
 // itemType: ItemTypePropType.isRequired,

@@ -1,61 +1,104 @@
-import { Match, Switch, splitProps } from 'solid-js';
+import { CombinedError } from '@urql/core';
+import { NotificationOptions } from 'atom';
+import { Match, splitProps, Switch } from 'solid-js';
+
+import { useAtom } from '../atom-environment';
 
 import ErrorView from './error-view';
 import GithubLoginView from './github-login-view';
 
-function isErrorWithMessage(item: any): item is { message: string } {
-  if (typeof item !== 'object' || item == null) return false;
-  return typeof item.message === 'string';
+// URQL doesn't export this, but we can derive it.
+export type GraphQLError = CombinedError['graphQLErrors'][number];
+
+export function useReportQueryError() {
+  const { notifications } = useAtom();
+  return (friendlyMessage: string, err: unknown) => {
+    const opts: NotificationOptions = { dismissable: true };
+
+    if (QueryError.is(err)) {
+      if (err.isOffline) {
+        opts.icon = 'alignment-unalign';
+        opts.description = 'It looks like you’re offline right now.';
+      } else if (err.networkError) {
+        opts.description = 'The GitHub API reported an error.';
+        opts.detail =
+          `${err.response?.status ?? ''} ${err.networkError.message}`.trim();
+      } else {
+        opts.detail = err.graphQLErrors.map((e) => e.message).join('\n');
+      }
+    } else if (err instanceof Error) {
+      opts.detail = err.stack;
+    }
+
+    notifications.addError(friendlyMessage, opts);
+  };
 }
 
+/**
+ * The base class for any errors encountered during GraphQL requests.
+ */
 export class QueryError extends Error {
   static is(error: any): error is QueryError {
     return error instanceof QueryError;
   }
 
+  static fromCombinedError(err: CombinedError) {
+    return new QueryError(err.message, {
+      cause: err,
+      networkError: err.networkError,
+      graphQLErrors: err.graphQLErrors,
+      status:
+        typeof err.response?.status === 'number'
+          ? err.response.status
+          : undefined
+    });
+  }
+
   name = 'QueryError';
+
+  /** The request never got a GraphQL response (offline, DNS/HTTP failure). */
+  readonly networkError?: Error;
+
+  /** Errors the API reported in its response. */
+  readonly graphQLErrors: GraphQLError[];
+
+  /** HTTP status (when we make it to a response). */
+  readonly status?: number;
+
   errors?: Array<{ message: string }>;
   response?: { status: number };
   responseText?: string;
 
-  constructor(message: string, errors?: Array<{ message: string }>) {
-    super(message);
-    this.errors = errors;
+  constructor(
+    message: string,
+    options: {
+      cause?: unknown;
+      networkError?: Error;
+      graphQLErrors?: GraphQLError[];
+      status?: number;
+    } = {}
+  ) {
+    super(message, { cause: options.cause });
+    this.networkError = options.networkError;
+    this.graphQLErrors = options.graphQLErrors ?? [];
+    this.status = options.status;
   }
 
   addErrors(...errors: Array<{ message: string }>) {
     this.errors ??= [];
     return this.errors.push(...errors);
   }
-}
 
-export class UnknownQueryError extends QueryError {
-  name = 'UnknownQueryError';
-
-  constructor(error: unknown) {
-    let message = isErrorWithMessage(error)
-      ? error.message
-      : typeof error === 'string'
-      ? error
-      : 'Unknown error';
-    super(message);
-    this.errors = [];
-    if (isErrorWithMessage(error)) {
-      this.addErrors(error);
-    }
+  get isOffline() {
+    return !!this.networkError && this.status === undefined;
   }
 }
-// export interface QueryError {
-//   name: string;
-//   message: string;
-//   stack: string;
-//   response?: {
-//     status: number;
-//   };
-//   responseText?: string;
-//   errors?: Array<{ message: string }>;
-// }
-//
+
+/** The API returned neither data nor an error. */
+export class UnknownQueryError extends QueryError {
+  name = 'UnknownQueryError';
+}
+
 interface QueryErrorViewProps {
   error: QueryError;
   login(validToken: string): unknown;

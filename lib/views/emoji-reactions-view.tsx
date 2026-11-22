@@ -1,6 +1,6 @@
 import { Disposable, TooltipManager } from 'atom';
 import cx from 'classnames';
-import { For, Show, createSignal } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 
 import Tooltip from '../atom/tooltip';
 

@@ -7735,7 +7735,7 @@ async function fileExists(absoluteFilePath) {
 }
 async function isFileExecutable(absoluteFilePath) {
   const stat = await index.libExports.stat(absoluteFilePath);
-  return stat.mode & index.libExports.constants.S_IXUSR; // eslint-disable-line no-bitwise
+  return stat.mode & index.libExports.constants.S_IXUSR;
 }
 async function isFileSymlink(absoluteFilePath) {
   const stat = await index.libExports.lstat(absoluteFilePath);
@@ -7862,7 +7862,6 @@ function extractCoAuthorsAndRawCommitMessage(commitMessage) {
   for (const line of commitMessage.split(LINE_ENDING_REGEX)) {
     const match = line.match(CO_AUTHOR_REGEX);
     if (match) {
-      // eslint-disable-next-line no-unused-vars
       const [_, name, email] = match;
       coAuthors.push(new lib_models_author.default(email, name));
     } else {

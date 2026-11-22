@@ -1,18 +1,24 @@
-import { Show, mergeProps } from 'solid-js';
+import { mergeProps, Show } from 'solid-js';
+
 import Octicon from '../atom/octicon';
 
 interface ChangedFilesCountViewProps {
-  changedFilesCount: number
-  mergeConflictsPresent?: boolean
-  didClick(): unknown
+  changedFilesCount: number;
+  mergeConflictsPresent?: boolean;
+  didClick(): unknown;
 }
 
-export default function ChangedFilesCountView (rawProps: ChangedFilesCountViewProps) {
-  const props = mergeProps({
-    changedFilesCount: 0,
-    mergeConflictsPresent: false,
-    didClick: () => {}
-  }, rawProps);
+export default function ChangedFilesCountView(
+  rawProps: ChangedFilesCountViewProps
+) {
+  const props = mergeProps(
+    {
+      changedFilesCount: 0,
+      mergeConflictsPresent: false,
+      didClick: () => {}
+    },
+    rawProps
+  );
 
   const handleClick = () => props.didClick();
 

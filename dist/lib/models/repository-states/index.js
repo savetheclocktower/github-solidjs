@@ -1,9 +1,9 @@
 'use strict';
 
-var lib_models_repositoryStates_loading = require('./loading.js');
-var lib_models_repositoryStates_loadingGuess = require('./loading-guess.js');
 var lib_models_repositoryStates_absent = require('./absent.js');
 var lib_models_repositoryStates_absentGuess = require('./absent-guess.js');
+var lib_models_repositoryStates_loading = require('./loading.js');
+var lib_models_repositoryStates_loadingGuess = require('./loading-guess.js');
 require('./cloning.js');
 require('./destroyed.js');
 require('./empty.js');
@@ -11,7 +11,6 @@ require('./initializing.js');
 require('./present.js');
 require('./too-large.js');
 require('../../../git-shell-out-strategy.js');
-require('../../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -41,6 +40,7 @@ require('../../atom/base-pane-item.js');
 require('../author.js');
 require('../../git-temp-dir.js');
 require('../patch/file.js');
+require('../../package-config.js');
 require('../../views/git-timings-view.js');
 require('../../../web.js');
 require('../../../solid.js');
@@ -72,7 +72,7 @@ require('../event-logger.js');
 
 
 
-exports.Loading = lib_models_repositoryStates_loading;
-exports.LoadingGuess = lib_models_repositoryStates_loadingGuess;
 exports.Absent = lib_models_repositoryStates_absent;
 exports.AbsentGuess = lib_models_repositoryStates_absentGuess;
+exports.Loading = lib_models_repositoryStates_loading;
+exports.LoadingGuess = lib_models_repositoryStates_loadingGuess;

@@ -20,7 +20,7 @@ function Button(rawProps) {
   }, rawProps);
   let [_, buttonProps] = solid.splitProps(props, EXTRA_BUTTON_PROPS);
   let classNames = () => index.classnames('btn', props.class, {
-    'icon': !!props.icon,
+    icon: !!props.icon,
     [`icon-${props.icon}`]: !!props.icon,
     [`btn-${props.size}`]: !!props.size && props.size !== 'md'
   });

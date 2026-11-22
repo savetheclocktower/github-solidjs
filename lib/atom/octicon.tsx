@@ -1,8 +1,8 @@
-import { JSX, Show, splitProps } from 'solid-js';
 import classnames from 'classnames';
+import { JSX, Show, splitProps } from 'solid-js';
 
 type OcticonName = string;
-type SVGBundle = { viewBox: string, element: JSX.Element };
+type SVGBundle = { viewBox: string; element: JSX.Element };
 
 // For any Octicons that must be rendered as SVGs instead of within an icon
 // font.
@@ -24,15 +24,15 @@ const SVG: Record<OcticonName, SVGBundle> = {
  */
 type OcticonProps = JSX.HTMLAttributes<HTMLSpanElement> & {
   /** The name of the icon to use. Do not prepend `icon-`. */
-  icon: string
+  icon: string;
   /** Any additional class names you wish to add to the element. */
-  class?: string
+  class?: string;
 };
 
 /**
  * Render an Octicon.
  */
-export default function Octicon (props: OcticonProps) {
+export default function Octicon(props: OcticonProps) {
   let [others, _] = splitProps(props, ['icon']);
   const svgContent = SVG[props.icon];
   const classNames = classnames('icon', props.class, {
@@ -43,10 +43,10 @@ export default function Octicon (props: OcticonProps) {
     <>
       <Show when={svgContent}>
         <span {...others} class={classNames}>
-        <svg viewBox={svgContent.viewBox} xmlns="http://www.w3.org/2000/svg">
-          {svgContent.element}
-        </svg>
-      </span>
+          <svg viewBox={svgContent.viewBox} xmlns="http://www.w3.org/2000/svg">
+            {svgContent.element}
+          </svg>
+        </span>
       </Show>
       <Show when={!svgContent}>
         <span {...others} class={classNames} />

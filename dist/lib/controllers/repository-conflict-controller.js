@@ -1,13 +1,13 @@
 'use strict';
 
 var web = require('../../web.js');
-var lib_packageConfig = require('../package-config.js');
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_controllers_editorConflictController = require('./editor-conflict-controller.js');
 require('atom');
 require('../../index.js');
@@ -31,8 +31,8 @@ require('../models/conflicts/conflict.js');
 require('../models/conflicts/banner.js');
 require('../models/conflicts/marker-tools.js');
 require('../models/conflicts/parser/index.js');
-require('../models/conflicts/parser/noop-visitor.js');
 require('../models/conflicts/position.js');
+require('../models/conflicts/parser/noop-visitor.js');
 require('../models/conflicts/parser/adapter.js');
 require('../models/conflicts/separator.js');
 require('../models/conflicts/side.js');

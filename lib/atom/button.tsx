@@ -3,13 +3,13 @@ import { JSX, mergeProps, splitProps } from 'solid-js';
 
 interface ExtraButtonProps {
   /** Any class names to add in addition to the defaults. */
-  class?: string
+  class?: string;
   /** The name of the icon to apply to the button. */
-  icon?: string
+  icon?: string;
   /** Content to render within the button. */
-  children?: JSX.Element
+  children?: JSX.Element;
   /** The size of the button. Defaults to `md`. */
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 /**
@@ -17,7 +17,8 @@ interface ExtraButtonProps {
  * `button` element may be provided in addition to the props defined in
  * {@link ExtraButtonProps}.
  */
-export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & ExtraButtonProps;
+export type ButtonProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> &
+  ExtraButtonProps;
 
 const EXTRA_BUTTON_PROPS: Array<keyof ExtraButtonProps> = [
   'class',
@@ -30,33 +31,33 @@ const EXTRA_BUTTON_PROPS: Array<keyof ExtraButtonProps> = [
  * Construct a button.
  */
 export default function Button(rawProps: ButtonProps) {
-  let props = mergeProps({
-    icon: null,
-    size: 'md'
-  }, rawProps);
+  let props = mergeProps(
+    {
+      icon: null,
+      size: 'md'
+    },
+    rawProps
+  );
 
-  let [_, buttonProps] = splitProps(props, EXTRA_BUTTON_PROPS)
+  let [_, buttonProps] = splitProps(props, EXTRA_BUTTON_PROPS);
 
-  let classNames = () => cx('btn', props.class, {
-    'icon': !!props.icon,
-    [`icon-${props.icon}`]: !!props.icon,
-    [`btn-${props.size}`]: !!props.size && props.size !== 'md'
-  });
+  let classNames = () =>
+    cx('btn', props.class, {
+      icon: !!props.icon,
+      [`icon-${props.icon}`]: !!props.icon,
+      [`btn-${props.size}`]: !!props.size && props.size !== 'md'
+    });
 
   return (
-    <button
-      type="button"
-      class={classNames()}
-      {...buttonProps}
-    >
+    <button type="button" class={classNames()} {...buttonProps}>
       {props.children}
     </button>
-  )
+  );
 }
 
 interface ExtraButtonGroupProps {
   /** The size of the button group. Defaults to `md`. */
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg';
 }
 
 /**
@@ -64,16 +65,17 @@ interface ExtraButtonGroupProps {
  * a `div` element may be provided in addition to the props defined in {@link
  * ExtraButtonGroupProps}.
  */
-type ButtonGroupProps = JSX.HTMLAttributes<HTMLDivElement> & ExtraButtonGroupProps
-
+type ButtonGroupProps = JSX.HTMLAttributes<HTMLDivElement> &
+  ExtraButtonGroupProps;
 
 /**
  * Construct a button group.
  */
 export function ButtonGroup(props: ButtonGroupProps) {
-  let classNames = () => cx('btn-group', {
-    [`btn-group-${props.size}`]: !!props.size && props.size !== 'md'
-  });
+  let classNames = () =>
+    cx('btn-group', {
+      [`btn-group-${props.size}`]: !!props.size && props.size !== 'md'
+    });
 
   let [_, divProps] = splitProps(props, ['children', 'class', 'size']);
 

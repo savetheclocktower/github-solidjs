@@ -2,9 +2,9 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var lib_packageConfig = require('../package-config.js');
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_models_author = require('./author.js');
 var lib_models_modelObserver = require('./model-observer.js');

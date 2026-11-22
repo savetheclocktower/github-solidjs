@@ -1,8 +1,8 @@
 import moment from 'moment';
 import { emojify } from 'node-emoji';
-import { Show, createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
-import { ResultOf, graphql } from '../graphql/index';
+import { graphql, ResultOf } from '../graphql/index';
 
 const AVATAR_ALT_TEXT = 'committer avatar';
 

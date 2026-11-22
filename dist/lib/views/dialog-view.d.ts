@@ -1,7 +1,7 @@
-import { JSX } from 'solid-js';
 import { CommandRegistry, Workspace } from 'atom';
-import TabGroup from '../tab-group';
+import { JSX } from 'solid-js';
 import { GitError } from '../git-shell-out-strategy';
+import TabGroup from '../tab-group';
 interface DialogViewProps {
     prompt?: string;
     progressMessage?: string;

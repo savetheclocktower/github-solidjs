@@ -1,15 +1,16 @@
-import {
-  CompositeDisposable,
-  Dock,
-  ErrorNotificationOptions,
-  Workspace,
-  WorkspaceCenter
-} from 'atom';
+import { CompositeDisposable, Dock, Workspace, WorkspaceCenter } from 'atom';
 import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
 import * as path from 'path';
-import { createEffect, createSignal, on, onCleanup, Show, untrack } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  on,
+  onCleanup,
+  Show,
+  untrack
+} from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import PaneItemHost from '../atom/pane-item-host';
@@ -64,7 +65,6 @@ import { openIssueishItem } from '../views/open-issueish-dialog';
 
 import DialogsController, {
   AbstractDialogRequest,
-  DialogRequest,
   DialogRequests
 } from './dialogs-controller';
 import RepositoryConflictController from './repository-conflict-controller';
@@ -148,7 +148,8 @@ export default function RootController(props: RootControllerProps) {
 
   const closeDialog = () => setCurrentDialogRequest(DialogRequests.null);
 
-  const [currentDialogRequest, setCurrentDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
+  const [currentDialogRequest, setCurrentDialogRequest] =
+    createSignal<AbstractDialogRequest>(DialogRequests.null);
 
   const openInitializeDialog = async (
     dirPath: string | undefined = undefined
@@ -158,9 +159,7 @@ export default function RootController(props: RootControllerProps) {
       // contains the path of the buffer in current editor.
       const activeEditor = workspace.getActiveTextEditor();
       if (activeEditor && activeEditor.getPath()) {
-        const [projectPath] = project.relativizePath(
-          activeEditor.getPath()!
-        );
+        const [projectPath] = project.relativizePath(activeEditor.getPath()!);
         if (projectPath) dirPath = projectPath;
       }
     }
@@ -545,7 +544,8 @@ export default function RootController(props: RootControllerProps) {
     try {
       const workdir = repository.getWorkingDirectoryPath();
       const results = await repository.restoreLastDiscardInTempFiles(
-        () => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.', workdir),
+        () =>
+          ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.', workdir),
         partialDiscardFilePath
       );
       if (results.length === 0) return;
@@ -558,7 +558,6 @@ export default function RootController(props: RootControllerProps) {
       if (e.stdErr.match(/fatal: Not a valid object name/)) {
         cleanUpHistoryForFilePaths(filePaths, partialDiscardFilePath);
       } else {
-
         console.error(e);
       }
     }
@@ -665,28 +664,6 @@ export default function RootController(props: RootControllerProps) {
     return await Promise.all(editorPromises);
   };
 
-  // TODO
-  const reportRelayError = (friendlyMessage: string, err: any) => {
-    const opts: ErrorNotificationOptions = { dismissable: true };
-
-    if (err.network) {
-      // Offline
-      opts.icon = 'alignment-unalign';
-      opts.description = "It looks like you're offline right now.";
-    } else if (err.responseText) {
-      // Transient error like a 500 from the API
-      opts.description = 'The GitHub API reported a problem.';
-      opts.detail = err.responseText;
-    } else if (err.errors) {
-      // GraphQL errors
-      opts.detail = err.errors.map((e: any) => e.message).join('\n');
-    } else {
-      opts.detail = err.stack;
-    }
-
-    notifications.addError(friendlyMessage, opts);
-  };
-
   /**
    * Asynchronously count the conflict markers present in the file specified by
    * the full path.
@@ -761,7 +738,7 @@ export default function RootController(props: RootControllerProps) {
         const subs = new CompositeDisposable(
           repo.onDidChangeState(({ to }) => setRepositoryState(to)),
           repo.onPullError(() => gitTabTracker.ensureVisible())
-        )
+        );
         onCleanup(() => subs.dispose());
       }
     )
@@ -905,47 +882,47 @@ export default function RootController(props: RootControllerProps) {
       <>
         <PaneItemHost type={GitTabItem}>
           {(item) => (
-          <GitTabItemView
-            item={item}
-            repository={props.repository}
-            repositoryState={repositoryState()!}
-            loginModel={props.loginModel}
-            contextLocked={props.contextLocked}
-            resolutionProgress={props.resolutionProgress}
-            changeWorkingDirectory={props.changeWorkingDirectory}
-            setContextLock={props.setContextLock}
-            openInitializeDialog={openInitializeDialog}
-            ensureGitTab={gitTabTracker.ensureVisible}
-            openFiles={openFiles}
-            discardWorkDirChangesForPaths={discardWorkDirChangesForPaths}
-            undoLastDiscard={undoLastDiscard}
-            refreshResolutionProgress={refreshResolutionProgress}
-            currentWorkDir={props.currentWorkDir}
-            getCurrentWorkDirs={getCurrentWorkDirs}
-            onDidChangeWorkDirs={onDidChangeWorkDirs}
-          />
+            <GitTabItemView
+              item={item}
+              repository={props.repository}
+              repositoryState={repositoryState()!}
+              loginModel={props.loginModel}
+              contextLocked={props.contextLocked}
+              resolutionProgress={props.resolutionProgress}
+              changeWorkingDirectory={props.changeWorkingDirectory}
+              setContextLock={props.setContextLock}
+              openInitializeDialog={openInitializeDialog}
+              ensureGitTab={gitTabTracker.ensureVisible}
+              openFiles={openFiles}
+              discardWorkDirChangesForPaths={discardWorkDirChangesForPaths}
+              undoLastDiscard={undoLastDiscard}
+              refreshResolutionProgress={refreshResolutionProgress}
+              currentWorkDir={props.currentWorkDir}
+              getCurrentWorkDirs={getCurrentWorkDirs}
+              onDidChangeWorkDirs={onDidChangeWorkDirs}
+            />
           )}
         </PaneItemHost>
 
         <PaneItemHost type={GithubTabItem}>
           {(item) => (
-          <GithubTabItemView
-            item={item}
-            workspace={workspace}
-            repository={props.repository}
-            loginModel={props.loginModel}
-            commands={commands}
-            currentWorkDir={props.currentWorkDir}
-            getCurrentWorkDirs={getCurrentWorkDirs}
-            onDidChangeWorkDirs={onDidChangeWorkDirs}
-            contextLocked={props.contextLocked}
-            setContextLock={props.setContextLock}
-            changeWorkingDirectory={props.changeWorkingDirectory}
-            openCreateDialog={openCreateDialog}
-            openPublishDialog={openPublishDialog}
-            openCloneDialog={openCloneDialog}
-            openGitTab={gitTabTracker.toggleFocus}
-          />
+            <GithubTabItemView
+              item={item}
+              workspace={workspace}
+              repository={props.repository}
+              loginModel={props.loginModel}
+              commands={commands}
+              currentWorkDir={props.currentWorkDir}
+              getCurrentWorkDirs={getCurrentWorkDirs}
+              onDidChangeWorkDirs={onDidChangeWorkDirs}
+              contextLocked={props.contextLocked}
+              setContextLock={props.setContextLock}
+              changeWorkingDirectory={props.changeWorkingDirectory}
+              openCreateDialog={openCreateDialog}
+              openPublishDialog={openPublishDialog}
+              openCloneDialog={openCloneDialog}
+              openGitTab={gitTabTracker.toggleFocus}
+            />
           )}
         </PaneItemHost>
 
@@ -1074,7 +1051,6 @@ export default function RootController(props: RootControllerProps) {
           commands={commands}
           localRepository={props.repository}
           loginModel={props.loginModel}
-          reportRelayError={reportRelayError}
         />
       </Show>
       <span ref={(_node) => setRendered(true)} />

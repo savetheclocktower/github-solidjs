@@ -4851,7 +4851,6 @@ exports.LoadState = void 0;
 // switchToIssueish: PropTypes.func.isRequired,
 // onTitleChange: PropTypes.func.isRequired,
 // destroy: PropTypes.func.isRequired,
-// reportRelayError: PropTypes.func.isRequired,
 //
 // // Item context
 // itemType: ItemTypePropType.isRequired,

@@ -33,6 +33,7 @@ require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
+require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');

@@ -3,6 +3,7 @@ import moment from 'moment';
 import { URL } from 'url';
 
 import type { ISSUEISH_LIST_CONTROLLER_RESULTS } from '../controllers/issueish-list-controller';
+
 import type { ResultOf } from '../graphql/index';
 import { GHOST_USER } from '../helpers';
 import Console from '../utils/console';
@@ -18,10 +19,14 @@ const CONSOLE = new Console('[Issueish]', { enabled: DEBUG });
 
 // An `Issueish` is built from a search result. (Type-only import, so the model
 // doesn't depend on the controller at runtime.)
-type IssueishConstructorData = ResultOf<typeof ISSUEISH_LIST_CONTROLLER_RESULTS>;
+type IssueishConstructorData = ResultOf<
+  typeof ISSUEISH_LIST_CONTROLLER_RESULTS
+>;
 
 type LatestCommit = NonNullable<
-  NonNullable<NonNullable<IssueishConstructorData['commits']['nodes']>[number]>['commit']
+  NonNullable<
+    NonNullable<IssueishConstructorData['commits']['nodes']>[number]
+  >['commit']
 >;
 
 /** Whatever `buildStatusFromCheckResult` can summarize. */

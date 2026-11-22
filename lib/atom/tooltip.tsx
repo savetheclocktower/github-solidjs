@@ -1,16 +1,16 @@
 import { Disposable, TooltipManager, TooltipPlacement } from 'atom';
 import {
-  JSX,
-  Ref,
-  Show,
   createEffect,
+  JSX,
   mergeProps,
   onCleanup,
+  Ref,
+  Show,
   splitProps
 } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
-import { EMPTY_FUNCTION, assignRef } from '../helpers';
+import { assignRef, EMPTY_FUNCTION } from '../helpers';
 
 type AllTooltipOptions = {
   item?: object | undefined;

@@ -6,7 +6,7 @@ import {
 import { CommandRegistry, Config, Workspace } from 'atom';
 // @ts-ignore
 import type { BaseWindow } from 'electron';
-import { Match, Switch, createSignal } from 'solid-js';
+import { createSignal, Match, Switch } from 'solid-js';
 
 // import { PAGE_SIZE } from '../views/repository-home-selection-view';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
@@ -19,7 +19,7 @@ import CreateDialogController, {
 } from '../controllers/create-dialog-controller';
 
 import { GitError } from '../git-shell-out-strategy';
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import {
   GithubClientProvider,
   gqlQuery,

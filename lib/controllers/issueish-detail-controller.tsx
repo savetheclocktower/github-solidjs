@@ -1,4 +1,3 @@
-import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import {
   CommandRegistry,
   Config,
@@ -8,7 +7,6 @@ import {
   TooltipManager,
   Workspace
 } from 'atom';
-
 import { Match, Ref, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
@@ -16,10 +14,8 @@ import { Endpoint } from '../models/endpoint';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 
-import type { QueryResult as IssueishDetailContainerQueryResult } from '../containers/issueish-detail-container';
-
+import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
-import { narrow } from '../helpers';
 import CommitDetailItem from '../items/commit-detail-item';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import ReviewsItem from '../items/reviews-item';

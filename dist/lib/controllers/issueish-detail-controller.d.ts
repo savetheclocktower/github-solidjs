@@ -1,10 +1,10 @@
-import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { CommandRegistry, Config, Disposable, KeymapManager, TextEditor, TooltipManager, Workspace } from 'atom';
 import { Ref } from 'solid-js';
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
+import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { FragmentOf } from '../graphql/index';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import { ItemType } from '../views/multi-file-patch-view';

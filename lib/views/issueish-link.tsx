@@ -36,7 +36,6 @@ export function handleClickEvent(event: MouseEvent, url: string) {
   }
 }
 
-// eslint-disable-next-line no-shadow
 export function openIssueishLinkInNewTab(
   url: string,
   options: { activate?: boolean } = {}

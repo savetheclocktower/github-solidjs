@@ -134,6 +134,8 @@ export default class GitTabItem extends BasePaneItem {
 
   /** Called by `RootController`. Does nothing if the view isn't rendered. */
   quietlySelectItem(filePath: string, stagingStatus: StagingStatus) {
-    return this.stagingView?.quietlySelectItem(filePath, stagingStatus) ?? false;
+    return (
+      this.stagingView?.quietlySelectItem(filePath, stagingStatus) ?? false
+    );
   }
 }

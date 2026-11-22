@@ -214,7 +214,7 @@ export default class ListSelection<TItem extends unknown = unknown> {
 
     let changed = false;
     const newSelections = [mostRecent];
-    for (let i = 1; i < this.selections.length; ) {
+    for (let i = 1; i < this.selections.length;) {
       const current = this.selections[i];
       const currentStart = Math.min(current.head, current.tail);
       const currentEnd = Math.max(current.head, current.tail);

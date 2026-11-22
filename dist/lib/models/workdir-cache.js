@@ -1,10 +1,10 @@
 'use strict';
 
-var lib_packageConfig = require('../package-config.js');
 var index = require('../../index.js');
 var path = require('path');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -102,7 +102,6 @@ class WorkdirCache {
       return this.revParse(path.resolve(gitDir, '..'));
     } catch (e) {
       if (atom.config.get(lib_packageConfig.configKey('reportCannotLocateWorkspaceError'))) {
-        // eslint-disable-next-line no-console
         console.error(`Unable to locate git workspace root for ${startPath}. Expected if ${startPath} is not in a git repository.`, e);
       }
       return null;

@@ -1,8 +1,7 @@
-
-export default function LoadingView () {
+export default function LoadingView() {
   return (
     <div class="github-Loader">
-      <span class="github-Spinner"></span>
+      <span class="github-Spinner" />
     </div>
   );
 }

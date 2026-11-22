@@ -1,12 +1,9 @@
-import cx from 'classnames';
-import TabGroup from '../tab-group';
 import { CommandRegistry, TextBuffer } from 'atom';
+import cx from 'classnames';
 
-import {
-  TabbableInput,
-  TabbableSummary,
-  TabbableTextEditor
-} from './tabbable';
+import TabGroup from '../tab-group';
+
+import { TabbableInput, TabbableSummary, TabbableTextEditor } from './tabbable';
 
 interface RemoteConfigurationViewProps {
   tabGroup: TabGroup;
@@ -15,21 +12,25 @@ interface RemoteConfigurationViewProps {
   didChangeProtocol(newValue: string): unknown;
 
   // Atom environment
-  commands: CommandRegistry
+  commands: CommandRegistry;
 }
 
-export default function RemoteConfigurationView (props: RemoteConfigurationViewProps) {
-  const httpsClassNames = () => cx(
-    'github-RemoteConfiguration-protocolOption',
-    'github-RemoteConfiguration-protocolOption--https',
-    'input-label'
-  );
+export default function RemoteConfigurationView(
+  props: RemoteConfigurationViewProps
+) {
+  const httpsClassNames = () =>
+    cx(
+      'github-RemoteConfiguration-protocolOption',
+      'github-RemoteConfiguration-protocolOption--https',
+      'input-label'
+    );
 
-  const sshClassNames = () => cx(
-    'github-RemoteConfiguration-protocolOption',
-    'github-RemoteConfiguration-protocolOption--ssh',
-    'input-label'
-  );
+  const sshClassNames = () =>
+    cx(
+      'github-RemoteConfiguration-protocolOption',
+      'github-RemoteConfiguration-protocolOption--ssh',
+      'input-label'
+    );
 
   const handleProtocolChange = (event: Event) => {
     if (!(event.target instanceof HTMLInputElement)) return;
@@ -38,15 +39,14 @@ export default function RemoteConfigurationView (props: RemoteConfigurationViewP
 
   return (
     <details class="github-RemoteConfiguration-details block">
-      <TabbableSummary
-        tabGroup={props.tabGroup}
-        commands={props.commands}
-      >
+      <TabbableSummary tabGroup={props.tabGroup} commands={props.commands}>
         Advanced
       </TabbableSummary>
       <main>
         <div class="github-RemoteConfiguration-protocol block">
-          <span class="github-RemoteConfiguration-protocolHeading">Protocol:</span>
+          <span class="github-RemoteConfiguration-protocolHeading">
+            Protocol:
+          </span>
           <label class={httpsClassNames()}>
             <TabbableInput
               tabGroup={props.tabGroup}

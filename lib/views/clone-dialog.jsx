@@ -1,9 +1,11 @@
-import * as path from 'path';
-import * as url from 'url';
-import { createSignal, onMount } from 'solid-js';
 import { CompositeDisposable, TextBuffer } from 'atom';
-import DialogView from './dialog-view';
+import * as path from 'path';
+import { createSignal, onMount } from 'solid-js';
+import * as url from 'url';
+
 import TabGroup from '../tab-group';
+
+import DialogView from './dialog-view';
 import { TabbableTextEditor } from './tabbable';
 
 // MODEL
@@ -20,7 +22,7 @@ import { TabbableTextEditor } from './tabbable';
 // commands: object,
 // config: Config
 
-export default function CloneDialog (props) {
+export default function CloneDialog(props) {
   let params = props.request.getParams();
   let sourceURL = new TextBuffer({ text: params.sourceURL });
   let destinationPath = new TextBuffer({
@@ -32,9 +34,13 @@ export default function CloneDialog (props) {
 
   const didChangeSourceUrl = () => {
     if (!destinationPathModified) {
-      const name = path.basename(url.parse(sourceURL.getText()).pathname, '.git') || '';
+      const name =
+        path.basename(url.parse(sourceURL.getText()).pathname, '.git') || '';
       if (name.length > 0) {
-        const proposedPath = path.join(props.config.get('core.projectHome'), name);
+        const proposedPath = path.join(
+          props.config.get('core.projectHome'),
+          name
+        );
         destinationPath.setText(proposedPath);
         destinationPathModified = false;
       }
@@ -68,7 +74,6 @@ export default function CloneDialog (props) {
     let enabled = !sourceURL.isEmpty() && !destinationPath.isEmpty();
     setAcceptEnabled(enabled);
   };
-
 
   onMount(() => tabGroup.autofocus());
 
@@ -111,5 +116,5 @@ export default function CloneDialog (props) {
         />
       </label>
     </DialogView>
-  )
+  );
 }

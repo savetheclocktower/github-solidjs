@@ -8,7 +8,7 @@ import GitShellOutStrategy, {
   LargeRepoError
 } from '../../git-shell-out-strategy';
 import { filePathEndsWith } from '../../helpers';
-import Author, { AbstractAuthor } from '../author';
+import Author from '../author';
 import Branch, { AbstractBranch, NULL_BRANCH } from '../branch';
 import BranchSet from '../branch-set';
 import Commit from '../commit';
@@ -16,9 +16,7 @@ import DiscardHistory, { SerializedDiscardHistory } from '../discard-history';
 import { HistorySnapshotWithFilePath } from '../discard-history-stores';
 import OperationStates from '../operation-states';
 import { buildFilePatch, buildMultiFilePatch } from '../patch/builder';
-import { BuildFilePatchOptions } from '../patch/builder';
 import MultiFilePatch from '../patch/multi-file-patch';
-import PatchBuffer from '../patch/patch-buffer';
 import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
@@ -349,7 +347,7 @@ export default class Present extends State {
   commit(message: string, options: GitMethodOptions['commit'] = {}) {
     return this.invalidate(
       Keys.headOperationKeys,
-      // eslint-disable-next-line no-shadow
+
       () =>
         this.executePipelineAction<
           Promise<void>,
@@ -465,7 +463,7 @@ export default class Present extends State {
         Keys.headDescription,
         Keys.branches
       ],
-      // eslint-disable-next-line no-shadow
+
       () =>
         this.executePipelineAction(
           'CHECKOUT',
@@ -558,7 +556,7 @@ export default class Present extends State {
         Keys.headDescription,
         Keys.branches
       ],
-      // eslint-disable-next-line no-shadow
+
       () =>
         this.executePipelineAction(
           'PULL',
@@ -590,7 +588,7 @@ export default class Present extends State {
 
         return keys;
       },
-      // eslint-disable-next-line no-shadow
+
       () =>
         this.executePipelineAction(
           'PUSH',
@@ -835,7 +833,7 @@ export default class Present extends State {
       ) {
         // Skipping this check here because we only run a single `await`
         // and we only run it in the main, synchronous body of the for loop.
-        // eslint-disable-next-line no-await-in-loop
+
         if (!statusToHead) {
           statusToHead = await this.git().diffFileStatus({ target: 'HEAD' });
         }
@@ -1065,7 +1063,7 @@ export default class Present extends State {
         ...Keys.config.eachWithSetting(`remote.${name}.fetch`),
         Keys.remotes
       ],
-      // eslint-disable-next-line no-shadow
+
       () =>
         this.executePipelineAction(
           'ADDREMOTE',

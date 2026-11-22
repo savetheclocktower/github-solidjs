@@ -1,5 +1,5 @@
-import { AbstractVisitor } from "../conflict";
-import { Position } from "../position";
+import { AbstractVisitor } from '../conflict';
+import { Position } from '../position';
 /**
  * Conflict parser visitor that ignores all events.
  */

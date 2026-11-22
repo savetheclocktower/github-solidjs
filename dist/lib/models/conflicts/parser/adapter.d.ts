@@ -1,4 +1,4 @@
-import { TextEditor } from "atom";
+import { TextEditor } from 'atom';
 export interface AbstractAdapter {
     getCurrentRow(): number | undefined;
     getCurrentLine(): string | undefined;

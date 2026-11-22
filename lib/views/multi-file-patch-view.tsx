@@ -1,4 +1,3 @@
-import { configKey } from '../package-config';
 import {
   CommandRegistry,
   Config,
@@ -17,15 +16,15 @@ import {
 import cx from 'classnames';
 import { CompositeDisposable, Disposable } from 'event-kit';
 import {
-  For,
-  Ref,
-  Show,
   createEffect,
   createSignal,
+  For,
   mergeProps,
   on,
   onCleanup,
   onMount,
+  Ref,
+  Show,
   splitProps
 } from 'solid-js';
 
@@ -46,11 +45,12 @@ import Repository from '../models/repository';
 import CommentGutterDecorationController from '../controllers/comment-gutter-decoration-controller';
 
 import {
-  NBSP_CHARACTER,
   assignRef,
   blankLabel,
+  NBSP_CHARACTER,
   pluralizeWord
 } from '../helpers';
+import { configKey } from '../package-config';
 import Console from '../utils/console';
 
 import FilePatchHeaderView from './file-patch-header-view';
@@ -299,8 +299,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     editor?.setSelectedBufferRange(firstHunk.getRange());
 
     subs.add(
-      props.config.onDidChange(configKey('showDiffIconGutter'), ({ newValue }) =>
-        setShowDiffIconGutter(newValue as boolean)
+      props.config.onDidChange(
+        configKey('showDiffIconGutter'),
+        ({ newValue }) => setShowDiffIconGutter(newValue as boolean)
       )
     );
 
@@ -447,7 +448,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         <Command
           command="github-solidjs:inspect-patch"
           callback={() => {
-            // eslint-disable-next-line no-console
             console.log(
               props.multiFilePatch.getPatchBuffer().inspect({
                 layerNames: ['patch', 'hunk']
@@ -458,7 +458,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         <Command
           command="github-solidjs:inspect-regions"
           callback={() => {
-            // eslint-disable-next-line no-console
             console.log(
               props.multiFilePatch.getPatchBuffer().inspect({
                 layerNames: ['unchanged', 'deletion', 'addition', 'nonewline']
@@ -469,7 +468,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         <Command
           command="github-solidjs:inspect-mfp"
           callback={() => {
-            // eslint-disable-next-line no-console
             console.log(props.multiFilePatch.inspect());
           }}
         />
@@ -1241,7 +1239,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                           relPath={filePatch.getPath()!}
                           newPath={
                             filePatch.getStatus() === 'renamed'
-                              ? filePatch.getNewPath() ?? undefined
+                              ? (filePatch.getNewPath() ?? undefined)
                               : undefined
                           }
                           stagingStatus={props.stagingStatus!}

@@ -1,9 +1,10 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { TextBuffer } from 'atom';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 
 import TabGroup from '../tab-group';
-import { TabbableTextEditor } from './tabbable';
+
 import DialogView from './dialog-view';
+import { TabbableTextEditor } from './tabbable';
 
 // Model
 // request: PropTypes.shape({
@@ -17,14 +18,16 @@ import DialogView from './dialog-view';
 // // Atom environment
 // workspace: PropTypes.object.isRequired,
 // commands: PropTypes.object.isRequired
-export default function InitDialog (props) {
+export default function InitDialog(props) {
   const tabGroup = new TabGroup();
 
   const destinationPathBuffer = new TextBuffer({
     text: props.request.getParams().dirPath
   });
 
-  let [destinationValue, setDestinationValue] = createSignal(destinationPathBuffer.getText());
+  let [destinationValue, setDestinationValue] = createSignal(
+    destinationPathBuffer.getText()
+  );
 
   createEffect(() => {
     let sub = destinationPathBuffer.onDidChange(() => {

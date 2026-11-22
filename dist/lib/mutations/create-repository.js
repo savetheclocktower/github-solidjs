@@ -8,6 +8,7 @@ require('../../graphql.web.js');
 require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../../helpers.js');
@@ -46,7 +47,7 @@ async function useCreateRepositoryMutation() {
   const client = lib_hooks_useGithubClient.useGithubClient();
   return index.useMutation(() => ({
     async mutationFn(input) {
-      return await lib_hooks_useGithubClient.gqlQuery(client(), MUTATION, {
+      return await lib_hooks_useGithubClient.gqlMutation(client(), MUTATION, {
         input
       });
     }

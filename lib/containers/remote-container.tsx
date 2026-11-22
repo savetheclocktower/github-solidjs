@@ -1,6 +1,6 @@
-import { UseQueryOptions, useQuery } from '@tanstack/solid-query';
+import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
 import { Workspace } from 'atom';
-import { Accessor, Match, Switch, createEffect } from 'solid-js';
+import { Accessor, createEffect, Match, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';

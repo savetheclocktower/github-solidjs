@@ -47,6 +47,7 @@ require('../models/author.js');
 require('../../graphql.web.js');
 require('../../console.js');
 require('./query-error-view.js');
+require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -209,7 +210,6 @@ function PullRequestStatusesView(rawProps) {
   };
   const renderWithChecks = result => {
     for (const err of result.errors) {
-      // eslint-disable-next-line no-console
       console.error(err);
     }
     if (!headCommit().status && result.suites.length === 0) {

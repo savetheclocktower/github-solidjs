@@ -1,7 +1,7 @@
+import type { StatusBar, Tile } from 'atom/status-bar';
 import { JSX, mergeProps, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
-import type { StatusBar, Tile } from 'atom/status-bar';
 import { EMPTY_FUNCTION } from '../helpers';
 
 interface StatusBarProps {
@@ -11,10 +11,13 @@ interface StatusBarProps {
   children: JSX.Element;
 }
 
-export default function StatusBar (rawProps: StatusBarProps) {
-  const props = mergeProps({
-    onConsumeStatusBar: EMPTY_FUNCTION
-  }, rawProps);
+export default function StatusBar(rawProps: StatusBarProps) {
+  const props = mergeProps(
+    {
+      onConsumeStatusBar: EMPTY_FUNCTION
+    },
+    rawProps
+  );
 
   const node = document.createElement('div');
   node.classList.add('github-status-bar');
@@ -36,9 +39,5 @@ export default function StatusBar (rawProps: StatusBarProps) {
   onCleanup(() => tile?.destroy());
   onMount(() => consumeStatusBar());
 
-  return (
-    <Portal mount={node}>
-      {props.children}
-    </Portal>
-  );
+  return <Portal mount={node}>{props.children}</Portal>;
 }

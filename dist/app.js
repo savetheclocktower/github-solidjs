@@ -15,8 +15,8 @@ var lib_models_styleCalculator = require('./lib/models/style-calculator.js');
 var lib_models_workdirCache = require('./lib/models/workdir-cache.js');
 var lib_models_workdirContext = require('./lib/models/workdir-context.js');
 var lib_models_workdirContextPool = require('./lib/models/workdir-context-pool.js');
-var lib_utils_console = require('./console.js');
 var lib_packageConfig = require('./lib/package-config.js');
+var lib_utils_console = require('./console.js');
 var lib_yardstick = require('./lib/yardstick.js');
 
 function _interopNamespaceDefault(e) {

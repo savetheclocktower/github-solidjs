@@ -1,5 +1,5 @@
-import { JSX } from 'solid-js';
 import { CommandRegistry, CommandRegistryListener } from 'atom';
+import { JSX } from 'solid-js';
 type CommandTarget = string | Node;
 interface CommandsProps {
     registry: CommandRegistry;

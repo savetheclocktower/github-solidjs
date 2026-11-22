@@ -112,7 +112,6 @@ export default class WorkerManager {
 
   onSick(sickWorker: GitWorker) {
     if (!atom.inSpecMode()) {
-      // eslint-disable-next-line no-console
       console.warn(`Sick worker detected.
         operationCountLimit: ${sickWorker.getOperationCountLimit()},
         completed operation count: ${sickWorker.getCompletedOperationCount()}`);

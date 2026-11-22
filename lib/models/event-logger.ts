@@ -1,8 +1,9 @@
-import { configKey } from '../package-config';
-import { FilesystemChange, FilesystemChangeEvent } from 'atom';
 // @ts-ignore
 import remote from '@electron/remote';
+import { FilesystemChange, FilesystemChangeEvent } from 'atom';
 import path from 'path';
+
+import { configKey } from '../package-config';
 
 let headless: boolean | null = null;
 
@@ -91,12 +92,10 @@ export default class EventLogger {
 
   shortLog(line: string) {
     if (headless) {
-      // eslint-disable-next-line no-console
       console.log(`${this.getShortName()}: ${line}`);
       return;
     }
 
-    // eslint-disable-next-line no-console
     console.log(
       '%c%s%c: %s',
       'font-weight: bold; color: blue;',

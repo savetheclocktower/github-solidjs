@@ -22,9 +22,8 @@ type ObjectElementTypes<T> = T[keyof T] extends readonly (infer U)[]
   : never;
 
 // Map<ListSelection<Foo | Bar>, 'foo' | 'bar'>
-type KeysBySelectionForMap<T> = T extends Map<infer K, infer V>
-  ? Map<ListSelection<V>, K>
-  : never;
+type KeysBySelectionForMap<T> =
+  T extends Map<infer K, infer V> ? Map<ListSelection<V>, K> : never;
 
 // Map<'foo' | 'bar', Foo | Bar>;
 type ObjectToMapFlattened<T> = Map<keyof T, ArrayElement<T[keyof T]>>;

@@ -2,8 +2,8 @@
 // Checks API and the Status API.
 import { CheckConclusionState } from '@octokit/graphql-schema';
 
-import { CheckRun, ResolvedCheckRun } from '../views/check-run-view';
-import { CheckSuite, ResolvedCheckSuite } from '../views/check-suite-view';
+import { ResolvedCheckRun } from '../views/check-run-view';
+import { ResolvedCheckSuite } from '../views/check-suite-view';
 
 // import { CheckRun } from '../views/check-run-view';
 
@@ -71,11 +71,7 @@ const STATUS_CONTEXT_MAP: Record<StatusContextName, BuildStatus> = {
 };
 
 export type StatusContextName =
-  | 'EXPECTED'
-  | 'PENDING'
-  | 'SUCCESS'
-  | 'ERROR'
-  | 'FAILURE';
+  'EXPECTED' | 'PENDING' | 'SUCCESS' | 'ERROR' | 'FAILURE';
 
 export function buildStatusFromStatusContext({
   state

@@ -24,7 +24,6 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('../../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -36,6 +35,7 @@ require('../../git-prompt-server.js');
 require('net');
 require('../../git-temp-dir.js');
 require('../patch/file.js');
+require('../../package-config.js');
 require('../../views/git-timings-view.js');
 require('../../../web.js');
 require('../../../solid.js');
@@ -301,9 +301,7 @@ class Present extends lib_compositeGitStrategy.State {
   }
   // Committing
   commit(message, options = {}) {
-    return this.invalidate(lib_models_repositoryStates_cache_keys.Keys.headOperationKeys,
-    // eslint-disable-next-line no-shadow
-    () => this.executePipelineAction('COMMIT', async (message, options = {}) => {
+    return this.invalidate(lib_models_repositoryStates_cache_keys.Keys.headOperationKeys, () => this.executePipelineAction('COMMIT', async (message, options = {}) => {
       const coAuthors = options.coAuthors ?? [];
       const opts = {
         ...options,
@@ -350,9 +348,7 @@ class Present extends lib_compositeGitStrategy.State {
   checkout(revision, options = {}) {
     return this.invalidate(() => [lib_models_repositoryStates_cache_keys.Keys.stagedChanges, lib_models_repositoryStates_cache_keys.Keys.lastCommit, lib_models_repositoryStates_cache_keys.Keys.recentCommits, lib_models_repositoryStates_cache_keys.Keys.authors, lib_models_repositoryStates_cache_keys.Keys.statusBundle, lib_models_repositoryStates_cache_keys.Keys.index.all, ...lib_models_repositoryStates_cache_keys.Keys.filePatch.eachWithOpts({
       staged: true
-    }), lib_models_repositoryStates_cache_keys.Keys.filePatch.allAgainstNonHead, lib_models_repositoryStates_cache_keys.Keys.headDescription, lib_models_repositoryStates_cache_keys.Keys.branches],
-    // eslint-disable-next-line no-shadow
-    () => this.executePipelineAction('CHECKOUT', (revision, options = {}) => {
+    }), lib_models_repositoryStates_cache_keys.Keys.filePatch.allAgainstNonHead, lib_models_repositoryStates_cache_keys.Keys.headDescription, lib_models_repositoryStates_cache_keys.Keys.branches], () => this.executePipelineAction('CHECKOUT', (revision, options = {}) => {
       return this.git().checkout(revision, options);
     }, revision, options));
   }
@@ -392,9 +388,7 @@ class Present extends lib_compositeGitStrategy.State {
     }, branchName));
   }
   pull(branchName, options = {}) {
-    return this.invalidate(() => [...lib_models_repositoryStates_cache_keys.Keys.headOperationKeys(), lib_models_repositoryStates_cache_keys.Keys.index.all, lib_models_repositoryStates_cache_keys.Keys.headDescription, lib_models_repositoryStates_cache_keys.Keys.branches],
-    // eslint-disable-next-line no-shadow
-    () => this.executePipelineAction('PULL', async branchName => {
+    return this.invalidate(() => [...lib_models_repositoryStates_cache_keys.Keys.headOperationKeys(), lib_models_repositoryStates_cache_keys.Keys.index.all, lib_models_repositoryStates_cache_keys.Keys.headDescription, lib_models_repositoryStates_cache_keys.Keys.branches], () => this.executePipelineAction('PULL', async branchName => {
       let finalRemoteName = options.remoteName;
       if (!finalRemoteName) {
         const remote = await this.getRemoteForBranch(branchName);
@@ -412,9 +406,7 @@ class Present extends lib_compositeGitStrategy.State {
         keys.push(...lib_models_repositoryStates_cache_keys.Keys.config.eachWithSetting(`branch.${branchName}.remote`));
       }
       return keys;
-    },
-    // eslint-disable-next-line no-shadow
-    () => this.executePipelineAction('PUSH', async (branchName, options) => {
+    }, () => this.executePipelineAction('PUSH', async (branchName, options) => {
       const remote = options.remote || (await this.getRemoteForBranch(branchName));
       if (!remote) throw new lib_compositeGitStrategy.GitError('Unable to obtain Remote', {});
       return this.git().push(remote.getNameOr('origin'), branchName, options);
@@ -568,7 +560,6 @@ class Present extends lib_compositeGitStrategy.State {
       if (stagedStatus === 'U' || unstagedStatus === 'U' || stagedStatus === 'A' && unstagedStatus === 'A') {
         // Skipping this check here because we only run a single `await`
         // and we only run it in the main, synchronous body of the for loop.
-        // eslint-disable-next-line no-await-in-loop
         if (!statusToHead) {
           statusToHead = await this.git().diffFileStatus({
             target: 'HEAD'
@@ -756,9 +747,7 @@ class Present extends lib_compositeGitStrategy.State {
     });
   }
   addRemote(name, url) {
-    return this.invalidate(() => [...lib_models_repositoryStates_cache_keys.Keys.config.eachWithSetting(`remote.${name}.url`), ...lib_models_repositoryStates_cache_keys.Keys.config.eachWithSetting(`remote.${name}.fetch`), lib_models_repositoryStates_cache_keys.Keys.remotes],
-    // eslint-disable-next-line no-shadow
-    () => this.executePipelineAction('ADDREMOTE', async (name, url) => {
+    return this.invalidate(() => [...lib_models_repositoryStates_cache_keys.Keys.config.eachWithSetting(`remote.${name}.url`), ...lib_models_repositoryStates_cache_keys.Keys.config.eachWithSetting(`remote.${name}.fetch`), lib_models_repositoryStates_cache_keys.Keys.remotes], () => this.executePipelineAction('ADDREMOTE', async (name, url) => {
       await this.git().addRemote(name, url);
       return new lib_models_remote.default(name, url);
     }, name, url));

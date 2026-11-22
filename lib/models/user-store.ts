@@ -1,8 +1,8 @@
-import { configKey } from '../package-config';
 import { Config } from 'atom';
 import { CompositeDisposable, Emitter } from 'event-kit';
 import pProps from 'p-props';
 
+import { configKey } from '../package-config';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';

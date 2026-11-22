@@ -2,14 +2,11 @@ import { Disposable } from 'atom';
 import pProps from 'p-props';
 import { createEffect, createSignal, mergeProps, on } from 'solid-js';
 
-import Branch, { AbstractBranch, NULL_BRANCH } from '../models/branch';
-import Commit, { AbstractCommit, NULL_COMMIT } from '../models/commit';
+import { AbstractBranch, NULL_BRANCH } from '../models/branch';
+import { AbstractCommit, NULL_COMMIT } from '../models/commit';
 import ModelObserver from '../models/model-observer';
 import Repository, { SimpleFilePatch } from '../models/repository';
-import {
-  SimpleMergeConflictItem,
-  StatusName
-} from '../models/repository-states/state';
+import { SimpleMergeConflictItem } from '../models/repository-states/state';
 
 import GitTabController from '../controllers/git-tab-controller';
 

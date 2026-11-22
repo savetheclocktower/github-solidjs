@@ -29,6 +29,7 @@ require('../models/author.js');
 require('@electron/remote');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
+require('../atom-environment.js');
 require('../items/issueish-tooltip-item.js');
 require('../../index3.js');
 require('../containers/issueish-tooltip-container.js');
@@ -131,12 +132,6 @@ function ReviewCommentView(props) {
     },
     get isPosting() {
       return props.isPosting;
-    },
-    get confirm() {
-      return props.confirm;
-    },
-    get commands() {
-      return props.commands;
     },
     get contentUpdater() {
       return props.updateComment;

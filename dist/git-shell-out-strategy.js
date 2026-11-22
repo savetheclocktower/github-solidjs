@@ -1,6 +1,5 @@
 'use strict';
 
-var lib_packageConfig = require('./lib/package-config.js');
 var remote = require('@electron/remote');
 var childProcess = require('child_process');
 var dugite = require('dugite');
@@ -17,6 +16,7 @@ var lib_gitTempDir = require('./lib/git-temp-dir.js');
 var lib_helpers = require('./helpers.js');
 var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
+var lib_packageConfig = require('./lib/package-config.js');
 var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
 var lib_workerManager = require('./lib/worker-manager.js');
 var lib_models_branchSet = require('./lib/models/branch-set.js');
@@ -544,6 +544,7 @@ function unsupportedOperationPromise(self, opName) {
   return Promise.reject(new Error(`${opName} is not available in ${self} state`));
 }
 
+// @ts-ignore
 function isStagingStatusCallback(value) {
   return typeof value === 'function' && value.length === 0;
 }
@@ -670,7 +671,6 @@ class GitShellOutStrategy {
    * Execute a command and read the output using the embedded Git environment.
    */
   async exec(args, options = GitShellOutStrategy.defaultExecArgs) {
-    /* eslint-disable no-console, no-control-regex */
     const {
       stdin,
       useGitPromptServer,

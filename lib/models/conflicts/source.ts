@@ -2,13 +2,17 @@ export type ConflictSource = 'ours' | 'theirs' | 'base';
 
 type ConflictSourceActions<T> = Record<ConflictSource | 'default', () => T>;
 
-function isConflictSource (name: string): name is ConflictSource {
+function isConflictSource(name: string): name is ConflictSource {
   return name === 'ours' || name === 'theirs' || name === 'base';
 }
 
-export function assertIsConflictSource (name: string): asserts name is ConflictSource {
+export function assertIsConflictSource(
+  name: string
+): asserts name is ConflictSource {
   if (!isConflictSource(name)) {
-    throw new Error('Invalid source name: must be one of ours, theirs, or base');
+    throw new Error(
+      'Invalid source name: must be one of ours, theirs, or base'
+    );
   }
 }
 
@@ -27,9 +31,12 @@ export class Source {
   }
 
   when<T>(actions: ConflictSourceActions<T>) {
-    const chosen = actions[this.name] || actions.default || (() => {
-      throw new Error(`Unexpected conflict side source: ${this.name}`);
-    });
+    const chosen =
+      actions[this.name] ||
+      actions.default ||
+      (() => {
+        throw new Error(`Unexpected conflict side source: ${this.name}`);
+      });
     return chosen();
   }
 
@@ -59,5 +66,13 @@ export class Source {
 }
 
 export const OURS = new Source('OURS', 'our changes', 'github-ConflictOurs');
-export const THEIRS = new Source('THEIRS', 'their changes', 'github-ConflictTheirs');
-export const BASE = new Source('BASE', 'common ancestor', 'github-ConflictBase');
+export const THEIRS = new Source(
+  'THEIRS',
+  'their changes',
+  'github-ConflictTheirs'
+);
+export const BASE = new Source(
+  'BASE',
+  'common ancestor',
+  'github-ConflictBase'
+);

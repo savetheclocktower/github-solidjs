@@ -39,6 +39,7 @@ require('../models/author.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../views/query-error-view.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');

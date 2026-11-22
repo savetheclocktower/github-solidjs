@@ -8,6 +8,7 @@ var lib_views_loadingView = require('../views/loading-view.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../../web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../../helpers.js');

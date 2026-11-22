@@ -29,9 +29,7 @@ export const INSUFFICIENT = Symbol('INSUFFICIENT');
 export const UNAUTHORIZED = Symbol('UNAUTHORIZED');
 
 export type PasswordOutcome =
-  | typeof UNAUTHENTICATED
-  | typeof INSUFFICIENT
-  | typeof UNAUTHORIZED;
+  typeof UNAUTHENTICATED | typeof INSUFFICIENT | typeof UNAUTHORIZED;
 
 export class KeytarStrategy implements LoginStrategy {
   static get keytar(): typeof import('keytar') {
@@ -135,7 +133,6 @@ export class InMemoryStrategy {
 
   constructor() {
     if (!atom.inSpecMode()) {
-      // eslint-disable-next-line no-console
       console.warn(
         'Using an InMemoryStrategy strategy for storing tokens. ' +
           'The tokens will only be stored for the current window.'
@@ -178,7 +175,6 @@ export class FileStrategy {
     this.filePath = process.env.ATOM_GITHUB_KEYTAR_FILE;
 
     if (!atom.inSpecMode()) {
-      // eslint-disable-next-line no-console
       console.warn(
         'Using a FileStrategy strategy for storing tokens. ' +
           'The tokens will be stored %cin the clear%c in a file at %s. ' +

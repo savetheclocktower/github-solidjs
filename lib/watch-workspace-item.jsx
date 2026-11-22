@@ -1,4 +1,5 @@
 import { CompositeDisposable } from 'atom';
+
 import URIPattern from './atom/uri-pattern';
 
 // TODO: Might be unnecesssary in a post-React environment; might need
@@ -9,8 +10,8 @@ export default class ItemWatcher {
 
   constructor(workspace, pattern, component, stateKey) {
     this.workspace = workspace;
-    this.pattern = pattern instanceof URIPattern ?
-      pattern : new URIPattern(pattern);
+    this.pattern =
+      pattern instanceof URIPattern ? pattern : new URIPattern(pattern);
     this.component = component;
     this.stateKey = stateKey;
 
@@ -37,9 +38,9 @@ export default class ItemWatcher {
   subscribeToWorkspace() {
     this.subs.dispose();
     this.subs = new CompositeDisposable(
-      this.workspace.getCenter().onDidChangeActivePaneItem(
-        this.updateActiveState
-      )
+      this.workspace
+        .getCenter()
+        .onDidChangeActivePaneItem(this.updateActiveState)
     );
     return this;
   }
@@ -50,36 +51,35 @@ export default class ItemWatcher {
     this.activeItem = this.isActiveItem();
     // Update the component's state if it's changed as a result
     if (wasActive && !this.activeItem) {
-      return new Promise(resolve => {
-        this.component.setState({ [this.stateKey]: false }, resolve)
+      return new Promise((resolve) => {
+        this.component.setState({ [this.stateKey]: false }, resolve);
       });
     } else if (!wasActive && this.activeItem) {
-      return new Promise(resolve => {
-        this.component.setState({ [this.stateKey]: true }, resolve)
+      return new Promise((resolve) => {
+        this.component.setState({ [this.stateKey]: true }, resolve);
       });
     } else {
       return Promise.resolve();
     }
-  }
+  };
 
   setPattern(pattern) {
-    this.pattern = pattern instanceof URIPattern ?
-      pattern : new URIPattern(pattern);
+    this.pattern =
+      pattern instanceof URIPattern ? pattern : new URIPattern(pattern);
 
     return this.updateActiveState();
   }
 
   itemMatches = (item) => {
-    return item && item.getURI && this.pattern.matches(item.getURI()).ok()
-  }
+    return item && item.getURI && this.pattern.matches(item.getURI()).ok();
+  };
 
   dispose() {
     this.subs.dispose();
   }
 }
 
-
-export function watchWorkspaceItem (workspace, pattern, component, stateKey) {
+export function watchWorkspaceItem(workspace, pattern, component, stateKey) {
   let watcher = new ItemWatcher(workspace, pattern, component, stateKey);
   return watcher.setInitialState().subscribeToWorkspace();
 }

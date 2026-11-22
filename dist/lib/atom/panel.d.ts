@@ -1,5 +1,5 @@
-import { Disposable } from 'atom';
 import type { Panel, Workspace } from 'atom';
+import { Disposable } from 'atom';
 import { JSX } from 'solid-js';
 type PanelLocation = 'top' | 'bottom' | 'left' | 'right' | 'header' | 'footer' | 'modal';
 type AddPanelOptions<T> = {

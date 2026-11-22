@@ -4,7 +4,7 @@ import {
   Grammar,
   PaneItem,
   TextBuffer,
-  TextEditor,
+  TextEditor
 } from 'atom';
 import fs from 'fs-extra';
 import path from 'path';
@@ -101,13 +101,7 @@ interface CommitControllerProps {
 
 export default function CommitController(props: CommitControllerProps) {
   const subs = new CompositeDisposable();
-  const {
-    commands,
-    config,
-    grammars,
-    tooltips,
-    workspace
-  } = useAtom();
+  const { commands, config, grammars, tooltips, workspace } = useAtom();
 
   const [_key, setKey] = createSignal(0);
 
@@ -120,7 +114,8 @@ export default function CommitController(props: CommitControllerProps) {
     on(
       () => props.repository,
       (repo) => {
-        const sync = () => commitMessageBuffer.setTextViaDiff(repo.getCommitMessage());
+        const sync = () =>
+          commitMessageBuffer.setTextViaDiff(repo.getCommitMessage());
         sync();
         const sub = repo.onDidUpdate(sync);
         onCleanup(() => sub.dispose());
@@ -166,8 +161,7 @@ export default function CommitController(props: CommitControllerProps) {
           props.repository.isPresent() &&
           textEditor.getPath() === getCommitMessagePath()
         ) {
-          const grammar =
-            grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
+          const grammar = grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
           if (grammar) setGrammarOnEditor(grammar, textEditor);
         }
       }),
@@ -296,10 +290,7 @@ export default function CommitController(props: CommitControllerProps) {
       workspace.getPanes().map((pane) => {
         return Promise.all(
           pane.getItems().map(async (item) => {
-            if (
-              itemHasPath(item) &&
-              item.getPath() === messagePath
-            ) {
+            if (itemHasPath(item) && item.getPath() === messagePath) {
               const destroyed = await pane.destroyItem(item);
               if (!destroyed) {
                 pane.activateItem(item);

@@ -23,7 +23,7 @@ import App from './app';
 import AsyncQueue from './async-queue';
 import { AtomServicesProvider } from './atom-environment';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
-import { autobind,EMPTY_FUNCTION } from './helpers';
+import { autobind, EMPTY_FUNCTION } from './helpers';
 import GitTabItem from './items/git-tab-item';
 import GithubTabItem from './items/github-tab-item';
 import GitHubLoginModel from './models/github-login-model';

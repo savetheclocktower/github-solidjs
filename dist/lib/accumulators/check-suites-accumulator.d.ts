@@ -1,8 +1,8 @@
 import { Disposable } from 'atom';
 import { JSX } from 'solid-js';
 import { FragmentOf, ResultOf } from '../graphql/index';
-import { CHECK_RUN_VIEW_CHECK_RUN } from '../views/check-run-view';
 import { NonNullableList } from '../types/util';
+import { CHECK_RUN_VIEW_CHECK_RUN } from '../views/check-run-view';
 export declare const CHECK_SUITES_ACCUMULATOR_COMMIT: import("gql.tada").TadaDocumentNode<{
     id: string;
     checkSuites: {

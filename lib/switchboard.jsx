@@ -43,7 +43,7 @@ class Switchboard {
     }
 
     const created = new Promise((resolve) => {
-      const subscription = this.onDid(eventName, payload => {
+      const subscription = this.onDid(eventName, (payload) => {
         subscription.dispose();
         this.promises.delete(eventName);
         resolve(payload);
@@ -64,19 +64,20 @@ class Switchboard {
   'FinishActiveContextUpdate',
   'FinishRender',
   'FinishContextChangeRender',
-  'FinishRepositoryRefresh',
-].forEach(eventName => {
-  Switchboard.prototype[`did${eventName}`] = function(payload) {
+  'FinishRepositoryRefresh'
+].forEach((eventName) => {
+  Switchboard.prototype[`did${eventName}`] = function (payload) {
     this.did(eventName, payload);
   };
   Switchboard.prototype[`did${eventName}`].displayName = `did${eventName}`;
 
-  Switchboard.prototype[`get${eventName}Promise`] = function() {
+  Switchboard.prototype[`get${eventName}Promise`] = function () {
     return this.getPromise(eventName);
   };
-  Switchboard.prototype[`get${eventName}Promise`].displayName = `get${eventName}Promise`;
+  Switchboard.prototype[`get${eventName}Promise`].displayName =
+    `get${eventName}Promise`;
 
-  Switchboard.prototype[`onDid${eventName}`] = function(callback) {
+  Switchboard.prototype[`onDid${eventName}`] = function (callback) {
     return this.onDid(eventName, callback);
   };
   Switchboard.prototype[`onDid${eventName}`].displayName = `onDid${eventName}`;

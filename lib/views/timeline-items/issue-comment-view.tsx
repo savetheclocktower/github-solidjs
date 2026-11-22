@@ -1,5 +1,3 @@
-
-
 import { graphql } from '../../graphql/index';
 
 export const ISSUE_COMMENT_VIEW_ITEM = graphql(`

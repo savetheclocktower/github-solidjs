@@ -1,20 +1,20 @@
-import { UseQueryOptions, useQuery } from '@tanstack/solid-query';
+import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
 import { CommandRegistry, Config, TooltipManager, Workspace } from 'atom';
 import pProps from 'p-props';
 import {
   Accessor,
-  For,
-  Match,
-  Switch,
   createEffect,
   createResource,
   createSignal,
-  on
+  For,
+  Match,
+  on,
+  Switch
 } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
-import GithubLoginModel, { Token } from '../models/github-login-model';
+import GithubLoginModel from '../models/github-login-model';
 import ModelObserver from '../models/model-observer';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
@@ -26,7 +26,7 @@ import ReviewsController, {
   REVIEWS_CONTROLLER_VIEWER
 } from '../controllers/reviews-controller';
 
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE } from '../helpers';
 import {
   GithubClientProvider,
@@ -40,7 +40,6 @@ import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import ErrorView from '../views/error-view';
 import GithubLoginView from '../views/github-login-view';
 import LoadingView from '../views/loading-view';
-import ObserveModel from '../views/observe-model';
 import QueryErrorView, { QueryError } from '../views/query-error-view';
 
 import AggregatedReviewsContainer, {
@@ -48,9 +47,7 @@ import AggregatedReviewsContainer, {
 } from './aggregated-reviews-container';
 import CommentPositioningContainer from './comment-positioning-container';
 // import CommentPositioningContainer from './comment-positioning-container';
-import PullRequestPatchContainer, {
-  PullRequestPatchFetcher
-} from './pr-patch-container';
+import { PullRequestPatchFetcher } from './pr-patch-container';
 
 interface ReviewsContainerProps {
   // Connection

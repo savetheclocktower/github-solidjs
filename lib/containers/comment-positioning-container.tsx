@@ -1,13 +1,13 @@
 import crypto from 'crypto';
 import pProps from 'p-props';
 import {
-  JSX,
-  Match,
-  Switch,
   createEffect,
   createSignal,
+  JSX,
+  Match,
   mergeProps,
-  on
+  on,
+  Switch
 } from 'solid-js';
 import { Diff } from 'what-the-diff';
 import {

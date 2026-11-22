@@ -39,7 +39,7 @@ export const KEYS = {
     query
   ],
   issueishTooltipItem: (url: string) => ['issueish', 'tooltip-item', url],
-  pullRequestCommits: (url: string) => ['pull-request', 'detail', url],
+  pullRequestCommits: (url: string) => ['pull-request', 'commits', url],
   pullRequestDetail: (url: string) => ['pull-request', 'detail', url],
   pullRequestStatuses: (id: string) => ['pull-request', 'statuses', id],
   remoteContainer: (owner: string, name: string) => [
@@ -77,5 +77,10 @@ export const KEYS = {
     'user-mention',
     'tooltip-item',
     username
-  ]
+  ],
+
+  reviewAll: (prId: string) => ['review', prId],
+  reviewComments: (prId: string) => ['review', prId, 'comments'],
+  reviewSummaries: (prId: string) => ['review', prId, 'summaries'],
+  reviewThreads: (prId: string) => ['review', prId, 'threads']
 };

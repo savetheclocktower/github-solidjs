@@ -1,10 +1,10 @@
 import cx from 'classnames';
 import {
-  Match,
-  Switch,
   createEffect,
   createSignal,
-  splitProps
+  Match,
+  splitProps,
+  Switch
 } from 'solid-js';
 
 import { SimpleMergeConflictItem } from '../models/repository-states/state';

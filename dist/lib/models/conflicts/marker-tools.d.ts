@@ -1,4 +1,4 @@
-import { DisplayMarker, TextEditor } from "atom";
+import { DisplayMarker, TextEditor } from 'atom';
 /**
  * Public: Utility function for `Conflict` components to delete a
  * `DisplayMarker`.

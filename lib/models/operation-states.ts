@@ -1,4 +1,3 @@
-
 export default class OperationStates {
   didUpdate: () => unknown;
 
@@ -8,9 +7,7 @@ export default class OperationStates {
   commitInProgress: boolean = false;
   checkoutInProgress: boolean = false;
 
-  constructor(
-    options: { didUpdate?: () => unknown } = {}
-  ) {
+  constructor(options: { didUpdate?: () => unknown } = {}) {
     this.didUpdate = options.didUpdate || (() => {});
     this.pushInProgress = false;
     this.pullInProgress = false;

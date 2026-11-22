@@ -33,8 +33,7 @@ export type MergeResult = {
   currentSha?: string | null;
   conflict: boolean;
 } & (
-  | { resultPath: null; deleted: true }
-  | { resultPath: string; deleted?: false }
+  { resultPath: null; deleted: true } | { resultPath: string; deleted?: false }
 );
 
 export type MergeResultWithTheirsAndCommonBaseShas = MergeResult & {
@@ -240,9 +239,8 @@ export default class DiscardHistory {
     } else {
       lastDiscardSnapshots = this.getLastSnapshots(null);
     }
-    const tempFolderPaths = await this.expandBlobsToFilesInTempFolder(
-      lastDiscardSnapshots
-    );
+    const tempFolderPaths =
+      await this.expandBlobsToFilesInTempFolder(lastDiscardSnapshots);
     if (!isSafe()) return [];
     return await this.mergeFiles(tempFolderPaths);
   }

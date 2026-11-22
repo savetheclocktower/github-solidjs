@@ -1,14 +1,15 @@
-import { NoopVisitor } from './noop-visitor';
-import { TOP, BOTTOM, Position } from '../position';
-import { AbstractAdapter } from './adapter';
 import { AbstractVisitor } from '../conflict';
+import { BOTTOM, Position, TOP } from '../position';
+
+import { AbstractAdapter } from './adapter';
+import { NoopVisitor } from './noop-visitor';
 
 type ParserStep = (parser: ConflictParser) => boolean;
 
 type VisitMethodName = 'visitTheirSide' | 'visitOurSide';
 
 export class Result {
-  steps: ParserStep[]
+  steps: ParserStep[];
   constructor(remainingSteps: ParserStep[]) {
     this.steps = remainingSteps;
   }
@@ -40,13 +41,19 @@ export class ConflictParser {
     this.steps = [];
 
     if (this.isRebase) {
-      this.steps.push(parser => parser.visitHeaderSide(TOP, 'visitTheirSide'));
-      this.steps.push(parser => parser.visitBaseAndSeparator());
-      this.steps.push(parser => parser.visitFooterSide(BOTTOM, 'visitOurSide'));
+      this.steps.push((parser) =>
+        parser.visitHeaderSide(TOP, 'visitTheirSide')
+      );
+      this.steps.push((parser) => parser.visitBaseAndSeparator());
+      this.steps.push((parser) =>
+        parser.visitFooterSide(BOTTOM, 'visitOurSide')
+      );
     } else {
-      this.steps.push(parser => parser.visitHeaderSide(TOP, 'visitOurSide'));
-      this.steps.push(parser => parser.visitBaseAndSeparator());
-      this.steps.push(parser => parser.visitFooterSide(BOTTOM, 'visitTheirSide'));
+      this.steps.push((parser) => parser.visitHeaderSide(TOP, 'visitOurSide'));
+      this.steps.push((parser) => parser.visitBaseAndSeparator());
+      this.steps.push((parser) =>
+        parser.visitFooterSide(BOTTOM, 'visitTheirSide')
+      );
     }
   }
 
@@ -78,7 +85,12 @@ export class ConflictParser {
     if (sideRowStart === undefined || sideRowEnd === undefined) {
       throw new Error('Invalid row boundaries');
     }
-    this.visitor[visitMethod](position, sideRowStart, sideRowStart + 1, sideRowEnd);
+    this.visitor[visitMethod](
+      position,
+      sideRowStart,
+      sideRowStart + 1,
+      sideRowEnd
+    );
     return true;
   }
 
@@ -106,7 +118,11 @@ export class ConflictParser {
     while (b === '<') {
       // Embedded recursive conflict within a base side, caused by a criss-cross merge.
       // Advance the input adapter beyond it without marking anything.
-      const subParser = new ConflictParser(this.adapter, new NoopVisitor(), this.isRebase);
+      const subParser = new ConflictParser(
+        this.adapter,
+        new NoopVisitor(),
+        this.isRebase
+      );
       if (!subParser.parse().wasSuccessful()) {
         return false;
       }
@@ -151,7 +167,12 @@ export class ConflictParser {
     if (sideRowStart === undefined || sideRowEnd === undefined) {
       throw new Error('Invalid row boundaries');
     }
-    this.visitor[visitMethod](position, sideRowEnd - 1, sideRowStart, sideRowEnd - 1);
+    this.visitor[visitMethod](
+      position,
+      sideRowEnd - 1,
+      sideRowStart,
+      sideRowEnd - 1
+    );
     return true;
   }
 

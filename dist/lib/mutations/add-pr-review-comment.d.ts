@@ -1,4 +1,5 @@
-export default function useAddPrReviewCommentMutation(): import("@tanstack/solid-query").UseMutationResult<{
+import { Accessor } from 'solid-js';
+export default function useAddPrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
     addPullRequestReviewThreadReply: {
         comment: {
             id: string;

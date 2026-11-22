@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/solid-query';
-import { AnyVariables } from '@urql/core';
-
-import { Match, Switch, render } from 'solid-js/web';
+import { Match, Switch } from 'solid-js';
+import { render } from 'solid-js/web';
 
 import IssueishTooltipContainer from '../containers/issueish-tooltip-container';
 
-import { ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 

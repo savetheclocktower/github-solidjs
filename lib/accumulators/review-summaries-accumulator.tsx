@@ -9,7 +9,7 @@ import { JSX } from 'solid-js/jsx-runtime';
 
 import { EMOJI_REACTIONS_CONTROLLER_REACTABLE } from '../controllers/emoji-reactions-controller';
 
-import { FragmentOf, ResultOf, VariablesOf, graphql } from '../graphql/index';
+import { FragmentOf, graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
@@ -124,8 +124,7 @@ function useReviewSummariesAccumulatorQuery(prId: string) {
       },
       initialPageParam: initialParams(),
       getNextPageParam(lastPage) {
-        let { hasNextPage, endCursor } =
-          reviewsOf(lastPage)?.pageInfo ?? {};
+        let { hasNextPage, endCursor } = reviewsOf(lastPage)?.pageInfo ?? {};
         if (!hasNextPage) return undefined;
         return { ...initialParams(), reviewCursor: endCursor };
       }

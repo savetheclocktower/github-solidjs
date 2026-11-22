@@ -1,6 +1,4 @@
-import { configKey } from '../package-config';
 import { RepositoryVisibility } from '@octokit/graphql-schema';
-import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 import { CommandRegistry, Config, TextBuffer, Workspace } from 'atom';
 import type { BaseWindow } from 'electron';
 import { CompositeDisposable } from 'event-kit';
@@ -9,7 +7,9 @@ import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 
 import { GitError } from '../git-shell-out-strategy';
 import { useConfig } from '../hooks/use-config';
+import { configKey } from '../package-config';
 import CreateDialogView from '../views/create-dialog-view';
+import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
 
 // import CreateDialogView from '../views/create-dialog-view';
 
@@ -43,7 +43,10 @@ type CreateDialogControllerProps = {
   config: Config;
   workspace: Workspace;
   currentWindow: BaseWindow;
-} & ({ user: null; error: GitError } | { user: RepositoryHomeSelectionUser; error?: GitError });
+} & (
+  | { user: null; error: GitError }
+  | { user: RepositoryHomeSelectionUser; error?: GitError }
+);
 
 export default function CreateDialogController(
   props: CreateDialogControllerProps
@@ -74,9 +77,8 @@ export default function CreateDialogController(
     );
   };
 
-  const [acceptEnabled, setAcceptEnabled] = createSignal<boolean>(
-    acceptIsEnabled()
-  );
+  const [acceptEnabled, setAcceptEnabled] =
+    createSignal<boolean>(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] =
     createSignal<RepositoryVisibility>('PUBLIC');
   const [selectedProtocol, setSelectedProtocol] = createSignal<'https' | 'ssh'>(
@@ -144,9 +146,13 @@ export default function CreateDialogController(
 
   const writeSourceRemoteNameSetting = () => {
     if (
-      props.config.get(configKey('sourceRemoteName')) !== sourceRemoteName.getText()
+      props.config.get(configKey('sourceRemoteName')) !==
+      sourceRemoteName.getText()
     ) {
-      props.config.set(configKey('sourceRemoteName'), sourceRemoteName.getText());
+      props.config.set(
+        configKey('sourceRemoteName'),
+        sourceRemoteName.getText()
+      );
     }
   };
 

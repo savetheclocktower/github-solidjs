@@ -36,6 +36,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('./reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -50,6 +51,7 @@ const EMOJI_REACTIONS_CONTROLLER_REACTABLE = lib_graphql_index.graphql(`
 function EmojiReactionsController(props) {
   const addReactionMutation = lib_mutations_addReaction();
   const removeReactionMutation = lib_mutations_removeReaction();
+  const reportQueryError = lib_views_queryErrorView.useReportQueryError();
   const reactable = () => lib_graphql_index.readFragment(EMOJI_REACTIONS_CONTROLLER_REACTABLE, props.reactable);
   const addReaction = async content => {
     try {
@@ -58,10 +60,7 @@ function EmojiReactionsController(props) {
         content
       });
     } catch (err) {
-      if (!lib_views_queryErrorView.QueryError.is(err)) {
-        throw new lib_views_queryErrorView.UnknownQueryError(err);
-      }
-      throw err;
+      reportQueryError('Unable to add reaction emoji', err);
     }
   };
   const removeReaction = async content => {
@@ -71,10 +70,7 @@ function EmojiReactionsController(props) {
         content
       });
     } catch (err) {
-      if (!lib_views_queryErrorView.QueryError.is(err)) {
-        throw new lib_views_queryErrorView.UnknownQueryError(err);
-      }
-      throw err;
+      reportQueryError('Unable to remove reaction emoji', err);
     }
   };
   return solid.createComponent(lib_views_emojiReactionsView.default, {

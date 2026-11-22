@@ -29,9 +29,9 @@ import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
+import { PACKAGE_NAME } from './package-config';
 import Switchboard from './switchboard';
 import Console from './utils/console';
-import { PACKAGE_NAME } from './package-config';
 import Yardstick from './yardstick';
 
 export type ConfirmOptions = {

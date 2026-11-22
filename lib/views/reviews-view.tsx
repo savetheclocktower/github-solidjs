@@ -1,4 +1,7 @@
-import { CommentAuthorAssociation, PullRequestReviewState } from '@octokit/graphql-schema';
+import {
+  CommentAuthorAssociation,
+  PullRequestReviewState
+} from '@octokit/graphql-schema';
 import {
   CommandRegistry,
   Config,
@@ -11,14 +14,14 @@ import cx from 'classnames';
 import { CompositeDisposable } from 'event-kit';
 import * as path from 'path';
 import {
-  For,
-  Match,
-  Show,
-  Switch,
   createEffect,
   createSignal,
+  For,
+  Match,
   on,
-  onMount
+  onMount,
+  Show,
+  Switch
 } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
@@ -40,8 +43,8 @@ import {
 } from '../accumulators/review-threads-accumulator';
 import { Confirm } from '../app';
 import {
-  GHOST_USER,
   eventHasElementTarget,
+  GHOST_USER,
   isDisposable,
   last,
   toNativePathSep
@@ -362,22 +365,24 @@ export default function ReviewsView(props: ReviewsViewProps) {
     return (
       <>
         <main class="github-Review-comments">
-          {comments.map((comment) => {
-            return (
-              <ReviewCommentView
-                comment={comment}
-                openIssueish={props.openIssueish}
-                openIssueishLinkInNewTab={openIssueishLinkInNewTab}
-                tooltips={props.tooltips}
-                renderEditedLink={renderEditedLink}
-                renderAuthorAssociation={renderAuthorAssociation}
-                isPosting={isPosting}
-                confirm={props.confirm}
-                commands={props.commands}
-                updateComment={props.updateComment}
-              />
-            );
-          })}
+          <For each={comments}>
+            {(comment) => {
+              return (
+                <ReviewCommentView
+                  comment={comment}
+                  openIssueish={props.openIssueish}
+                  openIssueishLinkInNewTab={openIssueishLinkInNewTab}
+                  tooltips={props.tooltips}
+                  renderEditedLink={renderEditedLink}
+                  renderAuthorAssociation={renderAuthorAssociation}
+                  isPosting={isPosting}
+                  confirm={props.confirm}
+                  commands={props.commands}
+                  updateComment={props.updateComment}
+                />
+              );
+            }}
+          </For>
 
           <div
             class={cx('github-Review-reply', {
@@ -785,7 +790,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
                                   {/* <EmojiReactionsController
                                     reactable={review}
                                     tooltips={props.tooltips}
-                                    reportRelayError={props.reportRelayError}
                                   /> */}
                                 </main>
                               </>

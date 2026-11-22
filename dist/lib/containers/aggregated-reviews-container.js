@@ -14,9 +14,9 @@ var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
+var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../package-config.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -44,6 +44,7 @@ require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
@@ -73,14 +74,14 @@ require('../views/emoji-reactions-view.js');
 require('../atom/tooltip.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../../graphql.web.js');
+require('../atom-environment.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>ARC: is PR`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>Loading…`);
@@ -147,7 +148,10 @@ function AggregatedReviewsContainer(props) {
     return null;
   };
   let emitter = new atom.Emitter();
-  const refetch = () => $query.refetch().then(() => emitter.emit('did-refetch'));
+  const reportQueryError = lib_views_queryErrorView.useReportQueryError();
+  const refetch = () => $query.refetch().then(() => emitter.emit('did-refetch')).catch(err => {
+    reportQueryError('Unable to refetch reviews', err);
+  });
   const onDidRefetch = callback => {
     return emitter.on('did-refetch', callback);
   };

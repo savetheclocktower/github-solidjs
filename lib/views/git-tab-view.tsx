@@ -1,8 +1,4 @@
-import {
-  CompositeDisposable,
-  Disposable,
-  TextBuffer,
-} from 'atom';
+import { CompositeDisposable, Disposable, TextBuffer } from 'atom';
 import cx from 'classnames';
 import {
   Match,
@@ -28,7 +24,7 @@ import CommitController from '../controllers/commit-controller';
 import GitTabHeaderController from '../controllers/git-tab-header-controller';
 import RecentCommitsController from '../controllers/recent-commits-controller';
 
-import { FocusableGroupContext,FocusDirection } from '../focusable-group';
+import { FocusableGroupContext, FocusDirection } from '../focusable-group';
 import { isValidWorkdir } from '../helpers';
 
 import GitIdentityView from './git-identity-view';
@@ -156,7 +152,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     event?.preventDefault();
     const workdir = repo().isAbsent()
       ? undefined
-      : repo().getWorkingDirectoryPath() ?? undefined;
+      : (repo().getWorkingDirectoryPath() ?? undefined);
     return props.openInitializeDialog(workdir);
   };
 
@@ -282,9 +278,9 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <h1>Too many changes</h1>
             <div class="initialize-repo-description">
               The repository at <strong>{props.workingDirectoryPath}</strong>{' '}
-              has too many changed files to display
-              in {atom.branding.name}. Ensure that you have set up an
-              appropriate <code>.gitignore</code> file.
+              has too many changed files to display in {atom.branding.name}.
+              Ensure that you have set up an appropriate <code>.gitignore</code>{' '}
+              file.
             </div>
           </div>
         </Match>

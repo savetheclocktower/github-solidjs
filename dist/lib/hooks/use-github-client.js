@@ -5,6 +5,7 @@ var solid = require('../../solid.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../../web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../../helpers.js');
@@ -1594,19 +1595,21 @@ function makeClientWithToken(token) {
   });
   return client;
 }
+function unwrapResult(result) {
+  if (result.error) throw lib_views_queryErrorView.QueryError.fromCombinedError(result.error);
+  if (!result.data) throw new lib_views_queryErrorView.UnknownQueryError('No data in response');
+  return result.data;
+}
+/**
+ * Makes a GraphQL request.
+ */
 async function gqlQuery(client, query, variables) {
   let result = await client.query(query, variables ?? {});
-  if (result.error) {
-    let error = new lib_views_queryErrorView.QueryError(result.error.message);
-    if (result.error.graphQLErrors) {
-      error.addErrors(...result.error.graphQLErrors);
-    }
-    throw error;
-  }
-  if (!result.data) {
-    throw new lib_views_queryErrorView.UnknownQueryError(new Error('No response'));
-  }
-  return result.data;
+  return unwrapResult(result);
+}
+async function gqlMutation(client, mutation, variables) {
+  let result = await client.mutation(mutation, variables ?? {});
+  return unwrapResult(result);
 }
 function GithubClientProvider(props) {
   const [client, setClient] = solid.createSignal(makeClientWithToken(null));
@@ -1649,6 +1652,7 @@ function useGithubClient() {
 
 exports.GithubClientContext = GithubClientContext;
 exports.GithubClientProvider = GithubClientProvider;
+exports.gqlMutation = gqlMutation;
 exports.gqlQuery = gqlQuery;
 exports.useGithubClient = useGithubClient;
 exports.useGithubClientToken = useGithubClientToken;

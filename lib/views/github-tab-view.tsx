@@ -1,5 +1,5 @@
 import { Disposable, Workspace } from 'atom';
-import { Match, Switch, createEffect } from 'solid-js';
+import { createEffect, Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 import BranchSet from '../models/branch-set';

@@ -1,8 +1,8 @@
 'use strict';
 
-var lib_packageConfig = require('./package-config.js');
 var index = require('../index.js');
 var path = require('path');
+var lib_packageConfig = require('./package-config.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -49,18 +49,15 @@ class DurationSet {
     this.name = name;
     this.startTimestamp = performance.now();
     if (atom.config.get(lib_packageConfig.configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log('%cbegin %c%s:begin', 'font-weight: bold', 'font-weight: normal; font-style: italic; color: blue', this.name);
     }
     if (atom.config.get(lib_packageConfig.configKey('performanceToProfile'))) {
-      // eslint-disable-next-line no-console
       console.profile(this.name);
     }
   }
   mark(eventName) {
     const duration = performance.now() - this.startTimestamp;
     if (atom.config.get(lib_packageConfig.configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log('%cmark %c%s:%s %c%dms', 'font-weight: bold', 'font-weight: normal; font-style: italic; color: blue', this.name, eventName, 'font-style: normal; color: black', duration);
     }
     if (atom.config.get(lib_packageConfig.configKey('performanceToDirectory')) !== '') {
@@ -77,7 +74,6 @@ class DurationSet {
   finish() {
     this.mark('finish');
     if (atom.config.get(lib_packageConfig.configKey('performanceToProfile'))) {
-      // eslint-disable-next-line no-console
       console.profileEnd(this.name);
     }
   }
@@ -123,7 +119,6 @@ const Yardstick = {
       encoding: 'utf8'
     });
     if (atom.config.get(lib_packageConfig.configKey('performanceToConsole'))) {
-      // eslint-disable-next-line no-console
       console.log('%csaved %c%d series to %s', 'font-weight: bold', 'font-weight: normal; color: black', durationSets.length, fileName);
     }
     durationSets = [];

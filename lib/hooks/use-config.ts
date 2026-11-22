@@ -1,6 +1,6 @@
-import { useAtom } from "../atom-environment";
+import { useAtom } from '../atom-environment';
 
-import { useModelValue } from "./use-model-value";
+import { useModelValue } from './use-model-value';
 
 export function useConfig<T>(keyPath: string) {
   const { config } = useAtom();

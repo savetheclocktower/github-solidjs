@@ -2,11 +2,11 @@ import crypto from 'crypto';
 import { Emitter } from 'event-kit';
 
 import {
+  createStrategy,
   INSUFFICIENT,
   PasswordOutcome,
   UNAUTHENTICATED,
-  UNAUTHORIZED,
-  createStrategy
+  UNAUTHORIZED
 } from '../shared/keytar-strategy';
 import Console from '../utils/console';
 

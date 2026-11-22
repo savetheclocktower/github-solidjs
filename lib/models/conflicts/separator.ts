@@ -1,4 +1,5 @@
 import { DisplayMarker, TextEditor } from 'atom';
+
 import { deleteMarkerIn } from './marker-tools';
 
 export default class Separator {
@@ -19,7 +20,9 @@ export default class Separator {
   }
 
   isModified() {
-    const currentText = this.editor.getTextInBufferRange(this.getMarker().getBufferRange());
+    const currentText = this.editor.getTextInBufferRange(
+      this.getMarker().getBufferRange()
+    );
     return !/^=======\r?\n?$/.test(currentText);
   }
 }

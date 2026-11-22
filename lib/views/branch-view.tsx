@@ -1,41 +1,24 @@
 import classnames from 'classnames';
-import { Ref, mergeProps, onMount } from 'solid-js';
+import { type Ref } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 
 interface BranchViewProps {
   currentBranch: AbstractBranch;
-  refRoot: Ref<HTMLDivElement>;
+  ref?: Ref<HTMLDivElement>;
 }
 
-export default function BranchView(rawProps: BranchViewProps) {
-  const props = mergeProps(
-    {
-      refRoot: (_root: HTMLDivElement) => {}
-    },
-    rawProps
-  );
-
+export default function BranchView(props: BranchViewProps) {
   let classNames = () =>
     classnames('github-branch', 'inline-block', {
       'github-branch-detached': props.currentBranch.isDetached()
     });
 
-  let refRoot: HTMLDivElement | undefined;
-
-  onMount(() => {
-    if (refRoot && props.refRoot) {
-      if (typeof props.refRoot === 'function') {
-        props.refRoot(refRoot);
-      } else {
-        props.refRoot = refRoot;
-      }
-    }
-  });
+  let ref: HTMLDivElement | undefined;
 
   return (
-    <div class={classNames()} ref={refRoot}>
-      <span class="icon icon-git-branch"></span>
+    <div class={classNames()} ref={ref}>
+      <span class="icon icon-git-branch" />
       <span class="branch-label">{props.currentBranch.getName()}</span>
     </div>
   );

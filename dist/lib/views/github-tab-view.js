@@ -38,6 +38,7 @@ require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
 require('./query-error-view.js');
+require('../atom-environment.js');
 require('./error-view.js');
 require('child_process');
 require('../queries/keys.js');

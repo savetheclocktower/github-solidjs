@@ -4,6 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 var lib_views_errorView = require('./error-view.js');
 var lib_views_githubLoginView = require('./github-login-view.js');
 require('../../helpers.js');
@@ -30,33 +31,67 @@ require('child_process');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>The API endpoint returned a unauthorized error. Please try to re-authenticate with the endpoint.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-GithubLoginView-Container>`);
-function isErrorWithMessage(item) {
-  if (typeof item !== 'object' || item == null) return false;
-  return typeof item.message === 'string';
+function useReportQueryError() {
+  const {
+    notifications
+  } = lib_atomEnvironment.useAtom();
+  return (friendlyMessage, err) => {
+    const opts = {
+      dismissable: true
+    };
+    if (QueryError.is(err)) {
+      if (err.isOffline) {
+        opts.icon = 'alignment-unalign';
+        opts.description = 'It looks like you’re offline right now.';
+      } else if (err.networkError) {
+        opts.description = 'The GitHub API reported an error.';
+        opts.detail = `${err.response?.status ?? ''} ${err.networkError.message}`.trim();
+      } else {
+        opts.detail = err.graphQLErrors.map(e => e.message).join('\n');
+      }
+    } else if (err instanceof Error) {
+      opts.detail = err.stack;
+    }
+    notifications.addError(friendlyMessage, opts);
+  };
 }
+/**
+ * The base class for any errors encountered during GraphQL requests.
+ */
 class QueryError extends Error {
   static is(error) {
     return error instanceof QueryError;
   }
-  constructor(message, errors) {
-    super(message);
+  static fromCombinedError(err) {
+    return new QueryError(err.message, {
+      cause: err,
+      networkError: err.networkError,
+      graphQLErrors: err.graphQLErrors,
+      status: typeof err.response?.status === 'number' ? err.response.status : undefined
+    });
+  }
+  constructor(message, options = {}) {
+    super(message, {
+      cause: options.cause
+    });
     this.name = 'QueryError';
-    this.errors = errors;
+    this.networkError = options.networkError;
+    this.graphQLErrors = options.graphQLErrors ?? [];
+    this.status = options.status;
   }
   addErrors(...errors) {
     this.errors ?? (this.errors = []);
     return this.errors.push(...errors);
   }
+  get isOffline() {
+    return !!this.networkError && this.status === undefined;
+  }
 }
+/** The API returned neither data nor an error. */
 class UnknownQueryError extends QueryError {
-  constructor(error) {
-    let message = isErrorWithMessage(error) ? error.message : typeof error === 'string' ? error : 'Unknown error';
-    super(message);
+  constructor() {
+    super(...arguments);
     this.name = 'UnknownQueryError';
-    this.errors = [];
-    if (isErrorWithMessage(error)) {
-      this.addErrors(error);
-    }
   }
 }
 function QueryErrorView(props) {
@@ -136,3 +171,4 @@ function QueryErrorView(props) {
 exports.QueryError = QueryError;
 exports.UnknownQueryError = UnknownQueryError;
 exports.default = QueryErrorView;
+exports.useReportQueryError = useReportQueryError;

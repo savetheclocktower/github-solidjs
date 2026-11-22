@@ -1,4 +1,5 @@
-export default function useUpdatePrReviewCommentMutation(): Promise<import("@tanstack/solid-query").UseMutationResult<{
+import { Accessor } from 'solid-js';
+export default function useUpdatePrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
     updatePullRequestReviewComment: {
         pullRequestReviewComment: {
             id: string;
@@ -11,4 +12,4 @@ export default function useUpdatePrReviewCommentMutation(): Promise<import("@tan
     pullRequestReviewCommentId: string;
     clientMutationId?: string | null | undefined;
     body: string;
-}, unknown>>;
+}, unknown>;

@@ -2,12 +2,12 @@ import { Select } from '@thisbeyond/solid-select';
 import { CommandRegistry } from 'atom';
 import {
   Component,
-  Show,
   createEffect,
   createSignal,
   mergeProps,
   on,
   onMount,
+  Show,
   splitProps
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';

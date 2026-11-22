@@ -3,12 +3,12 @@
 import { Disposable } from 'atom';
 import pProps from 'p-props';
 import {
-  Match,
-  Switch,
   createEffect,
   createSignal,
+  Match,
   on,
-  onCleanup
+  onCleanup,
+  Switch
 } from 'solid-js';
 
 import { AbstractBranch, NULL_BRANCH } from '../models/branch';
@@ -46,11 +46,10 @@ interface GithubTabContainerData {
   pushInProgress: boolean;
 }
 
-interface GithubTabContainerDerivedData
-  extends Omit<
-    GithubTabContainerData,
-    'selectedRemoteName' | 'contextLocked' | 'setContextLock'
-  > {
+interface GithubTabContainerDerivedData extends Omit<
+  GithubTabContainerData,
+  'selectedRemoteName' | 'contextLocked' | 'setContextLock'
+> {
   endpoint: Endpoint;
   githubRemotes: RemoteSet;
   currentBranch: AbstractBranch;

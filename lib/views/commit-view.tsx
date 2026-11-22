@@ -1,4 +1,3 @@
-import { configKey } from '../package-config';
 import { Select } from '@thisbeyond/solid-select';
 import {
   CommandEvent,
@@ -14,14 +13,14 @@ import {
 } from 'atom';
 import cx from 'classnames';
 import {
-  Match,
-  Show,
-  Switch,
   createEffect,
   createMemo,
   createSignal,
+  Match,
   onCleanup,
   onMount,
+  Show,
+  Switch,
   useContext
 } from 'solid-js';
 
@@ -36,6 +35,7 @@ import UserStore from '../models/user-store';
 
 import { FocusableGroupContext, focusStop } from '../focusable-group';
 import { LINE_ENDING_REGEX, mergeRefs } from '../helpers';
+import { configKey } from '../package-config';
 
 import CoAuthorForm from './co-author-form';
 import ObserveModel from './observe-model';
@@ -488,7 +488,10 @@ export default function CommitView(props: CommitViewProps) {
     const currentSetting = props.config.get(
       configKey('automaticCommitMessageWrapping')
     );
-    props.config.set(configKey('automaticCommitMessageWrapping'), !currentSetting);
+    props.config.set(
+      configKey('automaticCommitMessageWrapping'),
+      !currentSetting
+    );
   };
 
   const commitIsEnabled = (amend: boolean = false) => {

@@ -3,10 +3,19 @@
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 
+// import CommentDecorationsController from '../controllers/comment-decorations-controller';
+// import ObserveModel from '../views/observe-model';
+// import RelayEnvironment from '../views/relay-environment';
+// import RelayNetworkLayerManager from '../relay-network-layer-manager';
 // import { QueryRenderer, graphql } from 'react-relay';
 function CommentDecorationsContainer(props) {
   const [loadedRepo, setLoadedRepo] = solid.createSignal(false);
+  const {
+    commands,
+    workspace
+  } = lib_atomEnvironment.useAtom();
   const subs = new eventKit.eventKitExports.CompositeDisposable();
   solid.onCleanup(() => subs?.dispose());
   subs.add(props.localRepository.onDidChangeState(() => {
@@ -38,10 +47,6 @@ function CommentDecorationsContainer(props) {
   };
   const fetchCommentData = () => {
     // TODO: GraphQL request.
-    return Promise.resolve({
-      repository: null,
-      reportRelayError() {} // TEMP
-    });
   };
   // Once the real repo has loaded, fetch repository data…
   const [repoData] = solid.createResource(loadedRepo, fetchRepositoryData);

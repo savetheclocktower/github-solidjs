@@ -2,11 +2,12 @@
 
 var web = require('../../web.js');
 var remote = require('@electron/remote');
-var atom = require('atom');
+var atom$1 = require('atom');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atomEnvironment = require('../atom-environment.js');
 require('../../_commonjsHelpers.js');
 require('../../helpers.js');
 require('../../index.js');
@@ -32,10 +33,13 @@ const {
   MenuItem,
   getCurrentWindow
 } = remote;
-const FUNC_EMPTY = () => {};
 function ActionableReviewView(rawProps) {
+  const {
+    commands,
+    confirm,
+    notifications
+  } = lib_atomEnvironment.useAtom();
   const props = solid.mergeProps({
-    confirm: FUNC_EMPTY,
     createMenu: () => new Menu(),
     createMenuItem: options => new MenuItem(options)
   }, rawProps);
@@ -44,7 +48,7 @@ function ActionableReviewView(rawProps) {
     if (buffer.getText() === props.originalContent.body) {
       setEditing(false);
     } else {
-      let choice = props.confirm({
+      let choice = confirm({
         message: 'Are you sure you want to discard your unsaved changes?',
         buttons: ['OK', 'Cancel']
       });
@@ -63,15 +67,17 @@ function ActionableReviewView(rawProps) {
       await props.contentUpdater(props.originalContent.id, text);
       setEditing(false);
     } catch (e) {
-      buffer.setText(text);
+      // Ignore this. If it gets this far, it's been rethrown from something
+      // that already generated an error notification, so there's nothing left
+      // to do.
     }
   };
   const reportAbuse = async (commentUrl, author) => {
     const url = `https://github.com/contact/report-content?report=${encodeURIComponent(author)}&content_url=${encodeURIComponent(commentUrl)}`;
-    await remote.shell.openExternal(url);
+    await atom.openExternal(url);
   };
   const openOnGitHub = async url => {
-    await remote.shell.openExternal(url);
+    await atom.openExternal(url);
   };
   const showActionsMenu = (event, content, author) => {
     event.preventDefault();
@@ -98,42 +104,32 @@ function ActionableReviewView(rawProps) {
     });
   };
   const [refEditor, setRefEditor] = solid.createSignal();
-  let refRoot;
-  const buffer = new atom.TextBuffer();
-  solid.createEffect(wasEditing => {
-    let isEditing = editing();
-    if (isEditing && !wasEditing) {
-      buffer.setText(props.originalContent.body);
-      // TODO: Ref editor?
-    }
-  }, editing());
-  const editorClassName = index.classnames('github-Review-editable', {
+  const buffer = new atom$1.TextBuffer();
+  const editorClassNames = () => index.classnames('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting
   });
-  const commandsContent = solid.createComponent(lib_atom_commands.default, {
-    get registry() {
-      return props.commands;
-    },
-    target: refRoot,
-    get children() {
-      return [solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:submit-comment",
-        callback: onSubmitUpdate
-      }), solid.createComponent(lib_atom_commands.Command, {
-        command: "core:cancel",
-        callback: onCancel
-      })];
-    }
-  });
-  const editorContent = (() => {
+  const [root, setRoot] = solid.createSignal();
+  const editorContent = () => (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.firstChild,
       _el$4 = _el$3.nextSibling;
-    var _ref$ = refRoot;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
-    web.className(_el$, editorClassName);
-    web.insert(_el$, commandsContent, _el$2);
+    web.use(setRoot, _el$);
+    web.insert(_el$, solid.createComponent(lib_atom_commands.default, {
+      registry: commands,
+      get target() {
+        return root();
+      },
+      get children() {
+        return [solid.createComponent(lib_atom_commands.Command, {
+          command: "github-solidjs:submit-comment",
+          callback: onSubmitUpdate
+        }), solid.createComponent(lib_atom_commands.Command, {
+          command: "core:cancel",
+          callback: onCancel
+        })];
+      }
+    }), _el$2);
     web.insert(_el$, solid.createComponent(lib_atom_atomTextEditor.default, {
       buffer: buffer,
       lineNumberGutterVisible: false,
@@ -147,22 +143,31 @@ function ActionableReviewView(rawProps) {
     _el$3.$$click = onCancel;
     _el$4.$$click = onSubmitUpdate;
     solid.createRenderEffect(_p$ => {
-      var _v$ = props.isPosting,
-        _v$2 = props.isPosting;
-      _v$ !== _p$.e && (_el$3.disabled = _p$.e = _v$);
-      _v$2 !== _p$.t && (_el$4.disabled = _p$.t = _v$2);
+      var _v$ = editorClassNames(),
+        _v$2 = props.isPosting,
+        _v$3 = props.isPosting;
+      _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
+      _v$2 !== _p$.t && (_el$3.disabled = _p$.t = _v$2);
+      _v$3 !== _p$.a && (_el$4.disabled = _p$.a = _v$3);
       return _p$;
     }, {
       e: undefined,
-      t: undefined
+      t: undefined,
+      a: undefined
     });
     return _el$;
   })();
-  if (editing()) {
-    return editorContent;
-  } else {
-    return props.render(showActionsMenu);
-  }
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return editing();
+    },
+    get fallback() {
+      return props.render(showActionsMenu);
+    },
+    get children() {
+      return editorContent();
+    }
+  });
 }
 web.delegateEvents(["click"]);
 

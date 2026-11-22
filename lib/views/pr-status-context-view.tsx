@@ -1,12 +1,8 @@
-
 import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
-import {
-  StatusContextName,
-  buildStatusFromStatusContext
-} from '../models/build-status';
+import { buildStatusFromStatusContext } from '../models/build-status';
 
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
 

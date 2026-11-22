@@ -6,9 +6,10 @@ import {
   type DisplayMarkerLayer,
   type Marker,
   Range,
-  TextEditor} from 'atom';
+  TextEditor
+} from 'atom';
 import {
-Accessor,
+  Accessor,
   createContext,
   createEffect,
   createMemo,
@@ -42,12 +43,14 @@ function pickMarkerOptions(props: NativeMarkerProps): CustomMarkerProperties {
   const options: CustomMarkerProperties = {};
   const stableProps = untrack(() => props);
   for (const key of MARKER_PROPS) {
-    if (stableProps[key] !== undefined) (options as any)[key] = stableProps[key];
+    if (stableProps[key] !== undefined)
+      (options as any)[key] = stableProps[key];
   }
   return options;
 }
 
-export const MarkerContext = createContext<Accessor<DisplayMarker | undefined>>();
+export const MarkerContext =
+  createContext<Accessor<DisplayMarker | undefined>>();
 
 export interface DecorableContextValue {
   layerRef?: DisplayMarkerLayer;

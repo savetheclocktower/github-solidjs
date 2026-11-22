@@ -1,5 +1,3 @@
-
-
 import { ISSUE_TIMELINE_CONTROLLER_ISSUE } from '../controllers/issue-timeline-controller';
 
 import { graphql } from '../graphql/index';

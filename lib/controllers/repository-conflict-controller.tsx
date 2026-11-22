@@ -1,23 +1,23 @@
-import { configKey } from '../package-config';
 import { CommandRegistry, Config, Workspace } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import path from 'path';
 import {
-  For,
-  Match,
-  Switch,
   createResource,
   createSignal,
+  For,
+  Match,
   mergeProps,
   onCleanup,
-  onMount
+  onMount,
+  Switch
 } from 'solid-js';
 
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Repository from '../models/repository';
 
 import { EMPTY_FUNCTION } from '../helpers';
+import { configKey } from '../package-config';
 
 import EditorConflictController from './editor-conflict-controller';
 

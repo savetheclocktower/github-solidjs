@@ -1,7 +1,8 @@
+import { Accessor } from 'solid-js';
 /**
  * Add a review to a pull request.
  */
-export default function useSubmitPrReviewMutation(): import("@tanstack/solid-query").UseMutationResult<{
+export default function useSubmitPrReviewMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
     submitPullRequestReview: {
         pullRequestReview: {
             id: string;

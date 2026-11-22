@@ -37,9 +37,7 @@ interface AbstractOperationStateObserver {
  *
  * For example, use this to perform actions when a push completes.
  */
-export default class OperationStateObserver
-  implements AbstractOperationStateObserver
-{
+export default class OperationStateObserver implements AbstractOperationStateObserver {
   repository: Repository;
   operations: Set<Operation>;
 

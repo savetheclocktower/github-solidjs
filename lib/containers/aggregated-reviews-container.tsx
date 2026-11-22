@@ -1,7 +1,7 @@
 // aggregated-reviews-container
 import { useQuery } from '@tanstack/solid-query';
 import { Emitter } from 'atom';
-import { Accessor, Match, Switch, createEffect } from 'solid-js';
+import { Accessor, createEffect, Match, Switch } from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
 
 import { PR_CHECKOUT_CONTROLLER_PULL_REQUEST } from '../controllers/pr-checkout-controller';
@@ -16,16 +16,16 @@ import ReviewThreadsAccumulator, {
 } from '../accumulators/review-threads-accumulator';
 import {
   FragmentOf,
-  ResultOf,
-  VariablesOf,
   graphql,
-  readFragment
+  readFragment,
+  ResultOf,
+  VariablesOf
 } from '../graphql/index';
 import { PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
-import { QueryError } from '../views/query-error-view';
+import { QueryError, useReportQueryError } from '../views/query-error-view';
 
 const DEBUG = false;
 const CONSOLE = new Console('[AggregatedReviewsContainer]', { enabled: DEBUG });
@@ -149,9 +149,15 @@ export default function AggregatedReviewsContainer(
   };
 
   let emitter = new Emitter();
+  const reportQueryError = useReportQueryError();
 
   const refetch = () =>
-    $query.refetch().then(() => emitter.emit('did-refetch'));
+    $query
+      .refetch()
+      .then(() => emitter.emit('did-refetch'))
+      .catch((err) => {
+        reportQueryError('Unable to refetch reviews', err);
+      });
 
   const onDidRefetch = (callback: () => unknown) => {
     return emitter.on('did-refetch', callback);

@@ -3,11 +3,13 @@
 var index = require('../../index3.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_queries_keys = require('../queries/keys.js');
 require('../../solid.js');
 require('../../graphql.web.js');
 require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../../helpers.js');
@@ -48,12 +50,18 @@ const MUTATION = lib_graphql_index.graphql(`
     }
   }
 `);
-function useUnresolvePrReviewThreadMutation() {
+function useUnresolvePrReviewThreadMutation(prId) {
   const client = lib_hooks_useGithubClient.useGithubClient();
+  const queryClient = index.useQueryClient();
   return index.useMutation(() => ({
     async mutationFn(input) {
-      return await lib_hooks_useGithubClient.gqlQuery(client(), MUTATION, {
+      return await lib_hooks_useGithubClient.gqlMutation(client(), MUTATION, {
         input
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: lib_queries_keys.KEYS.reviewAll(prId())
       });
     }
   }));

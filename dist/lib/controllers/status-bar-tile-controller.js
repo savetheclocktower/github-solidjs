@@ -173,7 +173,7 @@ function StatusBarTileController(rawProps) {
               })];
             }
           }), solid.createComponent(lib_views_branchView, {
-            refRoot: setBranchView,
+            ref: setBranchView,
             get currentBranch() {
               return data().currentBranch;
             }

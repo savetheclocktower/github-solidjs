@@ -7,12 +7,12 @@ import {
 } from 'atom';
 import pProps from 'p-props';
 import {
-  Show,
   createMemo,
   createResource,
   createSignal,
   mergeProps,
-  onCleanup
+  onCleanup,
+  Show
 } from 'solid-js';
 
 // import GithubTileView from '../views/github-tile-view';
@@ -217,10 +217,7 @@ export default function StatusBarTileController(
           />
         </Commands>
 
-        <BranchView
-          refRoot={setBranchView}
-          currentBranch={data()!.currentBranch}
-        />
+        <BranchView ref={setBranchView} currentBranch={data()!.currentBranch} />
         {/* <Tooltip
           manager={props.tooltips}
           target={branchViewRef}

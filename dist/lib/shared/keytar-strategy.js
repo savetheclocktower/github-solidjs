@@ -112,7 +112,6 @@ class InMemoryStrategy {
   constructor() {
     this.passwordsByService = new Map();
     if (!atom.inSpecMode()) {
-      // eslint-disable-next-line no-console
       console.warn('Using an InMemoryStrategy strategy for storing tokens. ' + 'The tokens will only be stored for the current window.');
     }
   }
@@ -143,7 +142,6 @@ class FileStrategy {
   constructor() {
     this.filePath = process.env.ATOM_GITHUB_KEYTAR_FILE;
     if (!atom.inSpecMode()) {
-      // eslint-disable-next-line no-console
       console.warn('Using a FileStrategy strategy for storing tokens. ' + 'The tokens will be stored %cin the clear%c in a file at %s. ' + "You probably shouldn't use real credentials while this strategy is in use. " + 'Unset ATOM_GITHUB_KEYTAR_FILE_STRATEGY to disable it.', 'color: red; font-weight: bold; font-style: italic', 'color: black; font-weight: normal; font-style: normal', this.filePath);
     }
   }

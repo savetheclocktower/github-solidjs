@@ -1,7 +1,6 @@
 'use strict';
 
 var web = require('../../web.js');
-var lib_packageConfig = require('../package-config.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
 var eventKit = require('../../event-kit.js');
@@ -14,6 +13,7 @@ var lib_atom_markerLayer = require('../../marker.js');
 var lib_models_patch_file = require('../models/patch/file.js');
 var lib_controllers_commentGutterDecorationController = require('../controllers/comment-gutter-decoration-controller.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
 var lib_views_filePatchMetaView = require('./file-patch-meta-view.js');
@@ -273,7 +273,6 @@ function MultiFilePatchView(rawProps) {
     return [solid.createComponent(lib_atom_commands.Command, {
       command: "github-solidjs:inspect-patch",
       callback: () => {
-        // eslint-disable-next-line no-console
         console.log(props.multiFilePatch.getPatchBuffer().inspect({
           layerNames: ['patch', 'hunk']
         }));
@@ -281,7 +280,6 @@ function MultiFilePatchView(rawProps) {
     }), solid.createComponent(lib_atom_commands.Command, {
       command: "github-solidjs:inspect-regions",
       callback: () => {
-        // eslint-disable-next-line no-console
         console.log(props.multiFilePatch.getPatchBuffer().inspect({
           layerNames: ['unchanged', 'deletion', 'addition', 'nonewline']
         }));
@@ -289,7 +287,6 @@ function MultiFilePatchView(rawProps) {
     }), solid.createComponent(lib_atom_commands.Command, {
       command: "github-solidjs:inspect-mfp",
       callback: () => {
-        // eslint-disable-next-line no-console
         console.log(props.multiFilePatch.inspect());
       }
     })];

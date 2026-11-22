@@ -40,6 +40,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');

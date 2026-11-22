@@ -195,10 +195,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     );
 
     for (let i = 0; i < props.mergeConflicts.length; i++) {
-      const conflictPath = path.join(
-        workdir,
-        props.mergeConflicts[i].filePath
-      );
+      const conflictPath = path.join(workdir, props.mergeConflicts[i].filePath);
 
       if (!includeOpen && openPaths.has(conflictPath)) continue;
 
@@ -217,7 +214,12 @@ export default function GitTabController(props: GitTabControllerProps) {
   // conflict resolution.
   createEffect(
     on(
-      () => [props.mergeConflicts, props.fetchInProgress, props.workingDirectoryPath] as const,
+      () =>
+        [
+          props.mergeConflicts,
+          props.fetchInProgress,
+          props.workingDirectoryPath
+        ] as const,
       () => refreshResolutionProgress(false, false)
     )
   );
@@ -245,7 +247,9 @@ export default function GitTabController(props: GitTabControllerProps) {
     return props.repository.checkout(branchName, options);
   };
 
-  const usernameBuffer = new TextBuffer({ text: untrack(() => props.username) });
+  const usernameBuffer = new TextBuffer({
+    text: untrack(() => props.username)
+  });
   usernameBuffer.retain();
   createEffect(
     on(
@@ -274,28 +278,33 @@ export default function GitTabController(props: GitTabControllerProps) {
     emailBuffer.release();
   });
 
-  const userStore = untrack(() => (
-    new UserStore({
-      repository: props.repository,
-      login: props.loginModel,
-      config
-    })
-  ));
+  const userStore = untrack(
+    () =>
+      new UserStore({
+        repository: props.repository,
+        login: props.loginModel,
+        config
+      })
+  );
   onCleanup(() => userStore.dispose());
 
   // Keep repository and login in sync. `config` won't change over the life of
   // the component.
-  createEffect(on(
-    () => props.repository,
-    (r) => userStore.setRepository(r),
-    { defer: true }
-  ));
+  createEffect(
+    on(
+      () => props.repository,
+      (r) => userStore.setRepository(r),
+      { defer: true }
+    )
+  );
 
-  createEffect(on(
-    () => props.loginModel,
-    (lm) => userStore.setLoginModel(lm),
-    { defer: true }
-  ));
+  createEffect(
+    on(
+      () => props.loginModel,
+      (lm) => userStore.setLoginModel(lm),
+      { defer: true }
+    )
+  );
 
   return (
     <GitTabView

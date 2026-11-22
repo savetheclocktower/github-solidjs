@@ -1,18 +1,12 @@
-import { CompositeDisposable, Disposable } from 'atom';
 import type { Panel, Workspace } from 'atom';
-import { JSX, createEffect, mergeProps, onCleanup, onMount } from 'solid-js';
+import { CompositeDisposable, Disposable } from 'atom';
+import { createEffect, JSX, mergeProps, onCleanup, onMount } from 'solid-js';
 import { Portal } from 'solid-js/web';
 
 import { EMPTY_FUNCTION } from '../helpers';
 
 type PanelLocation =
-  | 'top'
-  | 'bottom'
-  | 'left'
-  | 'right'
-  | 'header'
-  | 'footer'
-  | 'modal';
+  'top' | 'bottom' | 'left' | 'right' | 'header' | 'footer' | 'modal';
 
 type AddPanelOptions<T> = {
   item: T;

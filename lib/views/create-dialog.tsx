@@ -14,7 +14,6 @@ import {
 import CreateDialogContainer from '../containers/create-dialog-container';
 
 import { GitError } from '../git-shell-out-strategy';
-import createRepositoryMutation from '../mutations/create-repository';
 
 export async function createRepository(
   {

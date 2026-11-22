@@ -1,4 +1,3 @@
-import { configKey } from '../package-config';
 // @ts-ignore
 // import remote from '@electron/remote';
 import remote from '@electron/remote';
@@ -8,15 +7,15 @@ import { CompositeDisposable, Disposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import path from 'path';
 import {
-  For,
-  Show,
   createEffect,
   createMemo,
   createSignal,
+  For,
   mergeProps,
   on,
   onCleanup,
   onMount,
+  Show,
   useContext
 } from 'solid-js';
 
@@ -24,8 +23,6 @@ import Commands, { Command } from '../atom/commands';
 
 import CompositeListSelection from '../models/composite-list-selection';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
-import ListSelection from '../models/list-selection';
-import FilePatch from '../models/patch/file-patch';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
 
@@ -34,6 +31,7 @@ import { debounce, mergeRefs } from '../helpers';
 // import CommitView from './commit-view';
 import ChangedFileItem from '../items/changed-file-item';
 import GitTabItemContext from '../items/git-tab-item-context';
+import { configKey } from '../package-config';
 import Console from '../utils/console';
 
 import FilePatchListItemView from './file-patch-list-item-view';
@@ -111,7 +109,10 @@ interface StagingViewProps {
   workspace: Workspace;
 
   openFiles(filePaths: string[], repository?: Repository): Promise<object[]>;
-  attemptFileStageOperation(filePaths: string[], selectedItem: string): Promise<unknown>;
+  attemptFileStageOperation(
+    filePaths: string[],
+    selectedItem: string
+  ): Promise<unknown>;
   attemptStageAllOperation(stagingStatus: 'staged' | 'unstaged'): unknown;
   discardWorkDirChangesForPaths(filePaths: string[]): unknown;
   undoLastDiscard(): void;
@@ -158,8 +159,7 @@ export default function StagingView(rawProps: StagingViewProps) {
   let refRoot: HTMLDivElement | undefined;
 
   let debouncedDidChangeSelectedItems:
-    | ((openNew?: boolean) => void)
-    | undefined;
+    ((openNew?: boolean) => void) | undefined;
 
   const didChangeSelectedItems = (openNew: boolean = false) => {
     let sel = selection();
@@ -843,7 +843,7 @@ export default function StagingView(rawProps: StagingViewProps) {
       );
       if (!item) {
         // FIXME: make staging view display no selected item
-        // eslint-disable-next-line no-console
+
         console.log(
           `Unable to find item at path ${filePath} with staging status ${stagingStatus}`
         );
@@ -929,10 +929,7 @@ export default function StagingView(rawProps: StagingViewProps) {
     <div
       class={classNames()}
       tabIndex="-1"
-      ref={mergeRefs(
-        (el: HTMLDivElement) => (refRoot = el),
-        stagingFocusStop
-      )}
+      ref={mergeRefs((el: HTMLDivElement) => (refRoot = el), stagingFocusStop)}
     >
       <Commands registry={props.commands} target=".github-StagingView">
         <Command command="core:move-up" callback={() => selectPrevious()} />
@@ -1018,7 +1015,7 @@ export default function StagingView(rawProps: StagingViewProps) {
       {/* UNSTAGED CHANGES */}
       <div class={unstagedChangesClassNames()}>
         <header class="github-StagingView-header">
-          <span class="icon icon-list-unordered"></span>
+          <span class="icon icon-list-unordered" />
           <span class="github-StagingView-title">Unstaged Changes</span>
           <Show when={props.unstagedChanges.length || props.hasUndoHistory}>
             <button

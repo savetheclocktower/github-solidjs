@@ -1,12 +1,12 @@
 'use strict';
 
 var web = require('../../web.js');
-var atom = require('atom');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('./atom-text-editor.js');
 var lib_atom_markerLayer = require('../../marker.js');
 require('../../_commonjsHelpers.js');
+require('atom');
 require('../../helpers.js');
 require('../../index.js');
 require('fs');
@@ -87,25 +87,54 @@ function BareDecoration(rawProps) {
   }, rawProps);
   let [decorationProps] = solid.splitProps(props, DECORATION_PROPS);
   let decoration;
-  let subEditor = new atom.Disposable();
-  let subDecorable = new atom.Disposable();
-  let subGutter = new atom.Disposable();
-  let node;
-  if (props.type && ['gutter', 'overlay', 'block'].includes(props.type)) {
-    node = document.createElement('div');
-    node.className = index.classnames('react-atom-decoration', props.class);
-  }
+  // Editor is fixed over the lifetime of the component.
+  const editor = solid.untrack(() => props.editor);
+  // So is type; it'd be weird if that changed.
+  const type = solid.untrack(() => props.type);
   // Some kinds of decorations just apply a class name to an empty element.
-  // Others inject arbitrary content into the editor.
-  const usesItem = () => node !== null;
-  const observeParents = () => {
+  // Others inject arbitrary content into the editor, which needs an element to
+  // render into.
+  let node = undefined;
+  if (type && ['gutter', 'overlay', 'block'].includes(type)) {
+    node = document.createElement('div');
+  }
+  solid.createEffect(solid.on(() => props.class, newClass => {
+    if (node) {
+      node.className = index.classnames('react-atom-decoration', newClass);
+    } else if (decoration && !decoration.value.isDestroyed()) {
+      const opts = buildDecorationOptions(decorationProps);
+      if (decoration.kind === 'marker') {
+        decoration.value.setProperties(opts);
+      } else {
+        decoration.value.setProperties(opts);
+      }
+    }
+  }));
+  const createDecoration = (editor, decorateMethod, target) => {
+    decoration?.value.destroy();
+    let opts = solid.untrack(() => buildDecorationOptions(decorationProps));
+    if (node) opts.item = node;
+    if (decorateMethod === 'decorateMarker') {
+      decoration = {
+        kind: 'marker',
+        value: editor.decorateMarker(target, opts)
+      };
+    } else {
+      decoration = {
+        kind: 'layer',
+        value: editor.decorateMarkerLayer(target, opts)
+      };
+    }
+  };
+  solid.onCleanup(() => decoration?.value.destroy());
+  // Decoration shouldn't happen until an editor is visible.
+  solid.createEffect(() => {
     let {
-      editor,
       marker,
       layer,
       decorateMethod
     } = props;
-    decoration?.destroy();
+    decoration?.value.destroy();
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
     if (layer) {
@@ -138,38 +167,23 @@ function BareDecoration(rawProps) {
     // console.warn('[BareDecoration] Proceeding to creation!', decorationTarget);
     // Delay decoration creation when it's a gutter type; instead wait for the
     // `Gutter` to be added to the editor first.
-    if (props.type === 'gutter') {
-      if (!props.gutterName) {
+    if (type === 'gutter') {
+      const gutterName = props.gutterName;
+      if (!gutterName) {
         throw new Error('You are trying to decorate a gutter but did not supply the `gutterName` prop.');
       }
-      subGutter = editor.observeGutters(gutter => {
-        if (gutter.name && gutter.name === props.gutterName && decorationTarget) {
+      const sub = editor.observeGutters(gutter => {
+        if (gutter.name && gutter.name === gutterName && decorationTarget) {
           createDecoration(editor, decorateMethod, decorationTarget);
         }
       });
+      solid.onCleanup(() => sub.dispose());
       return;
     }
     if (decorationTarget) {
       createDecoration(editor, decorateMethod, decorationTarget);
     }
-  };
-  const createDecoration = (editor, decorateMethod, target) => {
-    let opts = buildDecorationOptions(decorationProps);
-    if (usesItem() && node) opts.item = node;
-    if (decorateMethod === 'decorateMarker') {
-      decoration = editor.decorateMarker(target, opts);
-    } else {
-      decoration = editor.decorateMarkerLayer(target, opts);
-    }
-  };
-  solid.onCleanup(() => {
-    decoration?.destroy();
-    subEditor?.dispose();
-    subDecorable?.dispose();
-    subGutter?.dispose();
   });
-  // Decoration shouldn't happen until an editor is visible.
-  solid.createEffect(() => observeParents());
   // TODO: Create convenience class around SolidJS’s `Portal` that
   // automatically wraps the inner content in a `div` with a known class name.
   //
@@ -181,9 +195,7 @@ function BareDecoration(rawProps) {
   // the CSS; we'd want it to do `display: contents` cases so we could pretend
   // the `div` isn't even there.
   return solid.createComponent(solid.Show, {
-    get when() {
-      return node && usesItem();
-    },
+    when: node,
     get children() {
       return solid.createComponent(web.Portal, {
         mount: node,
@@ -216,15 +228,15 @@ function Decoration(props) {
     decorateMethod: decorateMethodFromContext
   } = decorable ?? {};
   let layer = () => markerLayer ?? layerRef;
-  let editor = () => editorFromContext ?? props.editor;
+  let editor = solid.untrack(() => editorFromContext ?? props.editor);
   let marker = () => {
     if (isDisplayMarker(props.decorable)) {
       return props.decorable;
     } else if (markerRef) {
-      return markerRef;
+      return markerRef();
     }
   };
-  if (!editor()) {
+  if (!editor) {
     throw new Error('Decoration must designate a TextEditor via either props or context');
   }
   const decorateMethod = () => {
@@ -237,9 +249,7 @@ function Decoration(props) {
     }
   };
   return solid.createComponent(BareDecoration, solid.mergeProps(props, {
-    get editor() {
-      return editor();
-    },
+    editor: editor,
     get layer() {
       return layer();
     },

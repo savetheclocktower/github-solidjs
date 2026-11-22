@@ -20,12 +20,13 @@ var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
 var lib_views_issueishBadge = require('./issueish-badge.js');
 var lib_views_prCommitsView = require('./pr-commits-view.js');
 var lib_views_prStatusesView = require('./pr-statuses-view.js');
+var lib_views_queryErrorView = require('./query-error-view.js');
 var lib_views_reviewsFooterView = require('./reviews-footer-view.js');
 require('../../_commonjsHelpers.js');
 require('../mutations/add-reaction.js');
 require('../../graphql.web.js');
 require('../../console.js');
-require('./query-error-view.js');
+require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -54,7 +55,6 @@ require('../controllers/reaction-picker-controller.js');
 require('./reaction-picker-view.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
-require('../package-config.js');
 require('@electron/remote');
 require('dugite');
 require('what-the-diff');
@@ -64,6 +64,7 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
+require('../package-config.js');
 require('./git-timings-view.js');
 require('../worker-manager.js');
 require('electron');
@@ -2088,8 +2089,13 @@ function usePrDetailViewQuery(_repo, _pr) {
 }
 function PullRequestDetailView(props) {
   const $query = usePrDetailViewQuery(props.repository, props.pullRequest);
+  const reportQueryError = lib_views_queryErrorView.useReportQueryError();
   const isRefreshing = () => $query.isRefetching;
-  const refresh = () => $query.refetch();
+  const refresh = () => {
+    return $query.refetch().catch(err => {
+      reportQueryError('Unable to refetch pull request details.', err);
+    });
+  };
   const repo = () => {
     let frag = lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, $query.data?.repository ?? props.repository);
     if (frag.__typename !== 'Repository') {

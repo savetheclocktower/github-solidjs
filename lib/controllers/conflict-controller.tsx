@@ -1,7 +1,7 @@
 // @ts-ignore
 import remote from '@electron/remote';
 import { TextEditor } from 'atom';
-import { Show, createSignal, mergeProps } from 'solid-js';
+import { createSignal, mergeProps, Show } from 'solid-js';
 
 import Decoration from '../atom/decoration';
 import Octicon from '../atom/octicon';

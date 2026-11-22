@@ -1,5 +1,4 @@
 import { Tabs, type TabsRootProps } from '@ark-ui/solid/tabs';
-import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { useQuery } from '@tanstack/solid-query';
 import {
   CommandRegistry,
@@ -10,13 +9,12 @@ import {
   Workspace
 } from 'atom';
 import cx from 'classnames';
-import { Ref, createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { createEffect, onCleanup, onMount, Ref } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
 import EnableableOperation from '../models/enableable-operation';
 import { Endpoint } from '../models/endpoint';
-import Refresher from '../models/refresher';
 import Repository from '../models/repository';
 
 import EmojiReactionsController, {
@@ -24,14 +22,14 @@ import EmojiReactionsController, {
 } from '../controllers/emoji-reactions-controller';
 import { IssueishDetailControllerProps } from '../controllers/issueish-detail-controller';
 import { CHECKOUT_STATES } from '../controllers/pr-checkout-controller';
-import { PR_TIMELINE_CONTROLLER_PULL_REQUEST } from '../controllers/pr-timeline-controller';
 
+import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import {
   FragmentOf,
-  ResultOf,
-  VariablesOf,
   graphql,
-  readFragment
+  readFragment,
+  ResultOf,
+  VariablesOf
 } from '../graphql/index';
 import { GHOST_USER, PAGE_SIZE } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
@@ -49,6 +47,7 @@ import PullRequestCommitsView, {
 import PullRequestStatusesView, {
   PR_STATUSES_VIEW_PULL_REQUEST
 } from './pr-statuses-view';
+import { useReportQueryError } from './query-error-view';
 import ReviewsFooterView from './reviews-footer-view';
 
 export const PR_DETAIL_VIEW_REPOSITORY = graphql(`
@@ -236,9 +235,14 @@ export default function PullRequestDetailView(
   props: PullRequestDetailViewProps
 ) {
   const $query = usePrDetailViewQuery(props.repository, props.pullRequest);
+  const reportQueryError = useReportQueryError();
 
   const isRefreshing = () => $query.isRefetching;
-  const refresh = () => $query.refetch();
+  const refresh = () => {
+    return $query.refetch().catch((err) => {
+      reportQueryError('Unable to refetch pull request details.', err);
+    });
+  };
   const repo = () => {
     let frag = readFragment(
       PR_DETAIL_VIEW_REPOSITORY,

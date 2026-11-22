@@ -1,7 +1,5 @@
-import { Match, Show, Switch, createSignal, mergeProps } from 'solid-js';
+import { createSignal, Match, mergeProps, Show, Switch } from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
-
-import { Token } from '../models/github-login-model';
 
 import { eventHasTargetValue } from '../helpers';
 import { INSUFFICIENT } from '../shared/keytar-strategy';

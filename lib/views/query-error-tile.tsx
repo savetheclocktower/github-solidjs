@@ -1,4 +1,4 @@
-import { For, Match, Switch, onMount } from 'solid-js';
+import { For, Match, onMount, Switch } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 

@@ -30,6 +30,7 @@ require('../models/author.js');
 require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
+require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');

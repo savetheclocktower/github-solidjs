@@ -21,7 +21,7 @@ const KEYS = {
   }) => ['issueish', 'detail', 'container', owner, repo, issueishNumber],
   issueishSearchContainer: query => ['issueish', 'search', 'container', query],
   issueishTooltipItem: url => ['issueish', 'tooltip-item', url],
-  pullRequestCommits: url => ['pull-request', 'detail', url],
+  pullRequestCommits: url => ['pull-request', 'commits', url],
   pullRequestDetail: url => ['pull-request', 'detail', url],
   pullRequestStatuses: id => ['pull-request', 'statuses', id],
   remoteContainer: (owner, name) => ['remote', 'container', owner, name],
@@ -29,7 +29,11 @@ const KEYS = {
   reviewThreadsAccumulatorInfinite: url => ['review', 'threads', 'accumulator', url],
   reviewsContainerQuery: (owner, repo, number) => ['reviews', 'container', owner, repo, number],
   reviewSummariesAccumulator: id => ['review', 'summaries', 'accumulator', id],
-  userMentionTooltipItem: username => ['user-mention', 'tooltip-item', username]
+  userMentionTooltipItem: username => ['user-mention', 'tooltip-item', username],
+  reviewAll: prId => ['review', prId],
+  reviewComments: prId => ['review', prId, 'comments'],
+  reviewSummaries: prId => ['review', prId, 'summaries'],
+  reviewThreads: prId => ['review', prId, 'threads']
 };
 
 exports.KEYS = KEYS;
