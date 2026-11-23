@@ -5,7 +5,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 require('../../solid.js');
 require('../../graphql.web.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
 require('../atom-environment.js');

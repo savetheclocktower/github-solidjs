@@ -1,14 +1,16 @@
 'use strict';
 
-var atom = require('atom');
+var web = require('../../web.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_helpers = require('../../helpers.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_branchView = require('../views/branch-view.js');
 var lib_views_changedFilesCountView = require('../views/changed-files-count-view.js');
 var lib_views_pushPullView = require('../views/push-pull-view.js');
 require('../atom-environment.js');
+require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -26,7 +28,6 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../../web.js');
 require('../../index2.js');
 require('../atom/octicon.js');
 require('../atom/tooltip.js');
@@ -63,14 +64,8 @@ function StatusBarTileController(rawProps) {
     toggleGitTab: lib_helpers.EMPTY_FUNCTION,
     toggleGithubTab: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
-  const [repoLoaded, setRepoLoaded] = solid.createSignal(false);
-  const subs = new atom.CompositeDisposable();
-  solid.onCleanup(() => subs?.dispose());
-  subs.add(props.repository.onDidChangeState(() => {
-    if (props.repository.isPresent()) {
-      setRepoLoaded(true);
-    }
-  }));
+  let currentRepository = () => props.repository;
+  const repoLoaded = lib_hooks_useModelValue.useModelValue(currentRepository, repo => repo.isPresent(), (repo, cb) => repo.onDidChangeState(cb));
   const fetchData = async repository => {
     let currentBranch = await repository.getCurrentBranch();
     return index.pProps({
@@ -114,7 +109,7 @@ function StatusBarTileController(rawProps) {
     };
   };
   const [_branchView, setBranchView] = solid.createSignal();
-  const [data] = solid.createResource(repoLoaded, () => fetchData(props.repository));
+  const [data] = solid.createResource(() => repoLoaded() ? props.repository : false, repository => fetchData(repository));
   // const checkout = (
   //   branchName: string,
   //   options: {
@@ -135,7 +130,7 @@ function StatusBarTileController(rawProps) {
   });
   return solid.createComponent(solid.Show, {
     get when() {
-      return data();
+      return web.memo(() => !!repoLoaded())() && data();
     },
     get children() {
       return [solid.createComponent(solid.Show, {

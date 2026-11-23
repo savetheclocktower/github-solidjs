@@ -12,7 +12,7 @@ var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_errorView = require('../views/error-view.js');
 var lib_views_githubLoginView = require('../views/github-login-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
@@ -26,13 +26,13 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../items/reviews-item.js');
 require('../views/issue-detail-view.js');
-require('../controllers/issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../views/emoji-reactions-view.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
+require('../atom/octicon.js');
+require('../controllers/emoji-reactions-controller.js');
+require('../mutations/add-reaction.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
 require('../atom/tooltip.js');
 require('atom');
 require('../../index.js');
@@ -48,11 +48,21 @@ require('../items/changed-file-item.js');
 require('../models/author.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
+require('../controllers/issue-timeline-controller.js');
+require('../views/timeline-items/cross-referenced-events-view.js');
+require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/timeline-items/issue-comment-view.js');
+require('../periodic-refresher.js');
+require('../views/github-dotcom-markdown.js');
+require('../items/issueish-tooltip-item.js');
+require('./issueish-tooltip-container.js');
+require('../items/user-mention-tooltip-item.js');
+require('./user-mention-tooltip-container.js');
+require('../views/issueish-link.js');
+require('electron');
+require('../items/issueish-detail-item.js');
+require('../views/issueish-badge.js');
 require('../views/pr-detail-view.js');
-require('../atom/octicon.js');
-require('../controllers/emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
@@ -69,7 +79,6 @@ require('../models/patch/file.js');
 require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../worker-manager.js');
-require('electron');
 require('querystring');
 require('../models/branch-set.js');
 require('../models/branch.js');
@@ -86,16 +95,25 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../items/issueish-detail-item.js');
-require('../periodic-refresher.js');
+require('../controllers/multi-file-patch-controller.js');
+require('../views/multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/commands.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../controllers/comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/file-patch-header-view.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../views/hunk-header-view.js');
+require('../atom/keystroke.js');
+require('../views/loading-view.js');
+require('./pr-patch-container.js');
+require('../models/patch/filter.js');
 require('../views/checkout-button.js');
-require('../views/github-dotcom-markdown.js');
-require('../items/issueish-tooltip-item.js');
-require('./issueish-tooltip-container.js');
-require('../items/user-mention-tooltip-item.js');
-require('./user-mention-tooltip-container.js');
-require('../views/issueish-link.js');
-require('../views/issueish-badge.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
 require('../../moment.js');
@@ -124,7 +142,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p>(query error)`),
   _tmpl$5 = /*#__PURE__*/web.template(`<p>query error`),
   _tmpl$6 = /*#__PURE__*/web.template(`<p>PR!`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[IssueishDetailContainer]', {
+const CONSOLE = new lib_utils_console('[IssueishDetailContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`
@@ -160,15 +178,16 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST, lib_controllers_issueishDetailController.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY]);
-function useIssueishDetailContainerQuery(token, params) {
+function useIssueishDetailContainerQueryWithRefresh(token, params) {
   const client = lib_hooks_useGithubClient.useGithubClientWithToken(token);
+  const queryClient = index.useQueryClient();
   const enabled = () => typeof token() === 'string';
   const variables = () => {
     let {
       owner,
       repo,
       issueishNumber
-    } = params?.() ?? {};
+    } = params() ?? {};
     return {
       repoOwner: owner,
       repoName: repo,
@@ -189,17 +208,26 @@ function useIssueishDetailContainerQuery(token, params) {
       checkRunCursor: null
     };
   };
-  return index.useQuery(() => {
-    let vars = variables();
-    const parameters = params?.();
-    return {
-      queryKey: lib_queries_keys.KEYS.issueishDetailContainer(parameters),
-      async queryFn() {
-        return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, vars);
-      },
-      enabled: !!parameters && enabled()
-    };
+  const options = () => index.queryOptions({
+    queryKey: lib_queries_keys.KEYS.issueishDetailContainer(params()),
+    queryFn: () => lib_hooks_useGithubClient.gqlQuery(client(), QUERY, variables())
   });
+  const $query = index.useQuery(() => ({
+    ...options(),
+    enabled: enabled()
+  }));
+  const refresh = async () => {
+    if ($query.isFetching) return;
+    await queryClient.fetchQuery({
+      ...options(),
+      staleTime: 0,
+      retry: false
+    });
+  };
+  return {
+    $query,
+    refresh
+  };
 }
 function IssueishDetailContainer(props) {
   CONSOLE.log('Props:', {
@@ -234,7 +262,10 @@ function IssueishDetailContainer(props) {
     repo: props.repo,
     issueishNumber: props.issueishNumber
   });
-  const $query = useIssueishDetailContainerQuery(token, queryVariables);
+  const {
+    $query,
+    refresh
+  } = useIssueishDetailContainerQueryWithRefresh(token, queryVariables);
   const retry = () => $query.refetch();
   const handleLogin = token => {
     if (typeof token !== 'string') {
@@ -275,11 +306,16 @@ function IssueishDetailContainer(props) {
         logout: handleLogout
       });
     }
+    const isRefreshing = () => $query.isRefetching;
     return solid.createComponent(lib_controllers_issueishDetailController.default, solid.mergeProps({
       get repository() {
         return queryResult.repository;
       }
     }, repoData, {
+      refresh: refresh,
+      get isRefreshing() {
+        return isRefreshing();
+      },
       reviewCommentsLoading: loading,
       reviewCommentsTotalCount: totalCount,
       reviewCommentsResolvedCount: resolvedCount,

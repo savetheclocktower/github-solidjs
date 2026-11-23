@@ -4,7 +4,7 @@ var web = require('../../web.js');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_helpers = require('../../helpers.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 require('../../_commonjsHelpers.js');
 require('atom');
 require('../../index.js');
@@ -26,7 +26,7 @@ require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span></span><span class=github-FilePatchListView-path>`);
 const DEBUG = true;
-new lib_utils_console.Console('[FilePatchListItemView]', {
+new lib_utils_console('[FilePatchListItemView]', {
   enabled: DEBUG
 });
 function FilePatchListItemView(rawProps) {

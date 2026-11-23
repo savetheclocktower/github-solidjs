@@ -1,16 +1,9 @@
-import { CompositeDisposable, Dock, Workspace, WorkspaceCenter } from 'atom';
+import { Dock, Workspace, WorkspaceCenter } from 'atom';
 import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
 import * as path from 'path';
-import {
-  createEffect,
-  createSignal,
-  on,
-  onCleanup,
-  Show,
-  untrack
-} from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import PaneItemHost from '../atom/pane-item-host';
@@ -38,6 +31,7 @@ import {
   destroyEmptyFilePatchPaneItems as baseDestroyEmptyFilePatchPaneItems,
   destroyFilePatchPaneItems as baseDestroyFilePatchPaneItems
 } from '../helpers';
+import { useModelValue } from '../hooks/use-model-value';
 import ChangedFileItem from '../items/changed-file-item';
 import ChangedFileItemView from '../items/changed-file-item-view';
 import CommitDetailItem from '../items/commit-detail-item';
@@ -717,25 +711,20 @@ export default function RootController(props: RootControllerProps) {
     openTabs();
   });
 
-  // Keep track of the repository state. We especially care about when the
-  // state becomes `Present`, since that indicates a working `git` repository.
-  const [repositoryState, setRepositoryState] = createSignal(
-    untrack(() => props.repository.state)
+  // Keep repository state synchronized.
+  const repositoryState = useModelValue(
+    () => props.repository,
+    (repo) => repo.state,
+    (repo, onChange) => repo.onDidChangeState(onChange)
   );
-  // Ensure we react to state changes in the repository, since that can
-  // happen without the repository object itself changing. But whenever the
-  // actual repository instance _does_ change, we need to re-attach this state-
-  // change listener.
+
+  // Put the Git tab in the foreground whenever an error occurs during a pull.
   createEffect(
     on(
       () => props.repository,
       (repo) => {
-        setRepositoryState(repo.state);
-        const subs = new CompositeDisposable(
-          repo.onDidChangeState(({ to }) => setRepositoryState(to)),
-          repo.onPullError(() => gitTabTracker.ensureVisible())
-        );
-        onCleanup(() => subs.dispose());
+        const sub = repo.onPullError(() => gitTabTracker.ensureVisible());
+        onCleanup(() => sub.dispose());
       }
     )
   );

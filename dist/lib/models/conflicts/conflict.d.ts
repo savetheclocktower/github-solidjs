@@ -65,7 +65,7 @@ export default class Conflict {
     byPosition: Partial<Record<ConflictPosition, Side>>;
     resolution: Side | null;
     constructor(ours: Side | null | undefined, separator: Separator, base: Side | null | undefined, theirs: Side | null | undefined);
-    getKey(): string | undefined;
+    getKey(): number | undefined;
     isResolved(): boolean;
     resolveAs(source: Source): void;
     getSides(): Side[];

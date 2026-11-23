@@ -19,7 +19,7 @@ var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
 var lib_items_gitTabItemContext = require('../items/git-tab-item-context.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
 var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
 require('../../_commonjsHelpers.js');
@@ -49,7 +49,7 @@ const {
   MenuItem
 } = remote;
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[StagingView]', {
+const CONSOLE = new lib_utils_console('[StagingView]', {
   enabled: DEBUG
 });
 const IS_WINDOWS = process.platform === 'win32';

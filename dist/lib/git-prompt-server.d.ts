@@ -20,7 +20,7 @@ export default class GitPromptServer {
     }, {}>;
     address?: net.AddressInfo | string | null;
     gitTempDir: GitTempDir;
-    promptForInput?: (query: string) => Promise<unknown>;
+    promptForInput?: PromptCallback;
     server?: net.Server;
     constructor(gitTempDir: GitTempDir);
     start(promptForInput: GitPromptServer['promptForInput']): Promise<void>;

@@ -21,7 +21,6 @@ export declare const KEYS: {
     issueishSearchContainer: (query: string) => string[];
     issueishTooltipItem: (url: string) => string[];
     pullRequestCommits: (url: string) => string[];
-    pullRequestDetail: (url: string) => string[];
     pullRequestStatuses: (id: string) => string[];
     remoteContainer: (owner: string, name: string) => string[];
     reviewCommentsAccumulatorInfiniteQuery: (id: string) => string[];

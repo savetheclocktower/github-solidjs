@@ -12,10 +12,6 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
         login: string;
         avatarUrl: string;
     } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
         __typename?: "Mannequin" | undefined;
         login: string;
         avatarUrl: string;
@@ -25,6 +21,10 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
         avatarUrl: string;
     } | {
         __typename?: "User" | undefined;
+        login: string;
+        avatarUrl: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
     } | null;
@@ -47,7 +47,7 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                 status: {
                     contexts: {
                         id: string;
-                        state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                        state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                     }[];
                 } | null;
                 id: string;
@@ -60,8 +60,8 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                         cursor: string;
                         node: {
                             id: string;
-                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                             app: {
                                 name: string;
                             } | null;
@@ -74,8 +74,8 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                                     cursor: string;
                                     node: {
                                         id: string;
-                                        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                                        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                                        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                                         name: string;
                                         title: string | null;
                                         summary: string | null;

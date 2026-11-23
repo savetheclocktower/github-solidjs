@@ -247,18 +247,18 @@ export default class State implements AbstractState {
     acceptInvalidation(_spec: () => CacheKey[], _options?: {
         globally?: boolean;
     }): void;
-    git(): import("../../git-shell-out-strategy").default;
+    git(): import("../../composite-git-strategy").GitStrategy;
     workdir(): string;
-    current(): State | undefined;
+    current(): State;
     executePipelineAction<T extends unknown = unknown, P extends unknown[] = unknown[]>(actionName: string, fn: (...args: P) => T, ...args: P): T;
-    getLoadPromise(): unknown;
+    getLoadPromise(): Promise<void>;
     getRemoteForBranch(branchName: string): Promise<AbstractRemote>;
     saveDiscardHistory(): Promise<void>;
     transitionTo(stateName: string, ...payload: unknown[]): Promise<void>;
     didDestroy(): void;
     didUpdate(): void;
     didGloballyInvalidate(spec: () => AbstractCacheKey[]): void;
-    workdirlessGit(): import("../../git-shell-out-strategy").default;
+    workdirlessGit(): import("../../composite-git-strategy").GitStrategy;
     directResolveDotGitDir(): any;
     directGetConfig(_key: string, _options?: GitMethodOptions['getConfig']): Promise<any>;
     directGetBlobContents(_historySha: string): Promise<any>;
@@ -270,8 +270,8 @@ export default class State implements AbstractState {
         sourceRemoteName?: string;
     }): Promise<any>;
     resolveDotGitDir(): any;
-    doInit(workdir: string): Promise<void> | undefined;
-    doClone(remoteUrl: string, options: GitMethodOptions['doClone']): Promise<any> | undefined;
+    doInit(workdir: string): Promise<void>;
+    doClone(remoteUrl: string, options: GitMethodOptions['doClone']): Promise<any>;
     loadHistoryPayload(): Promise<any>;
     toString(): string;
 }

@@ -45,7 +45,7 @@ require('../items/changed-file-item.js');
 require('../items/file-patch-pane-item.js');
 require('../models/author.js');
 require('../../graphql.web.js');
-require('../../console.js');
+require('../utils/console.js');
 require('./query-error-view.js');
 require('../atom-environment.js');
 require('./error-view.js');

@@ -11,6 +11,9 @@ type DiffRowOffsetIndex = {
     diffRow: number;
     offset: number;
 };
+/**
+ * A model that represents a group of diffs on various repository files.
+ */
 export default class MultiFilePatch {
     static createNull(): MultiFilePatch;
     patchBuffer: PatchBuffer;

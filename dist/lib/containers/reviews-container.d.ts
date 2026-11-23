@@ -62,11 +62,6 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                             avatarUrl: string;
                             url: string;
                         } | {
-                            __typename?: "EnterpriseUserAccount" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
                             __typename?: "Mannequin" | undefined;
                             login: string;
                             avatarUrl: string;
@@ -78,6 +73,11 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                             url: string;
                         } | {
                             __typename?: "User" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "EnterpriseUserAccount" | undefined;
                             login: string;
                             avatarUrl: string;
                             url: string;
@@ -134,11 +134,6 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                         login: string;
                                         url: string;
                                     } | {
-                                        __typename?: "EnterpriseUserAccount" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
                                         __typename?: "Mannequin" | undefined;
                                         avatarUrl: string;
                                         login: string;
@@ -150,6 +145,11 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                         url: string;
                                     } | {
                                         __typename?: "User" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "EnterpriseUserAccount" | undefined;
                                         avatarUrl: string;
                                         login: string;
                                         url: string;

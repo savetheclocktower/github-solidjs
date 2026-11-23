@@ -5,6 +5,7 @@ var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
 var lib_controllers_commitPreviewController = require('../controllers/commit-preview-controller.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('util');
 require('../controllers/multi-file-patch-controller.js');
@@ -49,7 +50,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -67,6 +68,7 @@ require('../atom/decoration.js');
 require('../../marker.js');
 require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
@@ -84,14 +86,9 @@ function CommitPreviewContainer(props) {
   const onDidUpdatePatch = cb => {
     return emitter.on('did-update-patch', cb);
   };
-  let [fetchIsEnabled, setFetchIsEnabled] = solid.createSignal(false);
-  props.repository.onDidChangeState(() => {
-    if (!props.repository.isLoading()) {
-      setFetchIsEnabled(true);
-    }
-  });
-  let fetchData = () => {
-    let repo = props.repository;
+  const repoLoading = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => repo.isLoading(), (repo, cb) => repo.onDidChangeState(cb));
+  const fetchIsEnabled = () => !repoLoading();
+  let fetchData = repo => {
     let builderOpts = {
       renderStatusOverrides: renderStatusOverrides()
     };
@@ -109,7 +106,7 @@ function CommitPreviewContainer(props) {
       })
     });
   };
-  let [data] = solid.createResource(fetchIsEnabled, fetchData);
+  let [data] = solid.createResource(() => fetchIsEnabled() ? props.repository : false, fetchData);
   let currentMultiFilePatch = () => data()?.multiFilePatch;
   let sub = new atom.CompositeDisposable();
   solid.createEffect(prevMultiFilePatch => {

@@ -2,7 +2,7 @@
 
 var solid = require('../../solid.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_githubTabView = require('../views/github-tab-view.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('../../graphql.web.js');
@@ -77,7 +77,7 @@ require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[GitHubTabController]', {
+const CONSOLE = new lib_utils_console('[GitHubTabController]', {
   enabled: DEBUG
 });
 function GitHubTabController(props) {

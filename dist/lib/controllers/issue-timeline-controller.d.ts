@@ -8,27 +8,7 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
         edges: ({
             cursor: string;
             node: {
-                __typename: "AddedToProjectEvent";
-            } | {
-                __typename: "AssignedEvent";
-            } | {
-                __typename: "BlockedByAddedEvent";
-            } | {
-                __typename: "BlockedByRemovedEvent";
-            } | {
-                __typename: "BlockingAddedEvent";
-            } | {
-                __typename: "BlockingRemovedEvent";
-            } | {
                 __typename: "ClosedEvent";
-            } | {
-                __typename: "CommentDeletedEvent";
-            } | {
-                __typename: "ConnectedEvent";
-            } | {
-                __typename: "ConvertedNoteToIssueEvent";
-            } | {
-                __typename: "ConvertedToDiscussionEvent";
             } | {
                 __typename: "CrossReferencedEvent";
                 id: string;
@@ -36,10 +16,6 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                 isCrossRepository: boolean;
                 actor: {
                     __typename?: "Bot" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | {
@@ -54,20 +30,12 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                     __typename?: "User" | undefined;
                     login: string;
                     avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
                 } | null;
                 source: ({
-                    __typename: "PullRequest";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
                     __typename: "Issue";
                     repository: {
                         name: string;
@@ -79,12 +47,24 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                             login: string;
                         };
                     };
-                }) & ({
+                } | {
                     __typename: "PullRequest";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                }) & ({
+                    __typename: "Issue";
                     number: number;
                     title: string;
                     url: string;
-                    prState: "OPEN" | "CLOSED" | "MERGED";
+                    issueState: "CLOSED" | "OPEN";
                     repository: {
                         name: string;
                         isPrivate: boolean;
@@ -97,11 +77,11 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                         };
                     };
                 } | {
-                    __typename: "Issue";
+                    __typename: "PullRequest";
                     number: number;
                     title: string;
                     url: string;
-                    issueState: "OPEN" | "CLOSED";
+                    prState: "CLOSED" | "OPEN" | "MERGED";
                     repository: {
                         name: string;
                         isPrivate: boolean;
@@ -115,6 +95,26 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                     };
                 });
             } | {
+                __typename: "AddedToProjectEvent";
+            } | {
+                __typename: "AssignedEvent";
+            } | {
+                __typename: "BlockedByAddedEvent";
+            } | {
+                __typename: "BlockedByRemovedEvent";
+            } | {
+                __typename: "BlockingAddedEvent";
+            } | {
+                __typename: "BlockingRemovedEvent";
+            } | {
+                __typename: "CommentDeletedEvent";
+            } | {
+                __typename: "ConnectedEvent";
+            } | {
+                __typename: "ConvertedNoteToIssueEvent";
+            } | {
+                __typename: "ConvertedToDiscussionEvent";
+            } | {
                 __typename: "DemilestonedEvent";
             } | {
                 __typename: "DisconnectedEvent";
@@ -122,10 +122,6 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                 __typename: "IssueComment";
                 author: {
                     __typename?: "Bot" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | {
@@ -138,6 +134,10 @@ export declare const ISSUE_TIMELINE_CONTROLLER_ISSUE: import("gql.tada").TadaDoc
                     login: string;
                 } | {
                     __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | null;

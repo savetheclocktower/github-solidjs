@@ -1,6 +1,7 @@
 import type { CursorPositionChangedEvent, Selection, SelectionChangedEvent, TextEditorElement } from 'atom';
 import { TextBuffer, TextEditor } from 'atom';
 import { JSX, Ref } from 'solid-js';
+import { RefCallback } from '../utils/types';
 interface TextEditorUpdateProps {
     /**
      * Whether the editor is a “mini” editor — i.e., one line. Defaults to
@@ -85,7 +86,7 @@ interface ExtraTextEditorProps {
      * on mount. Use this if you need to call some methods on `TextEditor`
      * imperatively.
      */
-    refModel?: Ref<TextEditor>;
+    refModel?: RefCallback<TextEditor>;
     /** A ref for setting the editor’s custom element. */
     ref?: Ref<TextEditorElement>;
     /** Any custom class names you want to set on the element. */

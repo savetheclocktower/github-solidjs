@@ -3,7 +3,7 @@
 var web = require('../../web.js');
 var solid = require('../../solid.js');
 var lib_helpers = require('../../helpers.js');
-var tabGroup = require('../../tab-group.js');
+var lib_tabGroup = require('../tab-group.js');
 var lib_views_dialogView = require('./dialog-view.js');
 var lib_views_tabbable = require('./tabbable.js');
 require('atom');
@@ -34,7 +34,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-
   _tmpl$2 = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal">Password:`),
   _tmpl$3 = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal github-Credential-rememberLabel">Remember`);
 function CredentialDialog(props) {
-  const tabGroup$1 = new tabGroup.TabGroup();
+  const tabGroup = new lib_tabGroup();
   let [username, setUsername] = solid.createSignal('');
   let [password, setPassword] = solid.createSignal('');
   let [remember, setRemember] = solid.createSignal(false);
@@ -44,7 +44,7 @@ function CredentialDialog(props) {
     if (username().length > 0) return true;
     return false;
   };
-  solid.onMount(() => tabGroup$1.autofocus());
+  solid.onMount(() => tabGroup.autofocus());
   let accept = () => {
     if (!canSignIn()) return Promise.resolve();
     let params = props.request.getParams();
@@ -80,7 +80,7 @@ function CredentialDialog(props) {
     get cancel() {
       return props.request.cancel;
     },
-    tabGroup: tabGroup$1,
+    tabGroup: tabGroup,
     get inProgress() {
       return props.inProgress ?? false;
     },
@@ -96,7 +96,7 @@ function CredentialDialog(props) {
           var _el$ = _tmpl$();
             _el$.firstChild;
           web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableInput, {
-            tabGroup: tabGroup$1,
+            tabGroup: tabGroup,
             autofocus: true,
             type: "text",
             "class": "input-text native-key-bindings github-Credential-username",
@@ -111,7 +111,7 @@ function CredentialDialog(props) {
         var _el$3 = _tmpl$2();
           _el$3.firstChild;
         web.insert(_el$3, solid.createComponent(lib_views_tabbable.TabbableInput, {
-          tabGroup: tabGroup$1,
+          tabGroup: tabGroup,
           autofocus: true,
           get type() {
             return showPassword() ? 'text' : 'password';
@@ -123,7 +123,7 @@ function CredentialDialog(props) {
           onChange: handlePasswordChange
         }), null);
         web.insert(_el$3, solid.createComponent(lib_views_tabbable.TabbableButton, {
-          tabGroup: tabGroup$1,
+          tabGroup: tabGroup,
           "class": "github-Dialog--insetButton github-Credential-visibility",
           onClick: () => setShowPassword(!showPassword()),
           get children() {
@@ -139,7 +139,7 @@ function CredentialDialog(props) {
           var _el$5 = _tmpl$3(),
             _el$6 = _el$5.firstChild;
           web.insert(_el$5, solid.createComponent(lib_views_tabbable.TabbableInput, {
-            tabGroup: tabGroup$1,
+            tabGroup: tabGroup,
             "class": "input-checkbox github-Credential-remember",
             type: "checkbox",
             get checked() {

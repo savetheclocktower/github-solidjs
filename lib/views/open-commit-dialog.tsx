@@ -1,11 +1,12 @@
 import { TextBuffer } from 'atom';
-import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
+import { mergeProps, onMount } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
 
 import Repository from '../models/repository';
 
 import { GitError } from '../git-shell-out-strategy';
+import { useModelValue } from '../hooks/use-model-value';
 import CommitDetailItem from '../items/commit-detail-item';
 import TabGroup from '../tab-group';
 
@@ -52,26 +53,24 @@ export default function OpenCommitDialog(rawProps: OpenCommitDialogProps) {
     },
     rawProps
   );
-  const [acceptEnabled, setAcceptEnabled] = createSignal(false);
-  const didChange = () => {
-    let enabled = !buffer.isEmpty();
-    if (acceptEnabled() !== enabled) {
-      setAcceptEnabled(enabled);
-    }
-  };
+
   const accept = () => {
+    if (!acceptEnabled()) return;
     let text = buffer.getText();
     if (text.length === 0) return Promise.resolve();
     return props.request.accept(text);
   };
   const buffer = new TextBuffer();
-  const sub = buffer.onDidChange(didChange);
+
+  const acceptEnabled = useModelValue(
+    () => buffer,
+    (buffer) => !buffer.isEmpty(),
+    (buffer, cb) => buffer.onDidChange(cb)
+  );
 
   const tabGroup = new TabGroup();
 
   onMount(() => tabGroup.autofocus());
-
-  onCleanup(() => sub?.dispose());
 
   return (
     <DialogView

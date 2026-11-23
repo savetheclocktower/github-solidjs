@@ -4,10 +4,6 @@ export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNod
         avatarUrl: string;
         login: string;
     } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
         __typename?: "Mannequin" | undefined;
         avatarUrl: string;
         login: string;
@@ -17,6 +13,10 @@ export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNod
         login: string;
     } | {
         __typename?: "User" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | null;

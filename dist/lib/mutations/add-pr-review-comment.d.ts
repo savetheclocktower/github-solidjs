@@ -8,10 +8,6 @@ export default function useAddPrReviewCommentMutation(prId: Accessor<string>): i
                 avatarUrl: string;
                 login: string;
             } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
                 __typename?: "Mannequin" | undefined;
                 avatarUrl: string;
                 login: string;
@@ -21,6 +17,10 @@ export default function useAddPrReviewCommentMutation(prId: Accessor<string>): i
                 login: string;
             } | {
                 __typename?: "User" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
                 avatarUrl: string;
                 login: string;
             } | null;

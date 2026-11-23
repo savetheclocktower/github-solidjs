@@ -1,60 +1,89 @@
-import { Emitter } from 'atom';
-import { JSX } from 'solid-js/jsx-runtime';
+import { Accessor } from 'solid-js';
 import { Endpoint } from '../models/endpoint';
 import MultiFilePatch from '../models/patch/multi-file-patch';
-import { Nullable } from '../types/util';
-interface FetchPullRequestPatchOptions {
+/** Which pull request's diff to fetch. */
+export interface PullRequestPatchTarget {
     owner: string;
     repo: string;
     number: number;
     endpoint: Endpoint;
-    token: string | null;
-    largeDiffThreshold: number;
 }
-declare class FetchPatchError extends Error {
+/** A failure to fetch or parse a pull request's diff. */
+export declare class FetchPatchError extends Error {
     name: string;
+    /**
+     * The HTTP status, if the server responded. The global query `retry` policy
+     * reads this to skip retrying 401s and 404s.
+     */
+    status?: number;
     originalError?: unknown;
-    static is(item: any): item is FetchPatchError;
-    constructor(message: string, originalError?: unknown);
+    static is(item: unknown): item is FetchPatchError;
+    constructor(message: string, { status, cause }?: {
+        status?: number;
+        cause?: unknown;
+    });
 }
-type CursorBundle = Nullable<{
+/**
+ * A fetched diff, plus what's needed to ask GitHub "has it changed?" next
+ * time.
+ */
+export interface FetchedPatch {
     url: string;
+    /** Null if the response had no ETag; the next fetch is then unconditional. */
+    etag: string | null;
     patch: MultiFilePatch;
-    etag: string;
-}>;
+}
+interface FetchPatchOptions {
+    token: string | null;
+    /** Diffs larger than this are deferred. Falsy means the builder default. */
+    largeDiffThreshold?: number;
+    /** The last result for this pull request, for a conditional request. */
+    previous?: FetchedPatch | null;
+    signal?: AbortSignal;
+}
+/**
+ * Fetches a pull request's diff from GitHub's REST API and parses it into a
+ * {@link MultiFilePatch}.
+ *
+ * If `previous` is the last result for the same URL, this makes a
+ * conditional request: an unchanged diff comes back as `304 Not Modified`,
+ * which doesn't count against the rate limit, and `previous` is returned
+ * as-is, so the patch keeps its identity.
+ */
+export declare function fetchPullRequestPatch(target: PullRequestPatchTarget, { token, largeDiffThreshold, previous, signal }: FetchPatchOptions): Promise<FetchedPatch>;
+/**
+ * A stateful wrapper around {@link fetchPullRequestPatch} that remembers its
+ * last result, for callers that manage fetching themselves (e.g.,
+ * `ReviewsContainer` with `createResource`). Prefer
+ * {@link usePullRequestPatch} in components.
+ */
 export declare class PullRequestPatchFetcher {
-    #private;
     owner: string;
     repo: string;
     number: number;
     endpoint: Endpoint;
     token: string | null;
-    largeDiffThreshold: number;
-    lastCursor: CursorBundle;
-    multiFilePatch: MultiFilePatch | null;
-    error: FetchPatchError | null;
-    result: MultiFilePatch | FetchPatchError | null;
-    abortController: AbortController;
-    emitter: Emitter<{
-        [key: string]: any;
-    }, {}>;
-    constructor({ owner, repo, number, endpoint, token, largeDiffThreshold }: FetchPullRequestPatchOptions);
-    setResult(result: MultiFilePatch | null): void;
-    setNewToken(newToken: string | null): void;
-    onDidChangeResult(callback: (patch: MultiFilePatch) => unknown): import("atom").Disposable;
-    setError(error: FetchPatchError | null): void;
-    onDidEmitError(callback: (error: FetchPatchError) => unknown): import("atom").Disposable;
-    fetch(last?: CursorBundle): Promise<MultiFilePatch | null>;
-}
-interface PullRequestPatchContainerProps {
-    owner: string;
-    repo: string;
-    number: number;
-    endpoint: Endpoint;
-    token: string;
-    refetch?: boolean;
     largeDiffThreshold?: number;
-    children(error: string | null, patch: MultiFilePatch | null): JSX.Element;
+    private last;
+    constructor(options: PullRequestPatchTarget & {
+        token: string | null;
+        largeDiffThreshold?: number;
+    });
+    setNewToken(newToken: string | null): void;
+    fetch(signal?: AbortSignal): Promise<MultiFilePatch>;
 }
-export default function PullRequestPatchContainer(props: PullRequestPatchContainerProps): JSX.Element;
+/**
+ * Fetches a pull request's diff as a {@link MultiFilePatch}. Must be used
+ * under a `GithubClientProvider`, which supplies the token.
+ *
+ * The query's `data` is the patch. Each pull request's cache entry also
+ * keeps its own ETag, so `refetch()` on an unchanged diff is a cheap `304`
+ * that returns the same `MultiFilePatch` object.
+ *
+ * While there's no token the query is disabled: `isPending` is true but
+ * `isLoading` is false. Gate rendering on `isPending`.
+ */
+export declare function usePullRequestPatch(target: Accessor<PullRequestPatchTarget>, options?: {
+    largeDiffThreshold?: number;
+}): import("@tanstack/solid-query").UseQueryResult<MultiFilePatch, Error>;
 export {};

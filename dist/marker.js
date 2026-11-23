@@ -6,61 +6,51 @@ var lib_helpers = require('./helpers.js');
 var lib_atom_atomTextEditor = require('./lib/atom/atom-text-editor.js');
 
 const MARKER_LAYER_PROPS = ['maintainHistory', 'persistent'];
-function BareMarkerLayer(rawProps) {
-  const props = solid.mergeProps({
-    handleID: lib_helpers.EMPTY_FUNCTION,
-    handleLayer: lib_helpers.EMPTY_FUNCTION
-  }, rawProps);
-  let [markerLayerProps] = solid.splitProps(props, MARKER_LAYER_PROPS);
-  let subs = new atom.CompositeDisposable();
-  let layerSub;
-  let layerRef;
-  const createLayer = () => {
-    if (!props.editor) return;
-    // TODO: Support adoption of this layer by a different `TextEditor`. Not
-    // done yet because I'm not sure we need it.
-    if (layerRef) return;
-    if (layerSub) {
-      subs.remove(layerSub);
-      layerSub.dispose();
-    }
+function pickLayerOptions(source) {
+  const options = {};
+  for (const key of MARKER_LAYER_PROPS) {
+    if (source[key] !== undefined) options[key] = source[key];
+  }
+  return options;
+}
+function BareMarkerLayer(props) {
+  const layer = solid.untrack(() => {
+    let editor = props.editor;
+    if (!editor) return undefined;
     if (props.external !== undefined) {
-      layerRef = props.editor.getMarkerLayer(props.external.id);
-      if (!layerRef) return null;
-      // @ts-ignore internal property
-      if (layerRef !== props.external && layerRef.bufferMarkerLayer !== props.external) {
-        // Oops, same layer ID on a different TextEditor.
-        return null;
+      let found = editor.getMarkerLayer(props.external.id);
+      let internal = found;
+      if (!found || found !== props.external &&
+      // @ts-ignore Undocumented.
+      internal?.bufferMarkerLayer !== props.external) {
+        return undefined;
       }
-      layerSub = new atom.Disposable();
-    } else {
-      layerRef = props.editor.addMarkerLayer(markerLayerProps);
-      layerSub = new atom.Disposable(() => {
-        layerRef?.destroy();
-        lib_helpers.assignRef(props.handleLayer, undefined);
-        props.handleID(undefined);
-      });
+      // Adopted, not ours. Don't destroy it.
+      return found;
     }
-    lib_helpers.assignRef(props.handleLayer, layerRef);
-    props.handleID(Number(layerRef.id));
-    subs.add(layerSub);
-  };
-  // Try creating the layer immediately just in case we have an editor
-  // reference already…
-  createLayer();
-  // …otherwise wait until after initial render.
-  solid.createEffect(() => createLayer());
-  const decorableContextValue = () => ({
-    layerRef,
-    decorateMethod: 'decorateMarkerLayer'
+    const created = editor.addMarkerLayer(pickLayerOptions(props));
+    solid.onCleanup(() => {
+      created.destroy();
+      props.handleLayer?.(undefined);
+      props.handleID?.(undefined);
+    });
+    return created;
   });
+  if (layer) {
+    solid.untrack(() => {
+      props.handleLayer?.(layer);
+      props.handleID?.(Number(layer.id));
+    });
+  }
+  const decorableContextValue = {
+    layerRef: layer,
+    decorateMethod: 'decorateMarkerLayer'
+  };
   return solid.createComponent(MarkerLayerContext.Provider, {
-    value: layerRef,
+    value: layer,
     get children() {
       return solid.createComponent(DecorableContext.Provider, {
-        get value() {
-          return decorableContextValue();
-        },
+        value: decorableContextValue,
         get children() {
           return props.children;
         }
@@ -94,11 +84,10 @@ const MarkerLayerContext = solid.createContext();
 const MARKER_PROPS = ['exclusive', 'reversed', 'invalidate'];
 // Given a bundle of props, pick out the ones that matter to marker
 // construction and put them in a plain object.
-function pickMarkerOptions(props) {
+function pickMarkerOptions(source) {
   const options = {};
-  const stableProps = solid.untrack(() => props);
   for (const key of MARKER_PROPS) {
-    if (stableProps[key] !== undefined) options[key] = stableProps[key];
+    if (source[key] !== undefined) options[key] = source[key];
   }
   return options;
 }

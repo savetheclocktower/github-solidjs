@@ -4,7 +4,43 @@
 export default function useRemoveReactionMutation(): import("@tanstack/solid-query").UseMutationResult<{
     removeReaction: {
         subject: {
+            __typename?: "Issue" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
             __typename?: "PullRequest" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "Release" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "TeamDiscussion" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                users: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "TeamDiscussionComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
                 viewerHasReacted: boolean;
@@ -40,15 +76,6 @@ export default function useRemoveReactionMutation(): import("@tanstack/solid-que
                 };
             }[] | null;
         } | {
-            __typename?: "Issue" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
             __typename?: "IssueComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
@@ -68,33 +95,6 @@ export default function useRemoveReactionMutation(): import("@tanstack/solid-que
             }[] | null;
         } | {
             __typename?: "PullRequestReviewComment" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "Release" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "TeamDiscussion" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                users: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "TeamDiscussionComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
                 viewerHasReacted: boolean;

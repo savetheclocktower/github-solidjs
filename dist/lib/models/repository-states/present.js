@@ -54,7 +54,7 @@ require('../../atom/base-pane-item.js');
 require('../patch/multi-file-patch.js');
 require('../patch/patch-buffer.js');
 require('../discard-history-stores.js');
-require('../../../console.js');
+require('../../utils/console.js');
 require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');

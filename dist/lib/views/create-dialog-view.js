@@ -3,7 +3,7 @@
 var web = require('../../web.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-var tabGroup = require('../../tab-group.js');
+var lib_tabGroup = require('../tab-group.js');
 var lib_views_dialogView = require('./dialog-view.js');
 var lib_views_directorySelect = require('./directory-select.js');
 var lib_views_remoteConfigurationView = require('./remote-configuration-view.js');
@@ -39,7 +39,7 @@ require('../../index3.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
-require('../../console.js');
+require('../utils/console.js');
 require('./query-error-view.js');
 require('./error-view.js');
 require('./github-login-view.js');
@@ -67,7 +67,7 @@ const DIALOG_TEXT = {
 };
 function CreateDialogView(props) {
   let text = () => DIALOG_TEXT[props.request.identifier];
-  const tabGroup$1 = new tabGroup.TabGroup();
+  const tabGroup = new lib_tabGroup();
   const didChangeVisibility = event => {
     if (!event.target || !(event.target instanceof HTMLInputElement)) return;
     props.didChangeVisibility(event.target?.value ?? '');
@@ -88,7 +88,7 @@ function CreateDialogView(props) {
     get cancel() {
       return props.request.cancel;
     },
-    tabGroup: tabGroup$1,
+    tabGroup: tabGroup,
     get inProgress() {
       return props.inProgress;
     },
@@ -111,7 +111,7 @@ function CreateDialogView(props) {
           },
           get children() {
             return solid.createComponent(lib_views_repositoryHomeSelectionView.default, {
-              tabGroup: tabGroup$1,
+              tabGroup: tabGroup,
               autofocusName: true,
               get user() {
                 return props.user;
@@ -140,7 +140,7 @@ function CreateDialogView(props) {
           _el$7 = _el$5.nextSibling,
           _el$8 = _el$7.firstChild;
         web.insert(_el$5, solid.createComponent(lib_views_tabbable.TabbableInput, {
-          tabGroup: tabGroup$1,
+          tabGroup: tabGroup,
           "class": "input-radio",
           type: "radio",
           name: "visibility",
@@ -154,7 +154,7 @@ function CreateDialogView(props) {
           icon: "globe"
         }), _el$6);
         web.insert(_el$7, solid.createComponent(lib_views_tabbable.TabbableInput, {
-          tabGroup: tabGroup$1,
+          tabGroup: tabGroup,
           "class": "input-radio",
           type: "radio",
           name: "visibility",
@@ -171,7 +171,7 @@ function CreateDialogView(props) {
       })(), (() => {
         var _el$9 = _tmpl$4();
         web.insert(_el$9, solid.createComponent(lib_views_directorySelect, {
-          tabGroup: tabGroup$1,
+          tabGroup: tabGroup,
           get buffer() {
             return props.localPath;
           },
@@ -181,7 +181,7 @@ function CreateDialogView(props) {
         }));
         return _el$9;
       })(), solid.createComponent(lib_views_remoteConfigurationView, {
-        tabGroup: tabGroup$1,
+        tabGroup: tabGroup,
         get currentProtocol() {
           return props.selectedProtocol;
         },

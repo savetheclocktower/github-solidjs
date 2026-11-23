@@ -3,17 +3,16 @@
 // import RelayEnvironment from '../views/relay-environment';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
 // import { QueryRenderer, graphql } from 'react-relay';
-import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
-import { createResource, createSignal, onCleanup } from 'solid-js';
-
-import { useAtom } from '../atom-environment';
+import { createResource, createSignal } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import GithubLoginModel from '../models/github-login-model';
 import { AbstractRemote } from '../models/remote';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
+
+import { useModelValue } from '../hooks/use-model-value';
 
 // import AggregatedReviewsContainer from './aggregated-reviews-container';
 // import CommentPositioningContainer from './comment-positioning-container';
@@ -38,30 +37,24 @@ export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
   const [loadedRepo, setLoadedRepo] = createSignal<boolean>(false);
-  const { commands, workspace } = useAtom();
 
-  const subs = new CompositeDisposable();
-  onCleanup(() => subs?.dispose());
-
-  subs.add(
-    props.localRepository.onDidChangeState(() => {
-      if (props.localRepository.isPresent()) {
-        setLoadedRepo(true);
-      }
-    })
+  const repoLoaded = useModelValue(
+    () => props.localRepository,
+    (repo) => repo.isPresent(),
+    (repo, cb) => repo.onDidChangeState(cb)
   );
 
-  const fetchRepositoryData =
-    async (): Promise<CommentDecorationsContainerData> => {
-      let repo = props.localRepository;
-      let result = await pProps({
-        branches: repo.getBranches(),
-        remotes: repo.getRemotes(),
-        currentRemote: repo.getCurrentGitHubRemote(),
-        workingDirectoryPath: repo.getWorkingDirectoryPath()
-      });
-      return result;
-    };
+  const fetchRepositoryData = async (
+    repo: Repository
+  ): Promise<CommentDecorationsContainerData> => {
+    let result = await pProps({
+      branches: repo.getBranches(),
+      remotes: repo.getRemotes(),
+      currentRemote: repo.getCurrentGitHubRemote(),
+      workingDirectoryPath: repo.getWorkingDirectoryPath()
+    });
+    return result;
+  };
 
   const fetchToken = async (
     loginModel: GithubLoginModel,
@@ -84,12 +77,16 @@ export default function CommentDecorationsContainer(
   };
 
   // Once the real repo has loaded, fetch repository data…
-  const [repoData] = createResource(loadedRepo, fetchRepositoryData);
+  const [repoData] = createResource(
+    () => (repoLoaded() ? props.localRepository : false),
+    fetchRepositoryData
+  );
+
   // …then once that's present, obtain a token…
   const [token] = createResource(repoData, () => {
-    console.log('[%%%] REPO DATA IS NOW', repoData(), 'so we can proceed');
     return fetchToken(props.loginModel, repoData()!);
   });
+
   // …and once we have a token, we can fetch comment data.
   const [commentData] = createResource(token, fetchCommentData);
 

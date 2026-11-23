@@ -1,11 +1,9 @@
-import { CompositeDisposable } from 'atom';
 import pProps from 'p-props';
 import {
   createMemo,
   createResource,
   createSignal,
   mergeProps,
-  onCleanup,
   Show
 } from 'solid-js';
 
@@ -20,6 +18,7 @@ import Repository from '../models/repository';
 import { Statuses } from '../models/repository-states/state';
 
 import { EMPTY_FUNCTION } from '../helpers';
+import { useModelValue } from '../hooks/use-model-value';
 import BranchView from '../views/branch-view';
 import ChangedFilesCountView from '../views/changed-files-count-view';
 import PushPullView from '../views/push-pull-view';
@@ -85,17 +84,12 @@ export default function StatusBarTileController(
     rawProps
   );
 
-  const [repoLoaded, setRepoLoaded] = createSignal(false);
+  let currentRepository = () => props.repository;
 
-  const subs = new CompositeDisposable();
-  onCleanup(() => subs?.dispose());
-
-  subs.add(
-    props.repository.onDidChangeState(() => {
-      if (props.repository.isPresent()) {
-        setRepoLoaded(true);
-      }
-    })
+  const repoLoaded = useModelValue(
+    currentRepository,
+    (repo) => repo.isPresent(),
+    (repo, cb) => repo.onDidChangeState(cb)
   );
 
   const fetchData = async (repository: Repository): Promise<RepositoryData> => {
@@ -151,7 +145,10 @@ export default function StatusBarTileController(
     HTMLDivElement | undefined
   >();
 
-  const [data] = createResource(repoLoaded, () => fetchData(props.repository));
+  const [data] = createResource(
+    () => (repoLoaded() ? props.repository : false),
+    (repository) => fetchData(repository)
+  );
 
   // const checkout = (
   //   branchName: string,
@@ -174,7 +171,7 @@ export default function StatusBarTileController(
   });
 
   return (
-    <Show when={data()}>
+    <Show when={repoLoaded() && data()}>
       <Show when={props.repository.showStatusBarTiles()}>
         <Commands target="atom-workspace">
           <Command

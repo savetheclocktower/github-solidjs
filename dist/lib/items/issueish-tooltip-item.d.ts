@@ -2,12 +2,8 @@ import { ResultOf } from '../graphql/index';
 export type QueryResult = ResultOf<typeof QUERY>;
 declare const QUERY: import("gql.tada").TadaDocumentNode<{
     resource: {
-        __typename: "CheckRun";
-    } | {
-        __typename: "Commit";
-    } | {
-        __typename: "PullRequest";
-        prState: "OPEN" | "CLOSED" | "MERGED";
+        __typename: "Issue";
+        issueState: "CLOSED" | "OPEN";
         number: number;
         title: string;
         repository: {
@@ -25,7 +21,39 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
             login: string;
             avatarUrl: string;
         } | {
+            __typename?: "Mannequin" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "Organization" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
             __typename?: "EnterpriseUserAccount" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | null;
+    } | {
+        __typename: "PullRequest";
+        prState: "CLOSED" | "OPEN" | "MERGED";
+        number: number;
+        title: string;
+        repository: {
+            name: string;
+            owner: {
+                __typename?: "Organization" | undefined;
+                login: string;
+            } | {
+                __typename?: "User" | undefined;
+                login: string;
+            };
+        };
+        author: {
+            __typename?: "Bot" | undefined;
             login: string;
             avatarUrl: string;
         } | {
@@ -40,21 +68,19 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
             __typename?: "User" | undefined;
             login: string;
             avatarUrl: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
+            login: string;
+            avatarUrl: string;
         } | null;
-    } | {
-        __typename: "Repository";
     } | {
         __typename: "Bot";
     } | {
-        __typename: "Mannequin";
-    } | {
-        __typename: "Organization";
-    } | {
-        __typename: "User";
-    } | {
-        __typename: "PullRequestCommit";
+        __typename: "CheckRun";
     } | {
         __typename: "ClosedEvent";
+    } | {
+        __typename: "Commit";
     } | {
         __typename: "ConvertToDraftEvent";
     } | {
@@ -62,49 +88,21 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename: "Gist";
     } | {
-        __typename: "Issue";
-        issueState: "OPEN" | "CLOSED";
-        number: number;
-        title: string;
-        repository: {
-            name: string;
-            owner: {
-                __typename?: "Organization" | undefined;
-                login: string;
-            } | {
-                __typename?: "User" | undefined;
-                login: string;
-            };
-        };
-        author: {
-            __typename?: "Bot" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "Mannequin" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "Organization" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | null;
+        __typename: "Mannequin";
     } | {
         __typename: "MergedEvent";
     } | {
         __typename: "Milestone";
     } | {
+        __typename: "Organization";
+    } | {
+        __typename: "PullRequestCommit";
+    } | {
         __typename: "ReadyForReviewEvent";
     } | {
         __typename: "Release";
+    } | {
+        __typename: "Repository";
     } | {
         __typename: "RepositoryTopic";
     } | {
@@ -113,6 +111,8 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
         __typename: "TeamDiscussion";
     } | {
         __typename: "TeamDiscussionComment";
+    } | {
+        __typename: "User";
     } | {
         __typename: "Workflow";
     } | {

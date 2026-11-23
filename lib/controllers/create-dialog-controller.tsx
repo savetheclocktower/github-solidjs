@@ -8,6 +8,7 @@ import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import { useConfig } from '../hooks/use-config';
+import { useModelValue } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 import CreateDialogView from '../views/create-dialog-view';
 import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
@@ -67,6 +68,23 @@ export default function CreateDialogController(
     text: sourceRemoteName()
   });
 
+  const hasText = (buffer: TextBuffer) =>
+    useModelValue(
+      () => buffer,
+      (b) => !b.isEmpty(),
+      (b, onChange) => b.onDidChange(onChange)
+    );
+
+  const hasRepoName = hasText(repoNameBuffer);
+  const hasLocalPath = hasText(localPathBuffer);
+  const hasSourceRemoteName = hasText(sourceRemoteNameBuffer);
+
+  const acceptEnabled = () =>
+    hasRepoName() &&
+    hasLocalPath() &&
+    hasSourceRemoteName() &&
+    props.user !== null;
+
   // Sync the contents of the source remote name buffer with the config
   // setting.
   createEffect(
@@ -88,17 +106,6 @@ export default function CreateDialogController(
     )
   );
 
-  const acceptIsEnabled = () => {
-    return (
-      !repoNameBuffer.isEmpty() &&
-      !localPathBuffer.isEmpty() &&
-      !sourceRemoteNameBuffer.isEmpty() &&
-      props.user !== null
-    );
-  };
-
-  const [acceptEnabled, setAcceptEnabled] =
-    createSignal<boolean>(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] =
     createSignal<RepositoryVisibility>('PUBLIC');
   const modified = { repoName: false, localPath: false };
@@ -116,7 +123,6 @@ export default function CreateDialogController(
       }
       modified.localPath = false;
     }
-    recheckAcceptEnablement();
   };
 
   const didChangeOwnerID = (ownerID: string) => {
@@ -129,16 +135,10 @@ export default function CreateDialogController(
       repoNameBuffer.setText(path.basename(localPathBuffer.getText()));
       modified.repoName = false;
     }
-    recheckAcceptEnablement();
   };
 
   const didChangeVisibility = (visibility: RepositoryVisibility) => {
     setSelectedVisibility(visibility);
-  };
-
-  const didChangeSourceRemoteName = () => {
-    writeSourceRemoteNameSetting();
-    recheckAcceptEnablement();
   };
 
   const writeSourceRemoteNameSetting = () => {
@@ -150,15 +150,8 @@ export default function CreateDialogController(
     }
   };
 
-  const recheckAcceptEnablement = () => {
-    let nextEnablement = acceptIsEnabled();
-    if (nextEnablement !== acceptEnabled()) {
-      setAcceptEnabled(nextEnablement);
-    }
-  };
-
   const accept = () => {
-    if (!acceptIsEnabled()) return;
+    if (!acceptEnabled()) return;
     if (!props.user) return;
     let ownerID = selectedOwnerID() !== '' ? selectedOwnerID() : props.user.id;
 
@@ -175,7 +168,7 @@ export default function CreateDialogController(
   const subs = new CompositeDisposable(
     repoNameBuffer.onDidChange(didChangeRepoName),
     localPathBuffer.onDidChange(didChangeLocalPath),
-    sourceRemoteNameBuffer.onDidChange(didChangeSourceRemoteName)
+    sourceRemoteNameBuffer.onDidChange(writeSourceRemoteNameSetting)
   );
 
   onCleanup(() => subs.dispose());

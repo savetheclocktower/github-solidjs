@@ -17,16 +17,19 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
-require('./issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../views/emoji-reactions-view.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
-require('../atom/tooltip.js');
-require('atom');
+require('../atom/octicon.js');
+require('./emoji-reactions-controller.js');
+require('../mutations/add-reaction.js');
+require('../../index3.js');
+require('../hooks/use-github-client.js');
+require('../utils/console.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -38,49 +41,29 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../models/author.js');
-require('./reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../../index3.js');
-require('../atom/octicon.js');
-require('./emoji-reactions-controller.js');
-require('../mutations/add-reaction.js');
-require('../hooks/use-github-client.js');
-require('../../console.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
 require('../mutations/remove-reaction.js');
-require('../items/issueish-detail-item.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
+require('./reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('./issue-timeline-controller.js');
+require('../views/timeline-items/cross-referenced-events-view.js');
+require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/timeline-items/issue-comment-view.js');
 require('../periodic-refresher.js');
-require('../queries/keys.js');
-require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
+require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('electron');
+require('../items/issueish-detail-item.js');
 require('../views/issueish-badge.js');
-require('../views/pr-commits-view.js');
-require('../views/pr-commit-view.js');
-require('../../moment.js');
-require('../../index5.js');
-require('../views/pr-statuses-view.js');
-require('../models/build-status.js');
-require('../accumulators/check-suites-accumulator.js');
-require('../views/check-run-view.js');
-require('../views/check-suite-view.js');
-require('../accumulators/accumulator.js');
-require('../utils/timer.js');
-require('../accumulators/check-runs-accumulator.js');
-require('../views/pr-status-context-view.js');
-require('../views/status-donut-chart.js');
-require('../views/donut-chart.js');
-require('../views/reviews-footer-view.js');
-require('../models/enableable-operation.js');
+require('./multi-file-patch-controller.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('dugite');
@@ -110,10 +93,43 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/commands.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('./comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/file-patch-header-view.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../views/hunk-header-view.js');
+require('../atom/keystroke.js');
+require('../views/loading-view.js');
+require('../containers/pr-patch-container.js');
+require('../models/patch/filter.js');
+require('../views/checkout-button.js');
+require('../views/pr-commits-view.js');
+require('../views/pr-commit-view.js');
+require('../../moment.js');
+require('../../index5.js');
+require('../views/pr-statuses-view.js');
+require('../models/build-status.js');
+require('../accumulators/check-suites-accumulator.js');
+require('../views/check-run-view.js');
+require('../views/check-suite-view.js');
+require('../accumulators/accumulator.js');
+require('../utils/timer.js');
+require('../accumulators/check-runs-accumulator.js');
+require('../views/pr-status-context-view.js');
+require('../views/status-donut-chart.js');
+require('../views/donut-chart.js');
+require('../views/reviews-footer-view.js');
+require('../models/enableable-operation.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>(shrug)`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<p>It is a pull request! (temporary)`);
+var _tmpl$ = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`);
 // const DEBUG = true;
 // const CONSOLE = new Console('[IssueishDetailController]', { enabled: DEBUG });
 const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
@@ -201,11 +217,37 @@ function IssueishDetailController(props) {
     let frag = fragment();
     return frag.issueish?.__typename === 'Issue' ? null : frag.issueish;
   };
+  // let fragment = readFragment(
+  //   ISSUEISH_DETAIL_CONTROLLER_REPOSITORY,
+  //   props.repository
+  // );
+  // let prCheckoutControllerPullRequestFragment = () => {
+  //   if (!props.repository) return null;
+  //   let candidateFragment = readFragment(
+  //     PR_CHECKOUT_CONTROLLER_PULL_REQUEST,
+  //     fragment().issueish
+  //   );
+  //   if (!candidateFragment) return null;
+  //   if (candidateFragment.__typename === 'Issue') {
+  //     return null;
+  //   }
+  //   return candidateFragment;
+  // };
   // ...
+  // {
+  /* <Show when={narrow(result, v => 'msg' in v)}>{success =>
+    <ShowSuccess success={success()} />
+  }</Show> */
+  // }
+  // ...
+  solid.createEffect(() => {
+    const repo = fragment();
+    const issueish = repo?.issueish;
+    if (!repo || !issueish) return;
+    const prefix = issueish.__typename === 'PullRequest' ? 'PR:' : 'Issue:';
+    props.onTitleChange(`${prefix} ${repo.owner.login}/${repo.name}#${issueish.number} — ${issueish.title}`);
+  });
   return solid.createComponent(solid.Switch, {
-    get fallback() {
-      return _tmpl$2();
-    },
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
@@ -221,9 +263,30 @@ function IssueishDetailController(props) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
+          return issue();
+        },
+        children: issueish => solid.createComponent(lib_views_issueDetailView.default, {
+          get repository() {
+            return fragment();
+          },
+          get issue() {
+            return issueish();
+          },
+          get switchToIssueish() {
+            return props.switchToIssueish;
+          },
+          get refresh() {
+            return props.refresh;
+          },
+          get isRefreshing() {
+            return props.isRefreshing;
+          }
+        })
+      }), solid.createComponent(solid.Match, {
+        get when() {
           return web.memo(() => !!prCheckoutPullRequest())() && pullRequest();
         },
-        children: pr => [_tmpl$3(), solid.createComponent(lib_controllers_prCheckoutController.default, {
+        children: pr => solid.createComponent(lib_controllers_prCheckoutController.default, {
           get repository() {
             return fragment();
           },
@@ -260,6 +323,12 @@ function IssueishDetailController(props) {
             },
             get pullRequest() {
               return pr();
+            },
+            get refresh() {
+              return props.refresh;
+            },
+            get isRefreshing() {
+              return props.isRefreshing;
             },
             checkoutOperation: checkoutOperation,
             get localRepository() {
@@ -313,7 +382,7 @@ function IssueishDetailController(props) {
               return props.workdirPath;
             }
           })
-        })]
+        })
       })];
     }
   });

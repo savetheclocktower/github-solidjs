@@ -637,11 +637,6 @@ const DISABLE_COLOR_FLAGS = ['branch', 'diff', 'showBranch', 'status', 'ui'].red
  */
 const EXPAND_TILDE_REGEX = new RegExp('^~([^\\\\/]*)[\\\\/]');
 class GitShellOutStrategy {
-  // prompt?: (query: {
-  //   prompt: string;
-  //   includeUsername: boolean;
-  // }) => Promise<unknown>;
-  // { username?: string; password: String }
   constructor(workingDir, options = {}) {
     this.workingDir = workingDir;
     if (options.queue) {

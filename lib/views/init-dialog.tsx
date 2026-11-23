@@ -1,24 +1,11 @@
 import { TextBuffer } from 'atom';
 import { GitError } from 'dugite';
-import { createEffect, createSignal, onCleanup } from 'solid-js';
 
+import { useModelValue } from '../hooks/use-model-value';
 import TabGroup from '../tab-group';
 
 import DialogView from './dialog-view';
 import { TabbableTextEditor } from './tabbable';
-
-// Model
-// request: PropTypes.shape({
-//   getParams: PropTypes.func.isRequired,
-//   accept: PropTypes.func.isRequired,
-//   cancel: PropTypes.func.isRequired,
-// }).isRequired,
-// inProgress: PropTypes.bool,
-// error: PropTypes.instanceOf(Error),
-//
-// // Atom environment
-// workspace: PropTypes.object.isRequired,
-// commands: PropTypes.object.isRequired
 
 interface InitDialogProps {
   request: {
@@ -37,16 +24,11 @@ export default function InitDialog(props: InitDialogProps) {
     text: props.request.getParams().dirPath
   });
 
-  let [destinationValue, setDestinationValue] = createSignal(
-    destinationPathBuffer.getText()
+  const destinationValue = useModelValue(
+    () => destinationPathBuffer,
+    (buffer) => buffer.getText(),
+    (buffer, cb) => buffer.onDidChange(cb)
   );
-
-  createEffect(() => {
-    let sub = destinationPathBuffer.onDidChange(() => {
-      setDestinationValue(destinationPathBuffer.getText());
-    });
-    onCleanup(() => sub.dispose());
-  });
 
   let accept = () => {
     if (destinationValue().length === 0) {

@@ -1,5 +1,4 @@
 import { TextEditor } from 'atom';
-import { Ref } from 'solid-js';
 import EnableableOperation from '../models/enableable-operation';
 import { Endpoint } from '../models/endpoint';
 import Repository from '../models/repository';
@@ -7,6 +6,7 @@ import { IssueishDetailControllerProps } from '../controllers/issueish-detail-co
 import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { FragmentOf } from '../graphql/index';
 import { SubTab } from '../items/issueish-detail-item';
+import { RefCallback } from '../utils/types';
 import { ItemType } from './multi-file-patch-view';
 export declare const PR_DETAIL_VIEW_REPOSITORY: import("gql.tada").TadaDocumentNode<{
     __typename: "Repository";
@@ -30,7 +30,7 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
     url: string;
     isCrossRepository: boolean;
     changedFiles: number;
-    state: "OPEN" | "CLOSED" | "MERGED";
+    state: "CLOSED" | "OPEN" | "MERGED";
     number: number;
     title: string;
     bodyHTML: string;
@@ -41,11 +41,6 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
     };
     author: {
         __typename?: "Bot" | undefined;
-        login: string;
-        avatarUrl: string;
-        url: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
         url: string;
@@ -61,6 +56,11 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
         url: string;
     } | {
         __typename?: "User" | undefined;
+        login: string;
+        avatarUrl: string;
+        url: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
         url: string;
@@ -94,10 +94,10 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
             node: {
                 commit: {
                     status: {
-                        state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                        state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                         contexts: {
                             id: string;
-                            state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                            state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                             context: string;
                             description: string | null;
                             targetUrl: string | null;
@@ -113,8 +113,8 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                             cursor: string;
                             node: {
                                 id: string;
-                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                                 app: {
                                     name: string;
                                 } | null;
@@ -127,8 +127,8 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                                         cursor: string;
                                         node: {
                                             id: string;
-                                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                                             name: string;
                                             title: string | null;
                                             summary: string | null;
@@ -174,11 +174,13 @@ interface PullRequestDetailViewProps {
     openReviews(): Promise<object>;
     switchToIssueish(owner: string, name: string, number: number): Promise<void>;
     destroy(): void;
+    refresh(): Promise<void>;
+    isRefreshing: boolean;
     itemType: ItemType;
-    refEditor: Ref<TextEditor>;
+    refEditor: RefCallback<TextEditor>;
     initChangedFilePath?: string;
     initChangedFilePosition?: SubTab;
-    selectedTab: number;
+    selectedTab: SubTab;
     onTabSelected: IssueishDetailControllerProps['onTabSelected'];
     onOpenFilesTab: IssueishDetailControllerProps['onOpenFilesTab'];
 }

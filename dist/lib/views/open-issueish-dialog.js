@@ -6,8 +6,9 @@ var web = require('../../web.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
-var tabGroup = require('../../tab-group.js');
+var lib_tabGroup = require('../tab-group.js');
 var lib_views_dialogView = require('./dialog-view.js');
 var lib_views_tabbable = require('./tabbable.js');
 require('../atom/base-pane-item.js');
@@ -60,19 +61,11 @@ function OpenIssueishDialog(rawProps) {
   const props = solid.mergeProps({
     inProgress: false
   }, rawProps);
-  const [acceptEnabled, setAcceptEnabled] = solid.createSignal(false);
-  const url = new atom.TextBuffer();
-  const didChangeUrl = () => {
-    const enabled = !url.isEmpty();
-    if (acceptEnabled() !== enabled) {
-      setAcceptEnabled(enabled);
-    }
-  };
-  const sub = url.onDidChange(didChangeUrl);
-  solid.onCleanup(() => sub?.dispose());
-  const tabGroup$1 = new tabGroup.TabGroup();
+  const urlBuffer = new atom.TextBuffer();
+  const acceptEnabled = lib_hooks_useModelValue.useModelValue(() => urlBuffer, buffer => !buffer.isEmpty(), (buffer, cb) => buffer.onDidChange(cb));
+  const tabGroup = new lib_tabGroup();
   const accept = () => {
-    const issueishURL = url.getText();
+    const issueishURL = urlBuffer.getText();
     if (issueishURL.length === 0) {
       return Promise.resolve();
     }
@@ -88,7 +81,7 @@ function OpenIssueishDialog(rawProps) {
     get cancel() {
       return props.request.cancel;
     },
-    tabGroup: tabGroup$1,
+    tabGroup: tabGroup,
     get inProgress() {
       return props.inProgress;
     },
@@ -99,11 +92,11 @@ function OpenIssueishDialog(rawProps) {
       var _el$ = _tmpl$();
         _el$.firstChild;
       web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
-        tabGroup: tabGroup$1,
+        tabGroup: tabGroup,
         autofocus: true,
         mini: true,
         "class": "github-OpenIssueish-url",
-        buffer: url
+        buffer: urlBuffer
       }), null);
       return _el$;
     }

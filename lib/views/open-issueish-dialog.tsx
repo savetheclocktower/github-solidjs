@@ -1,9 +1,10 @@
 import { TextBuffer } from 'atom';
-import { createSignal, mergeProps, onCleanup } from 'solid-js';
+import { mergeProps } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
+import { useModelValue } from '../hooks/use-model-value';
 import IssueishDetailItem from '../items/issueish-detail-item';
 import TabGroup from '../tab-group';
 
@@ -52,21 +53,18 @@ export default function OpenIssueishDialog(rawProps: OpenIssueishDialogProps) {
     },
     rawProps
   );
-  const [acceptEnabled, setAcceptEnabled] = createSignal(false);
-  const url = new TextBuffer();
-  const didChangeUrl = () => {
-    const enabled = !url.isEmpty();
-    if (acceptEnabled() !== enabled) {
-      setAcceptEnabled(enabled);
-    }
-  };
-  const sub = url.onDidChange(didChangeUrl);
-  onCleanup(() => sub?.dispose());
+  const urlBuffer = new TextBuffer();
+
+  const acceptEnabled = useModelValue(
+    () => urlBuffer,
+    (buffer) => !buffer.isEmpty(),
+    (buffer, cb) => buffer.onDidChange(cb)
+  );
 
   const tabGroup = new TabGroup();
 
   const accept = () => {
-    const issueishURL = url.getText();
+    const issueishURL = urlBuffer.getText();
     if (issueishURL.length === 0) {
       return Promise.resolve();
     }
@@ -92,7 +90,7 @@ export default function OpenIssueishDialog(rawProps: OpenIssueishDialogProps) {
           autofocus
           mini
           class="github-OpenIssueish-url"
-          buffer={url}
+          buffer={urlBuffer}
         />
       </label>
     </DialogView>

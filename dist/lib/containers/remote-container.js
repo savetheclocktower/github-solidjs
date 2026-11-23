@@ -6,7 +6,7 @@ var lib_controllers_remoteController = require('../controllers/remote-controller
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('electron');
@@ -70,7 +70,7 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[RemoteContainer]', {
+const CONSOLE = new lib_utils_console('[RemoteContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`

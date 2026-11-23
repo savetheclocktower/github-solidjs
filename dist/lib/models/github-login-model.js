@@ -3,13 +3,13 @@
 var crypto = require('crypto');
 var eventKit = require('../../event-kit.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 require('child_process');
 require('fs');
 
 let instance = null;
 const DEBUG = false;
-const CONSOLE = new lib_utils_console.Console('[GithubLoginModel]', {
+const CONSOLE = new lib_utils_console('[GithubLoginModel]', {
   enabled: DEBUG
 });
 class ErrorWithResponse extends Error {

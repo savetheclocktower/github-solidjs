@@ -1,337 +1,268 @@
-import { Emitter } from 'atom';
-import { createSignal, onMount } from 'solid-js';
-import { JSX } from 'solid-js/jsx-runtime';
-import { Diff, MergeConflictDiff } from 'what-the-diff';
-import { parse as parseDiff } from 'what-the-diff';
+import { useQuery, useQueryClient } from '@tanstack/solid-query';
+import { Accessor, createEffect, on } from 'solid-js';
+import { Diff, MergeConflictDiff, parse as parseDiff } from 'what-the-diff';
 
 import { Endpoint } from '../models/endpoint';
-import { buildMultiFilePatch } from '../models/patch/builder';
-import { BuildFilePatchOptions } from '../models/patch/builder';
+import {
+  BuildFilePatchOptions,
+  buildMultiFilePatch
+} from '../models/patch/builder';
 import { filter as filterDiff } from '../models/patch/filter';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 
 import { toNativePathSep } from '../helpers';
-import { Nullable } from '../types/util';
+import { useGithubClientToken } from '../hooks/use-github-client';
 
-interface FetchPullRequestPatchOptions {
+/** Which pull request's diff to fetch. */
+export interface PullRequestPatchTarget {
   owner: string;
   repo: string;
   number: number;
   endpoint: Endpoint;
-  token: string | null;
-  largeDiffThreshold: number;
 }
 
-class FetchPatchError extends Error {
+/** A failure to fetch or parse a pull request's diff. */
+export class FetchPatchError extends Error {
   name = 'FetchPatchError';
+
+  /**
+   * The HTTP status, if the server responded. The global query `retry` policy
+   * reads this to skip retrying 401s and 404s.
+   */
+  status?: number;
   originalError?: unknown;
-  static is(item: any): item is FetchPatchError {
+
+  static is(item: unknown): item is FetchPatchError {
     return item instanceof FetchPatchError;
   }
-  constructor(message: string, originalError?: unknown) {
+
+  constructor(
+    message: string,
+    { status, cause }: { status?: number; cause?: unknown } = {}
+  ) {
     super(message);
-    this.originalError = originalError;
+    this.status = status;
+    this.originalError = cause;
   }
 }
-type CursorBundle = Nullable<{
-  url: string;
-  patch: MultiFilePatch;
-  etag: string;
-}>;
 
+/**
+ * A fetched diff, plus what's needed to ask GitHub "has it changed?" next
+ * time.
+ */
+export interface FetchedPatch {
+  url: string;
+  /** Null if the response had no ETag; the next fetch is then unconditional. */
+  etag: string | null;
+  patch: MultiFilePatch;
+}
+
+interface FetchPatchOptions {
+  token: string | null;
+  /** Diffs larger than this are deferred. Falsy means the builder default. */
+  largeDiffThreshold?: number;
+  /** The last result for this pull request, for a conditional request. */
+  previous?: FetchedPatch | null;
+  signal?: AbortSignal;
+}
+
+function patchUrl({ endpoint, owner, repo, number }: PullRequestPatchTarget) {
+  return endpoint.getRestURI('repos', owner, repo, 'pulls', String(number));
+}
+
+function buildPatch(
+  rawDiff: string,
+  largeDiffThreshold?: number
+): MultiFilePatch {
+  const { filtered, removed } = filterDiff(rawDiff);
+  const diffs = parseDiff(filtered).map((diff) => {
+    // Diffs from the API use git's default `a/` and `b/` prefixes and
+    // *nix-style path separators — e.g., `a/dir/file1.js`.
+    //
+    // See https://git-scm.com/docs/git-diff#_generating_patch_text_with_p
+    return {
+      ...diff,
+      newPath: diff.newPath
+        ? toNativePathSep(diff.newPath.replace(/^[ab]\//, ''))
+        : diff.newPath,
+      oldPath: diff.oldPath
+        ? toNativePathSep(diff.oldPath.replace(/^[ab]\//, ''))
+        : diff.oldPath
+    };
+  }) as Exclude<Diff, MergeConflictDiff>[];
+
+  const options: Partial<BuildFilePatchOptions> = {
+    preserveOriginal: true,
+    removed
+  };
+  if (largeDiffThreshold) options.largeDiffThreshold = largeDiffThreshold;
+  return buildMultiFilePatch(diffs, options);
+}
+
+/**
+ * Fetches a pull request's diff from GitHub's REST API and parses it into a
+ * {@link MultiFilePatch}.
+ *
+ * If `previous` is the last result for the same URL, this makes a
+ * conditional request: an unchanged diff comes back as `304 Not Modified`,
+ * which doesn't count against the rate limit, and `previous` is returned
+ * as-is, so the patch keeps its identity.
+ */
+export async function fetchPullRequestPatch(
+  target: PullRequestPatchTarget,
+  { token, largeDiffThreshold, previous, signal }: FetchPatchOptions
+): Promise<FetchedPatch> {
+  const url = patchUrl(target);
+
+  const headers: Record<string, string> = {
+    Accept: 'application/vnd.github.v3.diff',
+    Authorization: `bearer ${token}`
+  };
+  // Only ask "has it changed?" when we have the answer for "no."
+  const cached = previous?.url === url && previous.etag ? previous : null;
+  if (cached) headers['If-None-Match'] = cached.etag!;
+
+  let response: Response;
+  try {
+    response = await fetch(url, { headers, signal });
+  } catch (err) {
+    // Let cancellation propagate as-is, so callers can tell it apart.
+    if (signal?.aborted) throw err;
+    throw new FetchPatchError(
+      `Network error encountered fetching the patch: ${(err as Error).message}.`,
+      { cause: err }
+    );
+  }
+
+  if (response.status === 304 && cached) return cached;
+
+  if (!response.ok) {
+    throw new FetchPatchError(
+      `Unable to fetch the diff for this pull request: ${response.statusText}.`,
+      { status: response.status }
+    );
+  }
+
+  let patch: MultiFilePatch;
+  try {
+    patch = buildPatch(await response.text(), largeDiffThreshold);
+  } catch (err) {
+    // `response.text()` rejects if we're cancelled mid-download.
+    if (signal?.aborted) throw err;
+    console.error(err);
+    throw new FetchPatchError(
+      'Unable to parse the diff for this pull request.',
+      { cause: err }
+    );
+  }
+
+  return { url, etag: response.headers.get('ETag'), patch };
+}
+
+/**
+ * A stateful wrapper around {@link fetchPullRequestPatch} that remembers its
+ * last result, for callers that manage fetching themselves (e.g.,
+ * `ReviewsContainer` with `createResource`). Prefer
+ * {@link usePullRequestPatch} in components.
+ */
 export class PullRequestPatchFetcher {
   owner: string;
   repo: string;
   number: number;
   endpoint: Endpoint;
   token: string | null;
-  largeDiffThreshold: number;
+  largeDiffThreshold?: number;
 
-  lastCursor: CursorBundle = { url: null, patch: null, etag: null };
+  private last: FetchedPatch | null = null;
 
-  multiFilePatch: MultiFilePatch | null = null;
-  error: FetchPatchError | null = null;
-
-  result: MultiFilePatch | FetchPatchError | null = null;
-
-  abortController = new AbortController();
-  emitter = new Emitter();
-
-  constructor({
-    owner,
-    repo,
-    number,
-    endpoint,
-    token,
-    largeDiffThreshold
-  }: FetchPullRequestPatchOptions) {
-    this.owner = owner;
-    this.repo = repo;
-    this.number = number;
-    this.endpoint = endpoint;
-    this.token = token;
-    this.largeDiffThreshold = largeDiffThreshold;
-  }
-
-  setResult(result: MultiFilePatch | null) {
-    let didChange = this.multiFilePatch !== result;
-    this.multiFilePatch = result;
-    if (didChange) {
-      this.emitter.emit('did-update-patch', this.multiFilePatch);
+  constructor(
+    options: PullRequestPatchTarget & {
+      token: string | null;
+      largeDiffThreshold?: number;
     }
+  ) {
+    this.owner = options.owner;
+    this.repo = options.repo;
+    this.number = options.number;
+    this.endpoint = options.endpoint;
+    this.token = options.token;
+    this.largeDiffThreshold = options.largeDiffThreshold;
   }
 
   setNewToken(newToken: string | null) {
     this.token = newToken;
   }
 
-  onDidChangeResult(callback: (patch: MultiFilePatch) => unknown) {
-    return this.emitter.on('did-update-patch', callback);
-  }
-
-  setError(error: FetchPatchError | null) {
-    let didChange = this.error !== error;
-    this.error = error;
-    if (didChange) {
-      this.emitter.emit('did-emit-error', error);
-    }
-  }
-
-  onDidEmitError(callback: (error: FetchPatchError) => unknown) {
-    return this.emitter.on('did-emit-error', callback);
-  }
-
-  #aborted() {
-    return this.abortController.signal.aborted;
-  }
-
-  #getDiffUrl() {
-    return this.endpoint.getRestURI(
-      'repos',
-      this.owner,
-      this.repo,
-      'pulls',
-      String(this.number)
-    );
-  }
-
-  async fetch(last: CursorBundle = this.lastCursor) {
-    let url = this.#getDiffUrl();
-    this.abortController = new AbortController();
-
-    let response: Response;
-    try {
-      const headers: RequestInit['headers'] = {
-        Accept: 'application/vnd.github.v3.diff',
-        Authorization: `bearer ${this.token}`
-      };
-
-      if (url === last.url && last.etag !== null) {
-        headers['If-None-Match'] = last.etag;
-      }
-
-      response = await fetch(url, { headers });
-    } catch (err: any) {
-      throw new FetchPatchError(
-        `Network error encountered fetching the patch: ${err.message}.`,
-        err
-      );
-    }
-
-    if (response.status === 304) {
-      // Not modified.
-      if (this.#aborted()) return null;
-
-      this.setResult(last.patch);
-      this.setError(null);
-      this.lastCursor = last;
-
-      return this.multiFilePatch;
-    }
-
-    if (!response.ok) {
-      throw new FetchPatchError(
-        `Unable to fetch the diff for this pull request: ${response.statusText}.`
-      );
-    }
-
-    try {
-      let etag = response.headers.get('ETag');
-      let rawDiff = await response.text();
-      if (this.#aborted()) return null;
-
-      let multiFilePatch = this.#buildPatch(rawDiff);
-
-      this.multiFilePatch = multiFilePatch;
-      this.error = null;
-      this.lastCursor = { url, patch: multiFilePatch, etag: etag ?? '' };
-    } catch (err) {
-      throw new FetchPatchError(
-        'Unable to parse the diff for this pull request.',
-        err
-      );
-    }
-    return this.multiFilePatch;
-  }
-
-  #buildPatch(rawDiff: string): MultiFilePatch {
-    const { filtered, removed } = filterDiff(rawDiff);
-    const diffs = parseDiff(filtered).map((diff) => {
-      // diff coming from API will have the defaul git diff prefixes a/ and b/ and use *nix-style / path separators.
-      // e.g. a/dir/file1.js and b/dir/file2.js
-      // see https://git-scm.com/docs/git-diff#_generating_patches_with_p
-      return {
-        ...diff,
-        newPath: diff.newPath
-          ? toNativePathSep(diff.newPath.replace(/^[a|b]\//, ''))
-          : diff.newPath,
-        oldPath: diff.oldPath
-          ? toNativePathSep(diff.oldPath.replace(/^[a|b]\//, ''))
-          : diff.oldPath
-      };
-    }) as Exclude<Diff, MergeConflictDiff>[];
-    let options: Partial<BuildFilePatchOptions> = {
-      preserveOriginal: true,
-      removed
-    };
-    if (this.largeDiffThreshold) {
-      options.largeDiffThreshold = this.largeDiffThreshold;
-    }
-    const mfp = buildMultiFilePatch(diffs, options);
-    return mfp;
+  async fetch(signal?: AbortSignal): Promise<MultiFilePatch> {
+    this.last = await fetchPullRequestPatch(this, {
+      token: this.token,
+      largeDiffThreshold: this.largeDiffThreshold,
+      previous: this.last,
+      signal
+    });
+    return this.last.patch;
   }
 }
 
-interface PullRequestPatchContainerProps {
-  // PR properties
-  owner: string;
-  repo: string;
-  number: number;
+// TODO: Move into `KEYS` (`lib/queries/keys.ts`).
+const pullRequestPatchKey = ({
+  endpoint,
+  owner,
+  repo,
+  number
+}: PullRequestPatchTarget) =>
+  ['pull-request', 'patch', endpoint.getHost(), owner, repo, number] as const;
 
-  // Connection properties
-  endpoint: Endpoint;
-  token: string;
-
-  // Fetching and parsing
-  refetch?: boolean;
-  largeDiffThreshold?: number;
-
-  // Render prop
-  children(error: string | null, patch: MultiFilePatch | null): JSX.Element;
-}
-
-export default function PullRequestPatchContainer(
-  props: PullRequestPatchContainerProps
+/**
+ * Fetches a pull request's diff as a {@link MultiFilePatch}. Must be used
+ * under a `GithubClientProvider`, which supplies the token.
+ *
+ * The query's `data` is the patch. Each pull request's cache entry also
+ * keeps its own ETag, so `refetch()` on an unchanged diff is a cheap `304`
+ * that returns the same `MultiFilePatch` object.
+ *
+ * While there's no token the query is disabled: `isPending` is true but
+ * `isLoading` is false. Gate rendering on `isPending`.
+ */
+export function usePullRequestPatch(
+  target: Accessor<PullRequestPatchTarget>,
+  options: { largeDiffThreshold?: number } = {}
 ) {
-  const [multiFilePatch, setMultiFilePatch] =
-    createSignal<MultiFilePatch | null>(null);
-  const [lastCursor, setLastCursor] = createSignal<CursorBundle | null>(null);
-  const [error, setError] = createSignal<string | null>(null);
+  const token = useGithubClientToken();
+  const queryClient = useQueryClient();
 
-  let mounted = false;
-  onMount(() => {
-    mounted = true;
+  const query = useQuery(() => {
+    // Snapshot the target so each cache entry's `queryFn` always fetches its
+    // own pull request, even when refetched after the view has moved on.
+    const t = target();
+    const queryKey = pullRequestPatchKey(t);
+    return {
+      queryKey,
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        fetchPullRequestPatch(t, {
+          token: token(),
+          largeDiffThreshold: options.largeDiffThreshold,
+          previous: queryClient.getQueryData<FetchedPatch>(queryKey),
+          signal
+        }),
+      select: (fetched: FetchedPatch) => fetched.patch,
+      enabled: token() !== null
+    };
   });
 
-  const getDiffUrl = () => {
-    return props.endpoint.getRestURI(
-      'repos',
-      props.owner,
-      props.repo,
-      'pulls',
-      String(props.number)
-    );
-  };
+  // The token isn't part of the key, so a new one (e.g., after logging in
+  // again following a 401) wouldn't otherwise trigger a fetch.
+  createEffect(
+    on(
+      token,
+      (current, previous) => {
+        // `null` → token is handled by `enabled` flipping to true, which
+        // fetches on its own; only a token *replacement* needs a nudge.
+        if (current !== null && previous != null) void query.refetch();
+      },
+      { defer: true }
+    )
+  );
 
-  const buildPatch = (rawDiff: string) => {
-    let { filtered, removed } = filterDiff(rawDiff);
-    let diffs = parseDiff(filtered).map((diff) => {
-      // Diff coming from the API will have the default git diff prefixes `a/`
-      // and `b/` and will use *nix-style / path separators — e.g.,
-      // `a/dir/file1.js` and `b/dir/file2.js`.
-      //
-      // See https://git-scm.com/docs/git-diff#generate_patch_text_with_p
-      return {
-        ...diff,
-        newPath: diff.newPath
-          ? toNativePathSep(diff.newPath.replace(/^[a|b]\//, ''))
-          : diff.newPath,
-        oldPath: diff.oldPath
-          ? toNativePathSep(diff.oldPath.replace(/^[a|b]\//, ''))
-          : diff.oldPath
-      };
-    }) as Exclude<Diff, MergeConflictDiff>[];
-
-    let options: Partial<BuildFilePatchOptions> = {
-      preserveOriginal: true,
-      removed
-    };
-    if (props.largeDiffThreshold) {
-      options.largeDiffThreshold = props.largeDiffThreshold;
-    }
-    let mfp = buildMultiFilePatch(diffs, options);
-    return mfp;
-  };
-
-  const fetchDiff = async (last: CursorBundle) => {
-    let url = getDiffUrl();
-    let response: Response;
-    try {
-      const headers: RequestInit['headers'] = {
-        Accept: 'application/vnd.github.v3.diff',
-        Authorization: `bearer ${props.token}`
-      };
-
-      if (url === last.url && last.etag !== null) {
-        headers['If-None-Match'] = last.etag;
-      }
-
-      response = await fetch(url, { headers });
-    } catch (err: any) {
-      return reportDiffError(
-        `Network error encountered fetching the patch: ${err.message}.`,
-        err
-      );
-    }
-
-    if (response.status === 304) {
-      // Not modified.
-      if (!mounted) return null;
-
-      setMultiFilePatch(last.patch);
-      setError(null);
-      setLastCursor(last);
-    }
-
-    if (!response.ok) {
-      return reportDiffError(
-        `Unable to fetch the diff for this pull request: ${response.statusText}.`
-      );
-    }
-
-    try {
-      let etag = response.headers.get('ETag');
-      let rawDiff = await response.text();
-      if (!mounted) return null;
-
-      let multiFilePatch = buildPatch(rawDiff);
-
-      setMultiFilePatch(multiFilePatch);
-      setError(null);
-      setLastCursor({ url, patch: multiFilePatch, etag: etag ?? '' });
-    } catch (err) {
-      return reportDiffError(
-        'Unable to parse the diff for this pull request.',
-        err
-      );
-    }
-  };
-
-  const reportDiffError = (message: string, error?: unknown) => {
-    if (!mounted) return null;
-    if (error) console.error(error);
-    setError(message);
-  };
-
-  return props.children(error(), multiFilePatch());
+  return query;
 }

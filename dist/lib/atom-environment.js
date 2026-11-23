@@ -18,6 +18,7 @@ function atomServices(env) {
     clipboard: env.clipboard,
     beep: env.beep.bind(env),
     confirm: env.confirm.bind(env),
+    // @types/atom types this as a stub interface; it's Electron's window.
     getCurrentWindow: env.getCurrentWindow.bind(env),
     getLoadSettings: env.getLoadSettings.bind(env)
   };

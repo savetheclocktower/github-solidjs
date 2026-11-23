@@ -1,6 +1,6 @@
 'use strict';
 
-var lib_utils_console = require('../../../console.js');
+var lib_utils_console = require('../../utils/console.js');
 var lib_models_patch_file = require('./file.js');
 var lib_models_patch_filePatch = require('./file-patch.js');
 var lib_models_patch_hunk = require('./hunk.js');
@@ -29,7 +29,7 @@ require('../../../event-kit.js');
 require('../author.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[patch/builder]', {
+const CONSOLE = new lib_utils_console('[patch/builder]', {
   enabled: DEBUG
 });
 const DEFAULT_OPTIONS = {

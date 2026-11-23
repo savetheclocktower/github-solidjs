@@ -27,11 +27,6 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                     avatarUrl: string;
                     url: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     login: string;
                     avatarUrl: string;
@@ -43,6 +38,11 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                     url: string;
                 } | {
                     __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -99,11 +99,6 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                                 login: string;
                                 url: string;
                             } | {
-                                __typename?: "EnterpriseUserAccount" | undefined;
-                                avatarUrl: string;
-                                login: string;
-                                url: string;
-                            } | {
                                 __typename?: "Mannequin" | undefined;
                                 avatarUrl: string;
                                 login: string;
@@ -115,6 +110,11 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                                 url: string;
                             } | {
                                 __typename?: "User" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
                                 avatarUrl: string;
                                 login: string;
                                 url: string;

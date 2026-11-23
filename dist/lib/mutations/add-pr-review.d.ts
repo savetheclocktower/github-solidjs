@@ -18,10 +18,6 @@ export default function useAddPrReviewMutation(prId: Accessor<string>): import("
                     login: string;
                     avatarUrl: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     login: string;
                     avatarUrl: string;
@@ -31,6 +27,10 @@ export default function useAddPrReviewMutation(prId: Accessor<string>): import("
                     avatarUrl: string;
                 } | {
                     __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | null;

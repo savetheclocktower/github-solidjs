@@ -3,18 +3,19 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index$1 = require('../../index3.js');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
+var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
+var lib_views_errorView = require('./error-view.js');
+var lib_views_loadingView = require('./loading-view.js');
+var lib_containers_prPatchContainer = require('../containers/pr-patch-container.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 var lib_periodicRefresher = require('../periodic-refresher.js');
-var lib_queries_keys = require('../queries/keys.js');
 var lib_views_checkoutButton = require('./checkout-button.js');
 var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
 var lib_views_issueishBadge = require('./issueish-badge.js');
@@ -24,10 +25,11 @@ var lib_views_queryErrorView = require('./query-error-view.js');
 var lib_views_reviewsFooterView = require('./reviews-footer-view.js');
 require('../../_commonjsHelpers.js');
 require('../mutations/add-reaction.js');
+require('../../index3.js');
+require('../hooks/use-github-client.js');
 require('../../graphql.web.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../atom-environment.js');
-require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
@@ -84,8 +86,24 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('./multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/commands.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../controllers/comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('./file-patch-header-view.js');
+require('../atom/button.js');
+require('./file-patch-meta-view.js');
+require('./hunk-header-view.js');
+require('../atom/keystroke.js');
+require('../models/patch/filter.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
+require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('./issueish-link.js');
@@ -1978,6 +1996,62 @@ __export(tabs_exports, {
   Trigger: () => TabTrigger
 });
 
+/** The PR detail view's "Files" tab: the pull request's diff. */
+function PullRequestChangedFilesContainer(props) {
+  const $patch = lib_containers_prPatchContainer.usePullRequestPatch(() => ({
+    owner: props.owner,
+    repo: props.repo,
+    number: props.number,
+    endpoint: props.endpoint
+  }));
+  // Refetch the diff when the PR detail view refreshes. An unchanged diff
+  // comes back as a cheap 304 with the same `MultiFilePatch`, so the view
+  // below isn't remounted.
+  solid.createEffect(solid.on(() => props.isRefreshing, refreshing => {
+    if (refreshing) void $patch.refetch();
+  }, {
+    defer: true
+  }));
+  // No render-status bridge needed: `MultiFilePatchView` reacts to "Load
+  // Diff" and collapse/expand itself.
+  return solid.createComponent(solid.Switch, {
+    get children() {
+      return [solid.createComponent(solid.Match, {
+        get when() {
+          return $patch.isPending;
+        },
+        get children() {
+          return solid.createComponent(lib_views_loadingView, {});
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return $patch.isError;
+        },
+        get children() {
+          return solid.createComponent(lib_views_errorView, {
+            get descriptions() {
+              return [$patch.error?.message ?? 'Unknown error'];
+            },
+            retry: () => void $patch.refetch()
+          });
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return $patch.data;
+        },
+        children: multiFilePatch => solid.createComponent(lib_controllers_multiFilePatchController, solid.mergeProps(props, {
+          get multiFilePatch() {
+            return multiFilePatch();
+          },
+          get repository() {
+            return props.localRepository;
+          }
+        }))
+      })];
+    }
+  });
+}
+
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-tab-count>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-overview>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-buildStatus>`),
@@ -2020,117 +2094,29 @@ const PR_DETAIL_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
       ...emojiReactionsController_reactable
     }
   `, [lib_views_prCommitsView.PR_COMMITS_VIEW_PULL_REQUEST, lib_views_prStatusesView.PR_STATUSES_VIEW_PULL_REQUEST, lib_controllers_emojiReactionsController.EMOJI_REACTIONS_CONTROLLER_REACTABLE]);
-const QUERY = lib_graphql_index.graphql(`
-    query prDetailViewRefetchQuery(
-      $repoId: ID!
-      $issueishId: ID!
-      # $timelineCount: Int!
-      # $timelineCursor: String
-      $commitCount: Int!
-      $commitCursor: String
-      $checkSuiteCount: Int!
-      $checkSuiteCursor: String
-      $checkRunCount: Int!
-      $checkRunCursor: String
-    ) {
-      repository: node(id: $repoId) {
-        ...prDetailView_repository
-      }
-
-      pullRequest: node(id: $issueishId) {
-        ...prDetailView_pullRequest
-      }
-    }
-  `, [PR_DETAIL_VIEW_REPOSITORY, PR_DETAIL_VIEW_PULL_REQUEST]);
-// interface QueryResult {
-//   repository: GithubRepository;
-//   pullRequest: PullRequest & {
-//     recentCommits: PullRequest['commits'];
-//     countedCommits?: {
-//       totalCount: number;
-//     };
-//   };
-// }
-//
-// interface QueryParams {
-//   repoId: string;
-//   issueishId: string;
-//   timelineCount: number;
-//   timelineCursor?: string | null;
-//   commitCount: number;
-//   commitCursor?: string | null;
-//   checkSuiteCount: number;
-//   checkSuiteCursor?: string | null;
-//   checkRunCount: number;
-//   checkRunCursor?: string | null;
-// }
-function usePrDetailViewQuery(_repo, _pr) {
-  const client = lib_hooks_useGithubClient.useGithubClient();
-  const repo = lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, _repo);
-  const pr = lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, _pr);
-  const params = () => ({
-    repoId: repo.id,
-    issueishId: pr.id,
-    // timelineCount: PAGE_SIZE,
-    // timelineCursor: null,
-    commitCount: lib_helpers.PAGE_SIZE,
-    commitCursor: null,
-    checkSuiteCount: lib_helpers.PAGE_SIZE,
-    checkSuiteCursor: null,
-    checkRunCount: lib_helpers.PAGE_SIZE,
-    checkRunCursor: null
-  });
-  return index$1.useQuery(() => ({
-    queryKey: lib_queries_keys.KEYS.pullRequestDetail(pr.url),
-    async queryFn() {
-      return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, params());
-    }
-  }));
-}
 function PullRequestDetailView(props) {
-  const $query = usePrDetailViewQuery(props.repository, props.pullRequest);
   const reportQueryError = lib_views_queryErrorView.useReportQueryError();
-  const isRefreshing = () => $query.isRefetching;
-  const refresh = () => {
-    return $query.refetch().catch(err => {
-      reportQueryError('Unable to refetch pull request details.', err);
-    });
-  };
-  const repo = () => {
-    let frag = lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, $query.data?.repository ?? props.repository);
-    if (frag.__typename !== 'Repository') {
-      throw new Error('Data mismatch');
-    }
-    return frag;
-  };
-  const pr = () => {
-    let frag = lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, $query.data?.pullRequest ?? props.pullRequest);
-    if (frag.__typename !== 'PullRequest') {
-      throw new Error('Data mismatch');
-    }
-    return frag;
-  };
+  const refresh = () => props.refresh().catch(err => {
+    reportQueryError('Unable to refresh pull request details', err);
+  });
+  const repo = () => lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, props.repository);
+  const pr = () => lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, props.pullRequest);
   const author = () => pr().author || lib_helpers.GHOST_USER;
   const onBranch = () => props.checkoutOperation.why() === lib_controllers_prCheckoutController.CHECKOUT_STATES.CURRENT;
-  let refresher;
-  solid.onMount(() => {
-    refresher = new lib_periodicRefresher(PullRequestDetailView, {
-      interval: () => 5 * 60 * 1000,
-      getCurrentId: () => pr().id,
-      refresh,
-      minimumIntervalPerId: 2 * 60 * 1000
-    });
+  // Auto-refresh is disabled for now until pagination is handled.
+  let refresher = new lib_periodicRefresher(PullRequestDetailView, {
+    interval: () => 5 * 60 * 1000,
+    getCurrentId: () => pr().id,
+    refresh,
+    minimumIntervalPerId: 2 * 60 * 1000
   });
-  solid.onCleanup(() => refresher?.destroy());
+  solid.onCleanup(() => refresher.destroy());
   const handleRefreshClick = event => {
     event.preventDefault();
     refresher?.refreshNow(true);
   };
-  solid.createEffect(() => {
-    console.log('Selected tab:', props.selectedTab, lib_items_issueishDetailItem.SubTab[props.selectedTab]);
-  });
   const refreshButtonClassNames = () => index.classnames('github-IssueishDetailView-headerRefreshButton', {
-    refreshing: isRefreshing()
+    refreshing: props.isRefreshing
   });
   return (() => {
     var _el$ = _tmpl$4(),
@@ -2196,9 +2182,15 @@ function PullRequestDetailView(props) {
         return props.checkoutOperation;
       },
       classNamePrefix: "github-IssueishDetailView-checkoutButton--",
-      "class": "github-IssueishDetailView-checkoutButton'"
+      "class": "github-IssueishDetailView-checkoutButton"
     }));
     web.insert(_el$2, solid.createComponent(tabs_exports.Root, {
+      get value() {
+        return lib_items_issueishDetailItem.SubTab[props.selectedTab];
+      },
+      onValueChange: details => {
+        props.onTabSelected(lib_items_issueishDetailItem.SubTab[details.value]);
+      },
       get children() {
         return [solid.createComponent(tabs_exports.List, {
           "class": "github-tablist",
@@ -2316,7 +2308,56 @@ function PullRequestDetailView(props) {
           get value() {
             return lib_items_issueishDetailItem.SubTab[lib_items_issueishDetailItem.SubTab.FILES];
           },
-          "class": "github-IssueishDetailView-filesChanged"
+          "class": "github-IssueishDetailView-filesChanged",
+          get children() {
+            return solid.createComponent(PullRequestChangedFilesContainer, {
+              get localRepository() {
+                return props.localRepository;
+              },
+              get owner() {
+                return repo().owner.login;
+              },
+              get repo() {
+                return repo().name;
+              },
+              get number() {
+                return pr().number;
+              },
+              get endpoint() {
+                return props.endpoint;
+              },
+              get reviewCommentsLoading() {
+                return props.reviewCommentsLoading;
+              },
+              get reviewCommentThreads() {
+                return props.reviewCommentThreads;
+              },
+              get isRefreshing() {
+                return props.isRefreshing;
+              },
+              get workdirPath() {
+                return props.workdirPath;
+              },
+              get itemType() {
+                return props.itemType;
+              },
+              get refEditor() {
+                return props.refEditor;
+              },
+              get destroy() {
+                return props.destroy;
+              },
+              get initChangedFilePath() {
+                return props.initChangedFilePath;
+              },
+              get initChangedFilePosition() {
+                return props.initChangedFilePosition;
+              },
+              get onOpenFilesTab() {
+                return props.onOpenFilesTab;
+              }
+            });
+          }
         })];
       }
     }), null);
@@ -2331,7 +2372,7 @@ function PullRequestDetailView(props) {
         return props.openReviews;
       },
       get pullRequestURL() {
-        return `${props.pullRequest.url}/files`;
+        return `${pr().url}/files`;
       }
     }), null);
     solid.createRenderEffect(_p$ => {

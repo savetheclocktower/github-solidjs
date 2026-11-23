@@ -1,10 +1,10 @@
 import { PointCompatible, TextEditor } from 'atom';
 import { Disposable } from 'event-kit';
-import { Ref } from 'solid-js';
 import { Endpoint } from '../models/endpoint';
 import FilePatch from '../models/patch/file-patch';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
+import { RefCallback } from '../utils/types';
 export type ItemType = 'ChangedFileItem' | 'CommitDetailItem' | 'IssueishDetailItem' | 'CommitPreviewItem';
 export type SelectionMode = 'hunk' | 'line';
 export type ReviewCommentThread = {
@@ -47,8 +47,8 @@ interface MultiFilePatchViewProps {
     discardRows?(selectedRows: Set<number>, selectionMode: SelectionMode): void;
     onDidUpdatePatch?(callback: (nextPatch: MultiFilePatch) => unknown): Disposable;
     onWillUpdatePatch?(callback: () => unknown): Disposable;
-    refEditor?: Ref<TextEditor>;
-    refInitialFocus?: HTMLElement;
+    refEditor?: RefCallback<TextEditor>;
+    refInitialFocus?: RefCallback<HTMLElement>;
     onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): Disposable;
     initChangedFilePath?: string;
     initChangedFilePosition?: number;

@@ -1,11 +1,12 @@
 import type { DisplayMarkerLayer, MarkerLayer, TextEditor } from 'atom';
-import { JSX, Ref } from 'solid-js';
+import { JSX } from 'solid-js';
+import { RefCallback } from '../utils/types';
 interface ExtraBareMarkerLayerProps {
     editor?: TextEditor;
     external?: DisplayMarkerLayer | MarkerLayer;
     children?: JSX.Element;
     handleID?(id?: number): void;
-    handleLayer?: Ref<DisplayMarkerLayer | undefined>;
+    handleLayer?: RefCallback<DisplayMarkerLayer | undefined>;
 }
 interface NativeMarkerLayerProps {
     maintainHistory?: boolean;

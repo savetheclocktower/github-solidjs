@@ -17,6 +17,7 @@ import {
 } from 'solid-js';
 
 import { assignRef, EMPTY_FUNCTION } from '../helpers';
+import { RefCallback } from '../utils/types';
 
 import type Decoration from './decoration';
 import type Marker from './marker';
@@ -111,7 +112,7 @@ interface ExtraTextEditorProps {
    * on mount. Use this if you need to call some methods on `TextEditor`
    * imperatively.
    */
-  refModel?: Ref<TextEditor>;
+  refModel?: RefCallback<TextEditor>;
 
   /** A ref for setting the editor’s custom element. */
   ref?: Ref<TextEditorElement>;

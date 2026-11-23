@@ -31,7 +31,7 @@ require('../atom/octicon.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
-require('../../console.js');
+require('../utils/console.js');
 require('./query-error-view.js');
 require('../atom-environment.js');
 require('./error-view.js');

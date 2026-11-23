@@ -2,7 +2,7 @@
 
 var electron = require('electron');
 var solid = require('../../solid.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 var lib_controllers_issueishSearchesController = require('./issueish-searches-controller.js');
 require('../../web.js');
@@ -69,7 +69,7 @@ require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[RemoteController]', {
+const CONSOLE = new lib_utils_console('[RemoteController]', {
   enabled: DEBUG
 });
 function RemoteController(props) {

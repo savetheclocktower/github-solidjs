@@ -55,7 +55,7 @@ require('../atom/base-pane-item.js');
 require('./branch-set.js');
 require('./commit.js');
 require('./patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('./patch/file-patch.js');
 require('./patch/patch.js');
 require('./patch/hunk.js');
@@ -76,10 +76,10 @@ const MERGE_MARKER_REGEX = /^(>|<){7} \S+$/m;
 // Internal option keys used to designate the desired initial state of a Repository.
 const initialStateSym = Symbol('initialState');
 let uid = 0;
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 class Repository {
   constructor(workingDirectoryPath, gitStrategy = undefined, options = {}) {
     this.emitter = new eventKit.eventKitExports.Emitter();
-    console.log('[Repository] new:', workingDirectoryPath, gitStrategy, options);
     this.id = uid++;
     this.workingDirectoryPath = workingDirectoryPath;
     this.git = gitStrategy || lib_compositeGitStrategy.CompositeGitStrategy.create(workingDirectoryPath);
@@ -94,11 +94,7 @@ class Repository {
       });
     });
     this.pipelineManager = options.pipelineManager || lib_actionPipeline.getNullActionPipelineManager();
-    console.log('[Repository] initial state is:', (options[initialStateSym] || lib_models_repositoryStates_loading).name);
     this.transitionTo(options[initialStateSym] || lib_models_repositoryStates_loading);
-    if (typeof this.state === 'undefined') {
-      throw new Error('Impossible!');
-    }
   }
   static absent(options = {}) {
     return new Repository(null, undefined, {
@@ -121,12 +117,10 @@ class Repository {
   // STATE MANAGEMENT
   // ================
   transition(currentState, StateConstructor, ...payload) {
-    console.log('[Repository] transition from:', currentState, 'to', StateConstructor.name);
     if (currentState !== this.state) {
       // Attempted transition from a non-active state, most likely from an asynchronous start() method.
       return Promise.resolve();
     }
-    // @ts-ignore TODO
     const nextState = new StateConstructor(this, ...payload);
     this.state = nextState;
     this.emitter.emit('did-change-state', {
@@ -135,9 +129,6 @@ class Repository {
     });
     if (!this.isDestroyed()) {
       this.emitter.emit('did-update');
-    }
-    if (!this.state) {
-      throw new Error(`Expected state`);
     }
     return this.state.start();
   }
@@ -151,7 +142,6 @@ class Repository {
    * Use `callback` to request user input from all git strategies.
    */
   setPromptCallback(callback) {
-    // @ts-ignore
     let implementers = this.git.getImplementers();
     for (let strategy of implementers) {
       strategy.setPromptCallback(callback);
@@ -204,13 +194,11 @@ class Repository {
       });
       return MERGE_MARKER_REGEX.test(contents);
     } catch (error) {
-      if (!lib_helpers.isErrorWithCode(error)) return;
       // EISDIR implies this is a submodule
-      if (error.code === 'ENOENT' || error.code === 'EISDIR') {
+      if (lib_helpers.isErrorWithCode(error) && (error.code === 'ENOENT' || error.code === 'EISDIR')) {
         return false;
-      } else {
-        throw error;
       }
+      throw error;
     }
   }
   async getMergeMessage() {
@@ -245,11 +233,10 @@ class Repository {
     }
   }
   isInState(stateName) {
-    if (!this.state) return false;
     return this.state.constructor.name === stateName;
   }
   toString() {
-    return `Repository(state=${this.state?.constructor.name ?? 'Invalid'}, workdir="${this.getWorkingDirectoryPath()}")`;
+    return `Repository(state=${this.state.constructor.name}, workdir="${this.getWorkingDirectoryPath()}")`;
   }
   // COMPOUND GETTERS
   // ================
@@ -349,15 +336,16 @@ class Repository {
 //
 // Duplicated here rather than just using `expectedDelegates` directly so that this file is grep-friendly for answering
 // the question of "what all can a Repository do exactly".
-const delegates = ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isDestroyed', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDirectory', 'isPublishable', 'init', 'clone', 'destroy', 'refresh', 'observeFilesystemChange', 'updateCommitMessageAfterFileSystemChange', 'stageFiles', 'unstageFiles', 'stageFilesFromParentCommit', 'stageFileModeChange', 'stageFileSymlinkChange', 'applyPatchToIndex', 'applyPatchToWorkdir', 'commit', 'merge', 'abortMerge', 'checkoutSide', 'mergeFile', 'writeMergeConflictToIndex', 'checkout', 'checkoutPathsAtRevision', 'undoLastCommit', 'fetch', 'pull', 'push', 'setConfig', 'createBlob', 'expandBlobToFile', 'createDiscardHistoryBlob', 'updateDiscardHistory', 'storeBeforeAndAfterBlobs', 'restoreLastDiscardInTempFiles', 'popDiscardHistory', 'clearDiscardHistory', 'discardWorkDirChangesForPaths', 'getStatusBundle', 'getStatusesForChangedFiles', 'getFilePatchForPath', 'getDiffsForFilePath', 'getStagedChangesPatch', 'readFileFromIndex', 'getLastCommit', 'getCommit', 'getRecentCommits', 'isCommitPushed', 'getAuthors', 'getBranches', 'getHeadDescription', 'isMerging', 'isRebasing', 'getRemotes', 'addRemote', 'getAheadCount', 'getBehindCount', 'getConfig', 'unsetConfig', 'getBlobContents', 'hasDiscardHistory', 'getDiscardHistory', 'getLastHistorySnapshots', 'getOperationStates', 'setCommitMessage', 'getCommitMessage', 'fetchCommitMessageTemplate', 'getCache', 'acceptInvalidation'];
-for (let i = 0; i < delegates.length; i++) {
-  const delegate = delegates[i];
-  Repository.prototype[delegate] = function (...args) {
-    // @ts-ignore
-    return this.state[delegate](...args);
+const DELEGATES = ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isDestroyed', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDirectory', 'isPublishable', 'init', 'clone', 'destroy', 'refresh', 'observeFilesystemChange', 'updateCommitMessageAfterFileSystemChange', 'stageFiles', 'unstageFiles', 'stageFilesFromParentCommit', 'stageFileModeChange', 'stageFileSymlinkChange', 'applyPatchToIndex', 'applyPatchToWorkdir', 'commit', 'merge', 'abortMerge', 'checkoutSide', 'mergeFile', 'writeMergeConflictToIndex', 'checkout', 'checkoutPathsAtRevision', 'undoLastCommit', 'fetch', 'pull', 'push', 'setConfig', 'createBlob', 'expandBlobToFile', 'createDiscardHistoryBlob', 'updateDiscardHistory', 'storeBeforeAndAfterBlobs', 'restoreLastDiscardInTempFiles', 'popDiscardHistory', 'clearDiscardHistory', 'discardWorkDirChangesForPaths', 'getStatusBundle', 'getStatusesForChangedFiles', 'getFilePatchForPath', 'getDiffsForFilePath', 'getStagedChangesPatch', 'readFileFromIndex', 'getLastCommit', 'getCommit', 'getRecentCommits', 'isCommitPushed', 'getAuthors', 'getBranches', 'getHeadDescription', 'isMerging', 'isRebasing', 'getRemotes', 'addRemote', 'getAheadCount', 'getBehindCount', 'getConfig', 'unsetConfig', 'getBlobContents', 'hasDiscardHistory', 'getDiscardHistory', 'getLastHistorySnapshots', 'getOperationStates', 'setCommitMessage', 'getCommitMessage', 'fetchCommitMessageTemplate', 'getCache', 'acceptInvalidation'];
+// The delegate names are computed, which TypeScript can't check, so index the
+// prototype as a plain record.
+const proto = Repository.prototype;
+for (const delegate of DELEGATES) {
+  proto[delegate] = function (...args) {
+    const method = this.state[delegate];
+    return method.apply(this.state, args);
   };
-  // @ts-ignore
-  Repository.prototype[delegate].displayName = delegate;
+  proto[delegate].displayName = delegate;
 }
 
 module.exports = Repository;

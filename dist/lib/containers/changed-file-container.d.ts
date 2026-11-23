@@ -1,15 +1,15 @@
 import { TextEditor } from 'atom';
-import { Ref } from 'solid-js';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
 import type { ChangedFileItemViewProps } from '../items/changed-file-item-view';
+import type { RefCallback } from '../utils/types';
 import { ItemType } from '../views/multi-file-patch-view';
 export type ChangedFileContainerProps = ChangedFileItemViewProps & {
     repository: Repository;
     largeDiffThreshold?: number;
     itemType: ItemType;
     destroy(): void;
-    refEditor?: Ref<TextEditor>;
+    refEditor?: RefCallback<TextEditor>;
     /** Called whenever a new version of the patch has loaded. */
     onDidLoadPatch?(multiFilePatch: MultiFilePatch): void;
     relPath: string;

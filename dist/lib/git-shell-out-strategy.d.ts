@@ -2,6 +2,7 @@ import { ChildProcess } from 'child_process';
 import { IGitResult } from 'dugite';
 import { Diff } from 'what-the-diff';
 import AsyncQueue from './async-queue';
+import { type PromptCallback } from './git-prompt-server';
 import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
 import { RawStatusEntry, StatusName } from './models/repository-states/state';
@@ -49,7 +50,7 @@ type BeforeRunEvent = {
 export type GitShellOutStrategyOptions = {
     parallelism?: number;
     queue?: AsyncQueue;
-    prompt?: (query: unknown) => Promise<unknown>;
+    prompt?: PromptCallback;
     workerManager?: WorkerManager;
 };
 type GitShellOutStrategyExecOptions = {
@@ -99,13 +100,12 @@ export declare class LargeRepoError extends Error {
     name: string;
     constructor(message?: string);
 }
-type PromptCallback = (query: string) => Promise<unknown>;
 export default class GitShellOutStrategy {
     static defaultExecArgs: GitShellOutStrategyExecOptions;
     workingDir: string | null;
     commandQueue: AsyncQueue;
     workerManager?: WorkerManager;
-    prompt?: (query: string) => Promise<unknown>;
+    prompt?: PromptCallback;
     constructor(workingDir: string | null, options?: GitShellOutStrategyOptions);
     /**
      * Provide an asynchronous callback to be used to request input from the user
@@ -186,7 +186,7 @@ export default class GitShellOutStrategy {
     merge(branchName: string): Promise<string>;
     isMerging(dotGitDir: string): Promise<boolean>;
     abortMerge(): Promise<string>;
-    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
+    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
     isRebasing(dotGitDir: string): Promise<boolean>;
     clone(remoteUrl: string, options?: {
         noLocal?: boolean;

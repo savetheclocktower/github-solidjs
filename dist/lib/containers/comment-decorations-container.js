@@ -1,9 +1,8 @@
 'use strict';
 
-var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
-var lib_atomEnvironment = require('../atom-environment.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 
 // import CommentDecorationsController from '../controllers/comment-decorations-controller';
 // import ObserveModel from '../views/observe-model';
@@ -12,19 +11,8 @@ var lib_atomEnvironment = require('../atom-environment.js');
 // import { QueryRenderer, graphql } from 'react-relay';
 function CommentDecorationsContainer(props) {
   const [loadedRepo, setLoadedRepo] = solid.createSignal(false);
-  const {
-    commands,
-    workspace
-  } = lib_atomEnvironment.useAtom();
-  const subs = new eventKit.eventKitExports.CompositeDisposable();
-  solid.onCleanup(() => subs?.dispose());
-  subs.add(props.localRepository.onDidChangeState(() => {
-    if (props.localRepository.isPresent()) {
-      setLoadedRepo(true);
-    }
-  }));
-  const fetchRepositoryData = async () => {
-    let repo = props.localRepository;
+  const repoLoaded = lib_hooks_useModelValue.useModelValue(() => props.localRepository, repo => repo.isPresent(), (repo, cb) => repo.onDidChangeState(cb));
+  const fetchRepositoryData = async repo => {
     let result = await index.pProps({
       branches: repo.getBranches(),
       remotes: repo.getRemotes(),
@@ -49,10 +37,9 @@ function CommentDecorationsContainer(props) {
     // TODO: GraphQL request.
   };
   // Once the real repo has loaded, fetch repository data…
-  const [repoData] = solid.createResource(loadedRepo, fetchRepositoryData);
+  const [repoData] = solid.createResource(() => repoLoaded() ? props.localRepository : false, fetchRepositoryData);
   // …then once that's present, obtain a token…
   const [token] = solid.createResource(repoData, () => {
-    console.log('[%%%] REPO DATA IS NOW', repoData(), 'so we can proceed');
     return fetchToken(props.loginModel, repoData());
   });
   // …and once we have a token, we can fetch comment data.

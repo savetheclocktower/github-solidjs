@@ -1,10 +1,10 @@
 import { TextEditor } from 'atom';
-import { Ref } from 'solid-js';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
 import { AbstractRemote } from '../models/remote';
 import Repository from '../models/repository';
 import type { CommitDetailItemViewParams, CommitDetailItemViewProps } from '../items/commit-detail-item-view';
+import type { RefCallback } from '../utils/types';
 import { ItemType } from '../views/multi-file-patch-view';
 export type CommitDetailContainerProps = CommitDetailItemViewProps & CommitDetailItemViewParams & {
     repository: Repository;
@@ -12,7 +12,7 @@ export type CommitDetailContainerProps = CommitDetailItemViewProps & CommitDetai
     itemType: ItemType;
     workingDirectory: string;
     /** Receives the diff's text editor once it renders. */
-    refEditor?: Ref<TextEditor>;
+    refEditor?: RefCallback<TextEditor>;
 };
 export interface CommitDetailContainerData {
     commit: AbstractCommit;

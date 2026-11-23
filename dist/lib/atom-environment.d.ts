@@ -1,4 +1,5 @@
 import type { AtomEnvironment, Clipboard, CommandRegistry, Config, DeserializerManager, GrammarRegistry, KeymapManager, NotificationManager, Project, StyleManager, TooltipManager, Workspace } from 'atom';
+import type { BrowserWindow } from 'electron';
 import { JSX } from 'solid-js';
 /**
  * The parts of `AtomEnvironment` that components use. This is a subset of the
@@ -21,7 +22,7 @@ export interface AtomServices {
     clipboard: Clipboard;
     beep: typeof atom.beep;
     confirm: typeof atom.confirm;
-    getCurrentWindow: typeof atom.getCurrentWindow;
+    getCurrentWindow(): BrowserWindow;
     getLoadSettings: typeof atom.getLoadSettings;
 }
 export declare function AtomServicesProvider(props: {

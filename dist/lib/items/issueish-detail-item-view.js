@@ -2,6 +2,7 @@
 
 var atom = require('atom');
 var solid = require('../../solid.js');
+var index = require('../../index3.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_models_repository = require('../models/repository.js');
 var lib_containers_issueishDetailContainer = require('../containers/issueish-detail-container.js');
@@ -49,7 +50,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -74,7 +75,6 @@ require('../models/discard-history-stores.js');
 require('../models/workspace-change-observer.js');
 require('../models/event-logger.js');
 require('../models/repository-states/too-large.js');
-require('../../index3.js');
 require('../controllers/issueish-detail-controller.js');
 require('../atom-environment.js');
 require('../graphql/index.js');
@@ -82,15 +82,6 @@ require('../../graphql.web.js');
 require('./commit-detail-item.js');
 require('./reviews-item.js');
 require('../views/issue-detail-view.js');
-require('../controllers/issue-timeline-controller.js');
-require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
-require('../views/timeline-items/issue-comment-view.js');
-require('../views/emoji-reactions-view.js');
-require('../atom/tooltip.js');
-require('../controllers/reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../views/pr-detail-view.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
 require('../hooks/use-github-client.js');
@@ -99,18 +90,45 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('../mutations/remove-reaction.js');
-require('../controllers/pr-checkout-controller.js');
-require('../models/enableable-operation.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
+require('../controllers/reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('../controllers/issue-timeline-controller.js');
+require('../views/timeline-items/cross-referenced-events-view.js');
+require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/timeline-items/issue-comment-view.js');
 require('../periodic-refresher.js');
-require('../queries/keys.js');
-require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('./issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
+require('../queries/keys.js');
 require('./user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('../views/issueish-badge.js');
+require('../views/pr-detail-view.js');
+require('../controllers/pr-checkout-controller.js');
+require('../models/enableable-operation.js');
+require('../controllers/multi-file-patch-controller.js');
+require('../views/multi-file-patch-view.js');
+require('../atom/atom-text-editor.js');
+require('../atom/commands.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../controllers/comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/file-patch-header-view.js');
+require('../atom/button.js');
+require('../views/file-patch-meta-view.js');
+require('../views/hunk-header-view.js');
+require('../atom/keystroke.js');
+require('../views/loading-view.js');
+require('../containers/pr-patch-container.js');
+require('../models/patch/filter.js');
+require('../views/checkout-button.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
 require('../../moment.js');
@@ -137,44 +155,49 @@ function IssueishDetailItemView(rawProps) {
   const props = solid.mergeProps({
     initSelectedTab: lib_items_issueishDetailItem.SubTab.OVERVIEW
   }, rawProps);
-  const item = props.item;
+  // `item` never varies over the component lifecycle.
+  const item = solid.untrack(() => props.item);
   const emitter = new atom.Emitter();
   solid.onCleanup(() => emitter.dispose());
   // The view can navigate to a different issueish (`switchToIssueish`), so
   // which one it shows is view state, seeded from the item.
-  const [state, setState] = solid.createSignal({
+  const [state, setState] = index.createStore(solid.untrack(() => ({
     host: item.host,
     owner: item.owner,
     repo: item.repo,
     issueishNumber: item.issueishNumber,
     initChangedFilePath: '',
     initChangedFilePosition: 0,
-    selectedTab: props.initSelectedTab
-  });
-  const [currentRepository, setCurrentRepository] = solid.createSignal(item.workingDirectory === '' ? lib_models_repository.absent() : props.workdirContextPool.add(item.workingDirectory).getRepository());
+    // TODO: This isn't plumbed yet; revisit when serialization works.
+    selectedTab: props.initSelectedTab,
+    repository: item.workingDirectory === '' ? lib_models_repository.absent() : props.workdirContextPool.add(item.workingDirectory).getRepository()
+  })));
+  let latestSwitchId = 0;
   const switchToIssueish = async (owner, repo, number) => {
-    let {
-      host
-    } = state();
+    // Destructuring breaks reactivity here, but that's fine — we want a
+    // snapshot anyway.
+    const {
+      host,
+      repository
+    } = state;
+    const switchId = ++latestSwitchId;
     let nextRepository;
-    if (await currentRepository().hasGitHubRemote(host, owner, repo)) {
-      nextRepository = currentRepository();
+    if (await repository.hasGitHubRemote(host, owner, repo)) {
+      nextRepository = repository;
     } else {
-      nextRepository = (await props.workdirContextPool.getMatchingContext(host, owner, repo))?.getRepository();
+      nextRepository = (await props.workdirContextPool.getMatchingContext(host, owner, repo))?.getRepository() ?? lib_models_repository.absent();
     }
-    if (!nextRepository) {
-      throw new Error('Could not determine repository');
-    }
-    setState(prev => ({
-      ...prev,
+    // Check if a later switch superseded this one.
+    if (switchId !== latestSwitchId) return;
+    setState({
       owner,
       repo,
-      issueishNumber: number
-    }));
-    setCurrentRepository(nextRepository);
+      issueishNumber: number,
+      repository: nextRepository
+    });
   };
   solid.onMount(() => {
-    if (currentRepository().isAbsent()) {
+    if (state.repository.isAbsent()) {
       switchToIssueish(item.owner, item.repo, item.issueishNumber);
     }
   });
@@ -182,12 +205,11 @@ function IssueishDetailItemView(rawProps) {
     changedFilePath,
     changedFilePosition
   }) => {
-    setState(prev => ({
-      ...prev,
+    setState({
       selectedTab: lib_items_issueishDetailItem.SubTab.FILES,
       initChangedFilePath: changedFilePath,
       initChangedFilePosition: changedFilePosition
-    }));
+    });
     emitter.emit('on-open-files-tab', {
       changedFilePath,
       changedFilePosition
@@ -209,30 +231,30 @@ function IssueishDetailItemView(rawProps) {
   solid.onCleanup(() => filesTabRequests.dispose());
   return solid.createComponent(lib_containers_issueishDetailContainer.default, {
     get endpoint() {
-      return lib_models_endpoint.getEndpoint(state().host);
+      return lib_models_endpoint.getEndpoint(state.host);
     },
     get owner() {
-      return state().owner;
+      return state.owner;
     },
     get repo() {
-      return state().repo;
+      return state.repo;
     },
     get issueishNumber() {
-      return state().issueishNumber;
+      return state.issueishNumber;
     },
     get initChangedFilePath() {
-      return state().initChangedFilePath;
+      return state.initChangedFilePath;
     },
     get initChangedFilePosition() {
-      return state().initChangedFilePosition;
+      return state.initChangedFilePosition;
     },
     get selectedTab() {
-      return state().selectedTab;
+      return state.selectedTab;
     },
     onTabSelected: onTabSelected,
     onOpenFilesTab: onOpenFilesTab,
     get repository() {
-      return currentRepository();
+      return state.repository;
     },
     get loginModel() {
       return props.loginModel;

@@ -1,5 +1,6 @@
 import { Emitter, TextEditor } from 'atom';
-import { createSignal, mergeProps, onCleanup, onMount } from 'solid-js';
+import { mergeProps, onCleanup, onMount, untrack } from 'solid-js';
+import { createStore } from 'solid-js/store';
 
 import { getEndpoint } from '../models/endpoint';
 import GithubLoginModel from '../models/github-login-model';
@@ -28,6 +29,7 @@ type IssueishDetailItemViewState = {
   initChangedFilePath: string;
   initChangedFilePosition: number;
   selectedTab: SubTab;
+  repository: Repository;
 };
 
 /** The view for an {@link IssueishDetailItem}. */
@@ -35,55 +37,65 @@ export default function IssueishDetailItemView(
   rawProps: IssueishDetailItemViewProps & { item: IssueishDetailItem }
 ) {
   const props = mergeProps({ initSelectedTab: SubTab.OVERVIEW }, rawProps);
-  const item = props.item;
+  // `item` never varies over the component lifecycle.
+  const item = untrack(() => props.item);
 
   const emitter = new Emitter();
   onCleanup(() => emitter.dispose());
 
   // The view can navigate to a different issueish (`switchToIssueish`), so
   // which one it shows is view state, seeded from the item.
-  const [state, setState] = createSignal<IssueishDetailItemViewState>({
-    host: item.host,
-    owner: item.owner,
-    repo: item.repo,
-    issueishNumber: item.issueishNumber,
-    initChangedFilePath: '',
-    initChangedFilePosition: 0,
-    selectedTab: props.initSelectedTab
-  });
-
-  const [currentRepository, setCurrentRepository] = createSignal(
-    item.workingDirectory === ''
-      ? Repository.absent()
-      : props.workdirContextPool.add(item.workingDirectory).getRepository()
+  const [state, setState] = createStore<IssueishDetailItemViewState>(
+    untrack(() => ({
+      host: item.host,
+      owner: item.owner,
+      repo: item.repo,
+      issueishNumber: item.issueishNumber,
+      initChangedFilePath: '',
+      initChangedFilePosition: 0,
+      // TODO: This isn't plumbed yet; revisit when serialization works.
+      selectedTab: props.initSelectedTab,
+      repository:
+        item.workingDirectory === ''
+          ? Repository.absent()
+          : props.workdirContextPool.add(item.workingDirectory).getRepository()
+    }))
   );
 
+  let latestSwitchId = 0;
   const switchToIssueish = async (
     owner: string,
     repo: string,
     number: number
   ) => {
-    let { host } = state();
+    // Destructuring breaks reactivity here, but that's fine — we want a
+    // snapshot anyway.
+    const { host, repository } = state;
+    const switchId = ++latestSwitchId;
 
     let nextRepository: Repository | null | undefined;
-    if (await currentRepository().hasGitHubRemote(host, owner, repo)) {
-      nextRepository = currentRepository();
+    if (await repository.hasGitHubRemote(host, owner, repo)) {
+      nextRepository = repository;
     } else {
-      nextRepository = (
-        await props.workdirContextPool.getMatchingContext(host, owner, repo)
-      )?.getRepository();
+      nextRepository =
+        (
+          await props.workdirContextPool.getMatchingContext(host, owner, repo)
+        )?.getRepository() ?? Repository.absent();
     }
 
-    if (!nextRepository) {
-      throw new Error('Could not determine repository');
-    }
+    // Check if a later switch superseded this one.
+    if (switchId !== latestSwitchId) return;
 
-    setState((prev) => ({ ...prev, owner, repo, issueishNumber: number }));
-    setCurrentRepository(nextRepository);
+    setState({
+      owner,
+      repo,
+      issueishNumber: number,
+      repository: nextRepository
+    });
   };
 
   onMount(() => {
-    if (currentRepository().isAbsent()) {
+    if (state.repository.isAbsent()) {
       switchToIssueish(item.owner, item.repo, item.issueishNumber);
     }
   });
@@ -92,12 +104,11 @@ export default function IssueishDetailItemView(
     changedFilePath,
     changedFilePosition
   }: OpenFilesTabEvent) => {
-    setState((prev) => ({
-      ...prev,
+    setState({
       selectedTab: SubTab.FILES,
       initChangedFilePath: changedFilePath,
       initChangedFilePosition: changedFilePosition
-    }));
+    });
     emitter.emit('on-open-files-tab', { changedFilePath, changedFilePosition });
   };
 
@@ -120,16 +131,16 @@ export default function IssueishDetailItemView(
 
   return (
     <IssueishDetailContainer
-      endpoint={getEndpoint(state().host)}
-      owner={state().owner}
-      repo={state().repo}
-      issueishNumber={state().issueishNumber}
-      initChangedFilePath={state().initChangedFilePath}
-      initChangedFilePosition={state().initChangedFilePosition}
-      selectedTab={state().selectedTab}
+      endpoint={getEndpoint(state.host)}
+      owner={state.owner}
+      repo={state.repo}
+      issueishNumber={state.issueishNumber}
+      initChangedFilePath={state.initChangedFilePath}
+      initChangedFilePosition={state.initChangedFilePosition}
+      selectedTab={state.selectedTab}
       onTabSelected={onTabSelected}
       onOpenFilesTab={onOpenFilesTab}
-      repository={currentRepository()}
+      repository={state.repository}
       loginModel={props.loginModel}
       onTitleChange={(title: string) => item.setTitle(title)}
       switchToIssueish={switchToIssueish}

@@ -4,7 +4,6 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var index$1 = require('../../index6.js');
-var atom$1 = require('atom');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
@@ -13,10 +12,13 @@ var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
+var lib_hooks_useConfig = require('../hooks/use-config.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_models_author = require('../models/author.js');
+var lib_views_coAuthorForm = require('./co-author-form.js');
 var lib_views_observeModel = require('./observe-model.js');
 require('../../_commonjsHelpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -32,82 +34,8 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../models/author.js');
 require('../models/model-observer.js');
-
-var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-CoAuthorForm native-key-bindings"><label class=github-CoAuthorForm-row><span class=github-CoAuthorForm-label>Name:</span><input type=text placeholder="Co-author name"class="input-text github-CoAuthorForm-name"tabindex=1></label><label class=github-CoAuthorForm-row><span class=github-CoAuthorForm-label>Email:</span><input type=email placeholder=foo@bar.com class="input-text github-CoAuthorForm-email"tabindex=2></label><footer class="github-CoAuthorForm-row has-buttons"><button class="btn github-CancelButton"tabindex=3>Cancel</button><button class="btn btn-primary"tabindex=4>Add Co-Author`);
-function CoAuthorForm(rawProps) {
-  const props = solid.mergeProps({
-    onSubmit: lib_helpers.EMPTY_FUNCTION,
-    onCancel: lib_helpers.EMPTY_FUNCTION
-  }, rawProps);
-  let [name, setName] = solid.createSignal(props.name);
-  let [email, setEmail] = solid.createSignal('');
-  let [submitDisabled, setSubmitDisabled] = solid.createSignal(true);
-  const focusFirstInput = () => {
-    requestAnimationFrame(() => nameInputRef?.focus());
-  };
-  const handleNameChange = event => {
-    setName(event.currentTarget?.value);
-  };
-  const handleEmailChange = event => {
-    setEmail(event.target.value);
-  };
-  const handleCancel = () => {
-    props.onCancel();
-  };
-  const handleConfirm = () => {
-    if (!isInputValid) return;
-    props.onSubmit(new lib_models_author.default(email(), name() ?? ''));
-  };
-  let nameInputRef = undefined;
-  let emailInputRef = undefined;
-  solid.onMount(() => focusFirstInput());
-  const isInputValid = solid.createMemo(() => {
-    if (!name()) return false;
-    if (!email().includes('@')) return false;
-    return true;
-  });
-  solid.createEffect(() => {
-    setSubmitDisabled(!isInputValid());
-  });
-  return (() => {
-    var _el$ = _tmpl$(),
-      _el$2 = _el$.firstChild,
-      _el$3 = _el$2.firstChild,
-      _el$4 = _el$3.nextSibling,
-      _el$5 = _el$2.nextSibling,
-      _el$6 = _el$5.firstChild,
-      _el$7 = _el$6.nextSibling,
-      _el$8 = _el$5.nextSibling,
-      _el$9 = _el$8.firstChild,
-      _el$0 = _el$9.nextSibling;
-    web.insert(_el$, solid.createComponent(lib_atom_commands.default, {
-      target: ".github-CoAuthorForm",
-      get children() {
-        return [solid.createComponent(lib_atom_commands.Command, {
-          command: "core:cancel",
-          callback: handleCancel
-        }), solid.createComponent(lib_atom_commands.Command, {
-          command: "core:confirm",
-          callback: handleConfirm
-        })];
-      }
-    }), _el$2);
-    _el$4.addEventListener("change", handleNameChange);
-    var _ref$ = nameInputRef;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$4) : nameInputRef = _el$4;
-    _el$7.addEventListener("change", handleEmailChange);
-    var _ref$2 = emailInputRef;
-    typeof _ref$2 === "function" ? web.use(_ref$2, _el$7) : emailInputRef = _el$7;
-    _el$9.$$click = handleCancel;
-    _el$0.$$click = handleConfirm;
-    solid.createRenderEffect(() => _el$0.disabled = submitDisabled());
-    solid.createRenderEffect(() => _el$4.value = name());
-    solid.createRenderEffect(() => _el$7.value = email());
-    return _el$;
-  })();
-}
-web.delegateEvents(["click"]);
 
 var _tmpl$2 = /*#__PURE__*/web.template(`<svg viewBox="0 0 12 7"xmlns=http://www.w3.org/2000/svg><title>Add or remove co-authors</title><path d="M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z">`),
   _tmpl$3 = /*#__PURE__*/web.template(`<svg width=16 height=16 viewBox="0 0 16 16"xmlns=http://www.w3.org/2000/svg><path fill-rule=evenodd>`),
@@ -213,16 +141,7 @@ function CommitView(props) {
     tooltips,
     workspace
   } = lib_atomEnvironment.useAtom();
-  const [autoWrap, setAutoWrap] = solid.createSignal(false);
-  const [messageBuffer, setMessageBuffer] = solid.createSignal(null);
-  // A reactive mirror of the message buffer's text, so that derived values
-  // (like whether the commit button is enabled) update as the user types.
-  const [commitMessageText, setCommitMessageText] = solid.createSignal(props.messageBuffer.getText());
-  const [charactersOnFirstRow, setCharactersOnFirstRow] = solid.createSignal(0);
-  const [isCursorOnFirstRow, setIsCursorOnFirstRow] = solid.createSignal(true);
   let refRoot;
-  const subscriptions = new atom$1.CompositeDisposable();
-  // console.log('[CommitView] props:', props);
   const forceUpdate = () => setKey(prev => prev + 1);
   const didMoveCursor = () => forceUpdate();
   let timeoutHandle = null;
@@ -243,25 +162,13 @@ function CommitView(props) {
     }
   };
   solid.createEffect(() => scheduleShowWorking(props.isCommitting));
-  solid.onMount(() => {
-    setAutoWrap(config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping')));
-    subscriptions.add(config.onDidChange(lib_packageConfig.configKey('automaticCommitMessageWrapping'), ({
-      newValue
-    }) => setAutoWrap(newValue)), props.messageBuffer.onDidChange(() => setCommitMessageText(props.messageBuffer.getText())));
-    let editor = refEditor();
-    if (editor) {
-      subscriptions.add(editor.onDidChange(() => {
-        setCharactersOnFirstRow(editor.lineTextForBufferRow(0).length);
-      }), editor.onDidChangeCursorPosition(({
-        newBufferPosition
-      }) => {
-        setIsCursorOnFirstRow(newBufferPosition.row === 0);
-      }));
-    }
-  });
-  solid.onCleanup(() => {
-    subscriptions.dispose();
-  });
+  const [refEditor, setRefEditor] = solid.createSignal();
+  const isCursorOnFirstRow = lib_hooks_useModelValue.useModelValue(refEditor, editor => editor.getCursorBufferPosition().row === 0, (editor, callback) => editor.onDidChangeCursorPosition(callback), false);
+  const charactersOnFirstRow = lib_hooks_useModelValue.useModelValue(refEditor, editor => editor.lineTextForBufferRow(0).length, (editor, callback) => editor.onDidChange(callback), 0);
+  const autoWrap = lib_hooks_useConfig.useConfig(lib_packageConfig.configKey('automaticCommitMessageWrapping'));
+  // A reactive mirror of the message buffer's text, so that derived values
+  // (like whether the commit button is enabled) update as the user types.
+  const commitMessageText = lib_hooks_useModelValue.useModelValue(() => props.messageBuffer, buffer => buffer.getText(), (buffer, callback) => buffer.onDidChange(callback));
   const remainingCharacters = solid.createMemo(() => {
     return props.maximumCharacterLimit - charactersOnFirstRow();
   });
@@ -342,7 +249,6 @@ function CommitView(props) {
   let hardWrapToggleButtonRef;
   let expandToggleButtonRef;
   let commitButtonRef;
-  const [refEditor, setRefEditor] = solid.createSignal();
   const [_refEditorElement, setRefEditorElement] = solid.createSignal();
   // FOCUS MANAGEMENT
   // ================
@@ -575,7 +481,7 @@ function CommitView(props) {
         return showCoAuthorForm();
       },
       get children() {
-        return solid.createComponent(CoAuthorForm, {
+        return solid.createComponent(lib_views_coAuthorForm, {
           ref(r$) {
             var _ref$7 = refCoAuthorForm;
             typeof _ref$7 === "function" ? _ref$7(r$) : refCoAuthorForm = r$;

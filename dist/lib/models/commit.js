@@ -5,7 +5,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var lib_models_author = require('./author.js');
 var lib_models_patch_builder = require('./patch/builder.js');
 var lib_models_patch_multiFilePatch = require('./patch/multi-file-patch.js');
-require('../../console.js');
+require('../utils/console.js');
 require('./patch/file.js');
 require('./patch/file-patch.js');
 require('atom');

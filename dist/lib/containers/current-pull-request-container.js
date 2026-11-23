@@ -7,7 +7,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_createPullRequestTile = require('../views/create-pull-request-tile.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('@electron/remote');
@@ -63,7 +63,7 @@ require('../views/donut-chart.js');
 require('../views/time-ago.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[CurrentPullRequestContainer]', {
+const CONSOLE = new lib_utils_console('[CurrentPullRequestContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`

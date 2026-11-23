@@ -22,7 +22,6 @@ const KEYS = {
   issueishSearchContainer: query => ['issueish', 'search', 'container', query],
   issueishTooltipItem: url => ['issueish', 'tooltip-item', url],
   pullRequestCommits: url => ['pull-request', 'commits', url],
-  pullRequestDetail: url => ['pull-request', 'detail', url],
   pullRequestStatuses: id => ['pull-request', 'statuses', id],
   remoteContainer: (owner, name) => ['remote', 'container', owner, name],
   reviewCommentsAccumulatorInfiniteQuery: id => ['review', 'comments', 'accumulator', id],

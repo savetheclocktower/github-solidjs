@@ -1,5 +1,5 @@
 import { Disposable, TextEditor } from 'atom';
-import { Match, Ref, Switch } from 'solid-js';
+import { createEffect, Match, Switch } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
 
@@ -13,7 +13,8 @@ import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import CommitDetailItem from '../items/commit-detail-item';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import ReviewsItem from '../items/reviews-item';
-import {
+import { RefCallback } from '../utils/types';
+import IssueDetailView, {
   ISSUE_DETAIL_VIEW_ISSUE,
   ISSUE_DETAIL_VIEW_REPOSITORY
 } from '../views/issue-detail-view';
@@ -124,10 +125,14 @@ export interface IssueishDetailControllerProps {
   onTitleChange(newTitle: string): void;
   switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
   destroy(): void;
+  refresh(): Promise<void>;
+
+  // State
+  isRefreshing: boolean;
 
   // Item context
   itemType: ItemType;
-  refEditor: Ref<TextEditor>;
+  refEditor: RefCallback<TextEditor>;
 
   // For opening files-changed tab
   initChangedFilePath?: string;
@@ -202,22 +207,42 @@ export default function IssueishDetailController(
   //   return candidateFragment;
   // };
   // ...
-  {
-    /* <Show when={narrow(result, v => 'msg' in v)}>{success =>
+  // {
+  /* <Show when={narrow(result, v => 'msg' in v)}>{success =>
     <ShowSuccess success={success()} />
   }</Show> */
-  }
+  // }
   // ...
+
+  createEffect(() => {
+    const repo = fragment();
+    const issueish = repo?.issueish;
+    if (!repo || !issueish) return;
+    const prefix = issueish.__typename === 'PullRequest' ? 'PR:' : 'Issue:';
+    props.onTitleChange(
+      `${prefix} ${repo.owner.login}/${repo.name}#${issueish.number} — ${issueish.title}`
+    );
+  });
+
   return (
-    <Switch fallback={<p>(shrug)</p>}>
+    <Switch>
       <Match when={!fragment() || (!issue() && !pullRequest())}>
         <div>Issue/PR #{props.issueishNumber} not found</div>
       </Match>
-
+      <Match when={issue()}>
+        {(issueish) => (
+          <IssueDetailView
+            repository={fragment()}
+            issue={issueish()}
+            switchToIssueish={props.switchToIssueish}
+            refresh={props.refresh}
+            isRefreshing={props.isRefreshing}
+          />
+        )}
+      </Match>
       <Match when={prCheckoutPullRequest() && pullRequest()}>
         {(pr) => (
           <>
-            <p>It is a pull request! (temporary)</p>
             <PullRequestCheckoutController
               repository={fragment()!}
               pullRequest={prCheckoutPullRequest()!}
@@ -234,6 +259,8 @@ export default function IssueishDetailController(
                 <PullRequestDetailView
                   repository={props.repository}
                   pullRequest={pr()}
+                  refresh={props.refresh}
+                  isRefreshing={props.isRefreshing}
                   checkoutOperation={checkoutOperation}
                   localRepository={props.localRepository}
                   reviewCommentsLoading={props.reviewCommentsLoading}

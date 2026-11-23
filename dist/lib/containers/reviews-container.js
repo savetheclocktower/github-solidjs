@@ -80,7 +80,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');

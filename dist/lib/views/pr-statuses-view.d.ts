@@ -11,10 +11,10 @@ export declare const PR_STATUSES_VIEW_PULL_REQUEST: import("gql.tada").TadaDocum
             node: {
                 commit: {
                     status: {
-                        state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                        state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                         contexts: {
                             id: string;
-                            state: "ERROR" | "EXPECTED" | "FAILURE" | "PENDING" | "SUCCESS";
+                            state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                             context: string;
                             description: string | null;
                             targetUrl: string | null;
@@ -30,8 +30,8 @@ export declare const PR_STATUSES_VIEW_PULL_REQUEST: import("gql.tada").TadaDocum
                             cursor: string;
                             node: {
                                 id: string;
-                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                                 app: {
                                     name: string;
                                 } | null;
@@ -44,8 +44,8 @@ export declare const PR_STATUSES_VIEW_PULL_REQUEST: import("gql.tada").TadaDocum
                                         cursor: string;
                                         node: {
                                             id: string;
-                                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-                                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+                                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+                                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
                                             name: string;
                                             title: string | null;
                                             summary: string | null;

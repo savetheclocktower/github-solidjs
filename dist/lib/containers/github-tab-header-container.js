@@ -10,7 +10,7 @@ var lib_controllers_githubTabHeaderController = require('../controllers/github-t
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('atom');
 require('../../helpers.js');
@@ -43,7 +43,7 @@ require('child_process');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Using token: `);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderContainer]', {
+const CONSOLE = new lib_utils_console('[GithubTabHeaderContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`

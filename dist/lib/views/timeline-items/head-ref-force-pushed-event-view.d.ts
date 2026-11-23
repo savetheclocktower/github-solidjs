@@ -4,10 +4,6 @@ export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").T
         avatarUrl: string;
         login: string;
     } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
         __typename?: "Mannequin" | undefined;
         avatarUrl: string;
         login: string;
@@ -17,6 +13,10 @@ export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").T
         login: string;
     } | {
         __typename?: "User" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | null;

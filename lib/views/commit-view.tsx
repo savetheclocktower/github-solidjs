@@ -1,7 +1,6 @@
 import { Select } from '@thisbeyond/solid-select';
 import {
   CommandEvent,
-  CompositeDisposable,
   TextBuffer,
   TextEditor,
   TextEditorComponent,
@@ -13,8 +12,6 @@ import {
   createMemo,
   createSignal,
   Match,
-  onCleanup,
-  onMount,
   Show,
   Switch,
   useContext
@@ -32,6 +29,8 @@ import UserStore from '../models/user-store';
 
 import { FocusableGroupContext, focusStop } from '../focusable-group';
 import { LINE_ENDING_REGEX, mergeRefs } from '../helpers';
+import { useConfig } from '../hooks/use-config';
+import { useModelValue } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 
 import CoAuthorForm from './co-author-form';
@@ -197,22 +196,7 @@ export default function CommitView(props: CommitViewProps) {
 
   const { config, tooltips, workspace } = useAtom();
 
-  const [autoWrap, setAutoWrap] = createSignal<boolean>(false);
-  const [messageBuffer, setMessageBuffer] = createSignal(null);
-  // A reactive mirror of the message buffer's text, so that derived values
-  // (like whether the commit button is enabled) update as the user types.
-  const [commitMessageText, setCommitMessageText] = createSignal(
-    props.messageBuffer.getText()
-  );
-
-  const [charactersOnFirstRow, setCharactersOnFirstRow] = createSignal(0);
-  const [isCursorOnFirstRow, setIsCursorOnFirstRow] = createSignal(true);
-
   let refRoot: HTMLDivElement | undefined;
-
-  const subscriptions = new CompositeDisposable();
-
-  // console.log('[CommitView] props:', props);
 
   const forceUpdate = () => setKey((prev) => prev + 1);
 
@@ -239,33 +223,33 @@ export default function CommitView(props: CommitViewProps) {
 
   createEffect(() => scheduleShowWorking(props.isCommitting));
 
-  onMount(() => {
-    setAutoWrap(config.get(configKey('automaticCommitMessageWrapping')));
-    subscriptions.add(
-      config.onDidChange(
-        configKey('automaticCommitMessageWrapping'),
-        ({ newValue }) => setAutoWrap(newValue)
-      ),
-      props.messageBuffer.onDidChange(() =>
-        setCommitMessageText(props.messageBuffer.getText())
-      )
-    );
-    let editor = refEditor();
-    if (editor) {
-      subscriptions.add(
-        editor.onDidChange(() => {
-          setCharactersOnFirstRow(editor.lineTextForBufferRow(0).length);
-        }),
-        editor.onDidChangeCursorPosition(({ newBufferPosition }) => {
-          setIsCursorOnFirstRow(newBufferPosition.row === 0);
-        })
-      );
-    }
-  });
+  const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
 
-  onCleanup(() => {
-    subscriptions.dispose();
-  });
+  const isCursorOnFirstRow = useModelValue(
+    refEditor,
+    (editor) => editor.getCursorBufferPosition().row === 0,
+    (editor, callback) => editor.onDidChangeCursorPosition(callback),
+    false
+  );
+
+  const charactersOnFirstRow = useModelValue(
+    refEditor,
+    (editor) => editor.lineTextForBufferRow(0).length,
+    (editor, callback) => editor.onDidChange(callback),
+    0
+  );
+
+  const autoWrap = useConfig<boolean>(
+    configKey('automaticCommitMessageWrapping')
+  );
+
+  // A reactive mirror of the message buffer's text, so that derived values
+  // (like whether the commit button is enabled) update as the user types.
+  const commitMessageText = useModelValue(
+    () => props.messageBuffer,
+    (buffer) => buffer.getText(),
+    (buffer, callback) => buffer.onDidChange(callback)
+  );
 
   const remainingCharacters = createMemo(() => {
     return props.maximumCharacterLimit - charactersOnFirstRow();
@@ -439,7 +423,6 @@ export default function CommitView(props: CommitViewProps) {
   let abortMergeButtonRef: HTMLButtonElement | undefined;
   let commitButtonRef: HTMLButtonElement | undefined;
 
-  const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
   const [_refEditorElement, setRefEditorElement] = createSignal<
     TextEditorElement | undefined
   >();

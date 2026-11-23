@@ -1,4 +1,6 @@
+import { FragmentOf } from '../graphql/index';
 export declare const ISSUE_DETAIL_VIEW_REPOSITORY: import("gql.tada").TadaDocumentNode<{
+    __typename: "Repository";
     id: string;
     name: string;
     owner: {
@@ -17,17 +19,12 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
     id: string;
     __typename: "Issue";
     url: string;
-    state: "OPEN" | "CLOSED";
+    state: "CLOSED" | "OPEN";
     number: number;
     title: string;
     bodyHTML: string;
     author: {
         __typename?: "Bot" | undefined;
-        login: string;
-        avatarUrl: string;
-        url: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
         url: string;
@@ -46,6 +43,11 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
         login: string;
         avatarUrl: string;
         url: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
+        login: string;
+        avatarUrl: string;
+        url: string;
     } | null;
     timelineItems: {
         pageInfo: {
@@ -55,27 +57,7 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
         edges: ({
             cursor: string;
             node: {
-                __typename: "AddedToProjectEvent";
-            } | {
-                __typename: "AssignedEvent";
-            } | {
-                __typename: "BlockedByAddedEvent";
-            } | {
-                __typename: "BlockedByRemovedEvent";
-            } | {
-                __typename: "BlockingAddedEvent";
-            } | {
-                __typename: "BlockingRemovedEvent";
-            } | {
                 __typename: "ClosedEvent";
-            } | {
-                __typename: "CommentDeletedEvent";
-            } | {
-                __typename: "ConnectedEvent";
-            } | {
-                __typename: "ConvertedNoteToIssueEvent";
-            } | {
-                __typename: "ConvertedToDiscussionEvent";
             } | {
                 __typename: "CrossReferencedEvent";
                 id: string;
@@ -83,10 +65,6 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                 isCrossRepository: boolean;
                 actor: {
                     __typename?: "Bot" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | {
@@ -101,20 +79,12 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                     __typename?: "User" | undefined;
                     login: string;
                     avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
                 } | null;
                 source: ({
-                    __typename: "PullRequest";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
                     __typename: "Issue";
                     repository: {
                         name: string;
@@ -126,12 +96,24 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                             login: string;
                         };
                     };
-                }) & ({
+                } | {
                     __typename: "PullRequest";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                }) & ({
+                    __typename: "Issue";
                     number: number;
                     title: string;
                     url: string;
-                    prState: "OPEN" | "CLOSED" | "MERGED";
+                    issueState: "CLOSED" | "OPEN";
                     repository: {
                         name: string;
                         isPrivate: boolean;
@@ -144,11 +126,11 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                         };
                     };
                 } | {
-                    __typename: "Issue";
+                    __typename: "PullRequest";
                     number: number;
                     title: string;
                     url: string;
-                    issueState: "OPEN" | "CLOSED";
+                    prState: "CLOSED" | "OPEN" | "MERGED";
                     repository: {
                         name: string;
                         isPrivate: boolean;
@@ -162,6 +144,26 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                     };
                 });
             } | {
+                __typename: "AddedToProjectEvent";
+            } | {
+                __typename: "AssignedEvent";
+            } | {
+                __typename: "BlockedByAddedEvent";
+            } | {
+                __typename: "BlockedByRemovedEvent";
+            } | {
+                __typename: "BlockingAddedEvent";
+            } | {
+                __typename: "BlockingRemovedEvent";
+            } | {
+                __typename: "CommentDeletedEvent";
+            } | {
+                __typename: "ConnectedEvent";
+            } | {
+                __typename: "ConvertedNoteToIssueEvent";
+            } | {
+                __typename: "ConvertedToDiscussionEvent";
+            } | {
                 __typename: "DemilestonedEvent";
             } | {
                 __typename: "DisconnectedEvent";
@@ -169,10 +171,6 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                 __typename: "IssueComment";
                 author: {
                     __typename?: "Bot" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | {
@@ -185,6 +183,10 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
                     login: string;
                 } | {
                     __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | null;
@@ -261,3 +263,13 @@ export declare const ISSUE_DETAIL_VIEW_ISSUE: import("gql.tada").TadaDocumentNod
     on: "Issue";
     masked: false;
 }>;
+interface IssueDetailViewProps {
+    repository: FragmentOf<typeof ISSUE_DETAIL_VIEW_REPOSITORY>;
+    issue: FragmentOf<typeof ISSUE_DETAIL_VIEW_ISSUE>;
+    isRefreshing: boolean;
+    switchToIssueish(owner: string, name: string, number: number): Promise<void>;
+    refresh(): Promise<void>;
+}
+/** The detail view for a GitHub issue. Pull requests have their own view. */
+export default function IssueDetailView(props: IssueDetailViewProps): import("solid-js").JSX.Element;
+export {};

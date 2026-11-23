@@ -2,7 +2,7 @@
 
 var graphql_web = require('../../graphql.web.js');
 var solid = require('../../solid.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../../web.js');
 require('../atom-environment.js');
@@ -1560,7 +1560,7 @@ var C = function Client(e) {
 var Q = C;
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[useGithubClient]', {
+const CONSOLE = new lib_utils_console('[useGithubClient]', {
   enabled: DEBUG
 });
 const GithubClientContext = solid.createContext({

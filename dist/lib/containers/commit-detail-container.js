@@ -1,6 +1,5 @@
 'use strict';
 
-var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_modelObserver = require('../models/model-observer.js');
@@ -19,6 +18,7 @@ require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
+require('../../event-kit.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -53,7 +53,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -71,6 +71,8 @@ require('../atom/decoration.js');
 require('../../marker.js');
 require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
@@ -79,10 +81,6 @@ require('../atom/keystroke.js');
 require('../atom/tooltip.js');
 
 function CommitDetailContainer(props) {
-  const [_key, setKey] = solid.createSignal(0);
-  let sub = new eventKit.eventKitExports.CompositeDisposable();
-  const forceUpdate = () => setKey(k => k + 1);
-  solid.onCleanup(() => sub?.dispose());
   const fetchData = async repository => {
     console.log('[CommitDetailContainer] Commit for sha', props.sha, 'is', await repository.getCommit(props.sha));
     return await index.pProps({
@@ -103,44 +101,6 @@ function CommitDetailContainer(props) {
     didUpdate
   });
   observer.setActiveModel(props.repository);
-  solid.createEffect(solid.on(commitData, (data, prevData) => {
-    sub.dispose();
-    if (!data) return;
-    if (data.commit?.isPresent() && data.commit !== prevData?.commit) {
-      let disposables = data.commit.getMultiFileDiff().getFilePatches().map(fp => {
-        return fp.onDidChangeRenderStatus(() => forceUpdate());
-      });
-      sub = new eventKit.eventKitExports.CompositeDisposable(...disposables);
-    }
-  }));
-  // const renderResult = (data: CommitDetailContainerData) => {
-  //   console.log('[CommitDetailContainer] renderResult:', data);
-  //   if (!data) return null;
-  //   const currentCommit = data?.commit;
-  //   if (currentCommit !== lastCommit) {
-  //     sub.dispose();
-  //     if (currentCommit?.isPresent()) {
-  //       let disposables = currentCommit
-  //         .getMultiFileDiff()
-  //         .getFilePatches()
-  //         .map((fp) => {
-  //           return fp.onDidChangeRenderStatus(() => forceUpdate());
-  //         });
-  //       sub = new CompositeDisposable(...disposables);
-  //     }
-  //     lastCommit = currentCommit;
-  //   }
-  //
-  //   if (
-  //     props.repository.isLoading() ||
-  //     data === null ||
-  //     !data.commit.isPresent()
-  //   ) {
-  //     return <LoadingView />;
-  //   }
-  //
-  //   return <CommitDetailController {...data} {...props} />;
-  // };
   let readyToShow = () => {
     let data = commitData();
     return !props.repository.isLoading() && data?.commit.isPresent();

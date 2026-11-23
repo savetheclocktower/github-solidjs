@@ -40,8 +40,8 @@ export const KEYS = {
   ],
   issueishTooltipItem: (url: string) => ['issueish', 'tooltip-item', url],
   pullRequestCommits: (url: string) => ['pull-request', 'commits', url],
-  pullRequestDetail: (url: string) => ['pull-request', 'detail', url],
   pullRequestStatuses: (id: string) => ['pull-request', 'statuses', id],
+
   remoteContainer: (owner: string, name: string) => [
     'remote',
     'container',

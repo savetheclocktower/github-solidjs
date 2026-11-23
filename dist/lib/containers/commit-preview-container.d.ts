@@ -3,13 +3,14 @@ import { Ref } from 'solid-js';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import Repository from '../models/repository';
 import type { CommitPreviewItemViewParams, CommitPreviewItemViewProps } from '../items/commit-preview-item-view';
+import type { RefCallback } from '../utils/types';
 import { ItemType } from '../views/multi-file-patch-view';
 export type CommitPreviewContainerProps = CommitPreviewItemViewProps & CommitPreviewItemViewParams & {
     repository: Repository;
     largeDiffThreshold?: number;
     itemType: ItemType;
     destroy(): unknown;
-    refEditor: Ref<TextEditor>;
+    refEditor: RefCallback<TextEditor>;
     refInitialFocus?: Ref<HTMLElement>;
 };
 export interface CommitPreviewContainerData {

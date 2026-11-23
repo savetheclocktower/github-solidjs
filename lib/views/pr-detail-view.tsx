@@ -1,8 +1,7 @@
-import { Tabs, type TabsRootProps } from '@ark-ui/solid/tabs';
-import { useQuery } from '@tanstack/solid-query';
+import { Tabs } from '@ark-ui/solid/tabs';
 import { TextEditor } from 'atom';
 import cx from 'classnames';
-import { createEffect, onCleanup, onMount, Ref } from 'solid-js';
+import { onCleanup } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -16,19 +15,14 @@ import EmojiReactionsController, {
 import { IssueishDetailControllerProps } from '../controllers/issueish-detail-controller';
 import { CHECKOUT_STATES } from '../controllers/pr-checkout-controller';
 
+import PullRequestChangedFilesContainer from '../containers/pr-changed-files-container';
+
 import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
-import {
-  FragmentOf,
-  graphql,
-  readFragment,
-  ResultOf,
-  VariablesOf
-} from '../graphql/index';
-import { GHOST_USER, PAGE_SIZE } from '../helpers';
-import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
+import { FragmentOf, graphql, readFragment } from '../graphql/index';
+import { GHOST_USER } from '../helpers';
 import { SubTab } from '../items/issueish-detail-item';
 import PeriodicRefresher from '../periodic-refresher';
-import { KEYS } from '../queries/keys';
+import { RefCallback } from '../utils/types';
 
 import CheckoutButton from './checkout-button';
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';
@@ -90,100 +84,9 @@ export const PR_DETAIL_VIEW_PULL_REQUEST = graphql(
   ]
 );
 
-const QUERY = graphql(
-  `
-    query prDetailViewRefetchQuery(
-      $repoId: ID!
-      $issueishId: ID!
-      # $timelineCount: Int!
-      # $timelineCursor: String
-      $commitCount: Int!
-      $commitCursor: String
-      $checkSuiteCount: Int!
-      $checkSuiteCursor: String
-      $checkRunCount: Int!
-      $checkRunCursor: String
-    ) {
-      repository: node(id: $repoId) {
-        ...prDetailView_repository
-      }
-
-      pullRequest: node(id: $issueishId) {
-        ...prDetailView_pullRequest
-      }
-    }
-  `,
-  [PR_DETAIL_VIEW_REPOSITORY, PR_DETAIL_VIEW_PULL_REQUEST]
-);
-
-type QueryParams = VariablesOf<typeof QUERY>;
-type QueryResult = ResultOf<typeof QUERY>;
-
-// interface QueryResult {
-//   repository: GithubRepository;
-//   pullRequest: PullRequest & {
-//     recentCommits: PullRequest['commits'];
-//     countedCommits?: {
-//       totalCount: number;
-//     };
-//   };
-// }
-//
-// interface QueryParams {
-//   repoId: string;
-//   issueishId: string;
-//   timelineCount: number;
-//   timelineCursor?: string | null;
-//   commitCount: number;
-//   commitCursor?: string | null;
-//   checkSuiteCount: number;
-//   checkSuiteCursor?: string | null;
-//   checkRunCount: number;
-//   checkRunCursor?: string | null;
-// }
-
-function usePrDetailViewQuery(
-  _repo: PullRequestDetailViewProps['repository'],
-  _pr: PullRequestDetailViewProps['pullRequest']
-) {
-  const client = useGithubClient();
-
-  const repo = readFragment(PR_DETAIL_VIEW_REPOSITORY, _repo);
-  const pr = readFragment(PR_DETAIL_VIEW_PULL_REQUEST, _pr);
-
-  const params = () => ({
-    repoId: repo.id,
-    issueishId: pr.id,
-    // timelineCount: PAGE_SIZE,
-    // timelineCursor: null,
-    commitCount: PAGE_SIZE,
-    commitCursor: null,
-    checkSuiteCount: PAGE_SIZE,
-    checkSuiteCursor: null,
-    checkRunCount: PAGE_SIZE,
-    checkRunCursor: null
-  });
-
-  return useQuery(() => ({
-    queryKey: KEYS.pullRequestDetail(pr.url),
-    async queryFn() {
-      return await gqlQuery<QueryResult, QueryParams>(
-        client(),
-        QUERY,
-        params()
-      );
-    }
-  }));
-}
-
 interface PullRequestDetailViewProps {
   repository: FragmentOf<typeof PR_DETAIL_VIEW_REPOSITORY>;
   pullRequest: FragmentOf<typeof PR_DETAIL_VIEW_PULL_REQUEST>;
-  // repository: IssueishDetailControllerProps['repository'];
-  // pullRequest: IssueishDetailControllerProps['repository']['pullRequest'] & {
-  //   recentCommits: PullRequest['commits'];
-  //   countedCommits: undefined;
-  // };
 
   // Local model objects
   localRepository: Repository;
@@ -204,15 +107,19 @@ interface PullRequestDetailViewProps {
   openReviews(): Promise<object>;
   switchToIssueish(owner: string, name: string, number: number): Promise<void>;
   destroy(): void;
+  refresh(): Promise<void>;
+
+  // Local state
+  isRefreshing: boolean;
 
   // Item context
   itemType: ItemType;
-  refEditor: Ref<TextEditor>;
+  refEditor: RefCallback<TextEditor>;
 
   // Tab management
   initChangedFilePath?: string;
   initChangedFilePosition?: SubTab;
-  selectedTab: number; // TODO
+  selectedTab: SubTab;
   onTabSelected: IssueishDetailControllerProps['onTabSelected'];
   onOpenFilesTab: IssueishDetailControllerProps['onOpenFilesTab'];
 }
@@ -220,71 +127,37 @@ interface PullRequestDetailViewProps {
 export default function PullRequestDetailView(
   props: PullRequestDetailViewProps
 ) {
-  const $query = usePrDetailViewQuery(props.repository, props.pullRequest);
   const reportQueryError = useReportQueryError();
 
-  const isRefreshing = () => $query.isRefetching;
-  const refresh = () => {
-    return $query.refetch().catch((err) => {
-      reportQueryError('Unable to refetch pull request details.', err);
+  const refresh = () =>
+    props.refresh().catch((err) => {
+      reportQueryError('Unable to refresh pull request details', err);
     });
-  };
-  const repo = () => {
-    let frag = readFragment(
-      PR_DETAIL_VIEW_REPOSITORY,
-      $query.data?.repository ?? props.repository
-    );
-    if (frag.__typename !== 'Repository') {
-      throw new Error('Data mismatch');
-    }
-    return frag;
-  };
-  const pr = () => {
-    let frag = readFragment(
-      PR_DETAIL_VIEW_PULL_REQUEST,
-      $query.data?.pullRequest ?? props.pullRequest
-    );
-    if (frag.__typename !== 'PullRequest') {
-      throw new Error('Data mismatch');
-    }
-    return frag;
-  };
+
+  const repo = () => readFragment(PR_DETAIL_VIEW_REPOSITORY, props.repository);
+  const pr = () => readFragment(PR_DETAIL_VIEW_PULL_REQUEST, props.pullRequest);
 
   const author = () => pr().author || GHOST_USER;
   const onBranch = () =>
     props.checkoutOperation.why() === CHECKOUT_STATES.CURRENT;
 
-  let refresher: PeriodicRefresher | undefined;
-
-  onMount(() => {
-    refresher = new PeriodicRefresher(PullRequestDetailView, {
-      interval: () => 5 * 60 * 1000,
-      getCurrentId: () => pr().id,
-      refresh,
-      minimumIntervalPerId: 2 * 60 * 1000
-    });
+  // Auto-refresh is disabled for now until pagination is handled.
+  let refresher = new PeriodicRefresher(PullRequestDetailView, {
+    interval: () => 5 * 60 * 1000,
+    getCurrentId: () => pr().id,
+    refresh,
+    minimumIntervalPerId: 2 * 60 * 1000
   });
-
-  onCleanup(() => refresher?.destroy());
+  onCleanup(() => refresher.destroy());
 
   const handleRefreshClick = (event: MouseEvent) => {
     event.preventDefault();
     refresher?.refreshNow(true);
   };
 
-  createEffect(() => {
-    console.log('Selected tab:', props.selectedTab, SubTab[props.selectedTab]);
-  });
-
-  const onTabSelected: TabsRootProps['onValueChange'] = (details) => {
-    let val = SubTab[details.value as any] as unknown as SubTab;
-    console.log('NEW VALUE:', val);
-    props.onTabSelected(val);
-  };
-
   const refreshButtonClassNames = () =>
     cx('github-IssueishDetailView-headerRefreshButton', {
-      refreshing: isRefreshing()
+      refreshing: props.isRefreshing
     });
 
   return (
@@ -355,7 +228,7 @@ export default function PullRequestDetailView(
             <CheckoutButton
               checkoutOperation={props.checkoutOperation}
               classNamePrefix="github-IssueishDetailView-checkoutButton--"
-              class="github-IssueishDetailView-checkoutButton'"
+              class="github-IssueishDetailView-checkoutButton"
             />
           </div>
         </header>
@@ -364,7 +237,12 @@ export default function PullRequestDetailView(
         {/* value={SubTab[props.selectedTab]}
         onValueChange={onTabSelected} */}
 
-        <Tabs.Root>
+        <Tabs.Root
+          value={SubTab[props.selectedTab]}
+          onValueChange={(details) => {
+            props.onTabSelected(SubTab[details.value as keyof typeof SubTab]);
+          }}
+        >
           <Tabs.List class="github-tablist">
             <Tabs.Trigger class="github-tab" value={SubTab[SubTab.OVERVIEW]}>
               <Octicon icon="info" class="github-tab-icon" />
@@ -436,30 +314,23 @@ export default function PullRequestDetailView(
             value={SubTab[SubTab.FILES]}
             class="github-IssueishDetailView-filesChanged"
           >
-            {/* <PullRequestChangedFilesContainer
+            <PullRequestChangedFilesContainer
               localRepository={props.localRepository}
-              owner={props.repository.owner.login}
-              repo={props.repository.name}
+              owner={repo().owner.login}
+              repo={repo().name}
               number={pr().number}
               endpoint={props.endpoint}
               reviewCommentsLoading={props.reviewCommentsLoading}
               reviewCommentThreads={props.reviewCommentThreads}
-              workspace={props.workspace}
-              commands={props.commands}
-              keymaps={props.keymaps}
-              tooltips={props.tooltips}
-              config={props.config}
+              isRefreshing={props.isRefreshing}
               workdirPath={props.workdirPath}
               itemType={props.itemType}
               refEditor={props.refEditor}
               destroy={props.destroy}
-              shouldRefetch={isRefreshing()}
-              switchToIssueish={props.switchToIssueish}
-              pullRequest={props.pullRequest}
               initChangedFilePath={props.initChangedFilePath}
               initChangedFilePosition={props.initChangedFilePosition}
               onOpenFilesTab={props.onOpenFilesTab}
-            /> */}
+            />
           </Tabs.Content>
         </Tabs.Root>
 
@@ -467,7 +338,7 @@ export default function PullRequestDetailView(
           commentsResolved={props.reviewCommentsResolvedCount}
           totalComments={props.reviewCommentsTotalCount}
           openReviews={props.openReviews}
-          pullRequestURL={`${props.pullRequest.url}/files`}
+          pullRequestURL={`${pr().url}/files`}
         />
       </div>
     </div>

@@ -1,13 +1,13 @@
 import { Disposable, Emitter } from 'event-kit';
 import ActionPipelineManager from '../action-pipeline';
 import { GitStrategy } from '../composite-git-strategy';
+import { PromptCallback } from '../git-prompt-server';
 import { AbstractAuthor } from './author';
 import { AbstractBranch } from './branch';
 import { AbstractRemote } from './remote';
 import { CacheKey } from './repository-states/cache/keys';
 import type RepositoryState from './repository-states/state';
-import { StateConstructor } from './repository-states/state';
-import { PromptCallback } from './workdir-context-pool';
+import type { SimpleMergeConflictItem, StateConstructor } from './repository-states/state';
 declare const initialStateSym: unique symbol;
 export type RepositoryConstructorOptions = {
     pipelineManager?: ActionPipelineManager;
@@ -22,11 +22,13 @@ export type SimpleFilePatch = {
     status: string;
 };
 declare class Repository {
+    id: number;
+    loadPromise: Promise<void>;
     git: GitStrategy;
     emitter: Emitter<{
         [key: string]: any;
     }, {}>;
-    state?: RepositoryState;
+    state: RepositoryState;
     pipelineManager: ActionPipelineManager;
     workingDirectoryPath: string | null;
     private _gitDirectoryPath?;
@@ -36,7 +38,7 @@ declare class Repository {
     static absentGuess(options?: RepositoryConstructorOptions): Repository;
     transition(currentState: RepositoryState, StateConstructor: StateConstructor, ...payload: any[]): Promise<void>;
     transitionTo(StateConstructor: StateConstructor, ...payload: unknown[]): Promise<void>;
-    getLoadPromise(): unknown;
+    getLoadPromise(): Promise<void>;
     /**
      * Use `callback` to request user input from all git strategies.
      */
@@ -57,7 +59,7 @@ declare class Repository {
     onDidGloballyInvalidate(callback: (spec: () => CacheKey[]) => unknown): Disposable;
     onPullError(callback: () => unknown): Disposable;
     didPullError(): void;
-    pathHasMergeMarkers(relativePath: string): Promise<boolean | undefined>;
+    pathHasMergeMarkers(relativePath: string): Promise<boolean>;
     getMergeMessage(): Promise<string | null>;
     getWorkingDirectoryPath(): string | null;
     setGitDirectoryPath(gitDirectoryPath: string): void;
@@ -67,14 +69,7 @@ declare class Repository {
     getCurrentBranch(): Promise<AbstractBranch>;
     getUnstagedChanges(): Promise<SimpleFilePatch[]>;
     getStagedChanges(): Promise<SimpleFilePatch[]>;
-    getMergeConflicts(): Promise<{
-        filePath: string;
-        status: {
-            file: string;
-            ours: import("./repository-states/state").StatusName;
-            theirs: import("./repository-states/state").StatusName;
-        };
-    }[]>;
+    getMergeConflicts(): Promise<SimpleMergeConflictItem[]>;
     isPartiallyStaged(fileName: string): Promise<boolean>;
     getRemoteForBranch(branchName: string): Promise<AbstractRemote>;
     saveDiscardHistory(): Promise<void>;
@@ -82,88 +77,8 @@ declare class Repository {
     getCurrentGitHubRemote(): Promise<AbstractRemote>;
     hasGitHubRemote(_host: string, owner: string, name: string): Promise<boolean>;
 }
-interface Repository {
-    isLoadingGuess: RepositoryState['isLoadingGuess'];
-    isAbsentGuess: RepositoryState['isAbsentGuess'];
-    isAbsent: RepositoryState['isAbsent'];
-    isLoading: RepositoryState['isLoading'];
-    isEmpty: RepositoryState['isEmpty'];
-    isPresent: RepositoryState['isPresent'];
-    isTooLarge: RepositoryState['isTooLarge'];
-    isDestroyed: RepositoryState['isDestroyed'];
-    isUndetermined: RepositoryState['isUndetermined'];
-    showGitTabInit: RepositoryState['showGitTabInit'];
-    showGitTabInitInProgress: RepositoryState['showGitTabInitInProgress'];
-    showGitTabLoading: RepositoryState['showGitTabLoading'];
-    showStatusBarTiles: RepositoryState['showStatusBarTiles'];
-    hasDirectory: RepositoryState['hasDirectory'];
-    isPublishable: RepositoryState['isPublishable'];
-    init: RepositoryState['init'];
-    clone: RepositoryState['clone'];
-    destroy: RepositoryState['destroy'];
-    refresh: RepositoryState['refresh'];
-    observeFilesystemChange: RepositoryState['observeFilesystemChange'];
-    updateCommitMessageAfterFileSystemChange: RepositoryState['updateCommitMessageAfterFileSystemChange'];
-    stageFiles: RepositoryState['stageFiles'];
-    unstageFiles: RepositoryState['unstageFiles'];
-    stageFilesFromParentCommit: RepositoryState['stageFilesFromParentCommit'];
-    stageFileModeChange: RepositoryState['stageFileModeChange'];
-    stageFileSymlinkChange: RepositoryState['stageFileSymlinkChange'];
-    applyPatchToIndex: RepositoryState['applyPatchToIndex'];
-    applyPatchToWorkdir: RepositoryState['applyPatchToWorkdir'];
-    commit: RepositoryState['commit'];
-    merge: RepositoryState['merge'];
-    abortMerge: RepositoryState['abortMerge'];
-    checkoutSide: RepositoryState['checkoutSide'];
-    mergeFile: RepositoryState['mergeFile'];
-    writeMergeConflictToIndex: RepositoryState['writeMergeConflictToIndex'];
-    checkout: RepositoryState['checkout'];
-    checkoutPathsAtRevision: RepositoryState['checkoutPathsAtRevision'];
-    undoLastCommit: RepositoryState['undoLastCommit'];
-    fetch: RepositoryState['fetch'];
-    pull: RepositoryState['pull'];
-    push: RepositoryState['push'];
-    setConfig: RepositoryState['setConfig'];
-    createBlob: RepositoryState['createBlob'];
-    expandBlobToFile: RepositoryState['expandBlobToFile'];
-    createDiscardHistoryBlob: RepositoryState['createDiscardHistoryBlob'];
-    updateDiscardHistory: RepositoryState['updateDiscardHistory'];
-    storeBeforeAndAfterBlobs: RepositoryState['storeBeforeAndAfterBlobs'];
-    restoreLastDiscardInTempFiles: RepositoryState['restoreLastDiscardInTempFiles'];
-    popDiscardHistory: RepositoryState['popDiscardHistory'];
-    clearDiscardHistory: RepositoryState['clearDiscardHistory'];
-    discardWorkDirChangesForPaths: RepositoryState['discardWorkDirChangesForPaths'];
-    getStatusBundle: RepositoryState['getStatusBundle'];
-    getStatusesForChangedFiles: RepositoryState['getStatusesForChangedFiles'];
-    getFilePatchForPath: RepositoryState['getFilePatchForPath'];
-    getDiffsForFilePath: RepositoryState['getDiffsForFilePath'];
-    getStagedChangesPatch: RepositoryState['getStagedChangesPatch'];
-    readFileFromIndex: RepositoryState['readFileFromIndex'];
-    getLastCommit: RepositoryState['getLastCommit'];
-    getCommit: RepositoryState['getCommit'];
-    getRecentCommits: RepositoryState['getRecentCommits'];
-    isCommitPushed: RepositoryState['isCommitPushed'];
-    getAuthors: RepositoryState['getAuthors'];
-    getBranches: RepositoryState['getBranches'];
-    getHeadDescription: RepositoryState['getHeadDescription'];
-    isMerging: RepositoryState['isMerging'];
-    isRebasing: RepositoryState['isRebasing'];
-    getRemotes: RepositoryState['getRemotes'];
-    addRemote: RepositoryState['addRemote'];
-    getAheadCount: RepositoryState['getAheadCount'];
-    getBehindCount: RepositoryState['getBehindCount'];
-    getConfig: RepositoryState['getConfig'];
-    unsetConfig: RepositoryState['unsetConfig'];
-    getBlobContents: RepositoryState['getBlobContents'];
-    hasDiscardHistory: RepositoryState['hasDiscardHistory'];
-    getDiscardHistory: RepositoryState['getDiscardHistory'];
-    getLastHistorySnapshots: RepositoryState['getLastHistorySnapshots'];
-    getOperationStates: RepositoryState['getOperationStates'];
-    setCommitMessage: RepositoryState['setCommitMessage'];
-    getCommitMessage: RepositoryState['getCommitMessage'];
-    fetchCommitMessageTemplate: RepositoryState['fetchCommitMessageTemplate'];
-    getCache: RepositoryState['getCache'];
-    acceptInvalidation: RepositoryState['acceptInvalidation'];
-    [key: string]: unknown;
+declare const DELEGATES: readonly ["isLoadingGuess", "isAbsentGuess", "isAbsent", "isLoading", "isEmpty", "isPresent", "isTooLarge", "isDestroyed", "isUndetermined", "showGitTabInit", "showGitTabInitInProgress", "showGitTabLoading", "showStatusBarTiles", "hasDirectory", "isPublishable", "init", "clone", "destroy", "refresh", "observeFilesystemChange", "updateCommitMessageAfterFileSystemChange", "stageFiles", "unstageFiles", "stageFilesFromParentCommit", "stageFileModeChange", "stageFileSymlinkChange", "applyPatchToIndex", "applyPatchToWorkdir", "commit", "merge", "abortMerge", "checkoutSide", "mergeFile", "writeMergeConflictToIndex", "checkout", "checkoutPathsAtRevision", "undoLastCommit", "fetch", "pull", "push", "setConfig", "createBlob", "expandBlobToFile", "createDiscardHistoryBlob", "updateDiscardHistory", "storeBeforeAndAfterBlobs", "restoreLastDiscardInTempFiles", "popDiscardHistory", "clearDiscardHistory", "discardWorkDirChangesForPaths", "getStatusBundle", "getStatusesForChangedFiles", "getFilePatchForPath", "getDiffsForFilePath", "getStagedChangesPatch", "readFileFromIndex", "getLastCommit", "getCommit", "getRecentCommits", "isCommitPushed", "getAuthors", "getBranches", "getHeadDescription", "isMerging", "isRebasing", "getRemotes", "addRemote", "getAheadCount", "getBehindCount", "getConfig", "unsetConfig", "getBlobContents", "hasDiscardHistory", "getDiscardHistory", "getLastHistorySnapshots", "getOperationStates", "setCommitMessage", "getCommitMessage", "fetchCommitMessageTemplate", "getCache", "acceptInvalidation"];
+type Delegate = (typeof DELEGATES)[number];
+interface Repository extends Pick<RepositoryState, Delegate> {
 }
 export default Repository;

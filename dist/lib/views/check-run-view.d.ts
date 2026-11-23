@@ -2,8 +2,8 @@ import { FragmentOf, ResultOf } from '../graphql/index';
 import { ActionMethods } from '../types/action-methods';
 export declare const CHECK_RUN_VIEW_CHECK_RUN: import("gql.tada").TadaDocumentNode<{
     name: string;
-    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
-    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
+    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
+    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
     title: string | null;
     summary: string | null;
     permalink: string;

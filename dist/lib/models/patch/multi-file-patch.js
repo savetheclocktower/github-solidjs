@@ -602,6 +602,9 @@ function requireBintrees () {
 
 var bintreesExports = requireBintrees();
 
+/**
+ * A model that represents a group of diffs on various repository files.
+ */
 class MultiFilePatch {
   static createNull() {
     return new this({

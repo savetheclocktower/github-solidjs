@@ -69,7 +69,6 @@ function TabbableWrapper(rawProps) {
     },
     get children() {
       return solid.createComponent(lib_atom_commands.default, {
-        registry: commands,
         get target() {
           return element();
         },

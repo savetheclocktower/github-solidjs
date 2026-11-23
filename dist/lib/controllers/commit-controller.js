@@ -10,7 +10,7 @@ var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useIsActivePaneItem = require('../hooks/use-is-active-pane-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_commitView = require('../views/commit-view.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -35,11 +35,14 @@ require('../models/author.js');
 require('../atom/commands.js');
 require('../atom/tooltip.js');
 require('../focusable-group.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/co-author-form.js');
 require('../views/observe-model.js');
 require('../models/model-observer.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[CommitController]', {
+const CONSOLE = new lib_utils_console('[CommitController]', {
   enabled: DEBUG
 });
 const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';

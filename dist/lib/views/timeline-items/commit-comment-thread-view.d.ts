@@ -11,10 +11,6 @@ export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDoc
                     login: string;
                     avatarUrl: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     login: string;
                     avatarUrl: string;
@@ -24,6 +20,10 @@ export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDoc
                     avatarUrl: string;
                 } | {
                     __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | null;

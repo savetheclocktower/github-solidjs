@@ -12,7 +12,7 @@ var lib_models_refresher = require('../models/refresher.js');
 var lib_models_remote = require('../models/remote.js');
 var lib_models_remoteSet = require('../models/remote-set.js');
 var lib_controllers_githubTabController = require('../controllers/github-tab-controller.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 require('util');
 require('../../helpers.js');
 require('../../index.js');
@@ -87,7 +87,7 @@ require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[GithubTabContainer]', {
+const CONSOLE = new lib_utils_console('[GithubTabContainer]', {
   enabled: DEBUG
 });
 const DEFAULT_DERIVED_DATA = {

@@ -1,5 +1,6 @@
 import {
   DecorationOptions,
+  DisposableLike,
   LineDataEvent,
   Point,
   PointCompatible,
@@ -9,18 +10,19 @@ import {
   TextEditor
 } from 'atom';
 import cx from 'classnames';
-import { CompositeDisposable, Disposable } from 'event-kit';
+import { Disposable } from 'event-kit';
 import {
   createEffect,
+  createMemo,
   createSignal,
   For,
   mergeProps,
   on,
   onCleanup,
   onMount,
-  Ref,
   Show,
-  splitProps
+  splitProps,
+  untrack
 } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
@@ -29,7 +31,6 @@ import Decoration from '../atom/decoration';
 import Gutter from '../atom/gutter';
 import Marker from '../atom/marker';
 import MarkerLayer from '../atom/marker-layer';
-import { useAtom } from '../atom-environment';
 
 import { Endpoint } from '../models/endpoint';
 import File from '../models/patch/file';
@@ -40,14 +41,12 @@ import Repository from '../models/repository';
 
 import CommentGutterDecorationController from '../controllers/comment-gutter-decoration-controller';
 
-import {
-  assignRef,
-  blankLabel,
-  NBSP_CHARACTER,
-  pluralizeWord
-} from '../helpers';
+import { blankLabel, NBSP_CHARACTER, pluralizeWord } from '../helpers';
+import { useConfig } from '../hooks/use-config';
+import { useModelValue } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 import Console from '../utils/console';
+import { RefCallback } from '../utils/types';
 
 import FilePatchHeaderView from './file-patch-header-view';
 import FilePatchMetaView from './file-patch-meta-view';
@@ -55,7 +54,7 @@ import HunkHeaderView from './hunk-header-view';
 
 const IS_WINDOWS = process.platform === 'win32';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[MultiFilePatchView]', { enabled: DEBUG });
 
 export type ItemType =
@@ -83,13 +82,17 @@ interface DecorationsForLayerProps {
 }
 
 function DecorationsForLayer(props: DecorationsForLayerProps) {
-  let [{ layer }, others] = splitProps(props, ['layer']);
-  let markerCount = () => layer.getMarkerCount();
+  const [local, others] = splitProps(props, ['layer']);
   return (
-    <Show when={markerCount() > 0} fallback={null}>
-      <MarkerLayer external={layer}>
-        <MiscellaneousDecorations {...others} />
-      </MarkerLayer>
+    <Show
+      when={local.layer.getMarkerCount() > 0 ? local.layer : undefined}
+      keyed
+    >
+      {(layer) => (
+        <MarkerLayer external={layer}>
+          <MiscellaneousDecorations {...others} />
+        </MarkerLayer>
+      )}
     </Show>
   );
 }
@@ -146,10 +149,11 @@ export type ReviewCommentThread = {
   };
 };
 
-// TEMP
+// TEMP: the fields this view reads. `position` is null for outdated comments,
+// which have no place in the current diff.
 type ReviewComment = {
   path: string;
-  position: number;
+  position: number | null;
 };
 
 type OpenFilesTabEvent = {
@@ -157,7 +161,7 @@ type OpenFilesTabEvent = {
   changedFilePosition: number;
 };
 
-interface MultiFilePatchViewProps {
+export interface MultiFilePatchViewProps {
   // Behavior controls
   stagingStatus?: 'staged' | 'unstaged';
   isPartiallyStaged?: boolean;
@@ -200,15 +204,15 @@ interface MultiFilePatchViewProps {
   discardRows?(selectedRows: Set<number>, selectionMode: SelectionMode): void;
   onDidUpdatePatch?(
     callback: (nextPatch: MultiFilePatch) => unknown
-  ): Disposable;
-  onWillUpdatePatch?(callback: () => unknown): Disposable;
+  ): DisposableLike;
+  onWillUpdatePatch?(callback: () => unknown): DisposableLike;
 
   // External refs
-  refEditor?: Ref<TextEditor>;
-  refInitialFocus?: HTMLElement;
+  refEditor?: RefCallback<TextEditor>;
+  refInitialFocus?: RefCallback<HTMLElement>;
 
   // For navigating the PR "changed files" tab
-  onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): Disposable;
+  onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): DisposableLike;
   initChangedFilePath?: string;
   initChangedFilePosition?: number;
 
@@ -232,10 +236,10 @@ const ISSUISH_DETAIL_ITEM_REQUIRED_PROPS: Array<keyof MultiFilePatchViewProps> =
   ['endpoint', 'owner', 'repo', 'number', 'workdirPath'];
 
 function isMultiFilePatchViewPropsForIssueishDetailItem(
-  props: MultiFilePatchViewProps
-): props is MultiFilePatchViewPropsForIssueishDetailItem {
+  source: MultiFilePatchViewProps
+): source is MultiFilePatchViewPropsForIssueishDetailItem {
   return ISSUISH_DETAIL_ITEM_REQUIRED_PROPS.every((propName) => {
-    return props[propName] !== undefined;
+    return source[propName] !== undefined;
   });
 }
 
@@ -250,23 +254,29 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     rawProps
   );
 
-  const { config, keymaps, tooltips, workspace } = useAtom();
+  const selectedHunks = createMemo(
+    () =>
+      new Set(
+        Array.from(props.selectedRows, (row) =>
+          props.multiFilePatch.getHunkAt(row)
+        )
+      )
+  );
+
+  const toggleVerb = () =>
+    props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
 
   const hasRequiredPropsForIssueishDetailItem = () => {
     return isMultiFilePatchViewPropsForIssueishDetailItem(props);
   };
 
-  let [showDiffIconGutter, setShowDiffIconGutter] =
-    createSignal<boolean>(false);
-
-  // let [editor, setEditor] = createSignal<TextEditor>();
+  const showDiffIconGutter = useConfig<boolean>(
+    configKey('showDiffIconGutter')
+  );
 
   // The root `div` of this component.
   let refRoot: HTMLDivElement | undefined;
   const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
-  // let refEditor: TextEditor | undefined;
-
-  let subs = new CompositeDisposable();
 
   let mouseSelectionInProgress = false;
   let lastMouseMoveLine: number | null = null;
@@ -282,19 +292,12 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   onMount(() => {
     window.addEventListener('mouseup', didMouseUp);
 
-    let [firstPatch] = props.multiFilePatch.getFilePatches();
-    let [firstHunk] = firstPatch.getHunks();
-    if (!firstHunk) return null;
-
-    nextSelectionMode = 'hunk';
-    let editor = refEditor();
-    editor?.setSelectedBufferRange(firstHunk.getRange());
-
-    subs.add(
-      config.onDidChange(configKey('showDiffIconGutter'), ({ newValue }) =>
-        setShowDiffIconGutter(newValue as boolean)
-      )
-    );
+    const editor = refEditor();
+    const firstHunk = props.multiFilePatch.getFilePatches()[0]?.getHunks()[0];
+    if (editor && firstHunk) {
+      nextSelectionMode = 'hunk';
+      editor.setSelectedBufferRange(firstHunk.getRange());
+    }
 
     if (
       props.initChangedFilePath &&
@@ -307,87 +310,82 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     }
 
     if (props.onOpenFilesTab) {
-      subs.add(props.onOpenFilesTab(scrollToFile));
-    }
-
-    if (props.refEditor && !!editor) {
-      assignRef(props.refEditor, editor);
+      const openFilesTabSub = props.onOpenFilesTab(scrollToFile);
+      onCleanup(() => openFilesTabSub.dispose());
     }
   });
 
   onCleanup(() => {
     window.removeEventListener('mouseup', didMouseUp);
-    subs.dispose();
-    performance.clearMarks();
-    performance.clearMeasures();
   });
 
-  // TODO: The React version had the ability to assign a marker layer to a
-  // `RefHolder`. I don't see where this was actually used. So I might take
-  // this out if I can't figure out a purpose for it.
-  const [_lineDecorationsLayer, setLineDecorationsLayer] = createSignal<
-    MarkerLayer | undefined
-  >();
-
+  // Once the parent has re-rendered in response to a selection change, forget
+  // the pending mode we were keeping track of.
   createEffect(
     on(
-      () => props.multiFilePatch,
-      (prev, curr) => {
-        if (prev !== curr) nextSelectionMode = null;
-      }
+      () => props.selectedRows,
+      () => {
+        nextSelectionMode = null;
+      },
+      { defer: true }
     )
   );
 
-  subs.add(
-    props.onWillUpdatePatch(() => {
-      if (!refEditor) return;
-      suppressChanges = true;
-      lastSelectionIndex = props.multiFilePatch.getMaxSelectionIndex(
-        props.selectedRows
-      );
-      // @ts-ignore
-      lastScrollTop = refEditor().getElement().getScrollTop();
-      // @ts-ignore
-      lastScrollLeft = refEditor().getElement().getScrollLeft();
-    }),
+  const handleWillUpdatePatch = () => {
+    const editor = refEditor();
+    if (!editor) return;
+    suppressChanges = true;
+    lastSelectionIndex = props.multiFilePatch.getMaxSelectionIndex(
+      props.selectedRows
+    );
+    lastScrollTop = editor.getElement().getScrollTop();
+    lastScrollLeft = editor.getElement().getScrollLeft();
+  };
 
-    props.onDidUpdatePatch((nextPatch) => {
-      let editor = refEditor();
-      if (!editor) return;
-      if (lastSelectionIndex !== null) {
-        const nextSelectionRange =
-          nextPatch.getSelectionRangeForIndex(lastSelectionIndex);
-        if (props.selectionMode === 'line') {
-          nextSelectionMode = 'line';
-          editor.setSelectedBufferRange(nextSelectionRange);
-        } else {
-          let nextHunks = new Set(
-            Range.fromObject(nextSelectionRange)
-              .getRows()
-              .map((row) => nextPatch.getHunkAt(row))
-              .filter((item) => item !== undefined)
-          );
-          let nextRanges =
-            nextHunks.size > 0
-              ? Array.from(nextHunks, (hunk) => hunk.getRange())
-              : [EMPTY_RANGE_AT_START_OF_BUFFER];
-          nextSelectionMode = 'hunk';
-          editor.setSelectedBufferRanges(nextRanges);
-        }
+  const handleDidUpdatePatch = (nextPatch: MultiFilePatch) => {
+    const editor = refEditor();
+    if (!editor) return;
+    if (lastSelectionIndex !== null) {
+      const nextSelectionRange =
+        nextPatch.getSelectionRangeForIndex(lastSelectionIndex);
+      if (props.selectionMode === 'line') {
+        nextSelectionMode = 'line';
+        editor.setSelectedBufferRange(nextSelectionRange);
+      } else {
+        let nextHunks = new Set(
+          Range.fromObject(nextSelectionRange)
+            .getRows()
+            .map((row) => nextPatch.getHunkAt(row))
+            .filter((item) => item !== undefined)
+        );
+        let nextRanges =
+          nextHunks.size > 0
+            ? Array.from(nextHunks, (hunk) => hunk.getRange())
+            : [EMPTY_RANGE_AT_START_OF_BUFFER];
+        nextSelectionMode = 'hunk';
+        editor.setSelectedBufferRanges(nextRanges);
       }
+    }
 
-      if (lastScrollTop !== null) {
-        // @ts-ignore
-        refEditor().getElement().setScrollTop(lastScrollTop);
-      }
-      if (lastScrollLeft !== null) {
-        // @ts-ignore
-        refEditor().getElement().setScrollLeft(lastScrollLeft);
-      }
-      suppressChanges = false;
-      didChangeSelectedRows();
-    })
+    if (lastScrollTop !== null) {
+      editor.getElement().setScrollTop(lastScrollTop);
+    }
+    if (lastScrollLeft !== null) {
+      editor.getElement().setScrollLeft(lastScrollLeft);
+    }
+    suppressChanges = false;
+    didChangeSelectedRows();
+  };
+
+  const willUpdateSub = untrack(() =>
+    props.onWillUpdatePatch(handleWillUpdatePatch)
   );
+  onCleanup(() => willUpdateSub.dispose());
+
+  const didUpdateSub = untrack(() =>
+    props.onDidUpdatePatch(handleDidUpdatePatch)
+  );
+  onCleanup(() => didUpdateSub.dispose());
 
   const rootClassNames = () =>
     cx('github-FilePatchView', {
@@ -603,7 +601,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
             nudged = [range.start.row - 1, lastColumn];
           }
 
-          // @ts-ignore
           newRanges.push([selectionRange.start, nudged]);
         }
 
@@ -615,7 +612,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
             nudged = [range.end.row + 1, 0];
           }
 
-          // @ts-ignore
           newRanges.push([nudged, selectionRange.end]);
         }
 
@@ -916,11 +912,12 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     let editor = refEditor();
     if (!editor) return [];
     let seen = new Set();
+    const multiFilePatch = props.multiFilePatch;
     return editor
       .getSelectedBufferRanges()
       .reduce<TReturnValue[]>((acc, range) => {
         for (let row of range.getRows()) {
-          let hunk = props.multiFilePatch.getHunkAt(row);
+          let hunk = multiFilePatch.getHunkAt(row);
           if (!hunk || seen.has(hunk)) continue;
 
           seen.add(hunk);
@@ -1003,27 +1000,10 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     editor.setCursorBufferPosition({ row, column: 0 });
   };
 
-  // const measurePerformance = (action) => {
-  //   // if (
-  //   //   action !== 'update' && action !== 'mount'
-  //   //   && performance.getEntriesByName(`MultiFilePatchView-${action}-start`).length === 0
-  //   // ) return;
-  //   //
-  //   // performance.mark(`MultiFilePatchView-${action}-end`);
-  //   // performance.measure(
-  //   //   `MultiFilePatchView-${action}`,
-  //   //   `MultiFilePatchView-${action}-start`,
-  //   //   `MultiFilePatchView-${action}-end`
-  //   // );
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-start`);
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-end`);
-  //   // performance.clearMeasures(`MultiFilePatchView-${action}`);
-  // };
-
   return (
     <div class={rootClassNames()} ref={refRoot}>
-      <Show when={isCommitOrIssueishDetailItem() && refRoot}>
-        <Commands target={refRoot!}>
+      <Show when={isCommitOrIssueishDetailItem()}>
+        <Commands target={refRoot}>
           <Command
             command="github-solidjs:select-next-hunk"
             callback={selectNextHunk}
@@ -1077,7 +1057,11 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         {/* NON-EMPTY PATCH */}
         <Show when={props.multiFilePatch.anyPresent()}>
           <AtomTextEditor
-            refModel={setRefEditor}
+            ref={props.refInitialFocus}
+            refModel={(editor) => {
+              setRefEditor(editor);
+              props.refEditor?.(editor);
+            }}
             buffer={props.multiFilePatch.getBuffer()}
             lineNumberGutterVisible={false}
             autoWidth={false}
@@ -1136,7 +1120,10 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
               <For each={props.reviewCommentThreads}>
                 {({ comments, thread }) => {
                   let { path, position } = comments[0];
-                  if (props.multiFilePatch.getPatchForPath(path)) {
+                  if (
+                    position === null ||
+                    !props.multiFilePatch.getPatchForPath(path)
+                  ) {
                     return null;
                   }
 
@@ -1146,7 +1133,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                   );
                   if (row === null) return null;
 
-                  let isRowSelected = props.selectedRows.has(row);
+                  const isRowSelected = () => props.selectedRows.has(row);
 
                   return (
                     <CommentGutterDecorationController
@@ -1158,7 +1145,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                       number={props.number!}
                       workdir={props.workdirPath!}
                       extraClasses={
-                        isRowSelected
+                        isRowSelected()
                           ? ['github-FilePatchView-line--selected']
                           : []
                       }
@@ -1171,19 +1158,32 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
             {/* FILE PATCH DECORATIONS */}
             <For each={props.multiFilePatch.getFilePatches()}>
               {(filePatch, orderOffset) => {
-                let rs = filePatch.getRenderStatus();
-                let isCollapsed = !rs.isVisible();
-                let isExpandable = rs.isExpandable();
-                let isUnavailable = isCollapsed && !isExpandable;
-                let isEmpty = filePatch.getMarker().getRange().isEmpty();
-                let atEnd = filePatch
-                  .getStartRange()
-                  .start.isEqual(
-                    props.multiFilePatch.getBuffer().getEndPosition()
-                  );
+                // Render status isn't reactive: `collapseFilePatch` and
+                // `expandFilePatch` mutate it and emit an event. Bridge it
+                // into a signal so only this file's blocks update. (Cleanup
+                // runs when `<For>` drops this file patch.)
+                const renderStatus = useModelValue(
+                  () => filePatch,
+                  (patch) => patch.getRenderStatus(),
+                  (patch, cb) => patch.onDidChangeRenderStatus(cb)
+                );
 
-                let position: DecorationOptions['position'] =
-                  isEmpty && atEnd ? 'after' : 'before';
+                const isCollapsed = () => !renderStatus().isVisible();
+                const isExpandable = () => renderStatus().isExpandable();
+                const isUnavailable = () => isCollapsed() && !isExpandable();
+
+                // Collapsing or expanding edits the buffer, which can empty
+                // this file patch's marker, so recompute on status changes.
+                const position = (): DecorationOptions['position'] => {
+                  renderStatus();
+                  const isEmpty = filePatch.getMarker().getRange().isEmpty();
+                  const atEnd = filePatch
+                    .getStartRange()
+                    .start.isEqual(
+                      props.multiFilePatch.getBuffer().getEndPosition()
+                    );
+                  return isEmpty && atEnd ? 'after' : 'before';
+                };
 
                 let symlinkRemovedClassNames = cx(
                   'github-FilePatchView-metaDiff',
@@ -1197,230 +1197,235 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                   'github-FilePatchView-metaDiff--added'
                 );
 
-                const toggleVerb =
-                  props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
-
-                let selectedHunks = new Set(
-                  Array.from(props.selectedRows, (row) =>
-                    props.multiFilePatch.getHunkAt(row)
-                  )
-                );
-
                 const showDiff = () =>
                   props.multiFilePatch.expandFilePatch(filePatch);
                 const oldSymlink = () => filePatch.getOldSymlink();
                 const newSymlink = () => filePatch.getNewSymlink();
 
+                // `Decoration` reads its options once, so each block keyed on
+                // `position()` below remounts when the position changes. (The
+                // original destroyed and recreated decorations on any option
+                // change.)
                 return (
                   <>
-                    <Marker
-                      invalidate="never"
-                      bufferRange={filePatch.getStartRange()}
-                    >
-                      <Decoration
-                        type="block"
-                        position={position}
-                        order={orderOffset()}
-                        class="github-FilePatchView-controlBlock"
-                      >
-                        <FilePatchHeaderView
-                          itemType={props.itemType}
-                          relPath={filePatch.getPath()!}
-                          newPath={
-                            filePatch.getStatus() === 'renamed'
-                              ? (filePatch.getNewPath() ?? undefined)
-                              : undefined
-                          }
-                          stagingStatus={props.stagingStatus!}
-                          isPartiallyStaged={props.isPartiallyStaged}
-                          hasUndoHistory={props.hasUndoHistory}
-                          hasMultipleFileSelections={
-                            props.hasMultipleFileSelections
-                          }
-                          undoLastDiscard={() =>
-                            undoLastDiscardFromButton(filePatch)
-                          }
-                          diveIntoMirrorPatch={() =>
-                            props.diveIntoMirrorPatch?.(filePatch)
-                          }
-                          openFile={(event: MouseEvent) => {
-                            event.stopImmediatePropagation();
-                            didOpenFile(filePatch);
-                          }}
-                          toggleFile={() => props.toggleFile?.(filePatch)}
-                          isCollapsed={isCollapsed}
-                          triggerCollapse={() =>
-                            props.multiFilePatch.collapseFilePatch(filePatch)
-                          }
-                          triggerExpand={() =>
-                            props.multiFilePatch.expandFilePatch(filePatch)
-                          }
-                        />
-
-                        {/* Symlink change */}
-                        <Show when={filePatch.hasSymlink()}>
-                          <FilePatchMetaView
-                            title={titleForFilePatchSymlinkView(filePatch)}
-                            actionIcon={
-                              props.stagingStatus === 'unstaged'
-                                ? 'icon-move-down'
-                                : 'icon-move-up'
-                            }
-                            actionText={
-                              props.stagingStatus === 'unstaged'
-                                ? 'Stage Symlink Change'
-                                : 'Unstage Symlink Change'
-                            }
-                            itemType={props.itemType}
-                            action={() =>
-                              props.toggleSymlinkChange?.(filePatch)
-                            }
+                    <Show when={position()} keyed>
+                      {(pos) => (
+                        <Marker
+                          invalidate="never"
+                          bufferRange={filePatch.getStartRange()}
+                        >
+                          <Decoration
+                            type="block"
+                            position={pos}
+                            order={orderOffset()}
+                            class="github-FilePatchView-controlBlock"
                           >
-                            <Show when={oldSymlink() && newSymlink()}>
-                              Symlink changed
-                              <span class={symlinkRemovedClassNames}>
-                                from <code>{oldSymlink()}</code>
-                              </span>
-                              <span class={symlinkAddedClassNames}>
-                                to <code>{newSymlink()}</code>
-                              </span>
-                              .
-                            </Show>
-                            <Show when={oldSymlink() && !newSymlink()}>
-                              Symlink
-                              <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">
-                                to <code>{oldSymlink()}</code>
-                              </span>
-                              deleted.
-                            </Show>
-                            <Show when={!oldSymlink() && newSymlink()}>
-                              Symlink
-                              <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">
-                                to <code>{newSymlink()}</code>
-                              </span>
-                              created.
-                            </Show>
-                          </FilePatchMetaView>
-                        </Show>
+                            <FilePatchHeaderView
+                              itemType={props.itemType}
+                              relPath={filePatch.getPath()!}
+                              newPath={
+                                filePatch.getStatus() === 'renamed'
+                                  ? (filePatch.getNewPath() ?? undefined)
+                                  : undefined
+                              }
+                              stagingStatus={props.stagingStatus!}
+                              isPartiallyStaged={props.isPartiallyStaged}
+                              hasUndoHistory={props.hasUndoHistory}
+                              hasMultipleFileSelections={
+                                props.hasMultipleFileSelections
+                              }
+                              undoLastDiscard={() =>
+                                undoLastDiscardFromButton(filePatch)
+                              }
+                              diveIntoMirrorPatch={() =>
+                                props.diveIntoMirrorPatch?.(filePatch)
+                              }
+                              openFile={(event: MouseEvent) => {
+                                event.stopImmediatePropagation();
+                                didOpenFile(filePatch);
+                              }}
+                              toggleFile={() => props.toggleFile?.(filePatch)}
+                              isCollapsed={isCollapsed()}
+                              triggerCollapse={() =>
+                                props.multiFilePatch.collapseFilePatch(
+                                  filePatch
+                                )
+                              }
+                              triggerExpand={() =>
+                                props.multiFilePatch.expandFilePatch(filePatch)
+                              }
+                            />
 
-                        {/* File executable mode changed */}
-                        <Show when={filePatch.didChangeExecutableMode()}>
-                          <FilePatchMetaView
-                            title="Mode change"
-                            actionIcon={
-                              props.stagingStatus === 'unstaged'
-                                ? 'icom-move-down'
-                                : 'icon-move-up'
-                            }
-                            actionText={
-                              props.stagingStatus === 'unstaged'
-                                ? 'Stage Mode Change'
-                                : 'Unstage Mode Change'
-                            }
-                            itemType={props.itemType}
-                            action={() => props.toggleModeChange?.(filePatch)}
-                          >
-                            File changed mode
-                            <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">
-                              from {executableText[filePatch.getOldMode()!]}{' '}
-                              <code>{filePatch.getOldMode()}</code>
-                            </span>
-                            <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">
-                              to {executableText[filePatch.getNewMode()!]}{' '}
-                              <code>{filePatch.getNewMode()}</code>
-                            </span>
-                          </FilePatchMetaView>
-                        </Show>
-                      </Decoration>
-                    </Marker>
+                            {/* Symlink change */}
+                            <Show when={filePatch.hasSymlink()}>
+                              <FilePatchMetaView
+                                title={titleForFilePatchSymlinkView(filePatch)}
+                                actionIcon={
+                                  props.stagingStatus === 'unstaged'
+                                    ? 'icon-move-down'
+                                    : 'icon-move-up'
+                                }
+                                actionText={
+                                  props.stagingStatus === 'unstaged'
+                                    ? 'Stage Symlink Change'
+                                    : 'Unstage Symlink Change'
+                                }
+                                itemType={props.itemType}
+                                action={() =>
+                                  props.toggleSymlinkChange?.(filePatch)
+                                }
+                              >
+                                <Show when={oldSymlink() && newSymlink()}>
+                                  Symlink changed
+                                  <span class={symlinkRemovedClassNames}>
+                                    from <code>{oldSymlink()}</code>
+                                  </span>
+                                  <span class={symlinkAddedClassNames}>
+                                    to <code>{newSymlink()}</code>
+                                  </span>
+                                  .
+                                </Show>
+                                <Show when={oldSymlink() && !newSymlink()}>
+                                  Symlink
+                                  <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">
+                                    to <code>{oldSymlink()}</code>
+                                  </span>
+                                  deleted.
+                                </Show>
+                                <Show when={!oldSymlink() && newSymlink()}>
+                                  Symlink
+                                  <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">
+                                    to <code>{newSymlink()}</code>
+                                  </span>
+                                  created.
+                                </Show>
+                              </FilePatchMetaView>
+                            </Show>
+
+                            {/* File executable mode changed */}
+                            <Show when={filePatch.didChangeExecutableMode()}>
+                              <FilePatchMetaView
+                                title="Mode change"
+                                actionIcon={
+                                  props.stagingStatus === 'unstaged'
+                                    ? 'icon-move-down'
+                                    : 'icon-move-up'
+                                }
+                                actionText={
+                                  props.stagingStatus === 'unstaged'
+                                    ? 'Stage Mode Change'
+                                    : 'Unstage Mode Change'
+                                }
+                                itemType={props.itemType}
+                                action={() =>
+                                  props.toggleModeChange?.(filePatch)
+                                }
+                              >
+                                File changed mode
+                                <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--removed">
+                                  from {executableText[filePatch.getOldMode()!]}{' '}
+                                  <code>{filePatch.getOldMode()}</code>
+                                </span>
+                                <span class="github-FilePatchView-metaDiff github-FilePatchView-metaDiff--added">
+                                  to {executableText[filePatch.getNewMode()!]}{' '}
+                                  <code>{filePatch.getNewMode()}</code>
+                                </span>
+                              </FilePatchMetaView>
+                            </Show>
+                          </Decoration>
+                        </Marker>
+                      )}
+                    </Show>
 
                     {/* Diff gate */}
-                    <Show when={isExpandable}>
-                      <Marker
-                        invalidate="never"
-                        bufferRange={filePatch.getStartRange()}
-                      >
-                        <Decoration
-                          type="block"
-                          order={orderOffset() + 0.1}
-                          position={position}
-                          class="github-FilePatchView-controlBlock"
-                        >
-                          <p class="github-FilePatchView-message icon icon-info">
-                            Large diffs are collapsed by default for performance
-                            reasons.
-                            <br />
-                            <button
-                              class="github-FilePatchView-showDiffButton"
-                              onClick={showDiff}
+                    <Show when={isExpandable()}>
+                      <Show when={position()} keyed>
+                        {(pos) => (
+                          <Marker
+                            invalidate="never"
+                            bufferRange={filePatch.getStartRange()}
+                          >
+                            <Decoration
+                              type="block"
+                              order={orderOffset() + 0.1}
+                              position={pos}
+                              class="github-FilePatchView-controlBlock"
                             >
-                              {' '}
-                              Load Diff
-                            </button>
-                          </p>
-                        </Decoration>
-                      </Marker>
+                              <p class="github-FilePatchView-message icon icon-info">
+                                Large diffs are collapsed by default for
+                                performance reasons.
+                                <br />
+                                <button
+                                  class="github-FilePatchView-showDiffButton"
+                                  onClick={showDiff}
+                                >
+                                  {' '}
+                                  Load Diff
+                                </button>
+                              </p>
+                            </Decoration>
+                          </Marker>
+                        )}
+                      </Show>
                     </Show>
 
                     {/* Diff unavailable */}
-                    <Show when={isUnavailable}>
-                      <Marker
-                        invalidate="never"
-                        bufferRange={filePatch.getStartRange()}
-                      >
-                        <Decoration
-                          type="block"
-                          order={orderOffset() + 0.1}
-                          position={position}
-                          class="github-FilePatchView-controlBlock"
-                        >
-                          <p class="github-FilePatchView-message icon icon-warning">
-                            This diff is too large to load at all. Use the
-                            command line to view it.
-                          </p>
-                        </Decoration>
-                      </Marker>
+                    <Show when={isUnavailable()}>
+                      <Show when={position()} keyed>
+                        {(pos) => (
+                          <Marker
+                            invalidate="never"
+                            bufferRange={filePatch.getStartRange()}
+                          >
+                            <Decoration
+                              type="block"
+                              order={orderOffset() + 0.1}
+                              position={pos}
+                              class="github-FilePatchView-controlBlock"
+                            >
+                              <p class="github-FilePatchView-message icon icon-warning">
+                                This diff is too large to load at all. Use the
+                                command line to view it.
+                              </p>
+                            </Decoration>
+                          </Marker>
+                        )}
+                      </Show>
                     </Show>
 
                     {/* HUNK HEADERS (hunk-specific actions) */}
                     <MarkerLayer>
                       <For each={filePatch.getHunks()}>
                         {(hunk, index) => {
-                          let containsSelection =
+                          let containsSelection = () =>
                             props.selectionMode === 'line' &&
-                            selectedHunks.has(hunk);
-                          let isSelected =
+                            selectedHunks().has(hunk);
+                          let isSelected = () =>
                             props.selectionMode === 'hunk' &&
-                            selectedHunks.has(hunk);
+                            selectedHunks().has(hunk);
 
-                          let buttonSuffix = '';
-                          if (containsSelection) {
-                            buttonSuffix = pluralizeWord(
-                              props.selectedRows.size,
-                              'Selected Line',
-                              'Selected Lines'
-                            );
-                          } else {
-                            // When there are zero selections, we want the
-                            // button to say "Stage Hunk" rather than "Stage
-                            // Hunks" — so we pretend zero and one are the
-                            // same.
-                            buttonSuffix = pluralizeWord(
-                              selectedHunks.size || 1,
-                              'Hunk',
-                              'Hunks'
-                            );
-                          }
-                          let toggleSelectionLabel = `${toggleVerb} ${buttonSuffix}`;
-                          let discardSelectionLabel = `Discard ${buttonSuffix}`;
+                          let buttonSuffix = () =>
+                            containsSelection()
+                              ? pluralizeWord(
+                                  props.selectedRows.size,
+                                  'Selected Line',
+                                  'Selected Lines'
+                                )
+                              : pluralizeWord(
+                                  selectedHunks().size || 1,
+                                  'Hunk',
+                                  'Hunks'
+                                );
 
-                          let startPoint = hunk.getRange().start;
-                          let startRange = new Range(startPoint, startPoint);
+                          let startRange = () => {
+                            let startPoint = hunk.getRange().start;
+                            return new Range(startPoint, startPoint);
+                          };
 
                           return (
                             <Marker
                               data-key={`hunkHeader-${index()}`}
-                              bufferRange={startRange}
+                              bufferRange={startRange()}
                               invalidate="never"
                             >
                               <Decoration
@@ -1431,18 +1436,21 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                                 <HunkHeaderView
                                   refTarget={refEditor()?.getElement()}
                                   hunk={hunk}
-                                  isSelected={isSelected}
+                                  isSelected={isSelected()}
                                   stagingStatus={props.stagingStatus}
                                   selectionMode="line"
-                                  toggleSelectionLabel={toggleSelectionLabel}
-                                  discardSelectionLabel={discardSelectionLabel}
+                                  toggleSelectionLabel={`${toggleVerb()} ${buttonSuffix()}`}
+                                  discardSelectionLabel={`Discard ${buttonSuffix()}`}
                                   toggleSelection={() =>
-                                    toggleHunkSelection(hunk, containsSelection)
+                                    toggleHunkSelection(
+                                      hunk,
+                                      containsSelection()
+                                    )
                                   }
                                   discardSelection={() =>
                                     discardHunkSelection(
                                       hunk,
-                                      containsSelection
+                                      containsSelection()
                                     )
                                   }
                                   mouseDown={didMouseDownOnHeader}
@@ -1461,7 +1469,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
 
             {/* LINE DECORATIONS (green/red backgrounds for deletions/additions) */}
             <Show when={lineDecorationRanges().length > 0}>
-              <MarkerLayer handleLayer={setLineDecorationsLayer}>
+              <MarkerLayer>
                 <For each={lineDecorationRanges()}>
                   {(range) => <Marker bufferRange={range} invalidate="never" />}
                 </For>
@@ -1476,9 +1484,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
 
             {/* ADDITION LAYER DECORATIONS */}
             <DecorationsForLayer
-              layer={
-                /** @type {import('atom').MarkerLayer} */ props.multiFilePatch.getAdditionLayer()
-              }
+              layer={props.multiFilePatch.getAdditionLayer()}
               class="github-FilePatchView-line--added"
               icon={true}
               line={true}
@@ -1507,7 +1513,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
           <p class="github-FilePatchView-message icon icon-info">
             No changes to display
           </p>
-          ;
         </Show>
       </main>
     </div>

@@ -10,7 +10,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_accumulators_accumulator = require('./accumulator.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
@@ -49,7 +49,7 @@ require('../utils/timer.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>RSA: Exists`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[ReviewSummariesAccumulator]', {
+const CONSOLE = new lib_utils_console('[ReviewSummariesAccumulator]', {
   enabled: DEBUG
 });
 const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST = lib_graphql_index.graphql(`

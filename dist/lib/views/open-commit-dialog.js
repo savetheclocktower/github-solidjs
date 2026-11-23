@@ -7,8 +7,9 @@ var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
-var tabGroup = require('../../tab-group.js');
+var lib_tabGroup = require('../tab-group.js');
 var lib_views_dialogView = require('./dialog-view.js');
 var lib_views_tabbable = require('./tabbable.js');
 require('@electron/remote');
@@ -50,7 +51,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -89,23 +90,16 @@ function OpenCommitDialog(rawProps) {
   const props = solid.mergeProps({
     inProgress: false
   }, rawProps);
-  const [acceptEnabled, setAcceptEnabled] = solid.createSignal(false);
-  const didChange = () => {
-    let enabled = !buffer.isEmpty();
-    if (acceptEnabled() !== enabled) {
-      setAcceptEnabled(enabled);
-    }
-  };
   const accept = () => {
+    if (!acceptEnabled()) return;
     let text = buffer.getText();
     if (text.length === 0) return Promise.resolve();
     return props.request.accept(text);
   };
   const buffer = new atom.TextBuffer();
-  const sub = buffer.onDidChange(didChange);
-  const tabGroup$1 = new tabGroup.TabGroup();
-  solid.onMount(() => tabGroup$1.autofocus());
-  solid.onCleanup(() => sub?.dispose());
+  const acceptEnabled = lib_hooks_useModelValue.useModelValue(() => buffer, buffer => !buffer.isEmpty(), (buffer, cb) => buffer.onDidChange(cb));
+  const tabGroup = new lib_tabGroup();
+  solid.onMount(() => tabGroup.autofocus());
   return solid.createComponent(lib_views_dialogView, {
     get acceptEnabled() {
       return acceptEnabled();
@@ -116,7 +110,7 @@ function OpenCommitDialog(rawProps) {
     get cancel() {
       return props.request.cancel;
     },
-    tabGroup: tabGroup$1,
+    tabGroup: tabGroup,
     get inProgress() {
       return props.inProgress;
     },
@@ -127,7 +121,7 @@ function OpenCommitDialog(rawProps) {
       var _el$ = _tmpl$();
         _el$.firstChild;
       web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
-        tabGroup: tabGroup$1,
+        tabGroup: tabGroup,
         autofocus: true,
         mini: true,
         buffer: buffer

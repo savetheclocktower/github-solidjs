@@ -17,10 +17,31 @@ import { equalSets, isTextEditor } from '../helpers';
 import ChangedFileItem from '../items/changed-file-item';
 import MultiFilePatchView, {
   ItemType,
+  type MultiFilePatchViewProps,
   ReviewCommentThread
 } from '../views/multi-file-patch-view';
 
-export interface MultiFilePatchControllerProps {
+/**
+ * Props `MultiFilePatchView` takes that this controller doesn't supply
+ * itself; they reach the view through `{...props}`. Listed explicitly so
+ * it's clear what passes through.
+ */
+type ForwardedViewProps = Partial<
+  Pick<
+    MultiFilePatchViewProps,
+    | 'initChangedFilePath'
+    | 'initChangedFilePosition'
+    | 'onOpenFilesTab'
+    | 'refEditor'
+    | 'endpoint'
+    | 'owner'
+    | 'repo'
+    | 'number'
+    | 'workdirPath'
+  >
+>;
+
+export interface MultiFilePatchControllerProps extends ForwardedViewProps {
   repository: Repository;
   multiFilePatch: MultiFilePatch;
   stagingStatus?: 'staged' | 'unstaged';

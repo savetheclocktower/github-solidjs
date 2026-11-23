@@ -3134,8 +3134,15 @@ var QueryClient = class extends QueryClient$1 {
   }
 };
 
+// src/queryOptions.ts
+function queryOptions(options) {
+  return options;
+}
+
 exports.QueryClient = QueryClient;
 exports.QueryClientProvider = QueryClientProvider;
+exports.createStore = createStore;
+exports.queryOptions = queryOptions;
 exports.useInfiniteQuery = useInfiniteQuery;
 exports.useMutation = useMutation;
 exports.useQuery = useQuery;

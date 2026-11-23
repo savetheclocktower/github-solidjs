@@ -13,7 +13,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../models/enableable-operation.js');
 require('../../git-shell-out-strategy.js');
@@ -86,7 +86,7 @@ require('../shared/keytar-strategy.js');
 var _tmpl$ = /*#__PURE__*/web.template(`<p>ARC: is PR`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>Loading…`);
 const DEBUG = false;
-const CONSOLE = new lib_utils_console.Console('[AggregatedReviewsContainer]', {
+const CONSOLE = new lib_utils_console('[AggregatedReviewsContainer]', {
   enabled: DEBUG
 });
 const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST = lib_graphql_index.graphql(`

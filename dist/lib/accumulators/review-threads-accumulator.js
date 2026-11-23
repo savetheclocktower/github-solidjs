@@ -7,7 +7,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_accumulators_accumulator = require('./accumulator.js');
 var lib_accumulators_reviewCommentsAccumulator = require('./review-comments-accumulator.js');
 var solid = require('../../solid.js');
@@ -48,7 +48,7 @@ require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[ReviewThreadsAccumulator]', {
+const CONSOLE = new lib_utils_console('[ReviewThreadsAccumulator]', {
   enabled: DEBUG
 });
 const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST = lib_graphql_index.graphql(`

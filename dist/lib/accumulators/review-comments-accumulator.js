@@ -8,7 +8,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_accumulators_accumulator = require('./accumulator.js');
 var solid = require('../../solid.js');
 require('../mutations/add-reaction.js');
@@ -38,16 +38,16 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
-require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../../graphql.web.js');
 require('../utils/timer.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[ReviewCommentsAccumulator]', {
+const CONSOLE = new lib_utils_console('[ReviewCommentsAccumulator]', {
   enabled: DEBUG
 });
 const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`

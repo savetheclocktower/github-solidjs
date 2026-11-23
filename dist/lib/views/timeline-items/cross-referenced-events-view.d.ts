@@ -7,10 +7,6 @@ export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").Tada
         login: string;
         avatarUrl: string;
     } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
         __typename?: "Mannequin" | undefined;
         login: string;
         avatarUrl: string;
@@ -22,20 +18,12 @@ export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").Tada
         __typename?: "User" | undefined;
         login: string;
         avatarUrl: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
+        login: string;
+        avatarUrl: string;
     } | null;
     source: ({
-        __typename: "PullRequest";
-        repository: {
-            name: string;
-            owner: {
-                __typename?: "Organization" | undefined;
-                login: string;
-            } | {
-                __typename?: "User" | undefined;
-                login: string;
-            };
-        };
-    } | {
         __typename: "Issue";
         repository: {
             name: string;
@@ -47,12 +35,24 @@ export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").Tada
                 login: string;
             };
         };
-    }) & ({
+    } | {
         __typename: "PullRequest";
+        repository: {
+            name: string;
+            owner: {
+                __typename?: "Organization" | undefined;
+                login: string;
+            } | {
+                __typename?: "User" | undefined;
+                login: string;
+            };
+        };
+    }) & ({
+        __typename: "Issue";
         number: number;
         title: string;
         url: string;
-        prState: "OPEN" | "CLOSED" | "MERGED";
+        issueState: "CLOSED" | "OPEN";
         repository: {
             name: string;
             isPrivate: boolean;
@@ -65,11 +65,11 @@ export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").Tada
             };
         };
     } | {
-        __typename: "Issue";
+        __typename: "PullRequest";
         number: number;
         title: string;
         url: string;
-        issueState: "OPEN" | "CLOSED";
+        prState: "CLOSED" | "OPEN" | "MERGED";
         repository: {
             name: string;
             isPrivate: boolean;

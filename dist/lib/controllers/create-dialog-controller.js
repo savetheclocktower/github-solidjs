@@ -6,14 +6,14 @@ var path = require('path');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_packageConfig = require('../package-config.js');
 var lib_views_createDialogView = require('../views/create-dialog-view.js');
-require('../hooks/use-model-value.js');
 require('../../web.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
-require('../../tab-group.js');
+require('../tab-group.js');
 require('../views/dialog-view.js');
 require('../atom/commands.js');
 require('../atom/panel.js');
@@ -43,7 +43,7 @@ require('../../index3.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
-require('../../console.js');
+require('../utils/console.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
@@ -75,6 +75,11 @@ function CreateDialogController(props) {
   const sourceRemoteNameBuffer = new atom.TextBuffer({
     text: sourceRemoteName()
   });
+  const hasText = buffer => lib_hooks_useModelValue.useModelValue(() => buffer, b => !b.isEmpty(), (b, onChange) => b.onDidChange(onChange));
+  const hasRepoName = hasText(repoNameBuffer);
+  const hasLocalPath = hasText(localPathBuffer);
+  const hasSourceRemoteName = hasText(sourceRemoteNameBuffer);
+  const acceptEnabled = () => hasRepoName() && hasLocalPath() && hasSourceRemoteName() && props.user !== null;
   // Sync the contents of the source remote name buffer with the config
   // setting.
   solid.createEffect(solid.on(sourceRemoteName, value => {
@@ -85,10 +90,6 @@ function CreateDialogController(props) {
   solid.createEffect(solid.on(() => props.user, () => recheckAcceptEnablement(), {
     defer: true
   }));
-  const acceptIsEnabled = () => {
-    return !repoNameBuffer.isEmpty() && !localPathBuffer.isEmpty() && !sourceRemoteNameBuffer.isEmpty() && props.user !== null;
-  };
-  const [acceptEnabled, setAcceptEnabled] = solid.createSignal(acceptIsEnabled());
   const [selectedVisibility, setSelectedVisibility] = solid.createSignal('PUBLIC');
   const modified = {
     repoName: false,
@@ -105,7 +106,6 @@ function CreateDialogController(props) {
       }
       modified.localPath = false;
     }
-    recheckAcceptEnablement();
   };
   const didChangeOwnerID = ownerID => {
     setSelectedOwnerID(ownerID);
@@ -116,28 +116,17 @@ function CreateDialogController(props) {
       repoNameBuffer.setText(path.basename(localPathBuffer.getText()));
       modified.repoName = false;
     }
-    recheckAcceptEnablement();
   };
   const didChangeVisibility = visibility => {
     setSelectedVisibility(visibility);
-  };
-  const didChangeSourceRemoteName = () => {
-    writeSourceRemoteNameSetting();
-    recheckAcceptEnablement();
   };
   const writeSourceRemoteNameSetting = () => {
     if (sourceRemoteName() !== sourceRemoteNameBuffer.getText()) {
       config.set(lib_packageConfig.configKey('sourceRemoteName'), sourceRemoteNameBuffer.getText());
     }
   };
-  const recheckAcceptEnablement = () => {
-    let nextEnablement = acceptIsEnabled();
-    if (nextEnablement !== acceptEnabled()) {
-      setAcceptEnabled(nextEnablement);
-    }
-  };
   const accept = () => {
-    if (!acceptIsEnabled()) return;
+    if (!acceptEnabled()) return;
     if (!props.user) return;
     let ownerID = selectedOwnerID() !== '' ? selectedOwnerID() : props.user.id;
     return props.request.accept({
@@ -149,7 +138,7 @@ function CreateDialogController(props) {
       sourceRemoteName: sourceRemoteNameBuffer.getText()
     });
   };
-  const subs = new eventKit.eventKitExports.CompositeDisposable(repoNameBuffer.onDidChange(didChangeRepoName), localPathBuffer.onDidChange(didChangeLocalPath), sourceRemoteNameBuffer.onDidChange(didChangeSourceRemoteName));
+  const subs = new eventKit.eventKitExports.CompositeDisposable(repoNameBuffer.onDidChange(didChangeRepoName), localPathBuffer.onDidChange(didChangeLocalPath), sourceRemoteNameBuffer.onDidChange(writeSourceRemoteNameSetting));
   solid.onCleanup(() => subs.dispose());
   return solid.createComponent(lib_views_createDialogView, solid.mergeProps({
     get selectedOwnerID() {

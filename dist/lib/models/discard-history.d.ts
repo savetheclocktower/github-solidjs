@@ -58,10 +58,10 @@ export default class DiscardHistory {
     clearHistory(partialDiscardFilePath?: string | null): void;
     updateHistory(history: SerializedDiscardHistory): void;
     createHistoryBlob(): Promise<string | null>;
-    storeBeforeAndAfterBlobs(filePaths: string[], isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown, partialDiscardFilePath?: string | null): Promise<{
+    storeBeforeAndAfterBlobs(filePaths: string[], isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown, partialDiscardFilePath?: string | null): Promise<TentativeWholeFileHistory | {
         beforeSha: string;
         afterSha: string;
-    } | TentativeWholeFileHistory | null>;
+    } | null>;
     storeBlobsForPartialFileHistory(filePath: string, isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown): Promise<{
         beforeSha: string;
         afterSha: string;

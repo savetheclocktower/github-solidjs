@@ -5,7 +5,7 @@ var solid = require('../../solid.js');
 var lib_containers_githubTabHeaderContainer = require('../containers/github-tab-header-container.js');
 var lib_containers_remoteContainer = require('../containers/remote-container.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_githubBlankNolocal = require('./github-blank-nolocal.js');
 var lib_views_githubBlankUninitialized = require('./github-blank-uninitialized.js');
 var lib_views_githubLoginView = require('./github-login-view.js');
@@ -80,7 +80,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient a
   _tmpl$3 = /*#__PURE__*/web.template(`<p>Temporary (github blank no remote)`),
   _tmpl$4 = /*#__PURE__*/web.template(`<div class=github-Github><div class=github-GitHub-content>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[GitHubTabView]', {
+const CONSOLE = new lib_utils_console('[GitHubTabView]', {
   enabled: DEBUG
 });
 function GitHubTabView(props) {

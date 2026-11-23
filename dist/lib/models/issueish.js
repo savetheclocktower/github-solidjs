@@ -3,7 +3,7 @@
 var moment = require('../../moment.js');
 var url = require('url');
 var lib_helpers = require('../../helpers.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_models_buildStatus = require('./build-status.js');
 require('../../_commonjsHelpers.js');
 require('atom');
@@ -24,7 +24,7 @@ require('../../event-kit.js');
 require('./author.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[Issueish]', {
+const CONSOLE = new lib_utils_console('[Issueish]', {
   enabled: DEBUG
 });
 class Issueish {

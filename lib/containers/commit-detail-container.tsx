@@ -1,15 +1,6 @@
 import { TextEditor } from 'atom';
-import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
-import {
-  createEffect,
-  createSignal,
-  Match,
-  on,
-  onCleanup,
-  Ref,
-  Switch
-} from 'solid-js';
+import { createSignal, Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
@@ -23,6 +14,7 @@ import type {
   CommitDetailItemViewParams,
   CommitDetailItemViewProps
 } from '../items/commit-detail-item-view';
+import type { RefCallback } from '../utils/types';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 
@@ -33,7 +25,7 @@ export type CommitDetailContainerProps = CommitDetailItemViewProps &
     itemType: ItemType;
     workingDirectory: string;
     /** Receives the diff's text editor once it renders. */
-    refEditor?: Ref<TextEditor>;
+    refEditor?: RefCallback<TextEditor>;
   };
 
 export interface CommitDetailContainerData {
@@ -46,13 +38,6 @@ export interface CommitDetailContainerData {
 export default function CommitDetailContainer(
   props: CommitDetailContainerProps
 ) {
-  const [_key, setKey] = createSignal(0);
-  let sub = new CompositeDisposable();
-
-  const forceUpdate = () => setKey((k) => k + 1);
-
-  onCleanup(() => sub?.dispose());
-
   const fetchData = async (
     repository: Repository
   ): Promise<CommitDetailContainerData> => {
@@ -87,51 +72,6 @@ export default function CommitDetailContainer(
 
   let observer = new ModelObserver({ fetchData, didUpdate });
   observer.setActiveModel(props.repository);
-
-  createEffect(
-    on(commitData, (data, prevData) => {
-      sub.dispose();
-      if (!data) return;
-      if (data.commit?.isPresent() && data.commit !== prevData?.commit) {
-        let disposables = data.commit
-          .getMultiFileDiff()
-          .getFilePatches()
-          .map((fp) => {
-            return fp.onDidChangeRenderStatus(() => forceUpdate());
-          });
-        sub = new CompositeDisposable(...disposables);
-      }
-    })
-  );
-
-  // const renderResult = (data: CommitDetailContainerData) => {
-  //   console.log('[CommitDetailContainer] renderResult:', data);
-  //   if (!data) return null;
-  //   const currentCommit = data?.commit;
-  //   if (currentCommit !== lastCommit) {
-  //     sub.dispose();
-  //     if (currentCommit?.isPresent()) {
-  //       let disposables = currentCommit
-  //         .getMultiFileDiff()
-  //         .getFilePatches()
-  //         .map((fp) => {
-  //           return fp.onDidChangeRenderStatus(() => forceUpdate());
-  //         });
-  //       sub = new CompositeDisposable(...disposables);
-  //     }
-  //     lastCommit = currentCommit;
-  //   }
-  //
-  //   if (
-  //     props.repository.isLoading() ||
-  //     data === null ||
-  //     !data.commit.isPresent()
-  //   ) {
-  //     return <LoadingView />;
-  //   }
-  //
-  //   return <CommitDetailController {...data} {...props} />;
-  // };
 
   let readyToShow = () => {
     let data = commitData();

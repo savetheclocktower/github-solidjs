@@ -25,6 +25,123 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
         edges: ({
             cursor: string;
             node: {
+                __typename: "ClosedEvent";
+            } | {
+                __typename: "ConvertToDraftEvent";
+            } | {
+                __typename: "CrossReferencedEvent";
+                id: string;
+                referencedAt: string;
+                isCrossRepository: boolean;
+                actor: {
+                    __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | null;
+                source: ({
+                    __typename: "Issue";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                } | {
+                    __typename: "PullRequest";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                }) & ({
+                    __typename: "Issue";
+                    number: number;
+                    title: string;
+                    url: string;
+                    issueState: "CLOSED" | "OPEN";
+                    repository: {
+                        name: string;
+                        isPrivate: boolean;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                } | {
+                    __typename: "PullRequest";
+                    number: number;
+                    title: string;
+                    url: string;
+                    prState: "CLOSED" | "OPEN" | "MERGED";
+                    repository: {
+                        name: string;
+                        isPrivate: boolean;
+                        owner: {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        };
+                    };
+                });
+            } | {
+                __typename: "MergedEvent";
+                actor: {
+                    __typename?: "Bot" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | null;
+                commit: {
+                    oid: string;
+                } | null;
+                mergeRefName: string;
+                createdAt: string;
+            } | {
                 __typename: "PullRequestCommit";
                 commit: {
                     id: string;
@@ -53,6 +170,10 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     messageHeadlineHTML: string;
                     commitUrl: string;
                 };
+            } | {
+                __typename: "ReadyForReviewEvent";
+            } | {
+                __typename: "ReviewDismissedEvent";
             } | {
                 __typename: "AddedToMergeQueueEvent";
             } | {
@@ -86,102 +207,13 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "BlockingRemovedEvent";
             } | {
-                __typename: "ClosedEvent";
-            } | {
                 __typename: "CommentDeletedEvent";
             } | {
                 __typename: "ConnectedEvent";
             } | {
-                __typename: "ConvertToDraftEvent";
-            } | {
                 __typename: "ConvertedNoteToIssueEvent";
             } | {
                 __typename: "ConvertedToDiscussionEvent";
-            } | {
-                __typename: "CrossReferencedEvent";
-                id: string;
-                referencedAt: string;
-                isCrossRepository: boolean;
-                actor: {
-                    __typename?: "Bot" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Mannequin" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | null;
-                source: ({
-                    __typename: "PullRequest";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
-                    __typename: "Issue";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                }) & ({
-                    __typename: "PullRequest";
-                    number: number;
-                    title: string;
-                    url: string;
-                    prState: "OPEN" | "CLOSED" | "MERGED";
-                    repository: {
-                        name: string;
-                        isPrivate: boolean;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
-                    __typename: "Issue";
-                    number: number;
-                    title: string;
-                    url: string;
-                    issueState: "OPEN" | "CLOSED";
-                    repository: {
-                        name: string;
-                        isPrivate: boolean;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                });
             } | {
                 __typename: "DemilestonedEvent";
             } | {
@@ -199,10 +231,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     avatarUrl: string;
                     login: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     avatarUrl: string;
                     login: string;
@@ -212,6 +240,10 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     login: string;
                 } | {
                     __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | null;
@@ -231,10 +263,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     avatarUrl: string;
                     login: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     avatarUrl: string;
                     login: string;
@@ -244,6 +272,10 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     login: string;
                 } | {
                     __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | null;
@@ -264,34 +296,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 __typename: "MarkedAsDuplicateEvent";
             } | {
                 __typename: "MentionedEvent";
-            } | {
-                __typename: "MergedEvent";
-                actor: {
-                    __typename?: "Bot" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "Mannequin" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "Organization" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | null;
-                commit: {
-                    oid: string;
-                } | null;
-                mergeRefName: string;
-                createdAt: string;
             } | {
                 __typename: "MilestonedEvent";
             } | {
@@ -316,10 +320,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                                 login: string;
                                 avatarUrl: string;
                             } | {
-                                __typename?: "EnterpriseUserAccount" | undefined;
-                                login: string;
-                                avatarUrl: string;
-                            } | {
                                 __typename?: "Mannequin" | undefined;
                                 login: string;
                                 avatarUrl: string;
@@ -329,6 +329,10 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                                 avatarUrl: string;
                             } | {
                                 __typename?: "User" | undefined;
+                                login: string;
+                                avatarUrl: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
                                 login: string;
                                 avatarUrl: string;
                             } | null;
@@ -349,8 +353,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "PullRequestRevisionMarker";
             } | {
-                __typename: "ReadyForReviewEvent";
-            } | {
                 __typename: "ReferencedEvent";
             } | {
                 __typename: "RemovedFromMergeQueueEvent";
@@ -360,8 +362,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 __typename: "RenamedTitleEvent";
             } | {
                 __typename: "ReopenedEvent";
-            } | {
-                __typename: "ReviewDismissedEvent";
             } | {
                 __typename: "ReviewRequestRemovedEvent";
             } | {

@@ -19,10 +19,12 @@ import Repository from '../models/repository';
 
 import CommitPreviewController from '../controllers/commit-preview-controller';
 
+import { useModelValue } from '../hooks/use-model-value';
 import type {
   CommitPreviewItemViewParams,
   CommitPreviewItemViewProps
 } from '../items/commit-preview-item-view';
+import type { RefCallback } from '../utils/types';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 
@@ -33,7 +35,7 @@ export type CommitPreviewContainerProps = CommitPreviewItemViewProps &
     itemType: ItemType;
 
     destroy(): unknown;
-    refEditor: Ref<TextEditor>;
+    refEditor: RefCallback<TextEditor>;
     refInitialFocus?: Ref<HTMLElement>;
   };
 
@@ -59,16 +61,15 @@ export default function CommitPreviewContainer(
     return emitter.on('did-update-patch', cb);
   };
 
-  let [fetchIsEnabled, setFetchIsEnabled] = createSignal(false);
+  const repoLoading = useModelValue(
+    () => props.repository,
+    (repo) => repo.isLoading(),
+    (repo, cb) => repo.onDidChangeState(cb)
+  );
 
-  props.repository.onDidChangeState(() => {
-    if (!props.repository.isLoading()) {
-      setFetchIsEnabled(true);
-    }
-  });
+  const fetchIsEnabled = () => !repoLoading();
 
-  let fetchData = () => {
-    let repo = props.repository;
+  let fetchData = (repo: Repository) => {
     let builderOpts: Partial<BuildFilePatchOptions> = {
       renderStatusOverrides: renderStatusOverrides()
     };
@@ -91,7 +92,10 @@ export default function CommitPreviewContainer(
     });
   };
 
-  let [data] = createResource(fetchIsEnabled, fetchData);
+  let [data] = createResource(
+    () => (fetchIsEnabled() ? props.repository : false),
+    fetchData
+  );
 
   let currentMultiFilePatch = () => data()?.multiFilePatch;
 

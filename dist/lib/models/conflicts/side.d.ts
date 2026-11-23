@@ -15,7 +15,7 @@ export default class Side {
     getBannerMarker(): DisplayMarker;
     getSource(): Source;
     getBlockMarker(): DisplayMarker;
-    getBlockPosition(): "head" | "tail" | "before" | "after" | undefined;
+    getBlockPosition(): "before" | "after" | "head" | "tail" | undefined;
     getLineCSSClass(): string;
     getBannerCSSClass(): string;
     getBlockCSSClasses(): string;

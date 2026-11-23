@@ -27,11 +27,6 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                     login: string;
                     url: string;
                 } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                    url: string;
-                } | {
                     __typename?: "Mannequin" | undefined;
                     avatarUrl: string;
                     login: string;
@@ -43,6 +38,11 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                     url: string;
                 } | {
                     __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                    url: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;

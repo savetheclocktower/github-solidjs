@@ -92,7 +92,7 @@ class GitPromptServer {
         connection.end(JSON.stringify(answer), 'utf8', resolve);
       });
     } catch (e) {
-      this.emitter.emit('did-cancel', query.pid ? {
+      this.emitter.emit('did-cancel', query?.pid ? {
         handlerPid: query.pid
       } : undefined);
     }

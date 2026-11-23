@@ -10,12 +10,12 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_decoration = require('../atom/decoration.js');
 var lib_atom_gutter = require('../atom/gutter.js');
 var lib_atom_markerLayer = require('../../marker.js');
-var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_patch_file = require('../models/patch/file.js');
 var lib_controllers_commentGutterDecorationController = require('../controllers/comment-gutter-decoration-controller.js');
 var lib_helpers = require('../../helpers.js');
+var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_utils_console = require('../../console.js');
+var lib_utils_console = require('../utils/console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
 var lib_views_filePatchMetaView = require('./file-patch-meta-view.js');
 var lib_views_hunkHeaderView = require('./hunk-header-view.js');
@@ -35,6 +35,8 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
+require('../atom-environment.js');
+require('../hooks/use-model-value.js');
 require('../atom/button.js');
 require('../atom/octicon.js');
 require('../atom/keystroke.js');
@@ -51,8 +53,8 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message i
   _tmpl$9 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">Large diffs are collapsed by default for performance reasons.<br><button class=github-FilePatchView-showDiffButton> Load Diff`),
   _tmpl$0 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-warning">This diff is too large to load at all. Use the command line to view it.`);
 const IS_WINDOWS = process.platform === 'win32';
-const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[MultiFilePatchView]', {
+const DEBUG = false;
+const CONSOLE = new lib_utils_console('[MultiFilePatchView]', {
   enabled: DEBUG
 });
 const executableText = {
@@ -61,23 +63,18 @@ const executableText = {
 };
 const EMPTY_RANGE_AT_START_OF_BUFFER = new atom$1.Range([0, 0], [0, 0]).freeze();
 function DecorationsForLayer(props) {
-  let [{
-    layer
-  }, others] = solid.splitProps(props, ['layer']);
-  let markerCount = () => layer.getMarkerCount();
+  const [local, others] = solid.splitProps(props, ['layer']);
   return solid.createComponent(solid.Show, {
     get when() {
-      return markerCount() > 0;
+      return local.layer.getMarkerCount() > 0 ? local.layer : undefined;
     },
-    fallback: null,
-    get children() {
-      return solid.createComponent(lib_atom_markerLayer.MarkerLayer, {
-        external: layer,
-        get children() {
-          return solid.createComponent(MiscellaneousDecorations, others);
-        }
-      });
-    }
+    keyed: true,
+    children: layer => solid.createComponent(lib_atom_markerLayer.MarkerLayer, {
+      external: layer,
+      get children() {
+        return solid.createComponent(MiscellaneousDecorations, others);
+      }
+    })
   });
 }
 function MiscellaneousDecorations(props) {
@@ -139,9 +136,9 @@ function MiscellaneousDecorations(props) {
   })];
 }
 const ISSUISH_DETAIL_ITEM_REQUIRED_PROPS = ['endpoint', 'owner', 'repo', 'number', 'workdirPath'];
-function isMultiFilePatchViewPropsForIssueishDetailItem(props) {
+function isMultiFilePatchViewPropsForIssueishDetailItem(source) {
   return ISSUISH_DETAIL_ITEM_REQUIRED_PROPS.every(propName => {
-    return props[propName] !== undefined;
+    return source[propName] !== undefined;
   });
 }
 function MultiFilePatchView(rawProps) {
@@ -151,22 +148,15 @@ function MultiFilePatchView(rawProps) {
     reviewCommentsLoading: false,
     reviewCommentThreads: []
   }, rawProps);
-  const {
-    config,
-    keymaps,
-    tooltips,
-    workspace
-  } = lib_atomEnvironment.useAtom();
+  const selectedHunks = solid.createMemo(() => new Set(Array.from(props.selectedRows, row => props.multiFilePatch.getHunkAt(row))));
+  const toggleVerb = () => props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
   const hasRequiredPropsForIssueishDetailItem = () => {
     return isMultiFilePatchViewPropsForIssueishDetailItem(props);
   };
-  let [showDiffIconGutter, setShowDiffIconGutter] = solid.createSignal(false);
-  // let [editor, setEditor] = createSignal<TextEditor>();
+  const showDiffIconGutter = lib_hooks_useConfig.useConfig(lib_packageConfig.configKey('showDiffIconGutter'));
   // The root `div` of this component.
   let refRoot;
   const [refEditor, setRefEditor] = solid.createSignal();
-  // let refEditor: TextEditor | undefined;
-  let subs = new eventKit.eventKitExports.CompositeDisposable();
   let mouseSelectionInProgress = false;
   let lastMouseMoveLine = null;
   let nextSelectionMode = null;
@@ -178,15 +168,12 @@ function MultiFilePatchView(rawProps) {
   let lastSelectionIndex = null;
   solid.onMount(() => {
     window.addEventListener('mouseup', didMouseUp);
-    let [firstPatch] = props.multiFilePatch.getFilePatches();
-    let [firstHunk] = firstPatch.getHunks();
-    if (!firstHunk) return null;
-    nextSelectionMode = 'hunk';
-    let editor = refEditor();
-    editor?.setSelectedBufferRange(firstHunk.getRange());
-    subs.add(config.onDidChange(lib_packageConfig.configKey('showDiffIconGutter'), ({
-      newValue
-    }) => setShowDiffIconGutter(newValue)));
+    const editor = refEditor();
+    const firstHunk = props.multiFilePatch.getFilePatches()[0]?.getHunks()[0];
+    if (editor && firstHunk) {
+      nextSelectionMode = 'hunk';
+      editor.setSelectedBufferRange(firstHunk.getRange());
+    }
     if (props.initChangedFilePath && (props.initChangedFilePosition ?? 0) >= 0) {
       scrollToFile({
         changedFilePath: props.initChangedFilePath,
@@ -194,35 +181,30 @@ function MultiFilePatchView(rawProps) {
       });
     }
     if (props.onOpenFilesTab) {
-      subs.add(props.onOpenFilesTab(scrollToFile));
-    }
-    if (props.refEditor && !!editor) {
-      lib_helpers.assignRef(props.refEditor, editor);
+      const openFilesTabSub = props.onOpenFilesTab(scrollToFile);
+      solid.onCleanup(() => openFilesTabSub.dispose());
     }
   });
   solid.onCleanup(() => {
     window.removeEventListener('mouseup', didMouseUp);
-    subs.dispose();
-    performance.clearMarks();
-    performance.clearMeasures();
   });
-  // TODO: The React version had the ability to assign a marker layer to a
-  // `RefHolder`. I don't see where this was actually used. So I might take
-  // this out if I can't figure out a purpose for it.
-  const [_lineDecorationsLayer, setLineDecorationsLayer] = solid.createSignal();
-  solid.createEffect(solid.on(() => props.multiFilePatch, (prev, curr) => {
-    if (prev !== curr) nextSelectionMode = null;
+  // Once the parent has re-rendered in response to a selection change, forget
+  // the pending mode we were keeping track of.
+  solid.createEffect(solid.on(() => props.selectedRows, () => {
+    nextSelectionMode = null;
+  }, {
+    defer: true
   }));
-  subs.add(props.onWillUpdatePatch(() => {
-    if (!refEditor) return;
+  const handleWillUpdatePatch = () => {
+    const editor = refEditor();
+    if (!editor) return;
     suppressChanges = true;
     lastSelectionIndex = props.multiFilePatch.getMaxSelectionIndex(props.selectedRows);
-    // @ts-ignore
-    lastScrollTop = refEditor().getElement().getScrollTop();
-    // @ts-ignore
-    lastScrollLeft = refEditor().getElement().getScrollLeft();
-  }), props.onDidUpdatePatch(nextPatch => {
-    let editor = refEditor();
+    lastScrollTop = editor.getElement().getScrollTop();
+    lastScrollLeft = editor.getElement().getScrollLeft();
+  };
+  const handleDidUpdatePatch = nextPatch => {
+    const editor = refEditor();
     if (!editor) return;
     if (lastSelectionIndex !== null) {
       const nextSelectionRange = nextPatch.getSelectionRangeForIndex(lastSelectionIndex);
@@ -237,16 +219,18 @@ function MultiFilePatchView(rawProps) {
       }
     }
     if (lastScrollTop !== null) {
-      // @ts-ignore
-      refEditor().getElement().setScrollTop(lastScrollTop);
+      editor.getElement().setScrollTop(lastScrollTop);
     }
     if (lastScrollLeft !== null) {
-      // @ts-ignore
-      refEditor().getElement().setScrollLeft(lastScrollLeft);
+      editor.getElement().setScrollLeft(lastScrollLeft);
     }
     suppressChanges = false;
     didChangeSelectedRows();
-  }));
+  };
+  const willUpdateSub = solid.untrack(() => props.onWillUpdatePatch(handleWillUpdatePatch));
+  solid.onCleanup(() => willUpdateSub.dispose());
+  const didUpdateSub = solid.untrack(() => props.onDidUpdatePatch(handleDidUpdatePatch));
+  solid.onCleanup(() => didUpdateSub.dispose());
   const rootClassNames = () => index.classnames('github-FilePatchView', {
     [`github-FilePatchView--${props.stagingStatus}`]: props.stagingStatus,
     'github-FilePatchView--blank': !props.multiFilePatch.anyPresent(),
@@ -399,7 +383,6 @@ function MultiFilePatchView(rawProps) {
             const lastColumn = editor.getBuffer().lineLengthForRow(range.start.row - 1);
             nudged = [range.start.row - 1, lastColumn];
           }
-          // @ts-ignore
           newRanges.push([selectionRange.start, nudged]);
         }
         if (!range.end.isEqual(selectionRange.end)) {
@@ -409,7 +392,6 @@ function MultiFilePatchView(rawProps) {
           if (range.end.column === lastColumn) {
             nudged = [range.end.row + 1, 0];
           }
-          // @ts-ignore
           newRanges.push([nudged, selectionRange.end]);
         }
         if (newRanges.length !== 2) {
@@ -631,9 +613,10 @@ function MultiFilePatchView(rawProps) {
     let editor = refEditor();
     if (!editor) return [];
     let seen = new Set();
+    const multiFilePatch = props.multiFilePatch;
     return editor.getSelectedBufferRanges().reduce((acc, range) => {
       for (let row of range.getRows()) {
-        let hunk = props.multiFilePatch.getHunkAt(row);
+        let hunk = multiFilePatch.getHunkAt(row);
         if (!hunk || seen.has(hunk)) continue;
         seen.add(hunk);
         acc.push(callback(hunk));
@@ -702,22 +685,6 @@ function MultiFilePatchView(rawProps) {
       column: 0
     });
   };
-  // const measurePerformance = (action) => {
-  //   // if (
-  //   //   action !== 'update' && action !== 'mount'
-  //   //   && performance.getEntriesByName(`MultiFilePatchView-${action}-start`).length === 0
-  //   // ) return;
-  //   //
-  //   // performance.mark(`MultiFilePatchView-${action}-end`);
-  //   // performance.measure(
-  //   //   `MultiFilePatchView-${action}`,
-  //   //   `MultiFilePatchView-${action}-start`,
-  //   //   `MultiFilePatchView-${action}-end`
-  //   // );
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-start`);
-  //   // performance.clearMarks(`MultiFilePatchView-${action}-end`);
-  //   // performance.clearMeasures(`MultiFilePatchView-${action}`);
-  // };
   return (() => {
     var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild;
@@ -725,7 +692,7 @@ function MultiFilePatchView(rawProps) {
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
-        return isCommitOrIssueishDetailItem() && refRoot;
+        return isCommitOrIssueishDetailItem();
       },
       get children() {
         return solid.createComponent(lib_atom_commands.default, {
@@ -788,7 +755,14 @@ function MultiFilePatchView(rawProps) {
       },
       get children() {
         return solid.createComponent(lib_atom_atomTextEditor.default, {
-          refModel: setRefEditor,
+          ref(r$) {
+            var _ref$2 = props.refInitialFocus;
+            typeof _ref$2 === "function" ? _ref$2(r$) : props.refInitialFocus = r$;
+          },
+          refModel: editor => {
+            setRefEditor(editor);
+            props.refEditor?.(editor);
+          },
           get buffer() {
             return props.multiFilePatch.getBuffer();
           },
@@ -860,7 +834,7 @@ function MultiFilePatchView(rawProps) {
                     }
                     let row = props.multiFilePatch.getBufferRowForDiffPosition(path, position);
                     if (row === null) return null;
-                    let isRowSelected = props.selectedRows.has(row);
+                    const isRowSelected = () => props.selectedRows.has(row);
                     return solid.createComponent(lib_controllers_commentGutterDecorationController, {
                       commentRow: row,
                       get threadId() {
@@ -881,7 +855,9 @@ function MultiFilePatchView(rawProps) {
                       get workdir() {
                         return props.workdirPath;
                       },
-                      extraClasses: isRowSelected ? ['github-FilePatchView-line--selected'] : []
+                      get extraClasses() {
+                        return isRowSelected() ? ['github-FilePatchView-line--selected'] : [];
+                      }
                     });
                   }
                 });
@@ -891,17 +867,28 @@ function MultiFilePatchView(rawProps) {
                 return props.multiFilePatch.getFilePatches();
               },
               children: (filePatch, orderOffset) => {
-                let rs = filePatch.getRenderStatus();
-                let isCollapsed = !rs.isVisible();
-                let isExpandable = rs.isExpandable();
-                let isUnavailable = isCollapsed && !isExpandable;
-                let isEmpty = filePatch.getMarker().getRange().isEmpty();
-                let atEnd = filePatch.getStartRange().start.isEqual(props.multiFilePatch.getBuffer().getEndPosition());
-                let position = isEmpty && atEnd ? 'after' : 'before';
+                // Render status isn't reactive: `collapseFilePatch` and
+                // `expandFilePatch` mutate it and emit an event. Bridge it
+                // into a signal so only this file's blocks update. (Cleanup
+                // runs when `<For>` drops this file patch.)
+                const [renderStatus, setRenderStatus] = solid.createSignal(filePatch.getRenderStatus(), {
+                  equals: false
+                });
+                const renderStatusSub = filePatch.onDidChangeRenderStatus(() => setRenderStatus(filePatch.getRenderStatus()));
+                solid.onCleanup(() => renderStatusSub.dispose());
+                const isCollapsed = () => !renderStatus().isVisible();
+                const isExpandable = () => renderStatus().isExpandable();
+                const isUnavailable = () => isCollapsed() && !isExpandable();
+                // Collapsing or expanding edits the buffer, which can empty
+                // this file patch's marker, so recompute on status changes.
+                const position = () => {
+                  renderStatus();
+                  const isEmpty = filePatch.getMarker().getRange().isEmpty();
+                  const atEnd = filePatch.getStartRange().start.isEqual(props.multiFilePatch.getBuffer().getEndPosition());
+                  return isEmpty && atEnd ? 'after' : 'before';
+                };
                 let symlinkRemovedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
                 let symlinkAddedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
-                const toggleVerb = props.stagingStatus === 'unstaged' ? 'Stage' : 'Unstage';
-                let selectedHunks = new Set(Array.from(props.selectedRows, row => props.multiFilePatch.getHunkAt(row)));
                 const showDiff = () => props.multiFilePatch.expandFilePatch(filePatch);
                 const oldSymlink = () => filePatch.getOldSymlink();
                 const newSymlink = () => filePatch.getNewSymlink();
@@ -913,7 +900,9 @@ function MultiFilePatchView(rawProps) {
                   get children() {
                     return solid.createComponent(lib_atom_decoration, {
                       type: "block",
-                      position: position,
+                      get position() {
+                        return position();
+                      },
                       get order() {
                         return orderOffset();
                       },
@@ -948,7 +937,9 @@ function MultiFilePatchView(rawProps) {
                             didOpenFile(filePatch);
                           },
                           toggleFile: () => props.toggleFile?.(filePatch),
-                          isCollapsed: isCollapsed,
+                          get isCollapsed() {
+                            return isCollapsed();
+                          },
                           triggerCollapse: () => props.multiFilePatch.collapseFilePatch(filePatch),
                           triggerExpand: () => props.multiFilePatch.expandFilePatch(filePatch)
                         }), solid.createComponent(solid.Show, {
@@ -1030,7 +1021,7 @@ function MultiFilePatchView(rawProps) {
                             return solid.createComponent(lib_views_filePatchMetaView, {
                               title: "Mode change",
                               get actionIcon() {
-                                return props.stagingStatus === 'unstaged' ? 'icom-move-down' : 'icon-move-up';
+                                return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
                               },
                               get actionText() {
                                 return props.stagingStatus === 'unstaged' ? 'Stage Mode Change' : 'Unstage Mode Change';
@@ -1067,7 +1058,9 @@ function MultiFilePatchView(rawProps) {
                     });
                   }
                 }), solid.createComponent(solid.Show, {
-                  when: isExpandable,
+                  get when() {
+                    return isExpandable();
+                  },
                   get children() {
                     return solid.createComponent(lib_atom_markerLayer.Marker, {
                       invalidate: "never",
@@ -1080,7 +1073,9 @@ function MultiFilePatchView(rawProps) {
                           get order() {
                             return orderOffset() + 0.1;
                           },
-                          position: position,
+                          get position() {
+                            return position();
+                          },
                           "class": "github-FilePatchView-controlBlock",
                           get children() {
                             var _el$24 = _tmpl$9(),
@@ -1095,7 +1090,9 @@ function MultiFilePatchView(rawProps) {
                     });
                   }
                 }), solid.createComponent(solid.Show, {
-                  when: isUnavailable,
+                  get when() {
+                    return isUnavailable();
+                  },
                   get children() {
                     return solid.createComponent(lib_atom_markerLayer.Marker, {
                       invalidate: "never",
@@ -1108,7 +1105,9 @@ function MultiFilePatchView(rawProps) {
                           get order() {
                             return orderOffset() + 0.1;
                           },
-                          position: position,
+                          get position() {
+                            return position();
+                          },
                           "class": "github-FilePatchView-controlBlock",
                           get children() {
                             return _tmpl$0();
@@ -1124,27 +1123,20 @@ function MultiFilePatchView(rawProps) {
                         return filePatch.getHunks();
                       },
                       children: (hunk, index) => {
-                        let containsSelection = props.selectionMode === 'line' && selectedHunks.has(hunk);
-                        let isSelected = props.selectionMode === 'hunk' && selectedHunks.has(hunk);
-                        let buttonSuffix = '';
-                        if (containsSelection) {
-                          buttonSuffix = lib_helpers.pluralizeWord(props.selectedRows.size, 'Selected Line', 'Selected Lines');
-                        } else {
-                          // When there are zero selections, we want the
-                          // button to say "Stage Hunk" rather than "Stage
-                          // Hunks" — so we pretend zero and one are the
-                          // same.
-                          buttonSuffix = lib_helpers.pluralizeWord(selectedHunks.size || 1, 'Hunk', 'Hunks');
-                        }
-                        let toggleSelectionLabel = `${toggleVerb} ${buttonSuffix}`;
-                        let discardSelectionLabel = `Discard ${buttonSuffix}`;
-                        let startPoint = hunk.getRange().start;
-                        let startRange = new atom$1.Range(startPoint, startPoint);
+                        let containsSelection = () => props.selectionMode === 'line' && selectedHunks().has(hunk);
+                        let isSelected = () => props.selectionMode === 'hunk' && selectedHunks().has(hunk);
+                        let buttonSuffix = () => containsSelection() ? lib_helpers.pluralizeWord(props.selectedRows.size, 'Selected Line', 'Selected Lines') : lib_helpers.pluralizeWord(selectedHunks().size || 1, 'Hunk', 'Hunks');
+                        let startRange = () => {
+                          let startPoint = hunk.getRange().start;
+                          return new atom$1.Range(startPoint, startPoint);
+                        };
                         return solid.createComponent(lib_atom_markerLayer.Marker, {
                           get ["data-key"]() {
                             return `hunkHeader-${index()}`;
                           },
-                          bufferRange: startRange,
+                          get bufferRange() {
+                            return startRange();
+                          },
                           invalidate: "never",
                           get children() {
                             return solid.createComponent(lib_atom_decoration, {
@@ -1159,15 +1151,21 @@ function MultiFilePatchView(rawProps) {
                                     return refEditor()?.getElement();
                                   },
                                   hunk: hunk,
-                                  isSelected: isSelected,
+                                  get isSelected() {
+                                    return isSelected();
+                                  },
                                   get stagingStatus() {
                                     return props.stagingStatus;
                                   },
                                   selectionMode: "line",
-                                  toggleSelectionLabel: toggleSelectionLabel,
-                                  discardSelectionLabel: discardSelectionLabel,
-                                  toggleSelection: () => toggleHunkSelection(hunk, containsSelection),
-                                  discardSelection: () => discardHunkSelection(hunk, containsSelection),
+                                  get toggleSelectionLabel() {
+                                    return `${toggleVerb()} ${buttonSuffix()}`;
+                                  },
+                                  get discardSelectionLabel() {
+                                    return `Discard ${buttonSuffix()}`;
+                                  },
+                                  toggleSelection: () => toggleHunkSelection(hunk, containsSelection()),
+                                  discardSelection: () => discardHunkSelection(hunk, containsSelection()),
                                   mouseDown: didMouseDownOnHeader,
                                   get itemType() {
                                     return props.itemType;
@@ -1188,7 +1186,6 @@ function MultiFilePatchView(rawProps) {
               },
               get children() {
                 return solid.createComponent(lib_atom_markerLayer.MarkerLayer, {
-                  handleLayer: setLineDecorationsLayer,
                   get children() {
                     return [solid.createComponent(solid.For, {
                       get each() {
@@ -1209,7 +1206,7 @@ function MultiFilePatchView(rawProps) {
               }
             }), solid.createComponent(DecorationsForLayer, {
               get layer() {
-                return /** @type {import('atom').MarkerLayer} */props.multiFilePatch.getAdditionLayer();
+                return props.multiFilePatch.getAdditionLayer();
               },
               "class": "github-FilePatchView-line--added",
               icon: true,
@@ -1238,7 +1235,7 @@ function MultiFilePatchView(rawProps) {
         return !props.multiFilePatch.anyPresent();
       },
       get children() {
-        return [_tmpl$(), ";"];
+        return _tmpl$();
       }
     }), null);
     solid.createRenderEffect(() => web.className(_el$, rootClassNames()));

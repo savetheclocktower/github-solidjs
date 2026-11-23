@@ -1,14 +1,7 @@
-import { useQuery } from '@tanstack/solid-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/solid-query';
 import { Disposable, TextEditor } from 'atom';
 import pProps from 'p-props';
-import {
-  Accessor,
-  createResource,
-  Match,
-  Ref,
-  Resource,
-  Switch
-} from 'solid-js';
+import { Accessor, createResource, Match, Resource, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -38,6 +31,7 @@ import { KEYS } from '../queries/keys';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import Console from '../utils/console';
+import { RefCallback } from '../utils/types';
 import ErrorView from '../views/error-view';
 import GithubLoginView from '../views/github-login-view';
 // import GithubLoginView from '../views/github-login-view';
@@ -93,40 +87,8 @@ const QUERY = graphql(
   ]
 );
 
-// interface QueryResult {
-//   repository: GithubRepository & {
-//     issueish: IssueOrPullRequest;
-//     issue?: Issue;
-//     pullRequest?: PullRequest & {
-//       recentCommits: PullRequest['commits'];
-//       countedCommits: undefined;
-//     };
-//   };
-// }
-
 export type QueryResult = ResultOf<typeof QUERY>;
 export type QueryParams = VariablesOf<typeof QUERY>;
-
-// interface QueryParams {
-//   repoOwner: string;
-//   repoName: string;
-//   issueishNumber: number;
-//   timelineCount: number;
-//   timelineCursor?: null | string;
-//   commitCount: number;
-//   commitCursor?: null | string;
-//   reviewCount: number;
-//   reviewCursor?: null | string;
-//   threadCount: number;
-//   threadCursor?: null | string;
-//   commentCount: number;
-//   commentCursor?: null | string;
-//   checkSuiteCount: number;
-//   checkSuiteCursor?: null | string;
-//   checkRunCount: number;
-//   checkRunCursor?: null | string;
-//   [key: string]: unknown;
-// }
 
 interface IssueishDetailContainerProps {
   // Connection
@@ -155,7 +117,7 @@ interface IssueishDetailContainerProps {
 
   // Item context
   itemType: ItemType;
-  refEditor: Ref<TextEditor>;
+  refEditor: RefCallback<TextEditor>;
 }
 
 type AggregatedReviews = {
@@ -165,7 +127,7 @@ type AggregatedReviews = {
   loading: boolean;
 };
 
-function useIssueishDetailContainerQuery(
+function useIssueishDetailContainerQueryWithRefresh(
   token: Resource<Token>,
   params: Accessor<{
     owner: string;
@@ -174,10 +136,11 @@ function useIssueishDetailContainerQuery(
   }>
 ) {
   const client = useGithubClientWithToken(token);
+  const queryClient = useQueryClient();
   const enabled = () => typeof token() === 'string';
 
   const variables = () => {
-    let { owner, repo, issueishNumber } = params?.() ?? {};
+    let { owner, repo, issueishNumber } = params() ?? {};
     return {
       repoOwner: owner,
       repoName: repo,
@@ -199,17 +162,21 @@ function useIssueishDetailContainerQuery(
     };
   };
 
-  return useQuery<QueryResult>(() => {
-    let vars = variables();
-    const parameters = params?.();
-    return {
-      queryKey: KEYS.issueishDetailContainer(parameters),
-      async queryFn() {
-        return await gqlQuery<QueryResult, QueryParams>(client(), QUERY, vars);
-      },
-      enabled: !!parameters && enabled()
-    };
-  });
+  const options = () =>
+    queryOptions({
+      queryKey: KEYS.issueishDetailContainer(params()),
+      queryFn: () =>
+        gqlQuery<QueryResult, QueryParams>(client(), QUERY, variables())
+    });
+
+  const $query = useQuery(() => ({ ...options(), enabled: enabled() }));
+
+  const refresh = async () => {
+    if ($query.isFetching) return;
+    await queryClient.fetchQuery({ ...options(), staleTime: 0, retry: false });
+  };
+
+  return { $query, refresh };
 }
 
 type RepoData = {
@@ -260,7 +227,10 @@ export default function IssueishDetailContainer(
     issueishNumber: props.issueishNumber
   });
 
-  const $query = useIssueishDetailContainerQuery(token, queryVariables);
+  const { $query, refresh } = useIssueishDetailContainerQueryWithRefresh(
+    token,
+    queryVariables
+  );
 
   const retry = () => $query.refetch();
 
@@ -313,10 +283,14 @@ export default function IssueishDetailContainer(
       );
     }
 
+    const isRefreshing = () => $query.isRefetching;
+
     return (
       <IssueishDetailController
         repository={queryResult.repository!}
         {...repoData}
+        refresh={refresh}
+        isRefreshing={isRefreshing()}
         reviewCommentsLoading={loading}
         reviewCommentsTotalCount={totalCount}
         reviewCommentsResolvedCount={resolvedCount}
