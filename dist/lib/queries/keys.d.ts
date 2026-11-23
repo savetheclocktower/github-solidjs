@@ -32,4 +32,5 @@ export declare const KEYS: {
     reviewComments: (prId: string) => string[];
     reviewSummaries: (prId: string) => string[];
     reviewThreads: (prId: string) => string[];
+    commentDecorationsForBranch: (host: string, owner: string, name: string, ref: string) => string[];
 };

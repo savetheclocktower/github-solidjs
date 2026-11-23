@@ -43,6 +43,10 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../controllers/reaction-picker-controller.js');
 require('./reaction-picker-view.js');
+require('./error-view.js');
+require('./github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
 require('./timeline-items/cross-referenced-events-view.js');
 require('./timeline-items/crossed-referenced-event-view.js');
 require('./timeline-items/issue-comment-view.js');
@@ -54,10 +58,6 @@ require('../containers/user-mention-tooltip-container.js');
 require('./issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');
-require('./error-view.js');
-require('./github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-IssueishDetailView native-key-bindings"><div class=github-IssueishDetailView-container><header class=github-IssueishDetailView-header><div class=github-IssueishDetailView-headerColumn><a class=github-IssueishDetailView-avatar><img class=github-IssueishDetailView-avatarImage></a></div><div class="github-IssueishDetailView-headerColumn is-flexible"><div class="github-IssueishDetailView-headerRow is-fullwidth"><a class=github-IssueishDetailView-title></a></div><div class=github-IssueishDetailView-headerRow><a class=github-IssueishDetailView-headerLink title="open on GitHub.com"></a></div></div></header><div class=github-IssueishDetailView-issueBody></div><footer class=github-IssueishDetailView-footer><a class="github-IssueishDetailView-footerLink icon icon-mark-github">`);
 const ISSUE_DETAIL_VIEW_REPOSITORY = lib_graphql_index.graphql(`

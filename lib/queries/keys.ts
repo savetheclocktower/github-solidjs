@@ -82,5 +82,12 @@ export const KEYS = {
   reviewAll: (prId: string) => ['review', prId],
   reviewComments: (prId: string) => ['review', prId, 'comments'],
   reviewSummaries: (prId: string) => ['review', prId, 'summaries'],
-  reviewThreads: (prId: string) => ['review', prId, 'threads']
+  reviewThreads: (prId: string) => ['review', prId, 'threads'],
+
+  commentDecorationsForBranch: (
+    host: string,
+    owner: string,
+    name: string,
+    ref: string
+  ) => ['comment-decorations', host, owner, name, ref]
 };

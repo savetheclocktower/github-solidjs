@@ -22,6 +22,12 @@ const PACKAGE_NAME = packageJson.name;
 function configKey(key) {
   return `${PACKAGE_NAME}.${key}`;
 }
+/**
+ * The gutter that shows review-comment icons. Gutter names are per editor and
+ * shared by every package, so this one is prefixed with the package's name.
+ */
+const COMMENT_ICON_GUTTER = `${PACKAGE_NAME}-comment-icon`;
 
+exports.COMMENT_ICON_GUTTER = COMMENT_ICON_GUTTER;
 exports.PACKAGE_NAME = PACKAGE_NAME;
 exports.configKey = configKey;

@@ -23,3 +23,9 @@ export type PackageConfigKey = keyof typeof packageJson.configSchema;
 export function configKey(key: PackageConfigKey) {
   return `${PACKAGE_NAME}.${key}`;
 }
+
+/**
+ * The gutter that shows review-comment icons. Gutter names are per editor and
+ * shared by every package, so this one is prefixed with the package's name.
+ */
+export const COMMENT_ICON_GUTTER = `${PACKAGE_NAME}-comment-icon`;

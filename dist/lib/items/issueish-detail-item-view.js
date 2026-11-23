@@ -110,6 +110,8 @@ require('../views/issueish-badge.js');
 require('../views/pr-detail-view.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
+require('../containers/pr-changed-files-container.js');
 require('../controllers/multi-file-patch-controller.js');
 require('../views/multi-file-patch-view.js');
 require('../atom/atom-text-editor.js');

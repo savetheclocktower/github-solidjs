@@ -16,6 +16,7 @@ import {
   JSX,
   mergeProps,
   onCleanup,
+  Show,
   untrack,
   useContext
 } from 'solid-js';
@@ -176,17 +177,76 @@ type MarkerProps = BareMarkerProps & {
  * Create a marker within the given context.
  *
  * The marker will attach to the nearest applicable ancestor — either
- * {@link AtomTextEditor} or {@link MarkerLayer}. It is invalid to
- * use this component anywhere it _does not_ eventually descend from
- * one of these two ancestors.
+ * {@link AtomTextEditor} or {@link MarkerLayer}.
+ *
+ * You may also specify either `editor` or `layer` as a prop in order to have
+ * this marker act on an arbitrary editor or layer that already exists.
  */
 export default function Marker(props: MarkerProps) {
-  const layer = useContext(MarkerLayerContext);
-  const editorContextValue = useContext(TextEditorContext);
-  if (!editorContextValue) {
-    throw new Error(`Marker must descend from AtomTextEditor component`);
-  }
-  const { editor } = editorContextValue;
-  const markable = () => layer ?? editor;
-  return <BareMarker {...props} markable={markable()} />;
+  const layerContextValue = useContext(MarkerLayerContext);
+
+  // This is complicated. We can do one of two things in practice:
+  //
+  // * Allow `Marker` to infer both a layer (when it exists) and an editor from
+  //   context.
+  // * Specify both `editor` and `layer` as props (the latter only when
+  //   applicable).
+  //
+  // Things we can't do:
+  //
+  // * User specifies a `layer` but not an `editor`.
+  // * User specifies an `editor` as a prop in a context where we also have a
+  //   layer present in context.
+  //
+  // We have no good way of associating a marker with an editor. In the first
+  // case, we can't derive the correct editor given only the layer. In the
+  // second case, we have no guarantee that the layer relates to the editor —
+  // and a strong hint that it _doesn't_, or else we could infer `editor` from
+  // context and the prop wouldn't be needed.
+  //
+  // When both `layer` and `editor` are specified via prop, we technically are
+  // vulnerable to the same layer/editor mismatch hazard, but we'll allow it as
+  // better than nothing.
+  const layer = untrack(() => {
+    if (props.layer) {
+      if (!props.editor) {
+        throw new Error(
+          "If 'layer' is specified as a prop, 'editor' must also be specified"
+        );
+      }
+      return props.layer;
+    }
+    return layerContextValue ?? null;
+  });
+
+  const editor = untrack(() => {
+    if (props.editor && !props.layer && layerContextValue) {
+      throw new Error(
+        "Marker inside a MarkerLayer can't take an 'editor' prop; pass 'layer' too, or move it outside the MarkerLayer"
+      );
+    }
+    if (props.editor) return props.editor;
+    const editorContextValue = useContext(TextEditorContext);
+    if (!editorContextValue) {
+      throw new Error(
+        `Marker must descend from AtomTextEditor component when the 'editor' prop is omitted`
+      );
+    }
+    return editorContextValue.editor;
+  });
+
+  const editorFromProp = untrack(() => props.editor !== undefined);
+
+  const renderMarker = () => (
+    <BareMarker {...props} markable={layer ?? editor!} />
+  );
+  // When the editor came from a prop, we must declare a context in order to
+  // allow any child `Decoration` component to omit `editor` in turn.
+  return (
+    <Show when={editorFromProp} fallback={renderMarker()}>
+      <TextEditorContext.Provider value={{ editor: editor! }}>
+        {renderMarker()}
+      </TextEditorContext.Provider>
+    </Show>
+  );
 }

@@ -14,6 +14,7 @@ var lib_models_patch_file = require('../models/patch/file.js');
 var lib_controllers_commentGutterDecorationController = require('../controllers/comment-gutter-decoration-controller.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
@@ -36,7 +37,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../atom-environment.js');
-require('../hooks/use-model-value.js');
+require('../items/reviews-item.js');
 require('../atom/button.js');
 require('../atom/octicon.js');
 require('../atom/keystroke.js');
@@ -112,7 +113,7 @@ function MiscellaneousDecorations(props) {
         omitEmptyLastRow: false
       }), solid.createComponent(lib_atom_decoration, {
         type: "gutter",
-        gutterName: "github-comment-icon",
+        gutterName: lib_packageConfig.COMMENT_ICON_GUTTER,
         get ["class"]() {
           return `github-editorCommentGutterIcon empty ${props.class}`;
         },
@@ -793,7 +794,7 @@ function MultiFilePatchView(rawProps) {
               onMouseDown: didMouseDownOnLineNumber,
               onMouseMove: didMouseMoveOnLineNumber
             }), solid.createComponent(lib_atom_gutter, {
-              name: "github-comment-icon",
+              name: lib_packageConfig.COMMENT_ICON_GUTTER,
               priority: 3,
               "class": "comment",
               type: "decorated"
@@ -829,7 +830,7 @@ function MultiFilePatchView(rawProps) {
                       path,
                       position
                     } = comments[0];
-                    if (props.multiFilePatch.getPatchForPath(path)) {
+                    if (position === null || !props.multiFilePatch.getPatchForPath(path)) {
                       return null;
                     }
                     let row = props.multiFilePatch.getBufferRowForDiffPosition(path, position);
@@ -871,11 +872,7 @@ function MultiFilePatchView(rawProps) {
                 // `expandFilePatch` mutate it and emit an event. Bridge it
                 // into a signal so only this file's blocks update. (Cleanup
                 // runs when `<For>` drops this file patch.)
-                const [renderStatus, setRenderStatus] = solid.createSignal(filePatch.getRenderStatus(), {
-                  equals: false
-                });
-                const renderStatusSub = filePatch.onDidChangeRenderStatus(() => setRenderStatus(filePatch.getRenderStatus()));
-                solid.onCleanup(() => renderStatusSub.dispose());
+                const renderStatus = lib_hooks_useModelValue.useModelValue(() => filePatch, patch => patch.getRenderStatus(), (patch, cb) => patch.onDidChangeRenderStatus(cb));
                 const isCollapsed = () => !renderStatus().isVisible();
                 const isExpandable = () => renderStatus().isExpandable();
                 const isUnavailable = () => isCollapsed() && !isExpandable();
@@ -892,201 +889,213 @@ function MultiFilePatchView(rawProps) {
                 const showDiff = () => props.multiFilePatch.expandFilePatch(filePatch);
                 const oldSymlink = () => filePatch.getOldSymlink();
                 const newSymlink = () => filePatch.getNewSymlink();
-                return [solid.createComponent(lib_atom_markerLayer.Marker, {
-                  invalidate: "never",
-                  get bufferRange() {
-                    return filePatch.getStartRange();
+                // `Decoration` reads its options once, so each block keyed on
+                // `position()` below remounts when the position changes. (The
+                // original destroyed and recreated decorations on any option
+                // change.)
+                return [solid.createComponent(solid.Show, {
+                  get when() {
+                    return position();
                   },
-                  get children() {
-                    return solid.createComponent(lib_atom_decoration, {
-                      type: "block",
-                      get position() {
-                        return position();
-                      },
-                      get order() {
-                        return orderOffset();
-                      },
-                      "class": "github-FilePatchView-controlBlock",
-                      get children() {
-                        return [solid.createComponent(lib_views_filePatchHeaderView, {
-                          get itemType() {
-                            return props.itemType;
-                          },
-                          get relPath() {
-                            return filePatch.getPath();
-                          },
-                          get newPath() {
-                            return web.memo(() => filePatch.getStatus() === 'renamed')() ? filePatch.getNewPath() ?? undefined : undefined;
-                          },
-                          get stagingStatus() {
-                            return props.stagingStatus;
-                          },
-                          get isPartiallyStaged() {
-                            return props.isPartiallyStaged;
-                          },
-                          get hasUndoHistory() {
-                            return props.hasUndoHistory;
-                          },
-                          get hasMultipleFileSelections() {
-                            return props.hasMultipleFileSelections;
-                          },
-                          undoLastDiscard: () => undoLastDiscardFromButton(filePatch),
-                          diveIntoMirrorPatch: () => props.diveIntoMirrorPatch?.(filePatch),
-                          openFile: event => {
-                            event.stopImmediatePropagation();
-                            didOpenFile(filePatch);
-                          },
-                          toggleFile: () => props.toggleFile?.(filePatch),
-                          get isCollapsed() {
-                            return isCollapsed();
-                          },
-                          triggerCollapse: () => props.multiFilePatch.collapseFilePatch(filePatch),
-                          triggerExpand: () => props.multiFilePatch.expandFilePatch(filePatch)
-                        }), solid.createComponent(solid.Show, {
-                          get when() {
-                            return filePatch.hasSymlink();
-                          },
-                          get children() {
-                            return solid.createComponent(lib_views_filePatchMetaView, {
-                              get title() {
-                                return titleForFilePatchSymlinkView(filePatch);
-                              },
-                              get actionIcon() {
-                                return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
-                              },
-                              get actionText() {
-                                return props.stagingStatus === 'unstaged' ? 'Stage Symlink Change' : 'Unstage Symlink Change';
-                              },
-                              get itemType() {
-                                return props.itemType;
-                              },
-                              action: () => props.toggleSymlinkChange?.(filePatch),
-                              get children() {
-                                return [solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!oldSymlink())() && newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink changed", (() => {
-                                      var _el$4 = _tmpl$3(),
-                                        _el$5 = _el$4.firstChild,
-                                        _el$6 = _el$5.nextSibling;
-                                      web.className(_el$4, symlinkRemovedClassNames);
-                                      web.insert(_el$6, oldSymlink);
-                                      return _el$4;
-                                    })(), (() => {
-                                      var _el$7 = _tmpl$4(),
-                                        _el$8 = _el$7.firstChild,
-                                        _el$9 = _el$8.nextSibling;
-                                      web.className(_el$7, symlinkAddedClassNames);
-                                      web.insert(_el$9, newSymlink);
-                                      return _el$7;
-                                    })(), "."];
-                                  }
-                                }), solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!oldSymlink())() && !newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink", (() => {
-                                      var _el$0 = _tmpl$5(),
-                                        _el$1 = _el$0.firstChild,
-                                        _el$10 = _el$1.nextSibling;
-                                      web.insert(_el$10, oldSymlink);
-                                      return _el$0;
-                                    })(), "deleted."];
-                                  }
-                                }), solid.createComponent(solid.Show, {
-                                  get when() {
-                                    return web.memo(() => !!!oldSymlink())() && newSymlink();
-                                  },
-                                  get children() {
-                                    return ["Symlink", (() => {
-                                      var _el$11 = _tmpl$6(),
-                                        _el$12 = _el$11.firstChild,
-                                        _el$13 = _el$12.nextSibling;
-                                      web.insert(_el$13, newSymlink);
-                                      return _el$11;
-                                    })(), "created."];
-                                  }
-                                })];
-                              }
-                            });
-                          }
-                        }), solid.createComponent(solid.Show, {
-                          get when() {
-                            return filePatch.didChangeExecutableMode();
-                          },
-                          get children() {
-                            return solid.createComponent(lib_views_filePatchMetaView, {
-                              title: "Mode change",
-                              get actionIcon() {
-                                return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
-                              },
-                              get actionText() {
-                                return props.stagingStatus === 'unstaged' ? 'Stage Mode Change' : 'Unstage Mode Change';
-                              },
-                              get itemType() {
-                                return props.itemType;
-                              },
-                              action: () => props.toggleModeChange?.(filePatch),
-                              get children() {
-                                return ["File changed mode", (() => {
-                                  var _el$14 = _tmpl$7(),
-                                    _el$15 = _el$14.firstChild,
-                                    _el$18 = _el$15.nextSibling,
-                                    _el$16 = _el$18.nextSibling,
-                                    _el$17 = _el$16.nextSibling;
-                                  web.insert(_el$14, () => executableText[filePatch.getOldMode()], _el$18);
-                                  web.insert(_el$17, () => filePatch.getOldMode());
-                                  return _el$14;
-                                })(), (() => {
-                                  var _el$19 = _tmpl$8(),
-                                    _el$20 = _el$19.firstChild,
-                                    _el$23 = _el$20.nextSibling,
-                                    _el$21 = _el$23.nextSibling,
-                                    _el$22 = _el$21.nextSibling;
-                                  web.insert(_el$19, () => executableText[filePatch.getNewMode()], _el$23);
-                                  web.insert(_el$22, () => filePatch.getNewMode());
-                                  return _el$19;
-                                })()];
-                              }
-                            });
-                          }
-                        })];
-                      }
-                    });
-                  }
+                  keyed: true,
+                  children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
+                    invalidate: "never",
+                    get bufferRange() {
+                      return filePatch.getStartRange();
+                    },
+                    get children() {
+                      return solid.createComponent(lib_atom_decoration, {
+                        type: "block",
+                        position: pos,
+                        get order() {
+                          return orderOffset();
+                        },
+                        "class": "github-FilePatchView-controlBlock",
+                        get children() {
+                          return [solid.createComponent(lib_views_filePatchHeaderView, {
+                            get itemType() {
+                              return props.itemType;
+                            },
+                            get relPath() {
+                              return filePatch.getPath();
+                            },
+                            get newPath() {
+                              return web.memo(() => filePatch.getStatus() === 'renamed')() ? filePatch.getNewPath() ?? undefined : undefined;
+                            },
+                            get stagingStatus() {
+                              return props.stagingStatus;
+                            },
+                            get isPartiallyStaged() {
+                              return props.isPartiallyStaged;
+                            },
+                            get hasUndoHistory() {
+                              return props.hasUndoHistory;
+                            },
+                            get hasMultipleFileSelections() {
+                              return props.hasMultipleFileSelections;
+                            },
+                            undoLastDiscard: () => undoLastDiscardFromButton(filePatch),
+                            diveIntoMirrorPatch: () => props.diveIntoMirrorPatch?.(filePatch),
+                            openFile: event => {
+                              event.stopImmediatePropagation();
+                              didOpenFile(filePatch);
+                            },
+                            toggleFile: () => props.toggleFile?.(filePatch),
+                            get isCollapsed() {
+                              return isCollapsed();
+                            },
+                            triggerCollapse: () => props.multiFilePatch.collapseFilePatch(filePatch),
+                            triggerExpand: () => props.multiFilePatch.expandFilePatch(filePatch)
+                          }), solid.createComponent(solid.Show, {
+                            get when() {
+                              return filePatch.hasSymlink();
+                            },
+                            get children() {
+                              return solid.createComponent(lib_views_filePatchMetaView, {
+                                get title() {
+                                  return titleForFilePatchSymlinkView(filePatch);
+                                },
+                                get actionIcon() {
+                                  return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
+                                },
+                                get actionText() {
+                                  return props.stagingStatus === 'unstaged' ? 'Stage Symlink Change' : 'Unstage Symlink Change';
+                                },
+                                get itemType() {
+                                  return props.itemType;
+                                },
+                                action: () => props.toggleSymlinkChange?.(filePatch),
+                                get children() {
+                                  return [solid.createComponent(solid.Show, {
+                                    get when() {
+                                      return web.memo(() => !!oldSymlink())() && newSymlink();
+                                    },
+                                    get children() {
+                                      return ["Symlink changed", (() => {
+                                        var _el$4 = _tmpl$3(),
+                                          _el$5 = _el$4.firstChild,
+                                          _el$6 = _el$5.nextSibling;
+                                        web.className(_el$4, symlinkRemovedClassNames);
+                                        web.insert(_el$6, oldSymlink);
+                                        return _el$4;
+                                      })(), (() => {
+                                        var _el$7 = _tmpl$4(),
+                                          _el$8 = _el$7.firstChild,
+                                          _el$9 = _el$8.nextSibling;
+                                        web.className(_el$7, symlinkAddedClassNames);
+                                        web.insert(_el$9, newSymlink);
+                                        return _el$7;
+                                      })(), "."];
+                                    }
+                                  }), solid.createComponent(solid.Show, {
+                                    get when() {
+                                      return web.memo(() => !!oldSymlink())() && !newSymlink();
+                                    },
+                                    get children() {
+                                      return ["Symlink", (() => {
+                                        var _el$0 = _tmpl$5(),
+                                          _el$1 = _el$0.firstChild,
+                                          _el$10 = _el$1.nextSibling;
+                                        web.insert(_el$10, oldSymlink);
+                                        return _el$0;
+                                      })(), "deleted."];
+                                    }
+                                  }), solid.createComponent(solid.Show, {
+                                    get when() {
+                                      return web.memo(() => !!!oldSymlink())() && newSymlink();
+                                    },
+                                    get children() {
+                                      return ["Symlink", (() => {
+                                        var _el$11 = _tmpl$6(),
+                                          _el$12 = _el$11.firstChild,
+                                          _el$13 = _el$12.nextSibling;
+                                        web.insert(_el$13, newSymlink);
+                                        return _el$11;
+                                      })(), "created."];
+                                    }
+                                  })];
+                                }
+                              });
+                            }
+                          }), solid.createComponent(solid.Show, {
+                            get when() {
+                              return filePatch.didChangeExecutableMode();
+                            },
+                            get children() {
+                              return solid.createComponent(lib_views_filePatchMetaView, {
+                                title: "Mode change",
+                                get actionIcon() {
+                                  return props.stagingStatus === 'unstaged' ? 'icon-move-down' : 'icon-move-up';
+                                },
+                                get actionText() {
+                                  return props.stagingStatus === 'unstaged' ? 'Stage Mode Change' : 'Unstage Mode Change';
+                                },
+                                get itemType() {
+                                  return props.itemType;
+                                },
+                                action: () => props.toggleModeChange?.(filePatch),
+                                get children() {
+                                  return ["File changed mode", (() => {
+                                    var _el$14 = _tmpl$7(),
+                                      _el$15 = _el$14.firstChild,
+                                      _el$18 = _el$15.nextSibling,
+                                      _el$16 = _el$18.nextSibling,
+                                      _el$17 = _el$16.nextSibling;
+                                    web.insert(_el$14, () => executableText[filePatch.getOldMode()], _el$18);
+                                    web.insert(_el$17, () => filePatch.getOldMode());
+                                    return _el$14;
+                                  })(), (() => {
+                                    var _el$19 = _tmpl$8(),
+                                      _el$20 = _el$19.firstChild,
+                                      _el$23 = _el$20.nextSibling,
+                                      _el$21 = _el$23.nextSibling,
+                                      _el$22 = _el$21.nextSibling;
+                                    web.insert(_el$19, () => executableText[filePatch.getNewMode()], _el$23);
+                                    web.insert(_el$22, () => filePatch.getNewMode());
+                                    return _el$19;
+                                  })()];
+                                }
+                              });
+                            }
+                          })];
+                        }
+                      });
+                    }
+                  })
                 }), solid.createComponent(solid.Show, {
                   get when() {
                     return isExpandable();
                   },
                   get children() {
-                    return solid.createComponent(lib_atom_markerLayer.Marker, {
-                      invalidate: "never",
-                      get bufferRange() {
-                        return filePatch.getStartRange();
+                    return solid.createComponent(solid.Show, {
+                      get when() {
+                        return position();
                       },
-                      get children() {
-                        return solid.createComponent(lib_atom_decoration, {
-                          type: "block",
-                          get order() {
-                            return orderOffset() + 0.1;
-                          },
-                          get position() {
-                            return position();
-                          },
-                          "class": "github-FilePatchView-controlBlock",
-                          get children() {
-                            var _el$24 = _tmpl$9(),
-                              _el$25 = _el$24.firstChild,
-                              _el$26 = _el$25.nextSibling,
-                              _el$27 = _el$26.nextSibling;
-                            _el$27.$$click = showDiff;
-                            return _el$24;
-                          }
-                        });
-                      }
+                      keyed: true,
+                      children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
+                        invalidate: "never",
+                        get bufferRange() {
+                          return filePatch.getStartRange();
+                        },
+                        get children() {
+                          return solid.createComponent(lib_atom_decoration, {
+                            type: "block",
+                            get order() {
+                              return orderOffset() + 0.1;
+                            },
+                            position: pos,
+                            "class": "github-FilePatchView-controlBlock",
+                            get children() {
+                              var _el$24 = _tmpl$9(),
+                                _el$25 = _el$24.firstChild,
+                                _el$26 = _el$25.nextSibling,
+                                _el$27 = _el$26.nextSibling;
+                              _el$27.$$click = showDiff;
+                              return _el$24;
+                            }
+                          });
+                        }
+                      })
                     });
                   }
                 }), solid.createComponent(solid.Show, {
@@ -1094,26 +1103,30 @@ function MultiFilePatchView(rawProps) {
                     return isUnavailable();
                   },
                   get children() {
-                    return solid.createComponent(lib_atom_markerLayer.Marker, {
-                      invalidate: "never",
-                      get bufferRange() {
-                        return filePatch.getStartRange();
+                    return solid.createComponent(solid.Show, {
+                      get when() {
+                        return position();
                       },
-                      get children() {
-                        return solid.createComponent(lib_atom_decoration, {
-                          type: "block",
-                          get order() {
-                            return orderOffset() + 0.1;
-                          },
-                          get position() {
-                            return position();
-                          },
-                          "class": "github-FilePatchView-controlBlock",
-                          get children() {
-                            return _tmpl$0();
-                          }
-                        });
-                      }
+                      keyed: true,
+                      children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
+                        invalidate: "never",
+                        get bufferRange() {
+                          return filePatch.getStartRange();
+                        },
+                        get children() {
+                          return solid.createComponent(lib_atom_decoration, {
+                            type: "block",
+                            get order() {
+                              return orderOffset() + 0.1;
+                            },
+                            position: pos,
+                            "class": "github-FilePatchView-controlBlock",
+                            get children() {
+                              return _tmpl$0();
+                            }
+                          });
+                        }
+                      })
                     });
                   }
                 }), solid.createComponent(lib_atom_markerLayer.MarkerLayer, {

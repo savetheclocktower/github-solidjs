@@ -2,6 +2,7 @@ import { Disposable } from 'atom';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import { ReviewsControllerProps } from '../controllers/reviews-controller';
+import type { CommentTranslations } from '../models/comment-position';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread, RCAReviewThread } from '../accumulators/review-threads-accumulator';
 interface ReviewsViewProps {
@@ -19,14 +20,7 @@ interface ReviewsViewProps {
     highlightedThreadIDs: Set<string>;
     postingToThreadID?: string;
     scrollToThreadID?: string;
-    commentTranslations?: Map<string, {
-        rawPositions: Set<number>;
-        diffToFilePosition: Map<number, number>;
-        fileTranslations: null | Map<number, {
-            newPosition: number;
-        }>;
-        digest: string;
-    }>;
+    commentTranslations?: CommentTranslations;
     number: number;
     repo: string;
     owner: string;

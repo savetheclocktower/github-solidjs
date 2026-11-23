@@ -87,9 +87,6 @@ function CreateDialogController(props) {
   }, {
     defer: true
   }));
-  solid.createEffect(solid.on(() => props.user, () => recheckAcceptEnablement(), {
-    defer: true
-  }));
   const [selectedVisibility, setSelectedVisibility] = solid.createSignal('PUBLIC');
   const modified = {
     repoName: false,

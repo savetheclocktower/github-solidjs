@@ -13,3 +13,8 @@ export type PackageConfigKey = keyof typeof packageJson.configSchema;
  * Misspelled or undeclared setting names are a type error.
  */
 export declare function configKey(key: PackageConfigKey): string;
+/**
+ * The gutter that shows review-comment icons. Gutter names are per editor and
+ * shared by every package, so this one is prefixed with the package's name.
+ */
+export declare const COMMENT_ICON_GUTTER: string;

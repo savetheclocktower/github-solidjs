@@ -68,6 +68,7 @@ require('../atom/decoration.js');
 require('../../marker.js');
 require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
+require('../items/reviews-item.js');
 require('../hooks/use-config.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');

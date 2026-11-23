@@ -44,7 +44,7 @@ import CommentGutterDecorationController from '../controllers/comment-gutter-dec
 import { blankLabel, NBSP_CHARACTER, pluralizeWord } from '../helpers';
 import { useConfig } from '../hooks/use-config';
 import { useModelValue } from '../hooks/use-model-value';
-import { configKey } from '../package-config';
+import { COMMENT_ICON_GUTTER, configKey } from '../package-config';
 import Console from '../utils/console';
 import { RefCallback } from '../utils/types';
 
@@ -125,7 +125,7 @@ function MiscellaneousDecorations(props: MiscellaneousDecorationsProps) {
         />
         <Decoration
           type="gutter"
-          gutterName="github-comment-icon"
+          gutterName={COMMENT_ICON_GUTTER}
           class={`github-editorCommentGutterIcon empty ${props.class}`}
           omitEmptyLastRow={false}
         />
@@ -1092,7 +1092,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
               onMouseMove={didMouseMoveOnLineNumber}
             />
             <Gutter
-              name="github-comment-icon"
+              name={COMMENT_ICON_GUTTER}
               priority={3}
               class="comment"
               type="decorated"

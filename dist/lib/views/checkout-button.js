@@ -6,6 +6,7 @@ var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-c
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('child_process');

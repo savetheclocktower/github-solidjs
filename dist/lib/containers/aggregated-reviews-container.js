@@ -16,6 +16,7 @@ var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('child_process');

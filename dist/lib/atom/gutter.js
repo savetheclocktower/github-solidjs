@@ -1,6 +1,5 @@
 'use strict';
 
-var eventKit = require('../../event-kit.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('./atom-text-editor.js');
 require('../../web.js');
@@ -21,6 +20,7 @@ require('./uri-pattern.js');
 require('url');
 require('../items/file-patch-pane-item.js');
 require('./base-pane-item.js');
+require('../../event-kit.js');
 require('../models/author.js');
 
 const GUTTER_PROPS = ['name', 'priority', 'visible', 'type', 'labelFn', 'onMouseDown', 'onMouseMove', 'class'];
@@ -45,38 +45,53 @@ function BareGutter(rawProps) {
     labelFn: _ld => ''
   }, rawProps);
   let [gutterProps] = solid.splitProps(props, GUTTER_PROPS);
-  const [gutter, setGutter] = solid.createSignal(null);
-  let sub = new eventKit.eventKitExports.Disposable();
-  solid.onCleanup(() => {
-    try {
-      sub.dispose();
-    } catch (e) {
-      // Gutter already destroyed; disregard.
-    }
-  });
-  // Attach this gutter to the current editor.
+  // Add this gutter to the editor; re-add it if any gutter option changes.
   solid.createEffect(() => {
-    sub.dispose();
-    sub = observeEditor(props.editor);
-  });
-  const observeEditor = editor => {
-    setGutter(prev => {
-      prev?.destroy();
-      let options = buildGutterOptions(gutterProps);
-      return editor.addGutter(options);
+    const added = props.editor.addGutter(buildGutterOptions(gutterProps));
+    solid.onCleanup(() => {
+      try {
+        added.destroy();
+      } catch {
+        // Already destroyed along with its editor; disregard.
+      }
     });
-    return new eventKit.eventKitExports.Disposable(() => gutter()?.destroy());
-  };
+  });
   return null;
 }
+/**
+ * A component that represents a gutter for an `AtomTextEditor`.
+ *
+ * Declare a gutter in order to add one of the given name to an editor — either
+ * derived from context (when declared as a descendant of the `AtomTextEditor`
+ * SolidJS component) or via the `editor` prop (when you need to add a gutter
+ * to a preexisting editor).
+ *
+ * Unlike other components that act on text editors, this one accepts no
+ * children. You may target a gutter from a `Decoration` component via its
+ * name, not via parent/child relationship. A good pattern is to declare a
+ * `Gutter`, then declare any associated `Marker`s as siblings. The `Marker`s
+ * could then have child `Decoration` components that target the gutter by
+ * name.
+ *
+ * @example
+ * ```tsx
+ * <>
+ *   <Gutter name="github-comment-icon" type="decorated" />
+ *   <Marker bufferRange={range}>
+ *     <Decoration type="gutter" gutterName="github-comment-icon" />
+ *   </Marker>
+ * </>
+ * ```
+ */
 function Gutter(props) {
-  const editorContextValue = solid.useContext(lib_atom_atomTextEditor.TextEditorContext);
-  if (!editorContextValue) {
-    throw new Error(`Gutter must be a descendant of an AtomTextEditor`);
-  }
-  const {
-    editor
-  } = editorContextValue;
+  const editor = solid.untrack(() => {
+    if (props.editor) return props.editor;
+    const editorContextValue = solid.useContext(lib_atom_atomTextEditor.TextEditorContext);
+    if (!editorContextValue) {
+      throw new Error(`Gutter must be a descendant of an 'AtomTextEditor' or else specify an editor via the 'editor' prop`);
+    }
+    return editorContextValue.editor;
+  });
   return solid.createComponent(BareGutter, solid.mergeProps(props, {
     editor: editor
   }));

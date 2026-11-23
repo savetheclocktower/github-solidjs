@@ -6,6 +6,9 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_decoration = require('../atom/decoration.js');
 var lib_atom_markerLayer = require('../../marker.js');
+var lib_atomEnvironment = require('../atom-environment.js');
+var lib_items_reviewsItem = require('../items/reviews-item.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../atom/atom-text-editor.js');
 require('../../helpers.js');
@@ -31,18 +34,22 @@ function CommentGutterDecorationController(rawProps) {
   let props = solid.mergeProps({
     extraClasses: []
   }, rawProps);
+  const {
+    workspace
+  } = lib_atomEnvironment.useAtom();
   let range = () => atom.Range.fromObject([[props.commentRow, 0], [props.commentRow, Infinity]]);
-  const openReviewThread = async _threadId => {
-    // TODO
-    // const uri = ReviewsItem.buildURI({
-    //   host: props.endpoint.getHost(),
-    //   owner: props.owner,
-    //   repo: props.repo,
-    //   number: props.number,
-    //   workdir: props.workdir
-    // });
-    // const reviewsItem = await workspace.open(uri, { searchAllPanes: true });
-    // reviewsItem.jumpToThread(threadId);
+  const openReviewThread = async threadId => {
+    const uri = lib_items_reviewsItem.buildURI({
+      host: props.endpoint.getHost(),
+      owner: props.owner,
+      repo: props.repo,
+      number: String(props.number),
+      workdir: props.workdir
+    });
+    const item = await workspace.open(uri, {
+      searchAllPanes: true
+    });
+    if (item instanceof lib_items_reviewsItem) item.jumpToThread(threadId);
   };
   const decorationClasses = () => index.classnames('github-editorCommentGutterIcon', props.extraClasses);
   return solid.createComponent(lib_atom_markerLayer.Marker, {
@@ -60,7 +67,7 @@ function CommentGutterDecorationController(rawProps) {
           return props.editor;
         },
         type: "gutter",
-        gutterName: "github-comment-icon",
+        gutterName: lib_packageConfig.COMMENT_ICON_GUTTER,
         get ["class"]() {
           return decorationClasses();
         },

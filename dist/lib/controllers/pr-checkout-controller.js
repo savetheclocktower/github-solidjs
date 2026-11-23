@@ -5,6 +5,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var web = require('../../web.js');
 var solid = require('../../solid.js');
 var lib_models_enableableOperation = require('../models/enableable-operation.js');
+var lib_models_pullRequestCheckout = require('../models/pull-request-checkout.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_graphql_index = require('../graphql/index.js');
 require('@electron/remote');
@@ -131,14 +132,11 @@ function PullRequestCheckoutController(props) {
     if (!pullRequest().headRepository) {
       return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Pull request head repository does not exist');
     }
-    // Determine if we already have this PR checked out.
-    const headPush = props.branches.getHeadBranch().getPush();
-    const headRemote = props.remotes.withName(headPush.getRemoteName());
-    // (detect checkout from pull/### refspec)
-    const fromPullRefspec = headRemote.getOwner() === repo()?.owner.login && headRemote.getRepo() === repo()?.name && headPush.getShortRemoteRef() === `pull/${pullRequest().number}/head`;
-    // (detect checkout from head repository)
-    const fromHeadRepo = headRemote.getOwner() === pullRequest().headRepository.owner.login && headRemote.getRepo() === pullRequest().headRepository.name && headPush.getShortRemoteRef() === pullRequest().headRefName;
-    if (fromPullRefspec || fromHeadRepo) {
+    let isCheckedOut = lib_models_pullRequestCheckout.isCheckedOutPullRequest(props.branches, props.remotes, {
+      ...pullRequest(),
+      repository: repo()
+    });
+    if (isCheckedOut) {
       return checkoutOp.disable(CHECKOUT_STATES.CURRENT, 'Current');
     }
     return checkoutOp.enable();

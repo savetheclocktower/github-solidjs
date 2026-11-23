@@ -98,14 +98,6 @@ export default function CreateDialogController(
     )
   );
 
-  createEffect(
-    on(
-      () => props.user,
-      () => recheckAcceptEnablement(),
-      { defer: true }
-    )
-  );
-
   const [selectedVisibility, setSelectedVisibility] =
     createSignal<RepositoryVisibility>('PUBLIC');
   const modified = { repoName: false, localPath: false };

@@ -5,6 +5,7 @@ import MultiFilePatch from '../models/patch/multi-file-patch';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 import WorkdirContextPool from '../models/workdir-context-pool';
+import type { CommentTranslations } from '../models/comment-position';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { FragmentOf } from '../graphql/index';
@@ -70,14 +71,7 @@ export interface ReviewsControllerProps {
     remotes: RemoteSet;
     multiFilePatch: MultiFilePatch;
     initThreadID?: string;
-    commentTranslations?: Map<string, {
-        rawPositions: Set<number>;
-        diffToFilePosition: Map<number, number>;
-        fileTranslations: null | Map<number, {
-            newPosition: number;
-        }>;
-        digest: string;
-    }>;
+    commentTranslations?: CommentTranslations;
     endpoint: Endpoint;
     owner: string;
     repo: string;

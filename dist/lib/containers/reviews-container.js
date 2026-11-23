@@ -8,6 +8,7 @@ var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_reviewsController = require('../controllers/reviews-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
+var useCommentTranslations = require('../../use-comment-translations.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useGithubLogin = require('../hooks/use-github-login.js');
 var lib_queries_keys = require('../queries/keys.js');
@@ -17,7 +18,6 @@ var lib_views_githubLoginView = require('../views/github-login-view.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 var lib_containers_aggregatedReviewsContainer = require('./aggregated-reviews-container.js');
-var lib_containers_commentPositioningContainer = require('./comment-positioning-container.js');
 var lib_containers_prPatchContainer = require('./pr-patch-container.js');
 require('path');
 require('../atom-environment.js');
@@ -58,8 +58,12 @@ require('../mutations/update-pr-review-summary.js');
 require('../views/reviews-view.js');
 require('../atom/commands.js');
 require('../atom/octicon.js');
+require('crypto');
+require('whats-my-line');
+require('../models/patch/file.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('child_process');
@@ -70,7 +74,6 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
-require('../models/patch/file.js');
 require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../worker-manager.js');
@@ -104,13 +107,12 @@ require('../views/issueish-link.js');
 require('../views/time-ago.js');
 require('../../moment.js');
 require('../../graphql.web.js');
+require('../models/comment-position.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../accumulators/review-comments-accumulator.js');
-require('crypto');
-require('whats-my-line');
 require('../models/patch/filter.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
@@ -375,42 +377,36 @@ function ReviewsContainerWithValidToken(props) {
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
-                      return !!patch();
+                      return patch();
                     },
-                    get children() {
-                      return solid.createComponent(lib_containers_commentPositioningContainer, solid.mergeProps({
-                        get multiFilePatch() {
-                          return patch();
-                        },
-                        get prCommitSha() {
-                          return data().repository?.pullRequest?.headRefOid;
+                    children: multiFilePatch => {
+                      const commentTranslations = useCommentTranslations.useCommentTranslations({
+                        localRepository: () => props.repository,
+                        multiFilePatch,
+                        commentThreads: () => commentThreads,
+                        prCommitSha: () => data().repository.pullRequest.headRefOid
+                      });
+                      return solid.createComponent(lib_controllers_reviewsController.default, solid.mergeProps(props, aggregationResult, {
+                        get commentTranslations() {
+                          return commentTranslations() ?? undefined;
                         },
                         get localRepository() {
                           return props.repository;
-                        }
-                      }, aggregationResult, {
-                        children: commentTranslations => {
-                          return solid.createComponent(lib_controllers_reviewsController.default, solid.mergeProps(props, aggregationResult, {
-                            commentTranslations: commentTranslations ?? undefined,
-                            get localRepository() {
-                              return props.repository;
-                            },
-                            get multiFilePatch() {
-                              return patch();
-                            },
-                            get repository() {
-                              return data().repository;
-                            },
-                            get pullRequest() {
-                              return data().repository?.pullRequest;
-                            },
-                            get viewer() {
-                              return data().viewer;
-                            },
-                            refetch: refetchData
-                          }, repoData));
-                        }
-                      }));
+                        },
+                        get multiFilePatch() {
+                          return multiFilePatch();
+                        },
+                        get repository() {
+                          return data().repository;
+                        },
+                        get pullRequest() {
+                          return data().repository?.pullRequest;
+                        },
+                        get viewer() {
+                          return data().viewer;
+                        },
+                        refetch: refetchData
+                      }, repoData));
                     }
                   })];
                 }

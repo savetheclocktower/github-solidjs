@@ -63,6 +63,7 @@ require('../views/issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/issueish-badge.js');
+require('../containers/pr-changed-files-container.js');
 require('./multi-file-patch-controller.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
@@ -128,6 +129,7 @@ require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`);
 // const DEBUG = true;

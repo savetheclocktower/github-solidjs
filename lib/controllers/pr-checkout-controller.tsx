@@ -2,6 +2,7 @@ import { createSignal, JSX } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import EnableableOperation from '../models/enableable-operation';
+import { isCheckedOutPullRequest } from '../models/pull-request-checkout';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 
@@ -144,23 +145,12 @@ export default function PullRequestCheckoutController(
       );
     }
 
-    // Determine if we already have this PR checked out.
-    const headPush = props.branches.getHeadBranch().getPush();
-    const headRemote = props.remotes.withName(headPush.getRemoteName());
+    let isCheckedOut = isCheckedOutPullRequest(props.branches, props.remotes, {
+      ...pullRequest(),
+      repository: repo()!
+    });
 
-    // (detect checkout from pull/### refspec)
-    const fromPullRefspec =
-      headRemote.getOwner() === repo()?.owner.login &&
-      headRemote.getRepo() === repo()?.name &&
-      headPush.getShortRemoteRef() === `pull/${pullRequest().number}/head`;
-
-    // (detect checkout from head repository)
-    const fromHeadRepo =
-      headRemote.getOwner() === pullRequest()!.headRepository!.owner.login &&
-      headRemote.getRepo() === pullRequest()!.headRepository!.name &&
-      headPush.getShortRemoteRef() === pullRequest().headRefName;
-
-    if (fromPullRefspec || fromHeadRepo) {
+    if (isCheckedOut) {
       return checkoutOp.disable(CHECKOUT_STATES.CURRENT, 'Current');
     }
 

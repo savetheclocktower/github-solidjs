@@ -8,10 +8,7 @@ var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
-var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
-var lib_views_errorView = require('./error-view.js');
-var lib_views_loadingView = require('./loading-view.js');
-var lib_containers_prPatchContainer = require('../containers/pr-patch-container.js');
+var lib_containers_prChangedFilesContainer = require('../containers/pr-changed-files-container.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
@@ -30,6 +27,7 @@ require('../hooks/use-github-client.js');
 require('../../graphql.web.js');
 require('../utils/console.js');
 require('../atom-environment.js');
+require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
@@ -56,6 +54,7 @@ require('../atom/tooltip.js');
 require('../controllers/reaction-picker-controller.js');
 require('./reaction-picker-view.js');
 require('../models/enableable-operation.js');
+require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('dugite');
@@ -86,6 +85,7 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../controllers/multi-file-patch-controller.js');
 require('./multi-file-patch-view.js');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
@@ -93,6 +93,7 @@ require('../atom/decoration.js');
 require('../../marker.js');
 require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
+require('../items/reviews-item.js');
 require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('./file-patch-header-view.js');
@@ -100,6 +101,8 @@ require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('./hunk-header-view.js');
 require('../atom/keystroke.js');
+require('./loading-view.js');
+require('../containers/pr-patch-container.js');
 require('../models/patch/filter.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
@@ -1996,62 +1999,6 @@ __export(tabs_exports, {
   Trigger: () => TabTrigger
 });
 
-/** The PR detail view's "Files" tab: the pull request's diff. */
-function PullRequestChangedFilesContainer(props) {
-  const $patch = lib_containers_prPatchContainer.usePullRequestPatch(() => ({
-    owner: props.owner,
-    repo: props.repo,
-    number: props.number,
-    endpoint: props.endpoint
-  }));
-  // Refetch the diff when the PR detail view refreshes. An unchanged diff
-  // comes back as a cheap 304 with the same `MultiFilePatch`, so the view
-  // below isn't remounted.
-  solid.createEffect(solid.on(() => props.isRefreshing, refreshing => {
-    if (refreshing) void $patch.refetch();
-  }, {
-    defer: true
-  }));
-  // No render-status bridge needed: `MultiFilePatchView` reacts to "Load
-  // Diff" and collapse/expand itself.
-  return solid.createComponent(solid.Switch, {
-    get children() {
-      return [solid.createComponent(solid.Match, {
-        get when() {
-          return $patch.isPending;
-        },
-        get children() {
-          return solid.createComponent(lib_views_loadingView, {});
-        }
-      }), solid.createComponent(solid.Match, {
-        get when() {
-          return $patch.isError;
-        },
-        get children() {
-          return solid.createComponent(lib_views_errorView, {
-            get descriptions() {
-              return [$patch.error?.message ?? 'Unknown error'];
-            },
-            retry: () => void $patch.refetch()
-          });
-        }
-      }), solid.createComponent(solid.Match, {
-        get when() {
-          return $patch.data;
-        },
-        children: multiFilePatch => solid.createComponent(lib_controllers_multiFilePatchController, solid.mergeProps(props, {
-          get multiFilePatch() {
-            return multiFilePatch();
-          },
-          get repository() {
-            return props.localRepository;
-          }
-        }))
-      })];
-    }
-  });
-}
-
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-tab-count>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-overview>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-buildStatus>`),
@@ -2310,7 +2257,7 @@ function PullRequestDetailView(props) {
           },
           "class": "github-IssueishDetailView-filesChanged",
           get children() {
-            return solid.createComponent(PullRequestChangedFilesContainer, {
+            return solid.createComponent(lib_containers_prChangedFilesContainer, {
               get localRepository() {
                 return props.localRepository;
               },

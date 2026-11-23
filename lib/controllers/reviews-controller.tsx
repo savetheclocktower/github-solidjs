@@ -5,6 +5,7 @@ import { createEffect, createSignal, on, onMount } from 'solid-js';
 import { useAtom } from '../atom-environment';
 
 import BranchSet from '../models/branch-set';
+import type { CommentTranslations } from '../models/comment-position';
 import { Endpoint } from '../models/endpoint';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import RemoteSet from '../models/remote-set';
@@ -85,15 +86,7 @@ export interface ReviewsControllerProps {
   remotes: RemoteSet;
   multiFilePatch: MultiFilePatch;
   initThreadID?: string;
-  commentTranslations?: Map<
-    string,
-    {
-      rawPositions: Set<number>;
-      diffToFilePosition: Map<number, number>;
-      fileTranslations: null | Map<number, { newPosition: number }>;
-      digest: string;
-    }
-  >;
+  commentTranslations?: CommentTranslations;
 
   // Connection properties
   endpoint: Endpoint;

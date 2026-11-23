@@ -4,24 +4,12 @@ import { mergeProps } from 'solid-js';
 
 import Decoration from '../atom/decoration';
 import Marker from '../atom/marker';
+import { useAtom } from '../atom-environment';
 
 import { Endpoint } from '../models/endpoint';
 
-// import ReviewsItem from '../items/reviews-item';
-
-// commentRow: PropTypes.number.isRequired,
-// threadId: PropTypes.string.isRequired,
-// extraClasses: PropTypes.array,
-//
-// endpoint: EndpointPropType.isRequired,
-// owner: PropTypes.string.isRequired,
-// repo: PropTypes.string.isRequired,
-// number: PropTypes.number.isRequired,
-// workdir: PropTypes.string.isRequired,
-// editor: PropTypes.object,
-//
-// // For metric reporting
-// parent: PropTypes.string.isRequired,
+import ReviewsItem from '../items/reviews-item';
+import { COMMENT_ICON_GUTTER } from '../package-config';
 
 interface CommentGutterDecorationControllerProps {
   commentRow: number;
@@ -39,12 +27,8 @@ interface CommentGutterDecorationControllerProps {
 export default function CommentGutterDecorationController(
   rawProps: CommentGutterDecorationControllerProps
 ) {
-  let props = mergeProps(
-    {
-      extraClasses: []
-    },
-    rawProps
-  );
+  let props = mergeProps({ extraClasses: [] }, rawProps);
+  const { workspace } = useAtom();
 
   let range = () =>
     Range.fromObject([
@@ -52,17 +36,16 @@ export default function CommentGutterDecorationController(
       [props.commentRow, Infinity]
     ]);
 
-  const openReviewThread = async (_threadId: string) => {
-    // TODO
-    // const uri = ReviewsItem.buildURI({
-    //   host: props.endpoint.getHost(),
-    //   owner: props.owner,
-    //   repo: props.repo,
-    //   number: props.number,
-    //   workdir: props.workdir
-    // });
-    // const reviewsItem = await workspace.open(uri, { searchAllPanes: true });
-    // reviewsItem.jumpToThread(threadId);
+  const openReviewThread = async (threadId: string) => {
+    const uri = ReviewsItem.buildURI({
+      host: props.endpoint.getHost(),
+      owner: props.owner,
+      repo: props.repo,
+      number: String(props.number),
+      workdir: props.workdir
+    });
+    const item = await workspace.open(uri, { searchAllPanes: true });
+    if (item instanceof ReviewsItem) item.jumpToThread(threadId);
   };
 
   const decorationClasses = () =>
@@ -78,7 +61,7 @@ export default function CommentGutterDecorationController(
       <Decoration
         editor={props.editor}
         type="gutter"
-        gutterName="github-comment-icon"
+        gutterName={COMMENT_ICON_GUTTER}
         class={decorationClasses()}
       >
         <button

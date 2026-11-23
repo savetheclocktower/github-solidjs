@@ -1,5 +1,4 @@
-import { PointCompatible, TextEditor } from 'atom';
-import { Disposable } from 'event-kit';
+import { DisposableLike, PointCompatible, TextEditor } from 'atom';
 import { Endpoint } from '../models/endpoint';
 import FilePatch from '../models/patch/file-patch';
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -15,13 +14,13 @@ export type ReviewCommentThread = {
 };
 type ReviewComment = {
     path: string;
-    position: number;
+    position: number | null;
 };
 type OpenFilesTabEvent = {
     changedFilePath: string;
     changedFilePosition: number;
 };
-interface MultiFilePatchViewProps {
+export interface MultiFilePatchViewProps {
     stagingStatus?: 'staged' | 'unstaged';
     isPartiallyStaged?: boolean;
     itemType: ItemType;
@@ -45,11 +44,11 @@ interface MultiFilePatchViewProps {
     toggleSymlinkChange?(filePatch: FilePatch): void;
     undoLastDiscard?(filePatch: FilePatch): void;
     discardRows?(selectedRows: Set<number>, selectionMode: SelectionMode): void;
-    onDidUpdatePatch?(callback: (nextPatch: MultiFilePatch) => unknown): Disposable;
-    onWillUpdatePatch?(callback: () => unknown): Disposable;
+    onDidUpdatePatch?(callback: (nextPatch: MultiFilePatch) => unknown): DisposableLike;
+    onWillUpdatePatch?(callback: () => unknown): DisposableLike;
     refEditor?: RefCallback<TextEditor>;
     refInitialFocus?: RefCallback<HTMLElement>;
-    onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): Disposable;
+    onOpenFilesTab?(callback: (event: OpenFilesTabEvent) => void): DisposableLike;
     initChangedFilePath?: string;
     initChangedFilePosition?: number;
     endpoint?: Endpoint;

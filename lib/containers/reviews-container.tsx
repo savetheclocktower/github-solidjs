@@ -27,6 +27,7 @@ import ReviewsController, {
 
 import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE } from '../helpers';
+import { useCommentTranslations } from '../hooks/use-comment-translations';
 import {
   GithubClientProvider,
   gqlQuery,
@@ -44,8 +45,6 @@ import QueryErrorView, { QueryError } from '../views/query-error-view';
 import AggregatedReviewsContainer, {
   AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST
 } from './aggregated-reviews-container';
-import CommentPositioningContainer from './comment-positioning-container';
-// import CommentPositioningContainer from './comment-positioning-container';
 import { PullRequestPatchFetcher } from './pr-patch-container';
 
 interface ReviewsContainerProps {
@@ -296,55 +295,68 @@ function ReviewsContainerWithValidToken(
           logout={props.handleLogout}
         />
       </Match>
-      <Match when={$query.isSuccess}>
-        <AggregatedReviewsContainer
-          prId={data()!.repository?.pullRequest?.id!}
-          pullRequest={data()!.repository?.pullRequest!}
-        >
-          {({ errors, summaries, commentThreads }) => {
-            let aggregationResult = { summaries, commentThreads };
-            return (
-              <Switch>
-                <Match when={(errors?.length ?? 0) > 0}>
-                  <For each={errors}>
-                    {(err) => (
-                      <ErrorView
-                        title="Pagination error"
-                        descriptions={[err.stack ?? '']}
-                      />
-                    )}
-                  </For>
-                </Match>
-
-                <Match when={!!patch()}>
-                  <CommentPositioningContainer
-                    multiFilePatch={patch()!}
-                    prCommitSha={data()!.repository?.pullRequest?.headRefOid!}
-                    localRepository={props.repository}
-                    {...aggregationResult}
-                  >
-                    {(commentTranslations) => {
+      {/* Narrow the query result once; everything below can rely on it. */}
+      <Match when={$query.isSuccess ? data()?.repository?.pullRequest : null}>
+        {(pullRequest) => (
+          <AggregatedReviewsContainer
+            prId={pullRequest().id}
+            pullRequest={pullRequest()}
+          >
+            {({ errors, summaries, commentThreads }) => {
+              let aggregationResult = { summaries, commentThreads };
+              return (
+                <Switch>
+                  <Match when={(errors?.length ?? 0) > 0}>
+                    <For each={errors}>
+                      {(err) => (
+                        <ErrorView
+                          title="Pagination error"
+                          descriptions={[err.stack ?? '']}
+                        />
+                      )}
+                    </For>
+                  </Match>
+                  <Match when={patch()}>
+                    {(multiFilePatch) => {
+                      const commentTranslations = useCommentTranslations({
+                        localRepository: () => props.repository,
+                        multiFilePatch,
+                        commentThreads: () => commentThreads,
+                        prCommitSha: () => pullRequest().headRefOid
+                      });
                       return (
                         <ReviewsController
                           {...props}
                           {...aggregationResult}
-                          commentTranslations={commentTranslations ?? undefined}
+                          commentTranslations={
+                            commentTranslations() ?? undefined
+                          }
                           localRepository={props.repository}
-                          multiFilePatch={patch()!}
+                          multiFilePatch={multiFilePatch()}
                           repository={data()!.repository!}
-                          pullRequest={data()!.repository?.pullRequest!}
+                          pullRequest={pullRequest()}
                           viewer={data()!.viewer}
                           refetch={refetchData}
                           {...repoData()!}
                         />
                       );
                     }}
-                  </CommentPositioningContainer>
-                </Match>
-              </Switch>
-            );
-          }}
-        </AggregatedReviewsContainer>
+                  </Match>
+                </Switch>
+              );
+            }}
+          </AggregatedReviewsContainer>
+        )}
+      </Match>
+      {/* The query succeeded, but GitHub has no such repository or PR. */}
+      <Match when={$query.isSuccess}>
+        <ErrorView
+          title="Pull request not found"
+          descriptions={[
+            `${props.owner}/${props.repo}#${props.number} doesn't exist, or you don't have access to it.`
+          ]}
+          retry={refetchData}
+        />
       </Match>
     </Switch>
   );

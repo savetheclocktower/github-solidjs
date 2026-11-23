@@ -35,9 +35,10 @@ type MarkerProps = BareMarkerProps & {
  * Create a marker within the given context.
  *
  * The marker will attach to the nearest applicable ancestor — either
- * {@link AtomTextEditor} or {@link MarkerLayer}. It is invalid to
- * use this component anywhere it _does not_ eventually descend from
- * one of these two ancestors.
+ * {@link AtomTextEditor} or {@link MarkerLayer}.
+ *
+ * You may also specify either `editor` or `layer` as a prop in order to have
+ * this marker act on an arbitrary editor or layer that already exists.
  */
 export default function Marker(props: MarkerProps): JSX.Element;
 export {};

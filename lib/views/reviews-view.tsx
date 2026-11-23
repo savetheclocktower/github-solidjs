@@ -22,6 +22,8 @@ import Commands, { Command } from '../atom/commands';
 import Octicon from '../atom/octicon';
 import Tooltip from '../atom/tooltip';
 
+import type { CommentTranslations } from '../models/comment-position';
+import { localLineForComment } from '../models/comment-position';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 
@@ -93,15 +95,7 @@ interface ReviewsViewProps {
   highlightedThreadIDs: Set<string>;
   postingToThreadID?: string;
   scrollToThreadID?: string;
-  commentTranslations?: Map<
-    string,
-    {
-      rawPositions: Set<number>;
-      diffToFilePosition: Map<number, number>;
-      fileTranslations: null | Map<number, { newPosition: number }>;
-      digest: string;
-    }
-  >;
+  commentTranslations?: CommentTranslations;
 
   // For the dotcom link in the empty state
   number: number;
@@ -249,43 +243,30 @@ export default function ReviewsView(props: ReviewsViewProps) {
     return submitReply(replyEditor, thread, last(comments));
   };
 
-  const getTranslatedPosition = (rootComment: RCAReviewComment) => {
-    // These translations are apparently no longer necessary!
-    // if (rootComment.line) return rootComment.line;
-
-    let lineNumber: number | null;
-    let positionText: string;
-    let translations = props.commentTranslations;
-
-    let isCheckedOutPullRequest =
-      props.checkoutOperation.why() === CHECKOUT_STATES.CURRENT;
-    if (translations === null) {
-      lineNumber = null;
-      positionText = '';
-    } else if (rootComment.position === null) {
-      lineNumber = null;
-      positionText = 'outdated';
-    } else {
-      let translationsForFile = translations?.get(
-        path.normalize(rootComment.path)
-      );
-      lineNumber =
-        translationsForFile?.diffToFilePosition.get(
-          rootComment.position ?? NaN
-        ) ?? null;
-      if (
-        translationsForFile?.fileTranslations &&
-        isCheckedOutPullRequest &&
-        lineNumber
-      ) {
-        lineNumber =
-          translationsForFile.fileTranslations.get(lineNumber)?.newPosition ??
-          null;
-      }
-      positionText = lineNumber ? String(lineNumber) : '';
+  const getTranslatedPosition = (
+    rootComment: RCAReviewComment,
+    diffSide: RCAReviewThread['diffSide']
+  ) => {
+    const translations = props.commentTranslations;
+    if (translations === null) return { lineNumber: null, positionText: '' };
+    if (rootComment.position === null && rootComment.line === null) {
+      return { lineNumber: null, positionText: 'outdated' };
     }
 
-    return { lineNumber, positionText };
+    const lineNumber = localLineForComment(
+      rootComment,
+      diffSide,
+      translations?.get(path.normalize(rootComment.path)),
+      {
+        applyLocalChanges:
+          props.checkoutOperation.why() === CHECKOUT_STATES.CURRENT
+      }
+    );
+
+    return {
+      lineNumber,
+      positionText: lineNumber ? String(lineNumber) : ''
+    };
   };
 
   const resolveOrUnresolveThread = async (thread: RCAReviewThread) => {
@@ -457,12 +438,10 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
     let nativePath = toNativePathSep(rootComment.path);
     let { dir, base } = path.parse(nativePath);
-    let { lineNumber, positionText } = getTranslatedPosition(rootComment);
-    // GitHub now apparently gives us this value directly, thereby removing the
-    // need to consult `whats-my-line`.
-    if (rootComment.line) {
-      lineNumber = rootComment.line;
-    }
+    let { lineNumber, positionText } = getTranslatedPosition(
+      rootComment,
+      thread.diffSide
+    );
 
     const jumpToFileDisabledLabel =
       'Checkout pull request to enable Jump To File.';

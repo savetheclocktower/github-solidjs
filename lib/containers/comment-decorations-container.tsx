@@ -3,55 +3,108 @@
 // import RelayEnvironment from '../views/relay-environment';
 // import RelayNetworkLayerManager from '../relay-network-layer-manager';
 // import { QueryRenderer, graphql } from 'react-relay';
+import { useQuery } from '@tanstack/solid-query';
 import pProps from 'p-props';
-import { createResource, createSignal } from 'solid-js';
+import {
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  on,
+  onCleanup,
+  Show
+} from 'solid-js';
 
 import BranchSet from '../models/branch-set';
+import { Endpoint } from '../models/endpoint';
 import GithubLoginModel from '../models/github-login-model';
+import MultiFilePatch from '../models/patch/multi-file-patch';
 import { AbstractRemote } from '../models/remote';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 
+import CommentDecorationsController from '../controllers/comment-decorations-controller';
+
+import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
+import { useCommentTranslations } from '../hooks/use-comment-translations';
+import {
+  GithubClientProvider,
+  gqlQuery,
+  useGithubClient
+} from '../hooks/use-github-client';
 import { useModelValue } from '../hooks/use-model-value';
+import { KEYS } from '../queries/keys';
 
-// import AggregatedReviewsContainer from './aggregated-reviews-container';
-// import CommentPositioningContainer from './comment-positioning-container';
-// import PullRequestPatchContainer from './pr-patch-container';
-
-// localRepository: PropTypes.object.isRequired,
-// loginModel: GithubLoginModelPropType.isRequired,
+import AggregatedReviewsContainer from './aggregated-reviews-container';
+import { usePullRequestPatch } from './pr-patch-container';
 
 interface CommentDecorationsContainerProps {
   localRepository: Repository;
   loginModel: GithubLoginModel;
 }
 
-interface CommentDecorationsContainerData {
+export interface CommentDecorationsContainerData {
   branches: BranchSet;
   remotes: RemoteSet;
   currentRemote: AbstractRemote;
-  workingDirectoryPath: string | null;
+  /** Asserted so that we can filter out `null`s. */
+  workingDirectoryPath: string;
 }
 
 export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
-  const [loadedRepo, setLoadedRepo] = createSignal<boolean>(false);
-
+  // 1. Local repository data, refetched whenever the repository updates
+  //    (checkouts, fetches…). `createResource` alone fetches once per
+  //    repository object.
   const repoLoaded = useModelValue(
     () => props.localRepository,
     (repo) => repo.isPresent(),
     (repo, cb) => repo.onDidChangeState(cb)
   );
+  const [repoVersion, setRepoVersion] = createSignal(0);
+  createEffect(
+    on(
+      () => props.localRepository,
+      (repo) => {
+        const sub = repo.onDidUpdate(() => setRepoVersion((v) => v + 1));
+        onCleanup(() => sub.dispose());
+      }
+    )
+  );
+  const [repoData] = createResource(
+    () =>
+      repoLoaded()
+        ? { repo: props.localRepository, version: repoVersion() }
+        : false,
+    ({ repo }) => fetchRepositoryData(repo)
+  );
+
+  // 2. A token for the current remote's host. We never prompt: no usable
+  //    token means no decorations. (Re-runs when repoData changes; the original
+  //    also re-fetched when the login model updated, so bump on
+  //    `props.loginModel.onDidUpdate` the same way as above.)
+  const [token] = createResource(repoData, (data) =>
+    fetchToken(props.loginModel, data)
+  );
+  const usableToken = () => {
+    const t = token();
+    return typeof t === 'string' ? t : null; // UNAUTHENTICATED, INSUFFICIENT, Error → null
+  };
 
   const fetchRepositoryData = async (
     repo: Repository
   ): Promise<CommentDecorationsContainerData> => {
+    const workingDirectoryPath = repo.getWorkingDirectoryPath();
+    if (workingDirectoryPath === null) {
+      throw new Error('Expected a working directory for a present repository');
+    }
     let result = await pProps({
       branches: repo.getBranches(),
       remotes: repo.getRemotes(),
       currentRemote: repo.getCurrentGitHubRemote(),
-      workingDirectoryPath: repo.getWorkingDirectoryPath()
+      workingDirectoryPath
     });
     return result;
   };
@@ -60,7 +113,6 @@ export default function CommentDecorationsContainer(
     loginModel: GithubLoginModel,
     repoData: CommentDecorationsContainerData
   ) => {
-    console.log('fetchToken:', loginModel, repoData);
     if (!repoData.currentRemote.isGithubRepo()) return null;
     try {
       const endpoint = repoData.currentRemote.getEndpoint();
@@ -72,71 +124,219 @@ export default function CommentDecorationsContainer(
     }
   };
 
-  const fetchCommentData = () => {
-    // TODO: GraphQL request.
-  };
-
-  // Once the real repo has loaded, fetch repository data…
-  const [repoData] = createResource(
-    () => (repoLoaded() ? props.localRepository : false),
-    fetchRepositoryData
-  );
-
-  // …then once that's present, obtain a token…
-  const [token] = createResource(repoData, () => {
-    return fetchToken(props.loginModel, repoData()!);
+  // 3. What to query: the head branch's push target, if it's a GitHub repo.
+  const target = createMemo(() => {
+    const data = repoData();
+    if (!data) return null;
+    const head = data.branches.getHeadBranch();
+    if (!head.isPresent()) return null;
+    const push = head.getPush();
+    if (!push.isPresent() || !push.isRemoteTracking()) return null;
+    const pushRemote = data.remotes.withName(push.getRemoteName());
+    if (!pushRemote.isPresent() || !pushRemote.isGithubRepo()) return null;
+    const endpoint = data.currentRemote.getEndpoint();
+    if (!endpoint) return null;
+    return {
+      endpoint,
+      headOwner: pushRemote.getOwner()!,
+      headName: pushRemote.getRepo()!,
+      headRef: push.getRemoteRef(),
+      repoData: data
+    };
   });
 
-  // …and once we have a token, we can fetch comment data.
-  const [commentData] = createResource(token, fetchCommentData);
+  return (
+    <Show when={usableToken() !== null ? target() : null}>
+      {(t) => (
+        <GithubClientProvider token={usableToken()!}>
+          <CommentDecorationsForBranch
+            {...t()}
+            localRepository={props.localRepository}
+          />
+        </GithubClientProvider>
+      )}
+    </Show>
+  );
+}
 
-  const head = () => repoData()?.branches.getHeadBranch();
-  const push = () => head()?.getPush();
-  const pushRemote = () => {
-    let remoteName = push()?.getRemoteName();
-    if (!remoteName) return undefined;
-    return repoData()?.remotes.withName(remoteName);
-  };
-
-  const shouldRender = () => {
-    let pushData = push();
-    let pushRemoteData = pushRemote();
-    if (!repoData() || !token()) return false;
-    if (!head()) return false;
-    if (!pushData || !pushData.isPresent() || !pushData.isRemoteTracking()) {
-      return false;
+const QUERY = graphql(`
+  query commentDecorationsContainerQuery(
+    $headOwner: String!
+    $headName: String!
+    $headRef: String!
+  ) {
+    repository(owner: $headOwner, name: $headName) {
+      ref(qualifiedName: $headRef) {
+        associatedPullRequests(first: 1, states: [OPEN]) {
+          nodes {
+            id
+            number
+            headRefOid
+            headRefName
+            headRepository {
+              name
+              owner {
+                login
+              }
+            }
+            repository {
+              name
+              owner {
+                login
+              }
+            }
+          }
+        }
+      }
     }
-    if (
-      !pushRemoteData ||
-      !pushRemoteData.isPresent() ||
-      !pushRemoteData.isGithubRepo()
-    ) {
-      return false;
-    }
-    return true;
-  };
+  }
+`);
 
-  const endpoint = () => repoData()?.currentRemote.getEndpoint();
-  const environment = () => null; // TODO
-  // RelayNetworkLayerManager.getEnvironmentForHost(endpoint, token);
+type QueryResult = ResultOf<typeof QUERY>;
 
-  const _query = ''; // TODO
-  const _variables = {}; // TODO
+/** The pull request associated with the head branch, as the query returns it. */
+export type AssociatedPullRequest = NonNullable<
+  NonNullable<
+    NonNullable<
+      NonNullable<QueryResult['repository']>['ref']
+    >['associatedPullRequests']['nodes']
+  >[number]
+>;
 
-  // const currentPullRequest = () => {
-  //   return props.repository?.ref.associatedPullRequests.nodes[0];
-  // };
+/** What `CommentDecorationsContainer` resolves before querying GitHub. */
+interface BranchTarget {
+  localRepository: Repository;
+  headOwner: string;
+  headName: string;
+  headRef: string;
+  endpoint: Endpoint;
+  repoData: CommentDecorationsContainerData;
+}
 
-  return null;
+type CommentDecorationsForBranchProps = BranchTarget & {
+  localRepository: Repository;
+};
 
-  // TODO
-  // return (
-  //   <Show when={shouldRender()}>
-  //     <AggregatedReviewsContainer
-  //       pullRequest={currentPullRequest}
-  //     >
-  //
-  //     </AggregatedReviewsContainer>
-  //   </Show>
-  // )
+function CommentDecorationsForBranch(props: CommentDecorationsForBranchProps) {
+  const client = useGithubClient();
+  const $pr = useQuery(() => ({
+    queryKey: KEYS.commentDecorationsForBranch(
+      props.endpoint.getHost(),
+      props.headOwner,
+      props.headName,
+      props.headRef
+    ),
+    queryFn: () =>
+      gqlQuery<ResultOf<typeof QUERY>, VariablesOf<typeof QUERY>>(
+        client(),
+        QUERY,
+        {
+          headOwner: props.headOwner,
+          headName: props.headName,
+          headRef: props.headRef
+        }
+      )
+  }));
+  createEffect(() => {
+    if ($pr.error)
+      console.warn('Error fetching comment decoration data:', $pr.error);
+  });
+
+  const pullRequest = () =>
+    $pr.data?.repository?.ref?.associatedPullRequests.nodes?.[0] ?? null;
+
+  return (
+    <Show when={pullRequest()}>
+      {(pr) => (
+        <AggregatedReviewsContainer prId={pr().id}>
+          {({ errors, commentThreads }) => {
+            if (errors?.length) {
+              console.warn('Errors aggregating reviews:', ...errors);
+              return null;
+            }
+            if (commentThreads.length === 0) return null;
+            return (
+              <CommentDecorationsForPullRequest
+                pullRequest={pr()}
+                commentThreads={commentThreads}
+                endpoint={props.endpoint}
+                repoData={props.repoData}
+                localRepository={props.localRepository}
+              />
+            );
+          }}
+        </AggregatedReviewsContainer>
+      )}
+    </Show>
+  );
+}
+
+interface CommentDecorationsForPullRequestProps {
+  pullRequest: AssociatedPullRequest;
+  commentThreads: RCAGroupedCommentsByThread;
+  endpoint: Endpoint;
+  repoData: CommentDecorationsContainerData;
+  localRepository: Repository;
+}
+
+function CommentDecorationsForPullRequest(
+  props: CommentDecorationsForPullRequestProps
+) {
+  const base = () => props.pullRequest.repository;
+  const $patch = usePullRequestPatch(
+    () => ({
+      owner: base().owner.login,
+      repo: base().name,
+      number: props.pullRequest.number,
+      endpoint: props.endpoint
+    }),
+    { largeDiffThreshold: Infinity }
+  );
+  createEffect(() => {
+    if ($patch.error)
+      console.warn(
+        'Error fetching patch for current pull request:',
+        $patch.error
+      );
+  });
+
+  return (
+    <Show when={$patch.data}>
+      {(patch) => (
+        <CommentDecorationsForPatch {...props} multiFilePatch={patch()} />
+      )}
+    </Show>
+  );
+}
+
+/** Once the pull request's patch is loaded: place the comments, then decorate. */
+function CommentDecorationsForPatch(
+  props: CommentDecorationsForPullRequestProps & {
+    multiFilePatch: MultiFilePatch;
+  }
+) {
+  const base = () => props.pullRequest.repository;
+
+  const translations = useCommentTranslations({
+    localRepository: () => props.localRepository,
+    multiFilePatch: () => props.multiFilePatch,
+    commentThreads: () => props.commentThreads,
+    prCommitSha: () => props.pullRequest.headRefOid
+  });
+
+  return (
+    <Show when={translations()}>
+      {(commentTranslations) => (
+        <CommentDecorationsController
+          endpoint={props.endpoint}
+          owner={base().owner.login}
+          repo={base().name}
+          pullRequest={props.pullRequest}
+          repoData={props.repoData}
+          commentThreads={props.commentThreads}
+          commentTranslations={commentTranslations()}
+        />
+      )}
+    </Show>
+  );
 }
