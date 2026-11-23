@@ -39,8 +39,8 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
         };
         pullRequest: {
             id: string;
-            headRefOid: string;
             url: string;
+            headRefOid: string;
             reviews: {
                 pageInfo: {
                     hasNextPage: boolean;

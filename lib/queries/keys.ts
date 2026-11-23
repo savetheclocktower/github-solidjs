@@ -1,12 +1,6 @@
 import Issueish from '../models/issueish';
 
 export const KEYS = {
-  aggregatedReviewsContainer: (prId: string) => [
-    'reviews',
-    'container',
-    'aggregated',
-    prId
-  ],
   currentPullRequestContainer: (
     owner: string | undefined | null,
     name: string | undefined | null,
@@ -48,18 +42,6 @@ export const KEYS = {
     owner,
     name
   ],
-  reviewCommentsAccumulatorInfiniteQuery: (id: string) => [
-    'review',
-    'comments',
-    'accumulator',
-    id
-  ],
-  reviewThreadsAccumulatorInfinite: (url: string) => [
-    'review',
-    'threads',
-    'accumulator',
-    url
-  ],
   reviewsContainerQuery: (owner: string, repo: string, number: number) => [
     'reviews',
     'container',
@@ -67,20 +49,22 @@ export const KEYS = {
     repo,
     number
   ],
-  reviewSummariesAccumulator: (id: string) => [
-    'review',
-    'summaries',
-    'accumulator',
-    id
-  ],
   userMentionTooltipItem: (username: string) => [
     'user-mention',
     'tooltip-item',
     username
   ],
 
+  // Everything about one pull request's reviews, so a mutation can refetch it
+  // all by invalidating `reviewAll(prId)`.
   reviewAll: (prId: string) => ['review', prId],
   reviewComments: (prId: string) => ['review', prId, 'comments'],
+  reviewThreadComments: (prId: string, threadId: string) => [
+    'review',
+    prId,
+    'comments',
+    threadId
+  ],
   reviewSummaries: (prId: string) => ['review', prId, 'summaries'],
   reviewThreads: (prId: string) => ['review', prId, 'threads'],
 

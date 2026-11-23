@@ -1,8 +1,12 @@
-import { JSX } from 'solid-js/jsx-runtime';
+import { Accessor } from 'solid-js';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
-import { FragmentOf } from '../graphql/index';
-import { QueryError } from '../views/query-error-view';
+import type { QueryError } from '../views/query-error-view';
+/**
+ * The first page of a pull request's reviews and review threads. Parent queries
+ * spread this; `useAggregatedReviews` itself only needs the PR's `id` and
+ * `url`, and fetches every page on its own.
+ */
 export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada").TadaDocumentNode<{
     id: string;
     url: string;
@@ -155,14 +159,31 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
     on: "PullRequest";
     masked: false;
 }>;
-export interface AggregatedReviewsContainerProps {
-    prId: string;
-    pullRequest?: FragmentOf<typeof AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST>;
-    children(props: {
-        errors: QueryError[] | null;
-        summaries: RSAPullRequestReview[];
-        commentThreads: RCAGroupedCommentsByThread;
-        loading: boolean;
-    }): JSX.Element;
+export interface AggregatedReviews {
+    /** Every review, oldest first. */
+    summaries: Accessor<RSAPullRequestReview[]>;
+    /** Every review thread, with all of its comments. */
+    commentThreads: Accessor<RCAGroupedCommentsByThread>;
+    /** Errors from any level of fetching. */
+    errors: Accessor<QueryError[]>;
+    /** True until every page of everything has arrived. */
+    loading: Accessor<boolean>;
+    /** Refetches everything; resolves when the refetch is done. */
+    refetch(): Promise<void>;
 }
-export default function AggregatedReviewsContainer(props: AggregatedReviewsContainerProps): JSX.Element;
+/**
+ * All of a pull request's reviews, review threads, and each thread's comments.
+ *
+ * GitHub paginates each of these separately, so there's one infinite query for
+ * the reviews, one for the threads, and one *per thread* for its comments.
+ * Every level updates in place as pages arrive: a thread's comments query is
+ * created when the thread first appears and disposed when it goes away, and
+ * nothing else is rebuilt.
+ *
+ * Everything is keyed under `KEYS.reviewAll(prId)`, which review mutations
+ * invalidate.
+ */
+export declare function useAggregatedReviews(pullRequest: Accessor<{
+    id: string;
+    url: string;
+}>): AggregatedReviews;

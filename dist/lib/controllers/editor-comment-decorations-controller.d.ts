@@ -1,6 +1,6 @@
 import { TextEditor } from 'atom';
-import { Endpoint } from '../models/endpoint';
 import type { CommentTranslationBundle } from '../models/comment-position';
+import { Endpoint } from '../models/endpoint';
 import type { EditorThread } from './comment-decorations-controller';
 export interface EditorCommentDecorationsControllerProps {
     editor: TextEditor;

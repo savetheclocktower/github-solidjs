@@ -13,7 +13,7 @@ interface QueryData {
 }
 interface GithubTabHeaderContainerProps {
     endpoint: Endpoint;
-    token?: Token;
+    token: Token | null;
     currentWorkDir?: string;
     contextLocked: boolean;
     changeWorkingDirectory(workDir: string): Promise<void>;

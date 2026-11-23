@@ -884,6 +884,7 @@ exports.createSignal = createSignal;
 exports.createUniqueId = createUniqueId;
 exports.getListener = getListener;
 exports.getOwner = getOwner;
+exports.mapArray = mapArray;
 exports.mergeProps = mergeProps;
 exports.on = on;
 exports.onCleanup = onCleanup;

@@ -11,7 +11,8 @@ import { DidChangeContextEvent } from '../models/workdir-context-pool';
 interface GitHubTabViewProps {
     refresher: Refresher;
     endpoint: Endpoint;
-    token: Token;
+    /** Null while it's still being read from the keychain. */
+    token: Token | null;
     workingDirectory?: string;
     getCurrentWorkDirs(): Iterable<string>;
     changeWorkingDirectory(workDir: string): Promise<void>;

@@ -6,7 +6,7 @@ var index$1 = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_controllers_commentDecorationsController = require('../controllers/comment-decorations-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
-var useCommentTranslations = require('../../use-comment-translations.js');
+var lib_hooks_useCommentTranslations = require('../hooks/use-comment-translations.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_queries_keys = require('../queries/keys.js');
@@ -54,39 +54,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
-require('../controllers/pr-checkout-controller.js');
-require('../models/enableable-operation.js');
-require('../../git-shell-out-strategy.js');
-require('@electron/remote');
-require('dugite');
-require('what-the-diff');
-require('what-the-status');
-require('../async-queue.js');
-require('../git-prompt-server.js');
-require('net');
-require('../git-temp-dir.js');
-require('../views/git-timings-view.js');
-require('../atom/octicon.js');
-require('../worker-manager.js');
-require('electron');
-require('querystring');
-require('../models/branch-set.js');
-require('../models/branch.js');
-require('../models/commit.js');
-require('../models/patch/builder.js');
-require('../models/patch/file-patch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
-require('../models/operation-states.js');
-require('../models/remote-set.js');
-require('../models/remote.js');
-require('../models/endpoint.js');
-require('../models/repository-states/cache/keys.js');
-require('../accumulators/review-summaries-accumulator.js');
-require('../../moment.js');
+require('../accumulators/review-comments-accumulator.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
 require('../mutations/remove-reaction.js');
@@ -96,8 +64,17 @@ require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
+require('../accumulators/review-summaries-accumulator.js');
+require('../../moment.js');
 require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
+require('what-the-diff');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
 
 function CommentDecorationsContainer(props) {
@@ -198,6 +175,7 @@ const QUERY = lib_graphql_index.graphql(`
         associatedPullRequests(first: 1, states: [OPEN]) {
           nodes {
             id
+            url
             number
             headRefOid
             headRefName
@@ -237,36 +215,43 @@ function CommentDecorationsForBranch(props) {
     get when() {
       return pullRequest();
     },
-    children: pr => solid.createComponent(lib_containers_aggregatedReviewsContainer.default, {
-      get prId() {
-        return pr().id;
+    children: pr => solid.createComponent(CommentDecorationsForReviews, {
+      get pullRequest() {
+        return pr();
       },
-      children: ({
-        errors,
-        commentThreads
-      }) => {
-        if (errors?.length) {
-          console.warn('Errors aggregating reviews:', ...errors);
-          return null;
-        }
-        if (commentThreads.length === 0) return null;
-        return solid.createComponent(CommentDecorationsForPullRequest, {
-          get pullRequest() {
-            return pr();
-          },
-          commentThreads: commentThreads,
-          get endpoint() {
-            return props.endpoint;
-          },
-          get repoData() {
-            return props.repoData;
-          },
-          get localRepository() {
-            return props.localRepository;
-          }
-        });
+      get endpoint() {
+        return props.endpoint;
+      },
+      get repoData() {
+        return props.repoData;
+      },
+      get localRepository() {
+        return props.localRepository;
       }
     })
+  });
+}
+/** Fetches the pull request's review threads; decorates only if there are any. */
+function CommentDecorationsForReviews(props) {
+  const reviews = lib_containers_aggregatedReviewsContainer.useAggregatedReviews(() => props.pullRequest);
+  solid.createEffect(() => {
+    const errors = reviews.errors();
+    if (errors.length > 0) {
+      console.warn('Errors aggregating reviews:', ...errors);
+    }
+  });
+  // Not keyed: once shown, the decorations stay mounted while threads update.
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return web.memo(() => reviews.errors().length === 0)() && reviews.commentThreads().length > 0;
+    },
+    get children() {
+      return solid.createComponent(CommentDecorationsForPullRequest, solid.mergeProps(props, {
+        get commentThreads() {
+          return reviews.commentThreads();
+        }
+      }));
+    }
   });
 }
 function CommentDecorationsForPullRequest(props) {
@@ -296,7 +281,7 @@ function CommentDecorationsForPullRequest(props) {
 /** Once the pull request's patch is loaded: place the comments, then decorate. */
 function CommentDecorationsForPatch(props) {
   const base = () => props.pullRequest.repository;
-  const translations = useCommentTranslations.useCommentTranslations({
+  const translations = lib_hooks_useCommentTranslations.useCommentTranslations({
     localRepository: () => props.localRepository,
     multiFilePatch: () => props.multiFilePatch,
     commentThreads: () => props.commentThreads,

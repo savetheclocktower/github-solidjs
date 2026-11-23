@@ -22,6 +22,7 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
             associatedPullRequests: {
                 nodes: ({
                     id: string;
+                    url: string;
                     number: number;
                     headRefOid: string;
                     headRefName: string;

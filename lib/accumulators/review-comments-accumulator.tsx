@@ -3,8 +3,7 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { Disposable } from 'atom';
-import { JSX } from 'solid-js/jsx-runtime';
+import { Accessor } from 'solid-js';
 
 import { EMOJI_REACTIONS_CONTROLLER_REACTABLE } from '../controllers/emoji-reactions-controller';
 
@@ -12,17 +11,10 @@ import { graphql, readFragment, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
-import Console from '../utils/console';
 import { QueryError } from '../views/query-error-view';
 
-import Accumulator from './accumulator';
-import {
-  RCAReviewComment,
-  RCAReviewThread
-} from './review-threads-accumulator';
-
-const DEBUG = true;
-const CONSOLE = new Console('[ReviewCommentsAccumulator]', { enabled: DEBUG });
+import { useAccumulatedPages } from './accumulator';
+import type { RCAReviewComment } from './review-threads-accumulator';
 
 export const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = graphql(
   `
@@ -97,99 +89,58 @@ const QUERY = graphql(
   [REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD]
 );
 
-// interface QueryParams {
-//   id: string;
-//   commentCount: number;
-//   commentCursor?: string | null;
-//   [key: string]: unknown;
-// }
-
-// interface QueryResult {
-//   node: Pick<PullRequestReviewThread, 'comments'>;
-// }
-
 type QueryParams = VariablesOf<typeof QUERY>;
 type QueryResult = ResultOf<typeof QUERY>;
 
-type FragmentResult = ResultOf<
-  typeof REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD
->;
-
-function useReviewCommentsAccumulatorInfiniteQuery(threadId: string) {
-  let initialParams = () => ({ id: threadId, commentCount: PAGE_SIZE });
+/**
+ * All of one review thread's comments, fetched page by page until there are no
+ * more. Keyed under `KEYS.reviewAll(prId)`, so review mutations refetch it.
+ *
+ * `threadId` is fixed: the aggregator creates one of these per thread (with
+ * `mapArray`) and disposes it when the thread goes away.
+ */
+export function useReviewComments(prId: Accessor<string>, threadId: string) {
   const client = useGithubClient();
+  const firstPage = () => ({ id: threadId, commentCount: PAGE_SIZE });
 
-  return useInfiniteQuery<
+  const $query = useInfiniteQuery<
     QueryResult,
     QueryError,
     InfiniteData<QueryResult>,
     QueryKey,
     QueryParams
-  >(() => {
-    return {
-      queryKey: KEYS.reviewCommentsAccumulatorInfiniteQuery(threadId),
-      async queryFn({ pageParam }) {
-        return await gqlQuery<QueryResult>(client(), QUERY, pageParam);
-      },
-      initialPageParam: initialParams(),
-      getNextPageParam(lastPage) {
-        if (lastPage.node?.__typename !== 'PullRequestReviewThread') {
-          return undefined;
-        }
-        let frag = readFragment(
-          REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD,
-          lastPage.node
-        );
-        let { hasNextPage, endCursor } = frag.comments?.pageInfo ?? {};
-        if (!hasNextPage) return undefined;
-        return { ...initialParams(), commentCursor: endCursor };
-      }
-    };
-  });
-}
+  >(() => ({
+    queryKey: KEYS.reviewThreadComments(prId(), threadId),
+    queryFn: ({ pageParam }) =>
+      gqlQuery<QueryResult, QueryParams>(client(), QUERY, pageParam),
+    initialPageParam: firstPage(),
+    getNextPageParam(lastPage) {
+      const { hasNextPage, endCursor } = commentsOf(lastPage)?.pageInfo ?? {};
+      if (!hasNextPage) return undefined;
+      return { ...firstPage(), commentCursor: endCursor };
+    }
+  }));
 
-interface ReviewCommentsAccumulatorProps {
-  thread: RCAReviewThread;
-  threadId: string;
-
-  children(bundle: {
-    error: Error | null | undefined;
-    comments: RCAReviewComment[];
-    loading: boolean;
-  }): JSX.Element;
-
-  onDidRefetch(callback: () => unknown): Disposable;
-}
-
-export default function ReviewCommentsAccumulator(
-  props: ReviewCommentsAccumulatorProps
-) {
-  const $query = useReviewCommentsAccumulatorInfiniteQuery(props.threadId);
-
-  const locator = (page: QueryResult) => {
-    if (page.node?.__typename !== 'PullRequestReviewThread') return [];
-    let frag = readFragment(
-      REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD,
-      page.node
-    );
-    let results = (frag.comments.edges ?? [])
-      .map((edge) => edge?.node)
-      .filter((node) => !!node);
-    return results;
-  };
-
-  return (
-    <Accumulator
-      query={$query}
-      locator={locator}
-      waitTimeMs={PAGINATION_WAIT_TIME_MS}
-      onDidRefetch={props.onDidRefetch}
-      debugName="A:ReviewCommentsAccumulator"
-    >
-      {(error, comments, loading) => {
-        CONSOLE.log('Accumulated commments:', comments);
-        return props.children({ error, comments, loading });
-      }}
-    </Accumulator>
+  const comments = useAccumulatedPages(
+    $query,
+    (page: QueryResult): RCAReviewComment[] =>
+      (commentsOf(page)?.edges ?? [])
+        .map((edge) => edge?.node)
+        .filter((node) => !!node),
+    PAGINATION_WAIT_TIME_MS
   );
+
+  return {
+    comments,
+    error: () => $query.error ?? null,
+    /** True until every page has arrived. */
+    loading: () => $query.isPending || $query.hasNextPage
+  };
+}
+
+// `node(id:)` can return any kind of node; only a review thread has comments.
+function commentsOf(page: QueryResult) {
+  if (page.node?.__typename !== 'PullRequestReviewThread') return null;
+  return readFragment(REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, page.node)
+    .comments;
 }

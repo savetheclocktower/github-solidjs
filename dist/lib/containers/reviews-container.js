@@ -8,7 +8,7 @@ var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_reviewsController = require('../controllers/reviews-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
-var useCommentTranslations = require('../../use-comment-translations.js');
+var lib_hooks_useCommentTranslations = require('../hooks/use-comment-translations.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useGithubLogin = require('../hooks/use-github-login.js');
 var lib_queries_keys = require('../queries/keys.js');
@@ -108,11 +108,11 @@ require('../views/time-ago.js');
 require('../../moment.js');
 require('../../graphql.web.js');
 require('../models/comment-position.js');
-require('../accumulators/review-summaries-accumulator.js');
+require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
+require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
 require('../models/patch/filter.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
@@ -133,6 +133,7 @@ const QUERY = lib_graphql_index.graphql(`
         ...reviewsController_repository
         pullRequest(number: $prNumber) {
           id
+          url
           headRefOid
           ...aggregatedReviewsContainer_pullRequest
           ...reviewsController_pullRequest
@@ -339,79 +340,83 @@ function ReviewsContainerWithValidToken(props) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
+          return web.memo(() => !!$query.isSuccess)() ? data()?.repository?.pullRequest : null;
+        },
+        children: pullRequest => {
+          const reviews = lib_containers_aggregatedReviewsContainer.useAggregatedReviews(pullRequest);
+          return solid.createComponent(solid.Switch, {
+            get children() {
+              return [solid.createComponent(solid.Match, {
+                get when() {
+                  return reviews.errors().length > 0;
+                },
+                get children() {
+                  return solid.createComponent(solid.For, {
+                    get each() {
+                      return reviews.errors();
+                    },
+                    children: err => solid.createComponent(lib_views_errorView, {
+                      title: "Pagination error",
+                      get descriptions() {
+                        return [err.stack ?? ''];
+                      }
+                    })
+                  });
+                }
+              }), solid.createComponent(solid.Match, {
+                get when() {
+                  return patch();
+                },
+                children: multiFilePatch => {
+                  const commentTranslations = lib_hooks_useCommentTranslations.useCommentTranslations({
+                    localRepository: () => props.repository,
+                    multiFilePatch,
+                    commentThreads: reviews.commentThreads,
+                    prCommitSha: () => pullRequest().headRefOid
+                  });
+                  return solid.createComponent(lib_controllers_reviewsController.default, solid.mergeProps(props, {
+                    get summaries() {
+                      return reviews.summaries();
+                    },
+                    get commentThreads() {
+                      return reviews.commentThreads();
+                    },
+                    get commentTranslations() {
+                      return commentTranslations() ?? undefined;
+                    },
+                    get localRepository() {
+                      return props.repository;
+                    },
+                    get multiFilePatch() {
+                      return multiFilePatch();
+                    },
+                    get repository() {
+                      return data().repository;
+                    },
+                    get pullRequest() {
+                      return pullRequest();
+                    },
+                    get viewer() {
+                      return data().viewer;
+                    },
+                    refetch: refetchData
+                  }, repoData));
+                }
+              })];
+            }
+          });
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
           return $query.isSuccess;
         },
         get children() {
-          return solid.createComponent(lib_containers_aggregatedReviewsContainer.default, {
-            get prId() {
-              return data().repository?.pullRequest?.id;
+          return solid.createComponent(lib_views_errorView, {
+            title: "Pull request not found",
+            get descriptions() {
+              return [`${props.owner}/${props.repo}#${props.number} doesn't exist, or you don't have access to it.`];
             },
-            get pullRequest() {
-              return data().repository?.pullRequest;
-            },
-            children: ({
-              errors,
-              summaries,
-              commentThreads
-            }) => {
-              let aggregationResult = {
-                summaries,
-                commentThreads
-              };
-              return solid.createComponent(solid.Switch, {
-                get children() {
-                  return [solid.createComponent(solid.Match, {
-                    get when() {
-                      return (errors?.length ?? 0) > 0;
-                    },
-                    get children() {
-                      return solid.createComponent(solid.For, {
-                        each: errors,
-                        children: err => solid.createComponent(lib_views_errorView, {
-                          title: "Pagination error",
-                          get descriptions() {
-                            return [err.stack ?? ''];
-                          }
-                        })
-                      });
-                    }
-                  }), solid.createComponent(solid.Match, {
-                    get when() {
-                      return patch();
-                    },
-                    children: multiFilePatch => {
-                      const commentTranslations = useCommentTranslations.useCommentTranslations({
-                        localRepository: () => props.repository,
-                        multiFilePatch,
-                        commentThreads: () => commentThreads,
-                        prCommitSha: () => data().repository.pullRequest.headRefOid
-                      });
-                      return solid.createComponent(lib_controllers_reviewsController.default, solid.mergeProps(props, aggregationResult, {
-                        get commentTranslations() {
-                          return commentTranslations() ?? undefined;
-                        },
-                        get localRepository() {
-                          return props.repository;
-                        },
-                        get multiFilePatch() {
-                          return multiFilePatch();
-                        },
-                        get repository() {
-                          return data().repository;
-                        },
-                        get pullRequest() {
-                          return data().repository?.pullRequest;
-                        },
-                        get viewer() {
-                          return data().viewer;
-                        },
-                        refetch: refetchData
-                      }, repoData));
-                    }
-                  })];
-                }
-              });
-            }
+            retry: refetchData
           });
         }
       })];

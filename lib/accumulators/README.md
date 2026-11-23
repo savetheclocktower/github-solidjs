@@ -132,6 +132,15 @@ Each of the smaller accumulators issues its own paginated queries with more targ
 
 As for the check suites and check runs: thankfully, those go on a different tab of the PR view, so they don’t need to be aggregated along with the rest of the data.
 
-## Future enhancements
+## How it's done now: hooks, not nested components
 
-I would love to figure out how to aggregate all this data without building a Frankenstein’s-monster out of HOCs. But this feels like one of the hardest problems in the codebase, so in the meantime I’m embracing the pre-existing solution because it clearly works in practice despite the complexity.
+The reviews, threads, and comments accumulators are hooks (`useReviewSummaries`, `useReviewThreads`, `useReviewComments`), built on `useAccumulatedPages` in `accumulator.tsx`, which flattens an infinite query's pages and keeps fetching the next page until there are none left. `useAggregatedReviews` (in `containers/aggregated-reviews-container.tsx`) combines them:
+
+- The variable number of per-thread comment queries comes from Solid's `mapArray`: one `useReviewComments` per thread, created when the thread appears and disposed when it goes away. Nothing else is rebuilt when one thread's comments change.
+- Every query is keyed under `KEYS.reviewAll(prId)`, so a review mutation refetches all of it with one invalidation, and `useAccumulatedPages` resumes pagination by itself afterward.
+
+The earlier version nested a render-prop component per level, and one per *thread*, recursively. In Solid, every new page rebuilt everything below it.
+
+The check-suites and check-runs accumulators still use the `Accumulator` component, and should move to `useAccumulatedPages` the same way.
+
+Still a stretch goal: seed each level's first page from the parent query (which already fetched it, via the fragments) as `initialData`, to skip three requests on first render.

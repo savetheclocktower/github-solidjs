@@ -1,5 +1,4 @@
 import { Disposable } from 'atom';
-import { createEffect, Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 import BranchSet from '../models/branch-set';
@@ -13,7 +12,6 @@ import { DidChangeContextEvent } from '../models/workdir-context-pool';
 import { GithubClientProvider } from '../hooks/use-github-client';
 import Console from '../utils/console';
 import GitHubTabView from '../views/github-tab-view';
-import LoadingView from '../views/loading-view';
 
 const DEBUG = true;
 const CONSOLE = new Console('[GitHubTabController]', { enabled: DEBUG });
@@ -21,7 +19,8 @@ const CONSOLE = new Console('[GitHubTabController]', { enabled: DEBUG });
 interface GitHubTabControllerProps {
   refresher: Refresher;
   loginModel: GithubLoginModel;
-  token?: Token;
+  /** Null while it's still being read from the keychain. */
+  token: Token | null;
 
   workingDirectory: string;
   repository: Repository;
@@ -88,46 +87,43 @@ export default function GitHubTabController(props: GitHubTabControllerProps) {
   const openBoundPublishDialog = () =>
     props.openPublishDialog(props.repository);
 
-  createEffect(() => {
-    CONSOLE.log('props.token is now:', props.token);
-  });
-
   return (
-    <Switch fallback={<LoadingView />}>
-      <Match when={typeof props.token === 'string'}>
-        <GithubClientProvider token={props.token as string}>
-          <GitHubTabView
-            // Connection
-            endpoint={currentEndpoint()}
-            token={props.token as string}
-            refresher={props.refresher}
-            workingDirectory={props.workingDirectory || props.currentWorkDir}
-            contextLocked={props.contextLocked}
-            repository={props.repository}
-            branches={props.branches}
-            currentBranch={props.currentBranch}
-            remotes={props.githubRemotes}
-            currentRemote={props.currentRemote}
-            manyRemotesAvailable={props.manyRemotesAvailable}
-            aheadCount={props.aheadCount}
-            pushInProgress={props.pushInProgress}
-            isLoading={props.isLoading}
-            handleLogin={handleLogin}
-            handleLogout={handleLogout}
-            handleTokenRetry={handleTokenRetry}
-            handlePushBranch={handlePushBranch}
-            handleRemoteSelect={handleRemoteSelect}
-            changeWorkingDirectory={props.changeWorkingDirectory}
-            setContextLock={props.setContextLock}
-            getCurrentWorkDirs={props.getCurrentWorkDirs}
-            onDidChangeWorkDirs={props.onDidChangeWorkDirs}
-            openCreateDialog={props.openCreateDialog}
-            openBoundPublishDialog={openBoundPublishDialog}
-            openCloneDialog={props.openCloneDialog}
-            openGitTab={props.openGitTab}
-          />
-        </GithubClientProvider>
-      </Match>
-    </Switch>
+    // Always render the view: it shows the login prompt, a re-authenticate
+    // prompt, or an error for tokens that aren't usable. Queries below need a
+    // string token, so the provider gets null otherwise and they stay idle.
+    <GithubClientProvider
+      token={typeof props.token === 'string' ? props.token : null}
+    >
+      <GitHubTabView
+        // Connection
+        endpoint={currentEndpoint()}
+        token={props.token}
+        refresher={props.refresher}
+        workingDirectory={props.workingDirectory || props.currentWorkDir}
+        contextLocked={props.contextLocked}
+        repository={props.repository}
+        branches={props.branches}
+        currentBranch={props.currentBranch}
+        remotes={props.githubRemotes}
+        currentRemote={props.currentRemote}
+        manyRemotesAvailable={props.manyRemotesAvailable}
+        aheadCount={props.aheadCount}
+        pushInProgress={props.pushInProgress}
+        isLoading={props.isLoading}
+        handleLogin={handleLogin}
+        handleLogout={handleLogout}
+        handleTokenRetry={handleTokenRetry}
+        handlePushBranch={handlePushBranch}
+        handleRemoteSelect={handleRemoteSelect}
+        changeWorkingDirectory={props.changeWorkingDirectory}
+        setContextLock={props.setContextLock}
+        getCurrentWorkDirs={props.getCurrentWorkDirs}
+        onDidChangeWorkDirs={props.onDidChangeWorkDirs}
+        openCreateDialog={props.openCreateDialog}
+        openBoundPublishDialog={openBoundPublishDialog}
+        openCloneDialog={props.openCloneDialog}
+        openGitTab={props.openGitTab}
+      />
+    </GithubClientProvider>
   );
 }

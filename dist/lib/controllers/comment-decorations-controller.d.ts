@@ -1,6 +1,6 @@
+import type { CommentTranslations } from '../models/comment-position';
 import { Endpoint } from '../models/endpoint';
 import type { AssociatedPullRequest, CommentDecorationsContainerData } from '../containers/comment-decorations-container';
-import type { CommentTranslations } from '../models/comment-position';
 import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 export interface CommentDecorationsControllerProps {
     endpoint: Endpoint;

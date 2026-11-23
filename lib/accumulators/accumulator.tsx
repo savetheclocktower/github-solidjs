@@ -1,6 +1,13 @@
 import { InfiniteData, UseInfiniteQueryResult } from '@tanstack/solid-query';
 import { Disposable } from 'atom';
-import { createEffect, createMemo, on, onCleanup, onMount } from 'solid-js';
+import {
+  Accessor,
+  createEffect,
+  createMemo,
+  on,
+  onCleanup,
+  onMount
+} from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
 
 import Console from '../utils/console';
@@ -9,6 +16,33 @@ import { QueryError } from '../views/query-error-view';
 
 const DEBUG = true;
 const CONSOLE = new Console('[Accumulator]', { enabled: DEBUG });
+
+/**
+ * Flattens an infinite query's pages into one list, and keeps fetching the next
+ * page — `waitTimeMs` after the previous one arrives — until there are no
+ * more. (GitHub paginates everything, but we want to show all of it.)
+ *
+ * The list updates in place as pages arrive or are refetched; nothing that
+ * reads it is rebuilt.
+ */
+export function useAccumulatedPages<QR, T>(
+  query: UseInfiniteQueryResult<InfiniteData<QR>, unknown>,
+  locator: (page: QR) => T[],
+  waitTimeMs: number
+): Accessor<T[]> {
+  // Fetch the next page once the current fetch settles. Re-runs whenever the
+  // query's state changes, so a refetch (e.g., after an invalidation) resumes
+  // pagination by itself.
+  createEffect(() => {
+    if (!query.hasNextPage || query.isFetching) return;
+    const timer = setTimeout(() => void query.fetchNextPage(), waitTimeMs);
+    onCleanup(() => clearTimeout(timer));
+  });
+
+  return createMemo(() =>
+    query.data ? query.data.pages.flatMap((page) => locator(page)) : []
+  );
+}
 
 interface AccumulatorProps<
   /** The type of the item we're accumulating. */
@@ -105,5 +139,7 @@ export default function Accumulator<
     );
   });
 
-  return renderedChildren();
+  // Return the memo's *accessor* so later pages reach the children; returning
+  // `renderedChildren()` would only ever show the first (empty) render.
+  return <>{renderedChildren()}</>;
 }

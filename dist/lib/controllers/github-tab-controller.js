@@ -1,10 +1,9 @@
 'use strict';
 
-var solid = require('../../solid.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_githubTabView = require('../views/github-tab-view.js');
-var lib_views_loadingView = require('../views/loading-view.js');
+var solid = require('../../solid.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../../web.js');
@@ -40,6 +39,7 @@ require('../atom/octicon.js');
 require('../../index2.js');
 require('../graphql/index.js');
 require('../queries/keys.js');
+require('../views/loading-view.js');
 require('../containers/remote-container.js');
 require('./remote-controller.js');
 require('electron');
@@ -73,6 +73,7 @@ require('../views/time-ago.js');
 require('../views/create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
+require('../hooks/use-model-value.js');
 require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
 
@@ -102,103 +103,90 @@ function GitHubTabController(props) {
   };
   const handleTokenRetry = () => props.loginModel.didUpdate();
   const openBoundPublishDialog = () => props.openPublishDialog(props.repository);
-  solid.createEffect(() => {
-    CONSOLE.log('props.token is now:', props.token);
-  });
-  return solid.createComponent(solid.Switch, {
-    get fallback() {
-      return solid.createComponent(lib_views_loadingView, {});
-    },
-    get children() {
-      return solid.createComponent(solid.Match, {
-        get when() {
-          return typeof props.token === 'string';
-        },
-        get children() {
-          return solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
-            get token() {
-              return props.token;
-            },
-            get children() {
-              return solid.createComponent(lib_views_githubTabView
-              // Connection
-              , {
-                get endpoint() {
-                  return currentEndpoint();
-                },
-                get token() {
-                  return props.token;
-                },
-                get refresher() {
-                  return props.refresher;
-                },
-                get workingDirectory() {
-                  return props.workingDirectory || props.currentWorkDir;
-                },
-                get contextLocked() {
-                  return props.contextLocked;
-                },
-                get repository() {
-                  return props.repository;
-                },
-                get branches() {
-                  return props.branches;
-                },
-                get currentBranch() {
-                  return props.currentBranch;
-                },
-                get remotes() {
-                  return props.githubRemotes;
-                },
-                get currentRemote() {
-                  return props.currentRemote;
-                },
-                get manyRemotesAvailable() {
-                  return props.manyRemotesAvailable;
-                },
-                get aheadCount() {
-                  return props.aheadCount;
-                },
-                get pushInProgress() {
-                  return props.pushInProgress;
-                },
-                get isLoading() {
-                  return props.isLoading;
-                },
-                handleLogin: handleLogin,
-                handleLogout: handleLogout,
-                handleTokenRetry: handleTokenRetry,
-                handlePushBranch: handlePushBranch,
-                handleRemoteSelect: handleRemoteSelect,
-                get changeWorkingDirectory() {
-                  return props.changeWorkingDirectory;
-                },
-                get setContextLock() {
-                  return props.setContextLock;
-                },
-                get getCurrentWorkDirs() {
-                  return props.getCurrentWorkDirs;
-                },
-                get onDidChangeWorkDirs() {
-                  return props.onDidChangeWorkDirs;
-                },
-                get openCreateDialog() {
-                  return props.openCreateDialog;
-                },
-                openBoundPublishDialog: openBoundPublishDialog,
-                get openCloneDialog() {
-                  return props.openCloneDialog;
-                },
-                get openGitTab() {
-                  return props.openGitTab;
-                }
-              });
-            }
-          });
-        }
-      });
-    }
-  });
+  return (// Always render the view: it shows the login prompt, a re-authenticate
+    // prompt, or an error for tokens that aren't usable. Queries below need a
+    // string token, so the provider gets null otherwise and they stay idle.
+    solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
+      get token() {
+        return typeof props.token === 'string' ? props.token : null;
+      },
+      get children() {
+        return solid.createComponent(lib_views_githubTabView
+        // Connection
+        , {
+          get endpoint() {
+            return currentEndpoint();
+          },
+          get token() {
+            return props.token;
+          },
+          get refresher() {
+            return props.refresher;
+          },
+          get workingDirectory() {
+            return props.workingDirectory || props.currentWorkDir;
+          },
+          get contextLocked() {
+            return props.contextLocked;
+          },
+          get repository() {
+            return props.repository;
+          },
+          get branches() {
+            return props.branches;
+          },
+          get currentBranch() {
+            return props.currentBranch;
+          },
+          get remotes() {
+            return props.githubRemotes;
+          },
+          get currentRemote() {
+            return props.currentRemote;
+          },
+          get manyRemotesAvailable() {
+            return props.manyRemotesAvailable;
+          },
+          get aheadCount() {
+            return props.aheadCount;
+          },
+          get pushInProgress() {
+            return props.pushInProgress;
+          },
+          get isLoading() {
+            return props.isLoading;
+          },
+          handleLogin: handleLogin,
+          handleLogout: handleLogout,
+          handleTokenRetry: handleTokenRetry,
+          handlePushBranch: handlePushBranch,
+          handleRemoteSelect: handleRemoteSelect,
+          get changeWorkingDirectory() {
+            return props.changeWorkingDirectory;
+          },
+          get setContextLock() {
+            return props.setContextLock;
+          },
+          get getCurrentWorkDirs() {
+            return props.getCurrentWorkDirs;
+          },
+          get onDidChangeWorkDirs() {
+            return props.onDidChangeWorkDirs;
+          },
+          get openCreateDialog() {
+            return props.openCreateDialog;
+          },
+          openBoundPublishDialog: openBoundPublishDialog,
+          get openCloneDialog() {
+            return props.openCloneDialog;
+          },
+          get openGitTab() {
+            return props.openGitTab;
+          }
+        });
+      }
+    })
+  );
 }
 
 module.exports = GitHubTabController;

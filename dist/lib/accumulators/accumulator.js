@@ -1,5 +1,8 @@
 'use strict';
 
+Object.defineProperty(exports, '__esModule', { value: true });
+
+var web = require('../../web.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_utils_console = require('../utils/console.js');
@@ -9,6 +12,25 @@ const DEBUG = true;
 const CONSOLE = new lib_utils_console('[Accumulator]', {
   enabled: DEBUG
 });
+/**
+ * Flattens an infinite query's pages into one list, and keeps fetching the next
+ * page — `waitTimeMs` after the previous one arrives — until there are no
+ * more. (GitHub paginates everything, but we want to show all of it.)
+ *
+ * The list updates in place as pages arrive or are refetched; nothing that
+ * reads it is rebuilt.
+ */
+function useAccumulatedPages(query, locator, waitTimeMs) {
+  // Fetch the next page once the current fetch settles. Re-runs whenever the
+  // query's state changes, so a refetch (e.g., after an invalidation) resumes
+  // pagination by itself.
+  solid.createEffect(() => {
+    if (!query.hasNextPage || query.isFetching) return;
+    const timer = setTimeout(() => void query.fetchNextPage(), waitTimeMs);
+    solid.onCleanup(() => clearTimeout(timer));
+  });
+  return solid.createMemo(() => query.data ? query.data.pages.flatMap(page => locator(page)) : []);
+}
 function Accumulator(props) {
   let refetchSub = new atom.Disposable();
   let debugName = () => props.debugName ?? '[unknown]';
@@ -56,7 +78,10 @@ function Accumulator(props) {
   let renderedChildren = solid.createMemo(() => {
     return props.children(props.query.error, resultBatch(), props.query.hasNextPage);
   });
-  return renderedChildren();
+  // Return the memo's *accessor* so later pages reach the children; returning
+  // `renderedChildren()` would only ever show the first (empty) render.
+  return web.memo(renderedChildren);
 }
 
-module.exports = Accumulator;
+exports.default = Accumulator;
+exports.useAccumulatedPages = useAccumulatedPages;

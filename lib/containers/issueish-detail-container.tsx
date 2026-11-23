@@ -1,7 +1,15 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/solid-query';
 import { Disposable, TextEditor } from 'atom';
 import pProps from 'p-props';
-import { Accessor, createResource, Match, Resource, Switch } from 'solid-js';
+import {
+  Accessor,
+  createMemo,
+  createResource,
+  Match,
+  Resource,
+  Show,
+  Switch
+} from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
@@ -13,8 +21,6 @@ import IssueishDetailController, {
   ISSUEISH_DETAIL_CONTROLLER_REPOSITORY
 } from '../controllers/issueish-detail-controller';
 
-import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
-import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import {
   CHECK_RUN_PAGE_SIZE,
@@ -40,8 +46,10 @@ import { ItemType } from '../views/multi-file-patch-view';
 // import QueryErrorView from '../views/query-error-view';
 import QueryErrorView, { QueryError } from '../views/query-error-view';
 
-import AggregatedReviewsContainer, {
-  AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST
+import {
+  AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
+  type AggregatedReviews,
+  useAggregatedReviews
 } from './aggregated-reviews-container';
 
 const DEBUG = true;
@@ -73,6 +81,7 @@ const QUERY = graphql(
           __typename
           ... on PullRequest {
             id
+            url
             ...aggregatedReviewsContainer_pullRequest
           }
         }
@@ -119,13 +128,6 @@ interface IssueishDetailContainerProps {
   itemType: ItemType;
   refEditor: RefCallback<TextEditor>;
 }
-
-type AggregatedReviews = {
-  errors: QueryError[] | null;
-  summaries: RSAPullRequestReview[];
-  commentThreads: RCAGroupedCommentsByThread;
-  loading: boolean;
-};
 
 function useIssueishDetailContainerQueryWithRefresh(
   token: Resource<Token>,
@@ -247,9 +249,6 @@ export default function IssueishDetailContainer(
 
   const handleTokenRetry = () => props.loginModel.didUpdate();
 
-  const prId = () => {
-    return pullRequest()?.id ?? null;
-  };
   const pullRequest = () => {
     let issueish = $query.data?.repository?.issueish;
     if (!issueish) return null;
@@ -258,58 +257,53 @@ export default function IssueishDetailContainer(
   };
 
   const renderWithCommentResult = (
-    repoData: RepoData,
-    queryResult: QueryResult,
-    { errors, commentThreads, loading }: AggregatedReviews
+    repoData: Accessor<RepoData>,
+    queryResult: Accessor<QueryResult>,
+    reviews: AggregatedReviews
   ) => {
-    CONSOLE.log('renderWithCommentResult:', repoData);
-    let nonEmptyThreads = commentThreads.filter((each) => {
-      return (each.comments?.length ?? 0) > 0;
-    });
-    let totalCount = nonEmptyThreads.length;
-    let resolvedCount = nonEmptyThreads.filter(
-      (each) => each.thread.isResolved
-    ).length;
-
-    if (errors && errors.length > 0) {
-      let descriptions = errors.map((e) => e.toString());
-      return (
-        <ErrorView
-          title="Unable to fetch review comments"
-          descriptions={descriptions}
-          retry={retry}
-          logout={handleLogout}
-        />
-      );
-    }
-
-    const isRefreshing = () => $query.isRefetching;
+    const nonEmptyThreads = createMemo(() =>
+      reviews.commentThreads().filter((each) => each.comments.length > 0)
+    );
+    const resolvedCount = () =>
+      nonEmptyThreads().filter((each) => each.thread.isResolved).length;
 
     return (
-      <IssueishDetailController
-        repository={queryResult.repository!}
-        {...repoData}
-        refresh={refresh}
-        isRefreshing={isRefreshing()}
-        reviewCommentsLoading={loading}
-        reviewCommentsTotalCount={totalCount}
-        reviewCommentsResolvedCount={resolvedCount}
-        reviewCommentThreads={nonEmptyThreads}
-        localRepository={props.repository}
-        workdirPath={props.repository.getWorkingDirectoryPath() ?? undefined}
-        issueishNumber={props.issueishNumber}
-        onTitleChange={props.onTitleChange}
-        switchToIssueish={props.switchToIssueish}
-        initChangedFilePath={props.initChangedFilePath}
-        initChangedFilePosition={props.initChangedFilePosition}
-        selectedTab={props.selectedTab}
-        onTabSelected={props.onTabSelected}
-        onOpenFilesTab={props.onOpenFilesTab}
-        endpoint={props.endpoint}
-        itemType={props.itemType}
-        destroy={props.destroy}
-        refEditor={props.refEditor}
-      />
+      <Show
+        when={reviews.errors().length === 0}
+        fallback={
+          <ErrorView
+            title="Unable to fetch review comments"
+            descriptions={reviews.errors().map((e) => e.toString())}
+            retry={retry}
+            logout={handleLogout}
+          />
+        }
+      >
+        <IssueishDetailController
+          repository={queryResult().repository!}
+          {...repoData()}
+          refresh={refresh}
+          isRefreshing={$query.isRefetching}
+          reviewCommentsLoading={reviews.loading()}
+          reviewCommentsTotalCount={nonEmptyThreads().length}
+          reviewCommentsResolvedCount={resolvedCount()}
+          reviewCommentThreads={nonEmptyThreads()}
+          localRepository={props.repository}
+          workdirPath={props.repository.getWorkingDirectoryPath() ?? undefined}
+          issueishNumber={props.issueishNumber}
+          onTitleChange={props.onTitleChange}
+          switchToIssueish={props.switchToIssueish}
+          initChangedFilePath={props.initChangedFilePath}
+          initChangedFilePosition={props.initChangedFilePosition}
+          selectedTab={props.selectedTab}
+          onTabSelected={props.onTabSelected}
+          onOpenFilesTab={props.onOpenFilesTab}
+          endpoint={props.endpoint}
+          itemType={props.itemType}
+          destroy={props.destroy}
+          refEditor={props.refEditor}
+        />
+      </Show>
     );
   };
 
@@ -363,30 +357,21 @@ export default function IssueishDetailContainer(
               />
             </Match>
 
-            <Match when={prId()}>
-              <p>PR!</p>
-              <AggregatedReviewsContainer
-                prId={prId()!}
-                pullRequest={pullRequest()!}
-              >
-                {(aggregatedReviews) => {
-                  CONSOLE.log('Has aggregated reviews:', aggregatedReviews);
-                  let data = repoData();
-                  if (!data) {
-                    CONSOLE.log('No repo data');
-                    return null;
-                  }
-                  if (!$query.data) {
-                    CONSOLE.log('No query data');
-                    return null;
-                  }
-                  return renderWithCommentResult(
-                    data,
-                    $query.data,
-                    aggregatedReviews
-                  );
-                }}
-              </AggregatedReviewsContainer>
+            <Match when={pullRequest()}>
+              {(pr) => {
+                const reviews = useAggregatedReviews(pr);
+                return (
+                  <Show when={repoData()}>
+                    {(data) => (
+                      <Show when={$query.data}>
+                        {(queryResult) =>
+                          renderWithCommentResult(data, queryResult, reviews)
+                        }
+                      </Show>
+                    )}
+                  </Show>
+                );
+              }}
             </Match>
           </Switch>
         </GithubClientProvider>

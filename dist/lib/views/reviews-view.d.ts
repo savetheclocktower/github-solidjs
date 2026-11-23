@@ -1,8 +1,8 @@
 import { Disposable } from 'atom';
+import type { CommentTranslations } from '../models/comment-position';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import { ReviewsControllerProps } from '../controllers/reviews-controller';
-import type { CommentTranslations } from '../models/comment-position';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread, RCAReviewThread } from '../accumulators/review-threads-accumulator';
 interface ReviewsViewProps {

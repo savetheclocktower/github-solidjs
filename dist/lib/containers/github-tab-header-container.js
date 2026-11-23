@@ -41,7 +41,7 @@ require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<p>Using token: `);
+var _tmpl$ = /*#__PURE__*/web.template(`<p hidden>Using token: `);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console('[GithubTabHeaderContainer]', {
   enabled: DEBUG

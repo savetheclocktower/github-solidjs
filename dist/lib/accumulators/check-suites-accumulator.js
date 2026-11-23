@@ -180,7 +180,7 @@ function CheckSuitesAccumulator(rawProps) {
           return !!$query.data;
         },
         get children() {
-          return solid.createComponent(lib_accumulators_accumulator, {
+          return solid.createComponent(lib_accumulators_accumulator.default, {
             query: $query,
             locator: locator,
             waitTimeMs: lib_helpers.PAGINATION_WAIT_TIME_MS,

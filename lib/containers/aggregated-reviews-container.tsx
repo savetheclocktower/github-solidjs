@@ -1,35 +1,26 @@
-// aggregated-reviews-container
-import { useQuery } from '@tanstack/solid-query';
-import { Emitter } from 'atom';
-import { Accessor, createEffect, Match, Switch } from 'solid-js';
-import { JSX } from 'solid-js/jsx-runtime';
+import { useQueryClient } from '@tanstack/solid-query';
+import { Accessor, createMemo, mapArray } from 'solid-js';
 
-import { PR_CHECKOUT_CONTROLLER_PULL_REQUEST } from '../controllers/pr-checkout-controller';
-
-import ReviewSummariesAccumulator, {
-  REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST,
-  RSAPullRequestReview
-} from '../accumulators/review-summaries-accumulator';
-import ReviewThreadsAccumulator, {
-  RCAGroupedCommentsByThread,
-  REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST
-} from '../accumulators/review-threads-accumulator';
+import { useReviewComments } from '../accumulators/review-comments-accumulator';
 import {
-  FragmentOf,
-  graphql,
-  readFragment,
-  ResultOf,
-  VariablesOf
-} from '../graphql/index';
-import { PAGE_SIZE } from '../helpers';
-import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
+  REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST,
+  RSAPullRequestReview,
+  useReviewSummaries
+} from '../accumulators/review-summaries-accumulator';
+import {
+  RCAGroupedCommentsByThread,
+  REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST,
+  useReviewThreads
+} from '../accumulators/review-threads-accumulator';
+import { graphql } from '../graphql/index';
 import { KEYS } from '../queries/keys';
-import Console from '../utils/console';
-import { QueryError, useReportQueryError } from '../views/query-error-view';
+import type { QueryError } from '../views/query-error-view';
 
-const DEBUG = false;
-const CONSOLE = new Console('[AggregatedReviewsContainer]', { enabled: DEBUG });
-
+/**
+ * The first page of a pull request's reviews and review threads. Parent queries
+ * spread this; `useAggregatedReviews` itself only needs the PR's `id` and
+ * `url`, and fetches every page on its own.
+ */
 export const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST = graphql(
   `
     fragment aggregatedReviewsContainer_pullRequest on PullRequest {
@@ -45,170 +36,75 @@ export const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST = graphql(
   ]
 );
 
-const QUERY = graphql(
-  `
-    query aggregatedReviewsContainerRefetchQuery(
-      $prId: ID!
-      $reviewCount: Int!
-      $reviewCursor: String
-      $threadCount: Int!
-      $threadCursor: String
-      $commentCount: Int!
-      $commentCursor: String
-    ) {
-      pullRequest: node(id: $prId) {
-        ...prCheckoutController_pullRequest
-        ...aggregatedReviewsContainer_pullRequest
-      }
-    }
-  `,
-  [
-    PR_CHECKOUT_CONTROLLER_PULL_REQUEST,
-    AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST
-  ]
-);
-
-type QueryParams = VariablesOf<typeof QUERY>;
-type QueryResult = ResultOf<typeof QUERY>;
-
-interface _QueryParams {
-  prId: string;
-  reviewCount: number;
-  reviewCursor?: string | null;
-  threadCount: number;
-  threadCursor?: string | null;
-  commentCount: number;
-  commentCursor?: string | null;
-  [key: string]: unknown;
+export interface AggregatedReviews {
+  /** Every review, oldest first. */
+  summaries: Accessor<RSAPullRequestReview[]>;
+  /** Every review thread, with all of its comments. */
+  commentThreads: Accessor<RCAGroupedCommentsByThread>;
+  /** Errors from any level of fetching. */
+  errors: Accessor<QueryError[]>;
+  /** True until every page of everything has arrived. */
+  loading: Accessor<boolean>;
+  /** Refetches everything; resolves when the refetch is done. */
+  refetch(): Promise<void>;
 }
 
-export interface AggregatedReviewsContainerProps {
-  prId: string;
-  pullRequest?: FragmentOf<typeof AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST>;
+/**
+ * All of a pull request's reviews, review threads, and each thread's comments.
+ *
+ * GitHub paginates each of these separately, so there's one infinite query for
+ * the reviews, one for the threads, and one *per thread* for its comments.
+ * Every level updates in place as pages arrive: a thread's comments query is
+ * created when the thread first appears and disposed when it goes away, and
+ * nothing else is rebuilt.
+ *
+ * Everything is keyed under `KEYS.reviewAll(prId)`, which review mutations
+ * invalidate.
+ */
+export function useAggregatedReviews(
+  pullRequest: Accessor<{ id: string; url: string }>
+): AggregatedReviews {
+  const queryClient = useQueryClient();
+  const prId = () => pullRequest().id;
 
-  children(props: {
-    errors: QueryError[] | null;
-    summaries: RSAPullRequestReview[];
-    commentThreads: RCAGroupedCommentsByThread;
-    loading: boolean;
-  }): JSX.Element;
-}
+  const reviews = useReviewSummaries(prId);
+  const threads = useReviewThreads(prId, () => pullRequest().url);
 
-function useAggregatedReviewsContainerQuery(
-  prId: string,
-  enabled: Accessor<boolean>
-) {
-  const variables = () => ({
-    prId,
-    reviewCount: PAGE_SIZE,
-    threadCount: PAGE_SIZE,
-    commentCount: PAGE_SIZE
+  // `mapArray` runs its callback once per thread, in that thread's own reactive
+  // scope; the comments query lives exactly as long as the thread does. Threads
+  // are matched by identity, which TanStack's structural sharing preserves
+  // across refetches for unchanged threads.
+  const perThread = mapArray(threads.threads, (thread) => {
+    const comments = useReviewComments(prId, thread.id);
+    // A new entry only when *this* thread's comments change, so consumers
+    // matching entries by identity don't see every thread as changed.
+    const entry = createMemo(() => ({ thread, comments: comments.comments() }));
+    return { ...comments, entry };
   });
 
-  const client = useGithubClient();
+  const commentThreads = createMemo(() => perThread().map((t) => t.entry()));
 
-  return useQuery<QueryResult, QueryError>(() => {
-    return {
-      queryKey: KEYS.aggregatedReviewsContainer(prId),
-      async queryFn() {
-        return await gqlQuery<QueryResult, QueryParams>(
-          client(),
-          QUERY,
-          variables()
-        );
-      },
-      enabled: enabled()
-    };
-  });
-}
+  const errors = createMemo(() =>
+    [
+      reviews.error(),
+      threads.error(),
+      ...perThread().map((t) => t.error())
+    ].filter((error): error is QueryError => error !== null)
+  );
 
-export default function AggregatedReviewsContainer(
-  props: AggregatedReviewsContainerProps
-) {
-  // We can either fetch our own PR or have it supplied by a parent.
-  let enabled = () => !props.pullRequest;
-  const $query = useAggregatedReviewsContainerQuery(props.prId, enabled);
-
-  let pullRequest = () => {
-    if (props.pullRequest) {
-      return readFragment(
-        AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
-        props.pullRequest
-      );
-    }
-    if ($query.isSuccess && !$query.isPending) {
-      if ($query.data.pullRequest?.__typename !== 'PullRequest') {
-        return null;
-      }
-      return readFragment(
-        AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
-        $query.data.pullRequest
-      );
-    }
-    return null;
-  };
-
-  let emitter = new Emitter();
-  const reportQueryError = useReportQueryError();
+  const loading = () =>
+    reviews.loading() ||
+    threads.loading() ||
+    perThread().some((t) => t.loading());
 
   const refetch = () =>
-    $query
-      .refetch()
-      .then(() => emitter.emit('did-refetch'))
-      .catch((err) => {
-        reportQueryError('Unable to refetch reviews', err);
-      });
+    queryClient.invalidateQueries({ queryKey: KEYS.reviewAll(prId()) });
 
-  const onDidRefetch = (callback: () => unknown) => {
-    return emitter.on('did-refetch', callback);
+  return {
+    summaries: reviews.summaries,
+    commentThreads,
+    errors,
+    loading,
+    refetch
   };
-
-  createEffect(() => {
-    let pr = pullRequest();
-    if (pr) {
-      CONSOLE.log('Got PR data:', pr);
-    }
-  });
-
-  return (
-    <Switch fallback={<p>Loading…</p>}>
-      <Match when={pullRequest()}>
-        <p>ARC: is PR</p>
-        <ReviewSummariesAccumulator
-          onDidRefetch={onDidRefetch}
-          pullRequest={pullRequest()!}
-          prId={pullRequest()!.id}
-        >
-          {({ error: summaryError, summaries, loading: summariesLoading }) => {
-            CONSOLE.log('Accumulating summaries:', summaries);
-            return (
-              <ReviewThreadsAccumulator
-                onDidRefetch={onDidRefetch}
-                pullRequest={pullRequest()!}
-                url={pullRequest()!.url}
-              >
-                {(payload) => {
-                  CONSOLE.log('Accumulating threads:', payload.commentThreads);
-                  let errors: QueryError[] = [];
-                  let result = {
-                    errors,
-                    summaries,
-                    commentThreads: payload.commentThreads,
-                    loading: payload.loading || summariesLoading,
-                    refetch
-                  };
-
-                  if (summaryError) {
-                    result.errors.push(summaryError as QueryError);
-                  }
-                  result.errors.push(...(payload.errors as QueryError[]));
-                  return props.children(result);
-                }}
-              </ReviewThreadsAccumulator>
-            );
-          }}
-        </ReviewSummariesAccumulator>
-      </Match>
-    </Switch>
-  );
 }

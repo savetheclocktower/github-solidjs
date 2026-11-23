@@ -148,9 +148,9 @@ require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
 require('../containers/aggregated-reviews-container.js');
+require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
 
 /** The view for an {@link IssueishDetailItem}. */
 function IssueishDetailItemView(rawProps) {

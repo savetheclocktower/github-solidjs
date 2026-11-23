@@ -36,7 +36,7 @@ import {
 import { useModelValue } from '../hooks/use-model-value';
 import { KEYS } from '../queries/keys';
 
-import AggregatedReviewsContainer from './aggregated-reviews-container';
+import { useAggregatedReviews } from './aggregated-reviews-container';
 import { usePullRequestPatch } from './pr-patch-container';
 
 interface CommentDecorationsContainerProps {
@@ -170,6 +170,7 @@ const QUERY = graphql(`
         associatedPullRequests(first: 1, states: [OPEN]) {
           nodes {
             id
+            url
             number
             headRefOid
             headRefName
@@ -248,25 +249,41 @@ function CommentDecorationsForBranch(props: CommentDecorationsForBranchProps) {
   return (
     <Show when={pullRequest()}>
       {(pr) => (
-        <AggregatedReviewsContainer prId={pr().id}>
-          {({ errors, commentThreads }) => {
-            if (errors?.length) {
-              console.warn('Errors aggregating reviews:', ...errors);
-              return null;
-            }
-            if (commentThreads.length === 0) return null;
-            return (
-              <CommentDecorationsForPullRequest
-                pullRequest={pr()}
-                commentThreads={commentThreads}
-                endpoint={props.endpoint}
-                repoData={props.repoData}
-                localRepository={props.localRepository}
-              />
-            );
-          }}
-        </AggregatedReviewsContainer>
+        <CommentDecorationsForReviews
+          pullRequest={pr()}
+          endpoint={props.endpoint}
+          repoData={props.repoData}
+          localRepository={props.localRepository}
+        />
       )}
+    </Show>
+  );
+}
+
+/** Fetches the pull request's review threads; decorates only if there are any. */
+function CommentDecorationsForReviews(
+  props: Omit<CommentDecorationsForPullRequestProps, 'commentThreads'>
+) {
+  const reviews = useAggregatedReviews(() => props.pullRequest);
+
+  createEffect(() => {
+    const errors = reviews.errors();
+    if (errors.length > 0) {
+      console.warn('Errors aggregating reviews:', ...errors);
+    }
+  });
+
+  // Not keyed: once shown, the decorations stay mounted while threads update.
+  return (
+    <Show
+      when={
+        reviews.errors().length === 0 && reviews.commentThreads().length > 0
+      }
+    >
+      <CommentDecorationsForPullRequest
+        {...props}
+        commentThreads={reviews.commentThreads()}
+      />
     </Show>
   );
 }

@@ -1,9 +1,9 @@
 // import { createEffect, createSignal } from 'solid-js';
 // import OperationStateObserver, { PUSH, PULL, FETCH } from '../models/operation-state-observer';
-import { Disposable } from 'atom';
 import pProps from 'p-props';
 import {
   createEffect,
+  createResource,
   createSignal,
   Match,
   on,
@@ -14,8 +14,6 @@ import {
 import { AbstractBranch, NULL_BRANCH } from '../models/branch';
 import BranchSet from '../models/branch-set';
 import { DOTCOM, Endpoint } from '../models/endpoint';
-import GithubLoginModel, { Token } from '../models/github-login-model';
-import ModelObserver from '../models/model-observer';
 import OperationStateObserver, {
   FETCH,
   PULL,
@@ -28,6 +26,7 @@ import Repository from '../models/repository';
 
 import GitHubTabController from '../controllers/github-tab-controller';
 
+import { useModelValue } from '../hooks/use-model-value';
 import type { GithubTabItemViewProps } from '../items/github-tab-item-view';
 // import { PasswordOutcome } from '../shared/keytar-strategy';
 import Console from '../utils/console';
@@ -72,41 +71,57 @@ const DEFAULT_DERIVED_DATA: GithubTabContainerDerivedData = {
 
 export default function GithubTabContainer(props: GithubTabContainerProps) {
   CONSOLE.log('Props:', props);
-  const [lastRepository, setLastRepository] = createSignal<
-    Repository | undefined
-  >();
-  let remoteOperationObserver: OperationStateObserver | undefined = undefined;
   let refresher = new Refresher();
-  let observerSub = new Disposable();
 
   createEffect(
     on(
       () => props.repository,
-      (currentRepo) => {
-        if (currentRepo !== lastRepository()) {
-          remoteOperationObserver?.dispose();
-          observerSub.dispose();
-
-          remoteOperationObserver = new OperationStateObserver(
-            props.repository,
-            PUSH,
-            PULL,
-            FETCH
-          );
-          observerSub = remoteOperationObserver.onDidComplete(() =>
-            refresher.trigger()
-          );
-          setLastRepository(props.repository);
-        }
+      (repository) => {
+        const operations = new OperationStateObserver(
+          repository,
+          PUSH,
+          PULL,
+          FETCH
+        );
+        const sub = operations.onDidComplete(() => refresher.trigger());
+        onCleanup(() => {
+          sub.dispose();
+          operations.dispose();
+        });
       }
     )
   );
 
   onCleanup(() => {
-    observerSub.dispose();
-    remoteOperationObserver?.dispose();
     refresher.dispose();
   });
+
+  // `isPresent()` isn't reactive; re-read it whenever the repository changes
+  // state.
+  const isPresent = useModelValue(
+    () => props.repository,
+    (repo) => repo.isPresent(),
+    (repo, onChange) => repo.onDidChangeState(onChange)
+  );
+
+  // A number that we bump when the repository updates. This triggers a data
+  // refetch.
+  const [repoVersion, setRepoVersion] = createSignal(0);
+
+  createEffect(
+    on(
+      () => props.repository,
+      (repository) => {
+        const sub = repository.onDidUpdate(() => setRepoVersion((v) => v + 1));
+        onCleanup(() => sub.dispose());
+      }
+    )
+  );
+
+  const [repoData] = createResource(
+    () => ({ repository: props.repository, version: repoVersion() }),
+    ({ repository }) => fetchRepositoryData(repository)
+  );
 
   const fetchRepositoryData = (repository: Repository) => {
     return pProps({
@@ -126,45 +141,10 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
     });
   };
 
-  const didUpdate = () => {
-    setRepoData(observer.getActiveModelData());
-  };
-
-  const [repoData, setRepoData] = createSignal<GithubTabContainerData | null>(
-    null
-  );
-
-  const observer = new ModelObserver<Repository, GithubTabContainerData>({
-    fetchData: fetchRepositoryData,
-    didUpdate
-  });
-  createEffect(() => observer.setActiveModel(props.repository));
-
-  const [token, setToken] = createSignal<Token | null>(null);
-
-  createEffect(() => {
-    CONSOLE.log('TOKEN changed to', token());
-  });
-
-  const fetchToken = (loginModel: GithubLoginModel) => {
-    return loginModel.getToken(endpoint().getLoginAccount());
-  };
-
-  const didUpdateToken = (_: GithubLoginModel | null, newData: Token | null) =>
-    setToken(newData);
-
-  const tokenObserver = new ModelObserver<GithubLoginModel, Token>({
-    fetchData: fetchToken,
-    didUpdate: didUpdateToken
-  });
-  createEffect(() => tokenObserver.setActiveModel(props.loginModel));
-
-  const endpoint = () => derivedRepoData().endpoint;
-
   let derivedRepoData = () => {
     let endpoint = DOTCOM;
     let data = repoData();
-    if (data === null) return DEFAULT_DERIVED_DATA;
+    if (data == null) return DEFAULT_DERIVED_DATA;
 
     let githubRemotes = data.allRemotes.filter((remote) =>
       remote.isGithubRepo()
@@ -188,6 +168,24 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
     };
   };
 
+  const endpoint = () => derivedRepoData().endpoint;
+
+  const [loginVersion, setLoginVersion] = createSignal(0);
+  createEffect(
+    on(
+      () => props.loginModel,
+      (loginModel) => {
+        const sub = loginModel.onDidUpdate(() => setLoginVersion((v) => v + 1));
+        onCleanup(() => sub.dispose());
+      }
+    )
+  );
+
+  const [token] = createResource(
+    () => ({ loginModel: props.loginModel, version: loginVersion() }),
+    ({ loginModel }) => loginModel.getToken(endpoint().getLoginAccount())
+  );
+
   return (
     <Switch>
       <Match when={!repoData()}>
@@ -196,16 +194,16 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
           {...DEFAULT_DERIVED_DATA}
           refresher={refresher}
           isLoading={true}
-          token={token() ?? undefined}
+          token={token() ?? null}
         />
       </Match>
-      <Match when={!props.repository.isPresent()}>
+      <Match when={!isPresent()}>
         <GitHubTabController
           {...props}
           {...DEFAULT_DERIVED_DATA}
           refresher={refresher}
           isLoading={false}
-          token={token() ?? undefined}
+          token={token() ?? null}
         />
       </Match>
       <Match when={true}>
@@ -214,7 +212,7 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
           {...derivedRepoData()}
           refresher={refresher}
           isLoading={false}
-          token={token() ?? undefined}
+          token={token() ?? null}
         />
       </Match>
     </Switch>

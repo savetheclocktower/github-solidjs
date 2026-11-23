@@ -1,7 +1,6 @@
 'use strict';
 
 const KEYS = {
-  aggregatedReviewsContainer: prId => ['reviews', 'container', 'aggregated', prId],
   currentPullRequestContainer: (owner, name, ref, limit) => ['github', 'current-pr', 'container', {
     owner,
     name,
@@ -24,13 +23,13 @@ const KEYS = {
   pullRequestCommits: url => ['pull-request', 'commits', url],
   pullRequestStatuses: id => ['pull-request', 'statuses', id],
   remoteContainer: (owner, name) => ['remote', 'container', owner, name],
-  reviewCommentsAccumulatorInfiniteQuery: id => ['review', 'comments', 'accumulator', id],
-  reviewThreadsAccumulatorInfinite: url => ['review', 'threads', 'accumulator', url],
   reviewsContainerQuery: (owner, repo, number) => ['reviews', 'container', owner, repo, number],
-  reviewSummariesAccumulator: id => ['review', 'summaries', 'accumulator', id],
   userMentionTooltipItem: username => ['user-mention', 'tooltip-item', username],
+  // Everything about one pull request's reviews, so a mutation can refetch it
+  // all by invalidating `reviewAll(prId)`.
   reviewAll: prId => ['review', prId],
   reviewComments: prId => ['review', prId, 'comments'],
+  reviewThreadComments: (prId, threadId) => ['review', prId, 'comments', threadId],
   reviewSummaries: prId => ['review', prId, 'summaries'],
   reviewThreads: prId => ['review', prId, 'threads'],
   commentDecorationsForBranch: (host, owner, name, ref) => ['comment-decorations', host, owner, name, ref]

@@ -42,8 +42,9 @@ import GithubLoginView from '../views/github-login-view';
 import LoadingView from '../views/loading-view';
 import QueryErrorView, { QueryError } from '../views/query-error-view';
 
-import AggregatedReviewsContainer, {
-  AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST
+import {
+  AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
+  useAggregatedReviews
 } from './aggregated-reviews-container';
 import { PullRequestPatchFetcher } from './pr-patch-container';
 
@@ -96,6 +97,7 @@ const QUERY = graphql(
         ...reviewsController_repository
         pullRequest(number: $prNumber) {
           id
+          url
           headRefOid
           ...aggregatedReviewsContainer_pullRequest
           ...reviewsController_pullRequest
@@ -297,56 +299,48 @@ function ReviewsContainerWithValidToken(
       </Match>
       {/* Narrow the query result once; everything below can rely on it. */}
       <Match when={$query.isSuccess ? data()?.repository?.pullRequest : null}>
-        {(pullRequest) => (
-          <AggregatedReviewsContainer
-            prId={pullRequest().id}
-            pullRequest={pullRequest()}
-          >
-            {({ errors, summaries, commentThreads }) => {
-              let aggregationResult = { summaries, commentThreads };
-              return (
-                <Switch>
-                  <Match when={(errors?.length ?? 0) > 0}>
-                    <For each={errors}>
-                      {(err) => (
-                        <ErrorView
-                          title="Pagination error"
-                          descriptions={[err.stack ?? '']}
-                        />
-                      )}
-                    </For>
-                  </Match>
-                  <Match when={patch()}>
-                    {(multiFilePatch) => {
-                      const commentTranslations = useCommentTranslations({
-                        localRepository: () => props.repository,
-                        multiFilePatch,
-                        commentThreads: () => commentThreads,
-                        prCommitSha: () => pullRequest().headRefOid
-                      });
-                      return (
-                        <ReviewsController
-                          {...props}
-                          {...aggregationResult}
-                          commentTranslations={
-                            commentTranslations() ?? undefined
-                          }
-                          localRepository={props.repository}
-                          multiFilePatch={multiFilePatch()}
-                          repository={data()!.repository!}
-                          pullRequest={pullRequest()}
-                          viewer={data()!.viewer}
-                          refetch={refetchData}
-                          {...repoData()!}
-                        />
-                      );
-                    }}
-                  </Match>
-                </Switch>
-              );
-            }}
-          </AggregatedReviewsContainer>
-        )}
+        {(pullRequest) => {
+          const reviews = useAggregatedReviews(pullRequest);
+          return (
+            <Switch>
+              <Match when={reviews.errors().length > 0}>
+                <For each={reviews.errors()}>
+                  {(err) => (
+                    <ErrorView
+                      title="Pagination error"
+                      descriptions={[err.stack ?? '']}
+                    />
+                  )}
+                </For>
+              </Match>
+              <Match when={patch()}>
+                {(multiFilePatch) => {
+                  const commentTranslations = useCommentTranslations({
+                    localRepository: () => props.repository,
+                    multiFilePatch,
+                    commentThreads: reviews.commentThreads,
+                    prCommitSha: () => pullRequest().headRefOid
+                  });
+                  return (
+                    <ReviewsController
+                      {...props}
+                      summaries={reviews.summaries()}
+                      commentThreads={reviews.commentThreads()}
+                      commentTranslations={commentTranslations() ?? undefined}
+                      localRepository={props.repository}
+                      multiFilePatch={multiFilePatch()}
+                      repository={data()!.repository!}
+                      pullRequest={pullRequest()}
+                      viewer={data()!.viewer}
+                      refetch={refetchData}
+                      {...repoData()!}
+                    />
+                  );
+                }}
+              </Match>
+            </Switch>
+          );
+        }}
       </Match>
       {/* The query succeeded, but GitHub has no such repository or PR. */}
       <Match when={$query.isSuccess}>

@@ -1,5 +1,5 @@
 import { Disposable } from 'atom';
-import { createEffect, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 import BranchSet from '../models/branch-set';
@@ -14,10 +14,12 @@ import { DidChangeContextEvent } from '../models/workdir-context-pool';
 import GithubTabHeaderContainer from '../containers/github-tab-header-container';
 import RemoteContainer from '../containers/remote-container';
 
+import { useModelValue } from '../hooks/use-model-value';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import Console from '../utils/console';
 
 import GitHubBlankNoLocal from './github-blank-nolocal';
+import GitHubBlankNoRemote from './github-blank-noremote';
 import GitHubBlankUninitialized from './github-blank-uninitialized';
 import GithubLoginView from './github-login-view';
 import LoadingView from './loading-view';
@@ -30,7 +32,8 @@ interface GitHubTabViewProps {
 
   // Connection
   endpoint: Endpoint;
-  token: Token;
+  /** Null while it's still being read from the keychain. */
+  token: Token | null;
 
   // Workspace
   workingDirectory?: string;
@@ -77,12 +80,17 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
     props.handlePushBranch(props.currentBranch, props.currentRemote);
   };
 
-  createEffect(() => {
-    CONSOLE.log('props.currentRemote changed to', props.currentRemote);
-  });
+  const repositoryState = useModelValue(
+    () => props.repository,
+    (repo) => ({
+      absent: repo.isAbsent() || repo.isAbsentGuess(),
+      empty: repo.isEmpty()
+    }),
+    (repo, onChange) => repo.onDidChangeState(onChange)
+  );
 
   return (
-    <div class="github-Github" ref={refRoot}>
+    <div class="github-GitHub" ref={refRoot}>
       <GithubTabHeaderContainer
         endpoint={props.endpoint}
         token={props.token}
@@ -119,17 +127,13 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
           <Match when={props.isLoading}>
             <LoadingView />
           </Match>
-          <Match
-            when={
-              props.repository.isAbsent() || props.repository.isAbsentGuess()
-            }
-          >
+          <Match when={repositoryState().absent}>
             <GitHubBlankNoLocal
               openCreateDialog={props.openCreateDialog}
               openCloneDialog={props.openCloneDialog}
             />
           </Match>
-          <Match when={props.repository.isEmpty()}>
+          <Match when={repositoryState().empty}>
             <GitHubBlankUninitialized
               openBoundPublishDialog={props.openBoundPublishDialog}
               openGitTab={props.openGitTab}
@@ -138,7 +142,8 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
           <Match when={props.currentRemote.isPresent()}>
             <RemoteContainer
               endpoint={props.currentRemote.getEndpoint()!}
-              token={props.token}
+              // Never null here: the first branch above handles that.
+              token={props.token!}
               refresher={props.refresher}
               pushInProgress={props.pushInProgress}
               workingDirectory={props.workingDirectory}
@@ -160,10 +165,9 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
             /> */}
           </Match>
           <Match when={true}>
-            <p>Temporary (github blank no remote)</p>
-            {/* <GithubBlankNoRemote
+            <GitHubBlankNoRemote
               openBoundPublishDialog={props.openBoundPublishDialog}
-            /> */}
+            />
           </Match>
         </Switch>
       </div>

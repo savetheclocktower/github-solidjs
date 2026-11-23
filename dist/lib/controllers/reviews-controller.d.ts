@@ -1,11 +1,11 @@
 import { Disposable } from 'atom';
 import BranchSet from '../models/branch-set';
+import type { CommentTranslations } from '../models/comment-position';
 import { Endpoint } from '../models/endpoint';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 import WorkdirContextPool from '../models/workdir-context-pool';
-import type { CommentTranslations } from '../models/comment-position';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAGroupedCommentsByThread } from '../accumulators/review-threads-accumulator';
 import { FragmentOf } from '../graphql/index';

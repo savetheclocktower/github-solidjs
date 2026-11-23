@@ -4,6 +4,7 @@ var web = require('../../web.js');
 var solid = require('../../solid.js');
 var lib_containers_githubTabHeaderContainer = require('../containers/github-tab-header-container.js');
 var lib_containers_remoteContainer = require('../containers/remote-container.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_githubBlankNolocal = require('./github-blank-nolocal.js');
@@ -75,10 +76,24 @@ require('./create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
 
+var _tmpl$$1 = /*#__PURE__*/web.template(`<div class="github-Local-NoRemotes github-Blank"><div class="github-Blank-LargeIcon icon icon-mark-github"></div><p class=github-Blank-context>This repository has no remotes on GitHub.</p><p class="github-Blank-option github-Blank-option--explained"><button class="github-Blank-actionBtn btn icon icon-globe">Publish on GitHub...</button></p><p class=github-Blank-explanation>Create a new GitHub repository and configure this git repository to push there.`);
+/** The GitHub tab's view for a git repository with no GitHub remote. */
+function GitHubBlankNoRemote(props) {
+  return (() => {
+    var _el$ = _tmpl$$1(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.nextSibling,
+      _el$4 = _el$3.nextSibling,
+      _el$5 = _el$4.firstChild;
+    _el$5.$$click = event => props.openBoundPublishDialog(event);
+    return _el$;
+  })();
+}
+web.delegateEvents(["click"]);
+
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>Temporary (remote selector)`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<p>Temporary (github blank no remote)`),
-  _tmpl$4 = /*#__PURE__*/web.template(`<div class=github-Github><div class=github-GitHub-content>`);
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console('[GitHubTabView]', {
   enabled: DEBUG
@@ -89,11 +104,12 @@ function GitHubTabView(props) {
   const onPushBranch = () => {
     props.handlePushBranch(props.currentBranch, props.currentRemote);
   };
-  solid.createEffect(() => {
-    CONSOLE.log('props.currentRemote changed to', props.currentRemote);
-  });
+  const repositoryState = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => ({
+    absent: repo.isAbsent() || repo.isAbsentGuess(),
+    empty: repo.isEmpty()
+  }), (repo, onChange) => repo.onDidChangeState(onChange));
   return (() => {
-    var _el$ = _tmpl$4(),
+    var _el$ = _tmpl$3(),
       _el$2 = _el$.firstChild;
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
@@ -172,7 +188,7 @@ function GitHubTabView(props) {
           }
         }), solid.createComponent(solid.Match, {
           get when() {
-            return props.repository.isAbsent() || props.repository.isAbsentGuess();
+            return repositoryState().absent;
           },
           get children() {
             return solid.createComponent(lib_views_githubBlankNolocal, {
@@ -186,7 +202,7 @@ function GitHubTabView(props) {
           }
         }), solid.createComponent(solid.Match, {
           get when() {
-            return props.repository.isEmpty();
+            return repositoryState().empty;
           },
           get children() {
             return solid.createComponent(lib_views_githubBlankUninitialized, {
@@ -250,7 +266,11 @@ function GitHubTabView(props) {
         }), solid.createComponent(solid.Match, {
           when: true,
           get children() {
-            return _tmpl$3();
+            return solid.createComponent(GitHubBlankNoRemote, {
+              get openBoundPublishDialog() {
+                return props.openBoundPublishDialog;
+              }
+            });
           }
         })];
       }

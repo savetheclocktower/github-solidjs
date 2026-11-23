@@ -46,7 +46,7 @@ interface QueryData {
 interface GithubTabHeaderContainerProps {
   // Connection
   endpoint: Endpoint;
-  token?: Token;
+  token: Token | null;
 
   // Workspace
   currentWorkDir?: string;
@@ -100,7 +100,7 @@ export default function GithubTabHeaderContainer(
         <NoResult {...props} />
       </Match>
       <Match when={tokenIsValid()}>
-        <p>Using token: {String(props.token)}</p>
+        <p hidden>Using token: {String(props.token)}</p>
         <GithubClientProvider token={props.token as string}>
           <GithubTabHeaderContainerWithValidToken
             {...(props as GithubTabHeaderContainerWithValidTokenProps)}

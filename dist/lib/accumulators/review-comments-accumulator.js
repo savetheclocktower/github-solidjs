@@ -1,16 +1,13 @@
 'use strict';
 
-Object.defineProperty(exports, '__esModule', { value: true });
-
 var index = require('../../index3.js');
 var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../utils/console.js');
 var lib_accumulators_accumulator = require('./accumulator.js');
-var solid = require('../../solid.js');
+require('../../solid.js');
 require('../mutations/add-reaction.js');
 require('../mutations/remove-reaction.js');
 require('../views/emoji-reactions-view.js');
@@ -44,12 +41,9 @@ require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
 require('../../graphql.web.js');
+require('../utils/console.js');
 require('../utils/timer.js');
 
-const DEBUG = true;
-const CONSOLE = new lib_utils_console('[ReviewCommentsAccumulator]', {
-  enabled: DEBUG
-});
 const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`
     fragment reviewCommentsAccumulator_reviewThread on PullRequestReviewThread {
       __typename
@@ -115,65 +109,50 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD]);
-function useReviewCommentsAccumulatorInfiniteQuery(threadId) {
-  let initialParams = () => ({
+/**
+ * All of one review thread's comments, fetched page by page until there are no
+ * more. Keyed under `KEYS.reviewAll(prId)`, so review mutations refetch it.
+ *
+ * `threadId` is fixed: the aggregator creates one of these per thread (with
+ * `mapArray`) and disposes it when the thread goes away.
+ */
+function useReviewComments(prId, threadId) {
+  const client = lib_hooks_useGithubClient.useGithubClient();
+  const firstPage = () => ({
     id: threadId,
     commentCount: lib_helpers.PAGE_SIZE
   });
-  const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useInfiniteQuery(() => {
-    return {
-      queryKey: lib_queries_keys.KEYS.reviewCommentsAccumulatorInfiniteQuery(threadId),
-      async queryFn({
-        pageParam
-      }) {
-        return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, pageParam);
-      },
-      initialPageParam: initialParams(),
-      getNextPageParam(lastPage) {
-        if (lastPage.node?.__typename !== 'PullRequestReviewThread') {
-          return undefined;
-        }
-        let frag = lib_graphql_index.readFragment(REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, lastPage.node);
-        let {
-          hasNextPage,
-          endCursor
-        } = frag.comments?.pageInfo ?? {};
-        if (!hasNextPage) return undefined;
-        return {
-          ...initialParams(),
-          commentCursor: endCursor
-        };
-      }
-    };
-  });
-}
-function ReviewCommentsAccumulator(props) {
-  const $query = useReviewCommentsAccumulatorInfiniteQuery(props.threadId);
-  const locator = page => {
-    if (page.node?.__typename !== 'PullRequestReviewThread') return [];
-    let frag = lib_graphql_index.readFragment(REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, page.node);
-    let results = (frag.comments.edges ?? []).map(edge => edge?.node).filter(node => !!node);
-    return results;
-  };
-  return solid.createComponent(lib_accumulators_accumulator, {
-    query: $query,
-    locator: locator,
-    waitTimeMs: lib_helpers.PAGINATION_WAIT_TIME_MS,
-    get onDidRefetch() {
-      return props.onDidRefetch;
-    },
-    debugName: "A:ReviewCommentsAccumulator",
-    children: (error, comments, loading) => {
-      CONSOLE.log('Accumulated commments:', comments);
-      return props.children({
-        error,
-        comments,
-        loading
-      });
+  const $query = index.useInfiniteQuery(() => ({
+    queryKey: lib_queries_keys.KEYS.reviewThreadComments(prId(), threadId),
+    queryFn: ({
+      pageParam
+    }) => lib_hooks_useGithubClient.gqlQuery(client(), QUERY, pageParam),
+    initialPageParam: firstPage(),
+    getNextPageParam(lastPage) {
+      const {
+        hasNextPage,
+        endCursor
+      } = commentsOf(lastPage)?.pageInfo ?? {};
+      if (!hasNextPage) return undefined;
+      return {
+        ...firstPage(),
+        commentCursor: endCursor
+      };
     }
-  });
+  }));
+  const comments = lib_accumulators_accumulator.useAccumulatedPages($query, page => (commentsOf(page)?.edges ?? []).map(edge => edge?.node).filter(node => !!node), lib_helpers.PAGINATION_WAIT_TIME_MS);
+  return {
+    comments,
+    error: () => $query.error ?? null,
+    /** True until every page has arrived. */
+    loading: () => $query.isPending || $query.hasNextPage
+  };
+}
+// `node(id:)` can return any kind of node; only a review thread has comments.
+function commentsOf(page) {
+  if (page.node?.__typename !== 'PullRequestReviewThread') return null;
+  return lib_graphql_index.readFragment(REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD, page.node).comments;
 }
 
 exports.REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD;
-exports.default = ReviewCommentsAccumulator;
+exports.useReviewComments = useReviewComments;

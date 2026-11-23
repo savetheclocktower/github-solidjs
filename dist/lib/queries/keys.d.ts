@@ -1,6 +1,5 @@
 import Issueish from '../models/issueish';
 export declare const KEYS: {
-    aggregatedReviewsContainer: (prId: string) => string[];
     currentPullRequestContainer: (owner: string | undefined | null, name: string | undefined | null, ref: string | undefined | null, limit: number | undefined) => (string | {
         owner: string | null | undefined;
         name: string | null | undefined;
@@ -23,13 +22,11 @@ export declare const KEYS: {
     pullRequestCommits: (url: string) => string[];
     pullRequestStatuses: (id: string) => string[];
     remoteContainer: (owner: string, name: string) => string[];
-    reviewCommentsAccumulatorInfiniteQuery: (id: string) => string[];
-    reviewThreadsAccumulatorInfinite: (url: string) => string[];
     reviewsContainerQuery: (owner: string, repo: string, number: number) => (string | number)[];
-    reviewSummariesAccumulator: (id: string) => string[];
     userMentionTooltipItem: (username: string) => string[];
     reviewAll: (prId: string) => string[];
     reviewComments: (prId: string) => string[];
+    reviewThreadComments: (prId: string, threadId: string) => string[];
     reviewSummaries: (prId: string) => string[];
     reviewThreads: (prId: string) => string[];
     commentDecorationsForBranch: (host: string, owner: string, name: string, ref: string) => string[];

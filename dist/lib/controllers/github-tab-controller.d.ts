@@ -10,7 +10,8 @@ import { DidChangeContextEvent } from '../models/workdir-context-pool';
 interface GitHubTabControllerProps {
     refresher: Refresher;
     loginModel: GithubLoginModel;
-    token?: Token;
+    /** Null while it's still being read from the keychain. */
+    token: Token | null;
     workingDirectory: string;
     repository: Repository;
     allRemotes: RemoteSet;

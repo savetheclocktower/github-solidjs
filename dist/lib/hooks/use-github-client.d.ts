@@ -8,7 +8,8 @@ type GithubClientContextValue = {
 };
 export declare const GithubClientContext: import("solid-js").Context<GithubClientContextValue>;
 interface GithubClientProviderProps {
-    token: string;
+    /** Null while there's no usable token; queries that need one stay disabled. */
+    token: string | null;
     children: JSX.Element;
 }
 /**

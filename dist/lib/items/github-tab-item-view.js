@@ -2,12 +2,12 @@
 
 var solid = require('../../solid.js');
 var lib_containers_githubTabContainer = require('../containers/github-tab-container.js');
-require('atom');
 require('../../index4.js');
 require('../models/branch.js');
 require('../models/branch-set.js');
 require('util');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -25,7 +25,6 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../models/endpoint.js');
-require('../models/model-observer.js');
 require('../models/operation-state-observer.js');
 require('../models/refresher.js');
 require('../models/remote.js');
@@ -84,6 +83,7 @@ require('../views/time-ago.js');
 require('../views/create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('./reviews-item.js');
+require('../hooks/use-model-value.js');
 require('../views/github-blank-nolocal.js');
 require('../views/github-blank-uninitialized.js');
 

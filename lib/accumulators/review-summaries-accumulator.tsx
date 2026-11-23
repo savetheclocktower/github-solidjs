@@ -3,35 +3,19 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { Disposable } from 'atom';
 import moment from 'moment';
-import { JSX } from 'solid-js/jsx-runtime';
+import { Accessor, createMemo } from 'solid-js';
 
 import { EMOJI_REACTIONS_CONTROLLER_REACTABLE } from '../controllers/emoji-reactions-controller';
 
-import { FragmentOf, graphql, ResultOf, VariablesOf } from '../graphql/index';
+import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE, PAGINATION_WAIT_TIME_MS } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import { NonNullableList } from '../types/util';
-import Console from '../utils/console';
 import { QueryError } from '../views/query-error-view';
 
-import Accumulator from './accumulator';
-
-const DEBUG = true;
-const CONSOLE = new Console('[ReviewSummariesAccumulator]', { enabled: DEBUG });
-
-interface ReviewSummariesAccumulatorProps {
-  pullRequest: FragmentOf<typeof REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST>;
-  prId: string;
-  children(bundle: {
-    error?: Error;
-    summaries: RSAPullRequestReview[];
-    loading: boolean;
-  }): JSX.Element;
-  onDidRefetch(callback: () => unknown): Disposable;
-}
+import { useAccumulatedPages } from './accumulator';
 
 export const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST = graphql(
   `
@@ -102,70 +86,54 @@ function reviewsOf(page: QueryResult) {
   return node && 'reviews' in node ? node.reviews : null;
 }
 
-function useReviewSummariesAccumulatorQuery(prId: string) {
-  const initialParams = () => ({ prId, reviewCount: PAGE_SIZE });
+/**
+ * All of a pull request's reviews, oldest first, fetched page by page until
+ * there are no more. Keyed under `KEYS.reviewAll(prId)`, so review mutations
+ * refetch it.
+ */
+export function useReviewSummaries(prId: Accessor<string>) {
   const client = useGithubClient();
-  return useInfiniteQuery<
+  const firstPage = () => ({ prId: prId(), reviewCount: PAGE_SIZE });
+
+  const $query = useInfiniteQuery<
     QueryResult,
     QueryError,
     InfiniteData<QueryResult>,
     QueryKey,
     QueryParams
-  >(() => {
-    return {
-      queryKey: KEYS.reviewSummariesAccumulator(prId),
-      async queryFn({ pageParam }) {
-        CONSOLE.log('Sending query data:', pageParam);
-        return await gqlQuery<QueryResult, QueryParams>(
-          client(),
-          QUERY,
-          pageParam
-        );
-      },
-      initialPageParam: initialParams(),
-      getNextPageParam(lastPage) {
-        let { hasNextPage, endCursor } = reviewsOf(lastPage)?.pageInfo ?? {};
-        if (!hasNextPage) return undefined;
-        return { ...initialParams(), reviewCursor: endCursor };
-      }
-    };
-  });
-}
+  >(() => ({
+    queryKey: KEYS.reviewSummaries(prId()),
+    queryFn: ({ pageParam }) =>
+      gqlQuery<QueryResult, QueryParams>(client(), QUERY, pageParam),
+    initialPageParam: firstPage(),
+    getNextPageParam(lastPage) {
+      const { hasNextPage, endCursor } = reviewsOf(lastPage)?.pageInfo ?? {};
+      if (!hasNextPage) return undefined;
+      return { ...firstPage(), reviewCursor: endCursor };
+    }
+  }));
 
-export default function ReviewSummariesAccumulator(
-  props: ReviewSummariesAccumulatorProps
-) {
-  CONSOLE.log('Props:', { ...props });
-  const $query = useReviewSummariesAccumulatorQuery(props.prId);
-  let locator = (page: InfiniteData<QueryResult>['pages'][0]) => {
-    let results = (reviewsOf(page)?.edges ?? [])
-      .map((edge) => edge?.node)
-      .filter((edge) => !!edge);
-    return results;
-  };
-
-  return (
-    <>
-      <p>RSA: Exists</p>
-      <Accumulator
-        query={$query}
-        locator={locator}
-        onDidRefetch={props.onDidRefetch}
-        waitTimeMs={PAGINATION_WAIT_TIME_MS}
-        debugName="A:ReviewSummariesAccumulator"
-      >
-        {(error, results, loading) => {
-          CONSOLE.log('Accumulator gave us results:', results);
-          let summaries = Array.from(results).sort((a, b) => {
-            return (
-              Number(moment(a.submittedAt, moment.ISO_8601)) -
-              Number(moment(b.submittedAt, moment.ISO_8601))
-            );
-          });
-          CONSOLE.log('Sorted results are:', summaries);
-          return props.children({ error, summaries, loading });
-        }}
-      </Accumulator>
-    </>
+  const reviews = useAccumulatedPages(
+    $query,
+    (page: QueryResult) =>
+      (reviewsOf(page)?.edges ?? [])
+        .map((edge) => edge?.node)
+        .filter((node) => !!node),
+    PAGINATION_WAIT_TIME_MS
   );
+
+  const summaries = createMemo(() =>
+    [...reviews()].sort(
+      (a, b) =>
+        Number(moment(a.submittedAt, moment.ISO_8601)) -
+        Number(moment(b.submittedAt, moment.ISO_8601))
+    )
+  );
+
+  return {
+    summaries,
+    error: () => $query.error ?? null,
+    /** True until every page has arrived. */
+    loading: () => $query.isPending || $query.hasNextPage
+  };
 }

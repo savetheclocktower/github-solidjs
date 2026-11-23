@@ -1,20 +1,20 @@
 'use strict';
 
-var atom = require('atom');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_branch = require('../models/branch.js');
 var lib_models_branchSet = require('../models/branch-set.js');
 var lib_models_endpoint = require('../models/endpoint.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_models_operationStateObserver = require('../models/operation-state-observer.js');
 var lib_models_refresher = require('../models/refresher.js');
 var lib_models_remote = require('../models/remote.js');
 var lib_models_remoteSet = require('../models/remote-set.js');
 var lib_controllers_githubTabController = require('../controllers/github-tab-controller.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_utils_console = require('../utils/console.js');
 require('util');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -104,24 +104,34 @@ const DEFAULT_DERIVED_DATA = {
 };
 function GithubTabContainer(props) {
   CONSOLE.log('Props:', props);
-  const [lastRepository, setLastRepository] = solid.createSignal();
-  let remoteOperationObserver = undefined;
   let refresher = new lib_models_refresher();
-  let observerSub = new atom.Disposable();
-  solid.createEffect(solid.on(() => props.repository, currentRepo => {
-    if (currentRepo !== lastRepository()) {
-      remoteOperationObserver?.dispose();
-      observerSub.dispose();
-      remoteOperationObserver = new lib_models_operationStateObserver.default(props.repository, lib_models_operationStateObserver.PUSH, lib_models_operationStateObserver.PULL, lib_models_operationStateObserver.FETCH);
-      observerSub = remoteOperationObserver.onDidComplete(() => refresher.trigger());
-      setLastRepository(props.repository);
-    }
+  solid.createEffect(solid.on(() => props.repository, repository => {
+    const operations = new lib_models_operationStateObserver.default(repository, lib_models_operationStateObserver.PUSH, lib_models_operationStateObserver.PULL, lib_models_operationStateObserver.FETCH);
+    const sub = operations.onDidComplete(() => refresher.trigger());
+    solid.onCleanup(() => {
+      sub.dispose();
+      operations.dispose();
+    });
   }));
   solid.onCleanup(() => {
-    observerSub.dispose();
-    remoteOperationObserver?.dispose();
     refresher.dispose();
   });
+  // `isPresent()` isn't reactive; re-read it whenever the repository changes
+  // state.
+  const isPresent = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => repo.isPresent(), (repo, onChange) => repo.onDidChangeState(onChange));
+  // A number that we bump when the repository updates. This triggers a data
+  // refetch.
+  const [repoVersion, setRepoVersion] = solid.createSignal(0);
+  solid.createEffect(solid.on(() => props.repository, repository => {
+    const sub = repository.onDidUpdate(() => setRepoVersion(v => v + 1));
+    solid.onCleanup(() => sub.dispose());
+  }));
+  const [repoData] = solid.createResource(() => ({
+    repository: props.repository,
+    version: repoVersion()
+  }), ({
+    repository
+  }) => fetchRepositoryData(repository));
   const fetchRepositoryData = repository => {
     return index.pProps({
       workingDirectory: repository.getWorkingDirectoryPath(),
@@ -132,33 +142,10 @@ function GithubTabContainer(props) {
       pushInProgress: repository.getOperationStates().isPushInProgress()
     });
   };
-  const didUpdate = () => {
-    setRepoData(observer.getActiveModelData());
-  };
-  const [repoData, setRepoData] = solid.createSignal(null);
-  const observer = new lib_models_modelObserver({
-    fetchData: fetchRepositoryData,
-    didUpdate
-  });
-  solid.createEffect(() => observer.setActiveModel(props.repository));
-  const [token, setToken] = solid.createSignal(null);
-  solid.createEffect(() => {
-    CONSOLE.log('TOKEN changed to', token());
-  });
-  const fetchToken = loginModel => {
-    return loginModel.getToken(endpoint().getLoginAccount());
-  };
-  const didUpdateToken = (_, newData) => setToken(newData);
-  const tokenObserver = new lib_models_modelObserver({
-    fetchData: fetchToken,
-    didUpdate: didUpdateToken
-  });
-  solid.createEffect(() => tokenObserver.setActiveModel(props.loginModel));
-  const endpoint = () => derivedRepoData().endpoint;
   let derivedRepoData = () => {
     let endpoint = lib_models_endpoint.DOTCOM;
     let data = repoData();
-    if (data === null) return DEFAULT_DERIVED_DATA;
+    if (data == null) return DEFAULT_DERIVED_DATA;
     let githubRemotes = data.allRemotes.filter(remote => remote.isGithubRepo());
     let currentBranch = data.branches.getHeadBranch();
     let currentRemote = githubRemotes.withName(data.selectedRemoteName);
@@ -177,6 +164,18 @@ function GithubTabContainer(props) {
       endpoint
     };
   };
+  const endpoint = () => derivedRepoData().endpoint;
+  const [loginVersion, setLoginVersion] = solid.createSignal(0);
+  solid.createEffect(solid.on(() => props.loginModel, loginModel => {
+    const sub = loginModel.onDidUpdate(() => setLoginVersion(v => v + 1));
+    solid.onCleanup(() => sub.dispose());
+  }));
+  const [token] = solid.createResource(() => ({
+    loginModel: props.loginModel,
+    version: loginVersion()
+  }), ({
+    loginModel
+  }) => loginModel.getToken(endpoint().getLoginAccount()));
   return solid.createComponent(solid.Switch, {
     get children() {
       return [solid.createComponent(solid.Match, {
@@ -188,20 +187,20 @@ function GithubTabContainer(props) {
             refresher: refresher,
             isLoading: true,
             get token() {
-              return token() ?? undefined;
+              return token() ?? null;
             }
           }));
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return !props.repository.isPresent();
+          return !isPresent();
         },
         get children() {
           return solid.createComponent(lib_controllers_githubTabController, solid.mergeProps(props, DEFAULT_DERIVED_DATA, {
             refresher: refresher,
             isLoading: false,
             get token() {
-              return token() ?? undefined;
+              return token() ?? null;
             }
           }));
         }
@@ -212,7 +211,7 @@ function GithubTabContainer(props) {
             refresher: refresher,
             isLoading: false,
             get token() {
-              return token() ?? undefined;
+              return token() ?? null;
             }
           }));
         }

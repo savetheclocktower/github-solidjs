@@ -133,16 +133,15 @@ require('../views/pr-status-context-view.js');
 require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
+require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
-require('../accumulators/review-comments-accumulator.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>(query error)`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
   _tmpl$3 = /*#__PURE__*/web.template(`<p>Has token`),
   _tmpl$4 = /*#__PURE__*/web.template(`<p>repo error`),
-  _tmpl$5 = /*#__PURE__*/web.template(`<p>query error`),
-  _tmpl$6 = /*#__PURE__*/web.template(`<p>PR!`);
+  _tmpl$5 = /*#__PURE__*/web.template(`<p>query error`);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console('[IssueishDetailContainer]', {
   enabled: DEBUG
@@ -172,6 +171,7 @@ const QUERY = lib_graphql_index.graphql(`
           __typename
           ... on PullRequest {
             id
+            url
             ...aggregatedReviewsContainer_pullRequest
           }
         }
@@ -279,92 +279,96 @@ function IssueishDetailContainer(props) {
     props.loginModel.removeToken(props.endpoint.getLoginAccount());
   };
   const handleTokenRetry = () => props.loginModel.didUpdate();
-  const prId = () => {
-    return pullRequest()?.id ?? null;
-  };
   const pullRequest = () => {
     let issueish = $query.data?.repository?.issueish;
     if (!issueish) return null;
     if (issueish.__typename !== 'PullRequest') return null;
     return issueish;
   };
-  const renderWithCommentResult = (repoData, queryResult, {
-    errors,
-    commentThreads,
-    loading
-  }) => {
-    CONSOLE.log('renderWithCommentResult:', repoData);
-    let nonEmptyThreads = commentThreads.filter(each => {
-      return (each.comments?.length ?? 0) > 0;
+  const renderWithCommentResult = (repoData, queryResult, reviews) => {
+    const nonEmptyThreads = solid.createMemo(() => reviews.commentThreads().filter(each => each.comments.length > 0));
+    const resolvedCount = () => nonEmptyThreads().filter(each => each.thread.isResolved).length;
+    return solid.createComponent(solid.Show, {
+      get when() {
+        return reviews.errors().length === 0;
+      },
+      get fallback() {
+        return solid.createComponent(lib_views_errorView, {
+          title: "Unable to fetch review comments",
+          get descriptions() {
+            return reviews.errors().map(e => e.toString());
+          },
+          retry: retry,
+          logout: handleLogout
+        });
+      },
+      get children() {
+        return solid.createComponent(lib_controllers_issueishDetailController.default, solid.mergeProps({
+          get repository() {
+            return queryResult().repository;
+          }
+        }, repoData, {
+          refresh: refresh,
+          get isRefreshing() {
+            return $query.isRefetching;
+          },
+          get reviewCommentsLoading() {
+            return reviews.loading();
+          },
+          get reviewCommentsTotalCount() {
+            return nonEmptyThreads().length;
+          },
+          get reviewCommentsResolvedCount() {
+            return resolvedCount();
+          },
+          get reviewCommentThreads() {
+            return nonEmptyThreads();
+          },
+          get localRepository() {
+            return props.repository;
+          },
+          get workdirPath() {
+            return props.repository.getWorkingDirectoryPath() ?? undefined;
+          },
+          get issueishNumber() {
+            return props.issueishNumber;
+          },
+          get onTitleChange() {
+            return props.onTitleChange;
+          },
+          get switchToIssueish() {
+            return props.switchToIssueish;
+          },
+          get initChangedFilePath() {
+            return props.initChangedFilePath;
+          },
+          get initChangedFilePosition() {
+            return props.initChangedFilePosition;
+          },
+          get selectedTab() {
+            return props.selectedTab;
+          },
+          get onTabSelected() {
+            return props.onTabSelected;
+          },
+          get onOpenFilesTab() {
+            return props.onOpenFilesTab;
+          },
+          get endpoint() {
+            return props.endpoint;
+          },
+          get itemType() {
+            return props.itemType;
+          },
+          get destroy() {
+            return props.destroy;
+          },
+          get refEditor() {
+            return props.refEditor;
+          }
+        }));
+      }
     });
-    let totalCount = nonEmptyThreads.length;
-    let resolvedCount = nonEmptyThreads.filter(each => each.thread.isResolved).length;
-    if (errors && errors.length > 0) {
-      let descriptions = errors.map(e => e.toString());
-      return solid.createComponent(lib_views_errorView, {
-        title: "Unable to fetch review comments",
-        descriptions: descriptions,
-        retry: retry,
-        logout: handleLogout
-      });
-    }
-    const isRefreshing = () => $query.isRefetching;
-    return solid.createComponent(lib_controllers_issueishDetailController.default, solid.mergeProps({
-      get repository() {
-        return queryResult.repository;
-      }
-    }, repoData, {
-      refresh: refresh,
-      get isRefreshing() {
-        return isRefreshing();
-      },
-      reviewCommentsLoading: loading,
-      reviewCommentsTotalCount: totalCount,
-      reviewCommentsResolvedCount: resolvedCount,
-      reviewCommentThreads: nonEmptyThreads,
-      get localRepository() {
-        return props.repository;
-      },
-      get workdirPath() {
-        return props.repository.getWorkingDirectoryPath() ?? undefined;
-      },
-      get issueishNumber() {
-        return props.issueishNumber;
-      },
-      get onTitleChange() {
-        return props.onTitleChange;
-      },
-      get switchToIssueish() {
-        return props.switchToIssueish;
-      },
-      get initChangedFilePath() {
-        return props.initChangedFilePath;
-      },
-      get initChangedFilePosition() {
-        return props.initChangedFilePosition;
-      },
-      get selectedTab() {
-        return props.selectedTab;
-      },
-      get onTabSelected() {
-        return props.onTabSelected;
-      },
-      get onOpenFilesTab() {
-        return props.onOpenFilesTab;
-      },
-      get endpoint() {
-        return props.endpoint;
-      },
-      get itemType() {
-        return props.itemType;
-      },
-      get destroy() {
-        return props.destroy;
-      },
-      get refEditor() {
-        return props.refEditor;
-      }
-    }));
   };
   return solid.createComponent(solid.Switch, {
     get children() {
@@ -445,30 +449,21 @@ function IssueishDetailContainer(props) {
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
-                      return prId();
+                      return pullRequest();
                     },
-                    get children() {
-                      return [_tmpl$6(), solid.createComponent(lib_containers_aggregatedReviewsContainer.default, {
-                        get prId() {
-                          return prId();
+                    children: pr => {
+                      const reviews = lib_containers_aggregatedReviewsContainer.useAggregatedReviews(pr);
+                      return solid.createComponent(solid.Show, {
+                        get when() {
+                          return repoData();
                         },
-                        get pullRequest() {
-                          return pullRequest();
-                        },
-                        children: aggregatedReviews => {
-                          CONSOLE.log('Has aggregated reviews:', aggregatedReviews);
-                          let data = repoData();
-                          if (!data) {
-                            CONSOLE.log('No repo data');
-                            return null;
-                          }
-                          if (!$query.data) {
-                            CONSOLE.log('No query data');
-                            return null;
-                          }
-                          return renderWithCommentResult(data, $query.data, aggregatedReviews);
-                        }
-                      })];
+                        children: data => solid.createComponent(solid.Show, {
+                          get when() {
+                            return $query.data;
+                          },
+                          children: queryResult => renderWithCommentResult(data, queryResult, reviews)
+                        })
+                      });
                     }
                   })];
                 }

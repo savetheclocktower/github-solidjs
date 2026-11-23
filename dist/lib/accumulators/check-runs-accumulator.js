@@ -138,7 +138,7 @@ function CheckRunsAccumulator(props) {
   //   props.runsBySuite.set(props.checkSuite, flatRunsList());
   // });
   let locator = page => (page.checkRuns?.edges ?? []).map(edge => edge?.node).filter(node => !!node);
-  return solid.createComponent(lib_accumulators_accumulator, {
+  return solid.createComponent(lib_accumulators_accumulator.default, {
     query: $query,
     locator: locator,
     get onDidRefetch() {
