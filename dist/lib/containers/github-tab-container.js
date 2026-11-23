@@ -126,12 +126,6 @@ function GithubTabContainer(props) {
     const sub = repository.onDidUpdate(() => setRepoVersion(v => v + 1));
     solid.onCleanup(() => sub.dispose());
   }));
-  const [repoData] = solid.createResource(() => ({
-    repository: props.repository,
-    version: repoVersion()
-  }), ({
-    repository
-  }) => fetchRepositoryData(repository));
   const fetchRepositoryData = repository => {
     return index.pProps({
       workingDirectory: repository.getWorkingDirectoryPath(),
@@ -142,6 +136,12 @@ function GithubTabContainer(props) {
       pushInProgress: repository.getOperationStates().isPushInProgress()
     });
   };
+  const [repoData] = solid.createResource(() => ({
+    repository: props.repository,
+    version: repoVersion()
+  }), ({
+    repository
+  }) => fetchRepositoryData(repository));
   let derivedRepoData = () => {
     let endpoint = lib_models_endpoint.DOTCOM;
     let data = repoData();

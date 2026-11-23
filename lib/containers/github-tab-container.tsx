@@ -118,11 +118,6 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
     )
   );
 
-  const [repoData] = createResource(
-    () => ({ repository: props.repository, version: repoVersion() }),
-    ({ repository }) => fetchRepositoryData(repository)
-  );
-
   const fetchRepositoryData = (repository: Repository) => {
     return pProps({
       workingDirectory: repository.getWorkingDirectoryPath()!,
@@ -140,6 +135,11 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
       pushInProgress: repository.getOperationStates().isPushInProgress()
     });
   };
+
+  const [repoData] = createResource(
+    () => ({ repository: props.repository, version: repoVersion() }),
+    ({ repository }) => fetchRepositoryData(repository)
+  );
 
   let derivedRepoData = () => {
     let endpoint = DOTCOM;

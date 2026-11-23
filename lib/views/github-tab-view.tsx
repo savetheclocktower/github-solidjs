@@ -23,6 +23,7 @@ import GitHubBlankNoRemote from './github-blank-noremote';
 import GitHubBlankUninitialized from './github-blank-uninitialized';
 import GithubLoginView from './github-login-view';
 import LoadingView from './loading-view';
+import RemoteSelectorView from './remote-selector-view';
 
 const DEBUG = true;
 const CONSOLE = new Console('[GitHubTabView]', { enabled: DEBUG });
@@ -157,12 +158,11 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
             />
           </Match>
           <Match when={props.manyRemotesAvailable}>
-            <p>Temporary (remote selector)</p>
-            {/* <RemoteSelectorView
+            <RemoteSelectorView
               remotes={props.remotes}
               currentBranch={props.currentBranch}
               selectRemote={props.handleRemoteSelect}
-            /> */}
+            />
           </Match>
           <Match when={true}>
             <GitHubBlankNoRemote

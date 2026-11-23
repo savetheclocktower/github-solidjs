@@ -76,11 +76,11 @@ require('./create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
 
-var _tmpl$$1 = /*#__PURE__*/web.template(`<div class="github-Local-NoRemotes github-Blank"><div class="github-Blank-LargeIcon icon icon-mark-github"></div><p class=github-Blank-context>This repository has no remotes on GitHub.</p><p class="github-Blank-option github-Blank-option--explained"><button class="github-Blank-actionBtn btn icon icon-globe">Publish on GitHub...</button></p><p class=github-Blank-explanation>Create a new GitHub repository and configure this git repository to push there.`);
+var _tmpl$$2 = /*#__PURE__*/web.template(`<div class="github-Local-NoRemotes github-Blank"><div class="github-Blank-LargeIcon icon icon-mark-github"></div><p class=github-Blank-context>This repository has no remotes on GitHub.</p><p class="github-Blank-option github-Blank-option--explained"><button class="github-Blank-actionBtn btn icon icon-globe">Publish on GitHub...</button></p><p class=github-Blank-explanation>Create a new GitHub repository and configure this git repository to push there.`);
 /** The GitHub tab's view for a git repository with no GitHub remote. */
 function GitHubBlankNoRemote(props) {
   return (() => {
-    var _el$ = _tmpl$$1(),
+    var _el$ = _tmpl$$2(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.nextSibling,
       _el$4 = _el$3.nextSibling,
@@ -91,9 +91,49 @@ function GitHubBlankNoRemote(props) {
 }
 web.delegateEvents(["click"]);
 
+var _tmpl$$1 = /*#__PURE__*/web.template(`<div class=github-RemoteSelector><div class="github-GitHub-LargeIcon icon icon-mirror"></div><h1>Select a Remote</h1><div class=initialize-repo-description><span>This repository has multiple remotes hosted at GitHub.com. Select a remote to see pull requests associated with the <strong></strong> branch:</span></div><ul>`),
+  _tmpl$2$1 = /*#__PURE__*/web.template(`<li><button class="btn btn-primary"> (<!>/<!>)`);
+/**
+ * The GitHub tab's view for a repository with several GitHub remotes and none
+ * chosen yet. Choosing one records it in `atomGithub.currentRemote`.
+ */
+function RemoteSelectorView(props) {
+  return (() => {
+    var _el$ = _tmpl$$1(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.nextSibling,
+      _el$4 = _el$3.nextSibling,
+      _el$5 = _el$4.firstChild,
+      _el$6 = _el$5.firstChild,
+      _el$8 = _el$6.nextSibling,
+      _el$9 = _el$4.nextSibling;
+    web.insert(_el$8, () => props.currentBranch.getName());
+    web.insert(_el$9, solid.createComponent(solid.For, {
+      get each() {
+        return Array.from(props.remotes);
+      },
+      children: remote => (() => {
+        var _el$0 = _tmpl$2$1(),
+          _el$1 = _el$0.firstChild,
+          _el$10 = _el$1.firstChild,
+          _el$13 = _el$10.nextSibling,
+          _el$11 = _el$13.nextSibling,
+          _el$14 = _el$11.nextSibling;
+          _el$14.nextSibling;
+        _el$1.$$click = event => props.selectRemote(event, remote);
+        web.insert(_el$1, () => remote.getName(), _el$10);
+        web.insert(_el$1, () => remote.getOwner(), _el$13);
+        web.insert(_el$1, () => remote.getRepo(), _el$14);
+        return _el$0;
+      })()
+    }));
+    return _el$;
+  })();
+}
+web.delegateEvents(["click"]);
+
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>Temporary (remote selector)`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);
+  _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console('[GitHubTabView]', {
   enabled: DEBUG
@@ -109,7 +149,7 @@ function GitHubTabView(props) {
     empty: repo.isEmpty()
   }), (repo, onChange) => repo.onDidChangeState(onChange));
   return (() => {
-    var _el$ = _tmpl$3(),
+    var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild;
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
@@ -261,7 +301,17 @@ function GitHubTabView(props) {
             return props.manyRemotesAvailable;
           },
           get children() {
-            return _tmpl$2();
+            return solid.createComponent(RemoteSelectorView, {
+              get remotes() {
+                return props.remotes;
+              },
+              get currentBranch() {
+                return props.currentBranch;
+              },
+              get selectRemote() {
+                return props.handleRemoteSelect;
+              }
+            });
           }
         }), solid.createComponent(solid.Match, {
           when: true,
