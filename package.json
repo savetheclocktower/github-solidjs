@@ -188,7 +188,8 @@
   },
   "deserializers": {
     "github-solidjs:GitDockItem": "createDockItemStub",
-    "github-solidjs:GithubDockItem": "createDockItemStub"
+    "github-solidjs:GithubDockItem": "createDockItemStub",
+    "github-solidjs:PaneItem": "createPaneItem"
   },
   "overrides": {
     "superstring": "github:savetheclocktower/superstring#e5e848017f7a28fe250b45f8c7f8ed244371d33d"

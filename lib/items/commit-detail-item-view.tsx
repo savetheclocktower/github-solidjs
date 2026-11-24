@@ -5,6 +5,8 @@ import WorkdirContextPool from '../models/workdir-context-pool';
 
 import CommitDetailContainer from '../containers/commit-detail-container';
 
+import { useWorkdirRepository } from '../hooks/use-workdir-repository';
+
 import CommitDetailItem from './commit-detail-item';
 
 export interface CommitDetailItemViewParams {
@@ -23,10 +25,10 @@ export default function CommitDetailItemView(
 ) {
   const [local, rest] = splitProps(props, ['item']);
 
-  const repository = () =>
-    props.workdirContextPool
-      .getContext(local.item.workingDirectory)
-      .getRepository();
+  const repository = useWorkdirRepository(
+    () => props.workdirContextPool,
+    () => local.item.workingDirectory
+  );
 
   return (
     <CommitDetailContainer

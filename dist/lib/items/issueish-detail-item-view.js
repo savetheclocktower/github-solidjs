@@ -33,12 +33,12 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('./file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
-require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../../web.js');
 require('../atom/octicon.js');
@@ -137,12 +137,11 @@ require('../../moment.js');
 require('../../index5.js');
 require('../views/pr-statuses-view.js');
 require('../models/build-status.js');
-require('../accumulators/check-suites-accumulator.js');
-require('../views/check-run-view.js');
-require('../views/check-suite-view.js');
+require('../hooks/use-pr-checks.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
-require('../accumulators/check-runs-accumulator.js');
+require('../views/check-run-view.js');
+require('../views/check-suite-view.js');
 require('../views/pr-status-context-view.js');
 require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
@@ -171,9 +170,10 @@ function IssueishDetailItemView(rawProps) {
     initChangedFilePath: '',
     initChangedFilePosition: 0,
     // TODO: This isn't plumbed yet; revisit when serialization works.
-    selectedTab: props.initSelectedTab,
+    selectedTab: item.selectedTab ?? lib_items_issueishDetailItem.SubTab.OVERVIEW,
     repository: item.workingDirectory === '' ? lib_models_repository.absent() : props.workdirContextPool.add(item.workingDirectory).getRepository()
   })));
+  solid.createEffect(solid.on(() => state.selectedTab, newTab => item.setSelectedTab(newTab)));
   let latestSwitchId = 0;
   const switchToIssueish = async (owner, repo, number) => {
     // Destructuring breaks reactivity here, but that's fine — we want a

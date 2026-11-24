@@ -5,8 +5,13 @@ import { JSX } from 'solid-js/jsx-runtime';
 import ActionPipelineManager from './action-pipeline';
 import AsyncQueue from './async-queue';
 import { EMPTY_FUNCTION } from './helpers';
+import ChangedFileItem from './items/changed-file-item';
+import CommitDetailItem from './items/commit-detail-item';
+import CommitPreviewItem from './items/commit-preview-item';
 import GitTabItem from './items/git-tab-item';
 import GithubTabItem from './items/github-tab-item';
+import IssueishDetailItem, { SubTab } from './items/issueish-detail-item';
+import ReviewsItem from './items/reviews-item';
 import GithubLoginModel from './models/github-login-model';
 import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
@@ -140,6 +145,10 @@ export default class GithubPackage {
     createDockItemStub({ uri }: {
         uri: string;
     }): GitTabItem | GithubTabItem;
+    createPaneItem({ uri, selectedTab }: {
+        uri: string;
+        selectedTab?: SubTab;
+    }): IssueishDetailItem | ReviewsItem | CommitDetailItem | CommitPreviewItem | ChangedFileItem | undefined;
     destroyGitTabItem(): void;
     destroyGithubTabItem(): void;
 }

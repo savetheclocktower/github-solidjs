@@ -1,4 +1,4 @@
-import BasePaneItem from '../atom/base-pane-item';
+import BasePaneItem, { SerializedPaneItem } from '../atom/base-pane-item';
 /**
  * The review comments on a pull request. Its view is `ReviewsItemView`.
  */
@@ -23,6 +23,7 @@ export default class ReviewsItem extends BasePaneItem {
     getDefaultLocation(): string;
     getPreferredWidth(): number;
     copy(): ReviewsItem;
+    serialize(): SerializedPaneItem;
     getWorkingDirectory(): string;
     /** Scrolls the view to the given review thread. */
     jumpToThread(id: string): void;

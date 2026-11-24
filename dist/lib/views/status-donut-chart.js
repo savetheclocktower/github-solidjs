@@ -7,19 +7,22 @@ require('../../web.js');
 const STATUSES = ['pending', 'failure', 'success'];
 function StatusDonutChart(props) {
   let [_, rest] = solid.splitProps(props, ['pending', 'failure', 'success']);
-  let slices = STATUSES.reduce((acc, type) => {
-    let count = props[type] ?? 0;
-    if (count > 0) {
-      acc.push({
+  let slices = () => {
+    let result = [];
+    for (let type of STATUSES) {
+      let count = props[type] ?? 0;
+      if (count > 0) result.push({
         type,
         class: type,
         count
       });
     }
-    return acc;
-  }, []);
+    return result;
+  };
   return solid.createComponent(lib_views_donutChart, solid.mergeProps(rest, {
-    slices: slices
+    get slices() {
+      return slices();
+    }
   }));
 }
 

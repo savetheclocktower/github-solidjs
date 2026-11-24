@@ -1,8 +1,11 @@
 import * as path from 'path';
 
+import { SerializedPaneItem } from '../atom/base-pane-item';
 import URIPattern from '../atom/uri-pattern';
 
 import MultiFilePatch from '../models/patch/multi-file-patch';
+
+import { PACKAGE_NAME } from '../package-config';
 
 import FilePatchPaneItem from './file-patch-pane-item';
 
@@ -69,9 +72,9 @@ export default class ChangedFileItem extends FilePatchPaneItem {
     return new ChangedFileItem(this.uri);
   }
 
-  // Diff views are not yet restored across reloads, so there is no `serialize`
-  // method. Restoring one needs the view to cope with a repository that the
-  // package hasn't yet discovered at startup.
+  serialize(): SerializedPaneItem {
+    return { deserializer: `${PACKAGE_NAME}:PaneItem`, uri: this.uri };
+  }
 
   // FILE PATCH INFO
   // ===============

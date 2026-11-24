@@ -4,25 +4,14 @@ import { createEffect, createSignal, JSX, mergeProps, on } from 'solid-js';
 import { Endpoint } from '../models/endpoint';
 import Issueish from '../models/issueish';
 
-import { CHECK_SUITES_ACCUMULATOR_COMMIT } from '../accumulators/check-suites-accumulator';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
+import { CHECK_SUITES_ACCUMULATOR_COMMIT } from '../hooks/use-pr-checks';
 import Console from '../utils/console';
 import IssueishListView from '../views/issueish-list-view';
 import { QueryError } from '../views/query-error-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[IssueishListController]', { enabled: DEBUG });
-
-// type SearchResult = {
-//   number: number;
-//   title: string;
-//   url: string;
-//   author: { login: string; avatarUrl: string };
-//   createdAt: string;
-//   headRefName: string;
-//   repository: GithubRepository;
-//   commits: GithubCommitList;
-// };
 
 export const ISSUEISH_LIST_CONTROLLER_RESULTS = graphql(
   `

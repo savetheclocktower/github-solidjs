@@ -16,6 +16,7 @@ require('util');
 require('stream');
 require('./atom/uri-pattern.js');
 require('url');
+require('./package-config.js');
 require('./items/file-patch-pane-item.js');
 require('./atom/base-pane-item.js');
 require('../event-kit.js');

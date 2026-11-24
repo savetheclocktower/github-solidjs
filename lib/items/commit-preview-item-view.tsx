@@ -7,6 +7,8 @@ import WorkdirContextPool from '../models/workdir-context-pool';
 
 import CommitPreviewContainer from '../containers/commit-preview-container';
 
+import { useWorkdirRepository } from '../hooks/use-workdir-repository';
+
 import CommitPreviewItem from './commit-preview-item';
 
 export interface CommitPreviewItemViewProps {
@@ -31,10 +33,10 @@ export default function CommitPreviewItemView(
 ) {
   const [local, rest] = splitProps(props, ['item']);
 
-  const repository = () =>
-    props.workdirContextPool
-      .getContext(local.item.workingDirectory)
-      .getRepository();
+  const repository = useWorkdirRepository(
+    () => props.workdirContextPool,
+    () => local.item.workingDirectory
+  );
 
   return (
     <CommitPreviewContainer

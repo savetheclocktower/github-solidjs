@@ -24,8 +24,13 @@ import AsyncQueue from './async-queue';
 import { AtomServicesProvider } from './atom-environment';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
 import { autobind, EMPTY_FUNCTION } from './helpers';
+import ChangedFileItem from './items/changed-file-item';
+import CommitDetailItem from './items/commit-detail-item';
+import CommitPreviewItem from './items/commit-preview-item';
 import GitTabItem from './items/git-tab-item';
 import GithubTabItem from './items/github-tab-item';
+import IssueishDetailItem, { SubTab } from './items/issueish-detail-item';
+import ReviewsItem from './items/reviews-item';
 import GitHubLoginModel from './models/github-login-model';
 import GithubLoginModel from './models/github-login-model';
 import StyleCalculator from './models/style-calculator';
@@ -508,6 +513,18 @@ export default class GithubPackage {
     }
 
     throw new Error(`Invalid dock item URI: ${uri}`);
+  }
+
+  createPaneItem({ uri, selectedTab }: { uri: string; selectedTab?: SubTab }) {
+    if (ChangedFileItem.matches(uri)) return new ChangedFileItem(uri);
+    if (CommitPreviewItem.matches(uri)) return new CommitPreviewItem(uri);
+    if (CommitDetailItem.matches(uri)) return new CommitDetailItem(uri);
+    if (IssueishDetailItem.matches(uri))
+      return new IssueishDetailItem(uri, selectedTab);
+    if (ReviewsItem.matches(uri)) return new ReviewsItem(uri);
+    // Returning nothing makes Pulsar drop the item instead of failing the
+    // whole workspace restore.
+    return undefined;
   }
 
   destroyGitTabItem() {

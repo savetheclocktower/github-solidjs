@@ -3,6 +3,7 @@
 var solid = require('../../solid.js');
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../event-kit.js');
 require('url');
 
@@ -54,7 +55,12 @@ class ReviewsItem extends lib_atom_basePaneItem {
   copy() {
     return new ReviewsItem(this.uri);
   }
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize() {
+    return {
+      deserializer: `${lib_packageConfig.PACKAGE_NAME}:PaneItem`,
+      uri: this.uri
+    };
+  }
   getWorkingDirectory() {
     return this.workdir;
   }

@@ -42,17 +42,17 @@ export default function DonutChart(rawProps: DonutChartProps) {
   return (
     <svg {...rest}>
       <For each={arcs()}>
-        {({ length, position, type, class: className }) => (
+        {({ length, position, type }) => (
           <circle
             cx="21"
             cy="21"
             r="15.91549430918954"
             fill="transparent"
-            class={`donut-ring-${type} ${className}`}
-            path-length="100"
+            class={`donut-ring-${type}`}
+            pathLength="100"
             stroke-width="3"
-            stroke-dash-array={`${length} ${100 - length}`}
-            stroke-dash-offset={`${100 - position + props.baseOffset}`}
+            stroke-dasharray={`${length} ${100 - length}`}
+            stroke-dashoffset={`${100 - position + props.baseOffset}`}
           />
         )}
       </For>

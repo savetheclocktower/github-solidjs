@@ -25,6 +25,7 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -32,7 +33,6 @@ require('../models/author.js');
 require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
-require('../package-config.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>This file has review comments, but its patch is too large to load.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<p>Review comments may still be viewed in <button class=btn>the Reviews tab</button>.`);

@@ -28,6 +28,7 @@ require('path');
 require('os');
 require('events');
 require('../items/changed-file-item.js');
+require('../package-config.js');
 require('../models/author.js');
 require('../views/time-ago.js');
 

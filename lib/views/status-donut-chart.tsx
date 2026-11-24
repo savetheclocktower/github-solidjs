@@ -23,13 +23,15 @@ type StatusSlice = {
 
 export default function StatusDonutChart(props: StatusDonutChartProps) {
   let [_, rest] = splitProps(props, ['pending', 'failure', 'success']);
-  let slices = STATUSES.reduce<StatusSlice[]>((acc, type) => {
-    let count = props[type] ?? 0;
-    if (count > 0) {
-      acc.push({ type, class: type, count });
-    }
-    return acc;
-  }, []);
 
-  return <DonutChart {...rest} slices={slices} />;
+  let slices = () => {
+    let result: StatusSlice[] = [];
+    for (let type of STATUSES) {
+      let count = props[type] ?? 0;
+      if (count > 0) result.push({ type, class: type, count });
+    }
+    return result;
+  };
+
+  return <DonutChart {...rest} slices={slices()} />;
 }

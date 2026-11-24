@@ -7,6 +7,8 @@ import WorkdirContextPool from '../models/workdir-context-pool';
 
 import ChangedFileContainer from '../containers/changed-file-container';
 
+import { useWorkdirRepository } from '../hooks/use-workdir-repository';
+
 import ChangedFileItem from './changed-file-item';
 
 export interface ChangedFileItemViewProps {
@@ -30,10 +32,10 @@ export default function ChangedFileItemView(
 ) {
   const [local, rest] = splitProps(props, ['item']);
 
-  const repository = () =>
-    props.workdirContextPool
-      .getContext(local.item.workingDirectory)
-      .getRepository();
+  const repository = useWorkdirRepository(
+    () => props.workdirContextPool,
+    () => local.item.workingDirectory
+  );
 
   return (
     <ChangedFileContainer

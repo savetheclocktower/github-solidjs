@@ -1,5 +1,12 @@
 import { Emitter, TextEditor } from 'atom';
-import { mergeProps, onCleanup, onMount, untrack } from 'solid-js';
+import {
+  createEffect,
+  mergeProps,
+  on,
+  onCleanup,
+  onMount,
+  untrack
+} from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import { getEndpoint } from '../models/endpoint';
@@ -54,12 +61,19 @@ export default function IssueishDetailItemView(
       initChangedFilePath: '',
       initChangedFilePosition: 0,
       // TODO: This isn't plumbed yet; revisit when serialization works.
-      selectedTab: props.initSelectedTab,
+      selectedTab: item.selectedTab ?? SubTab.OVERVIEW,
       repository:
         item.workingDirectory === ''
           ? Repository.absent()
           : props.workdirContextPool.add(item.workingDirectory).getRepository()
     }))
+  );
+
+  createEffect(
+    on(
+      () => state.selectedTab,
+      (newTab) => item.setSelectedTab(newTab)
+    )
   );
 
   let latestSwitchId = 0;

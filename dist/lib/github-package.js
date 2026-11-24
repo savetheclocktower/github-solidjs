@@ -11,8 +11,13 @@ var lib_asyncQueue = require('./async-queue.js');
 var lib_atomEnvironment = require('./atom-environment.js');
 var lib_getRepoPipelineManager = require('./get-repo-pipeline-manager.js');
 var lib_helpers = require('../helpers.js');
+var lib_items_changedFileItem = require('./items/changed-file-item.js');
+var lib_items_commitDetailItem = require('./items/commit-detail-item.js');
+var lib_items_commitPreviewItem = require('./items/commit-preview-item.js');
 var lib_items_gitTabItem = require('./items/git-tab-item.js');
 var lib_items_githubTabItem = require('./items/github-tab-item.js');
+var lib_items_issueishDetailItem = require('./items/issueish-detail-item.js');
+var lib_items_reviewsItem = require('./items/reviews-item.js');
 var lib_models_githubLoginModel = require('./models/github-login-model.js');
 var lib_models_styleCalculator = require('./models/style-calculator.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
@@ -52,10 +57,6 @@ require('./atom/gutter.js');
 require('./atom/atom-text-editor.js');
 require('./models/pull-request-checkout.js');
 require('./hooks/use-model-value.js');
-require('./items/reviews-item.js');
-require('./atom/base-pane-item.js');
-require('./atom/uri-pattern.js');
-require('url');
 require('./controllers/editor-comment-decorations-controller.js');
 require('./atom/decoration.js');
 require('../index2.js');
@@ -118,8 +119,6 @@ require('./models/operation-states.js');
 require('./models/remote-set.js');
 require('./models/remote.js');
 require('./models/repository-states/cache/keys.js');
-require('./items/changed-file-item.js');
-require('./items/file-patch-pane-item.js');
 require('./items/changed-file-item-view.js');
 require('./containers/changed-file-container.js');
 require('./controllers/changed-file-controller.js');
@@ -132,13 +131,12 @@ require('./views/file-patch-meta-view.js');
 require('./views/hunk-header-view.js');
 require('./atom/keystroke.js');
 require('./views/loading-view.js');
-require('./items/commit-detail-item.js');
+require('./hooks/use-workdir-repository.js');
 require('./items/commit-detail-item-view.js');
 require('./containers/commit-detail-container.js');
 require('./controllers/commit-detail-controller.js');
 require('./views/commit-detail-view.js');
 require('../index5.js');
-require('./items/commit-preview-item.js');
 require('./items/commit-preview-item-view.js');
 require('./containers/commit-preview-container.js');
 require('./controllers/commit-preview-controller.js');
@@ -167,6 +165,7 @@ require('./items/git-tab-item-context.js');
 require('./views/file-patch-list-item-view.js');
 require('./views/merge-conflict-list-item-view.js');
 require('./items/git-timings-item.js');
+require('./atom/base-pane-item.js');
 require('./items/github-tab-item-view.js');
 require('./containers/github-tab-container.js');
 require('./models/operation-state-observer.js');
@@ -184,8 +183,9 @@ require('./models/search.js');
 require('./containers/current-pull-request-container.js');
 require('./controllers/issueish-list-controller.js');
 require('./models/issueish.js');
+require('url');
 require('./models/build-status.js');
-require('./accumulators/check-suites-accumulator.js');
+require('./hooks/use-pr-checks.js');
 require('./views/check-run-view.js');
 require('./views/github-dotcom-markdown.js');
 require('./items/issueish-tooltip-item.js');
@@ -193,9 +193,7 @@ require('./containers/issueish-tooltip-container.js');
 require('./items/user-mention-tooltip-item.js');
 require('./containers/user-mention-tooltip-container.js');
 require('./views/issueish-link.js');
-require('./items/issueish-detail-item.js');
 require('./views/check-suite-view.js');
-require('./accumulators/check-runs-accumulator.js');
 require('./views/issueish-list-view.js');
 require('./views/accordion.js');
 require('./views/query-error-tile.js');
@@ -286,6 +284,8 @@ require('./views/changed-files-count-view.js');
 require('./views/push-pull-view.js');
 require('./yardstick.js');
 require('events');
+require('./atom/uri-pattern.js');
+require('./items/file-patch-pane-item.js');
 require('./models/file-system-change-observer.js');
 require('querystring');
 
@@ -671,6 +671,19 @@ class GithubPackage {
       return item;
     }
     throw new Error(`Invalid dock item URI: ${uri}`);
+  }
+  createPaneItem({
+    uri,
+    selectedTab
+  }) {
+    if (lib_items_changedFileItem.matches(uri)) return new lib_items_changedFileItem(uri);
+    if (lib_items_commitPreviewItem.matches(uri)) return new lib_items_commitPreviewItem(uri);
+    if (lib_items_commitDetailItem.matches(uri)) return new lib_items_commitDetailItem(uri);
+    if (lib_items_issueishDetailItem.default.matches(uri)) return new lib_items_issueishDetailItem.default(uri, selectedTab);
+    if (lib_items_reviewsItem.matches(uri)) return new lib_items_reviewsItem(uri);
+    // Returning nothing makes Pulsar drop the item instead of failing the
+    // whole workspace restore.
+    return undefined;
   }
   destroyGitTabItem() {
     if (!this.gitTabItem) return;

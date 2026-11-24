@@ -2,6 +2,7 @@
 
 var solid = require('../../solid.js');
 var lib_containers_commitDetailContainer = require('../containers/commit-detail-container.js');
+var lib_hooks_useWorkdirRepository = require('../hooks/use-workdir-repository.js');
 require('../../index4.js');
 require('../controllers/commit-detail-controller.js');
 require('../views/commit-detail-view.js');
@@ -36,12 +37,12 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('./file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
-require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
@@ -84,7 +85,7 @@ require('../views/loading-view.js');
 /** The view for a {@link CommitDetailItem}. */
 function CommitDetailItemView(props) {
   const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => props.workdirContextPool.getContext(local.item.workingDirectory).getRepository();
+  const repository = lib_hooks_useWorkdirRepository.useWorkdirRepository(() => props.workdirContextPool, () => local.item.workingDirectory);
   return solid.createComponent(lib_containers_commitDetailContainer, solid.mergeProps(rest, {
     itemType: "CommitDetailItem",
     get repository() {

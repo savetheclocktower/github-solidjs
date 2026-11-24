@@ -2,6 +2,7 @@
 
 var path = require('path');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
 require('../atom/base-pane-item.js');
@@ -67,9 +68,12 @@ class ChangedFileItem extends lib_items_filePatchPaneItem {
   copy() {
     return new ChangedFileItem(this.uri);
   }
-  // Diff views are not yet restored across reloads, so there is no `serialize`
-  // method. Restoring one needs the view to cope with a repository that the
-  // package hasn't yet discovered at startup.
+  serialize() {
+    return {
+      deserializer: `${lib_packageConfig.PACKAGE_NAME}:PaneItem`,
+      uri: this.uri
+    };
+  }
   // FILE PATCH INFO
   // ===============
   isFilePatchItem() {

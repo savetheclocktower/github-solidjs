@@ -19,11 +19,11 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('./author.js');
 require('@electron/remote');
-require('../package-config.js');
 
 const FOCUS = Symbol('focus');
 class WorkspaceChangeObserver {

@@ -4,7 +4,7 @@ var web = require('../../web.js');
 var solid = require('../../solid.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<svg>`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<svg><circle cx=21 cy=21 r=15.91549430918954 fill=transparent path-length=100 stroke-width=3></svg>`, false, true);
+  _tmpl$2 = /*#__PURE__*/web.template(`<svg><circle cx=21 cy=21 r=15.91549430918954 fill=transparent pathLength=100 stroke-width=3></svg>`, false, true);
 function DonutChart(rawProps) {
   const props = solid.mergeProps({
     baseOffset: 25
@@ -37,13 +37,12 @@ function DonutChart(rawProps) {
       children: ({
         length,
         position,
-        type,
-        class: className
+        type
       }) => (() => {
         var _el$2 = _tmpl$2();
-        web.setAttribute(_el$2, "class", `donut-ring-${type} ${className}`);
-        web.setAttribute(_el$2, "stroke-dash-array", `${length} ${100 - length}`);
-        solid.createRenderEffect(() => web.setAttribute(_el$2, "stroke-dash-offset", `${100 - position + props.baseOffset}`));
+        web.setAttribute(_el$2, "class", `donut-ring-${type}`);
+        web.setAttribute(_el$2, "stroke-dasharray", `${length} ${100 - length}`);
+        solid.createRenderEffect(() => web.setAttribute(_el$2, "stroke-dashoffset", `${100 - position + props.baseOffset}`));
         return _el$2;
       })()
     }));

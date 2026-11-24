@@ -1,7 +1,9 @@
 import { createSignal } from 'solid-js';
 
-import BasePaneItem from '../atom/base-pane-item';
+import BasePaneItem, { SerializedPaneItem } from '../atom/base-pane-item';
 import URIPattern from '../atom/uri-pattern';
+
+import { PACKAGE_NAME } from '../package-config';
 
 const URI_PATTERN = new URIPattern(
   'atomx-github-solidjs://reviews/{host}/{owner}/{repo}/{number}?workdir={workdir}'
@@ -89,7 +91,9 @@ export default class ReviewsItem extends BasePaneItem {
     return new ReviewsItem(this.uri);
   }
 
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize(): SerializedPaneItem {
+    return { deserializer: `${PACKAGE_NAME}:PaneItem`, uri: this.uri };
+  }
 
   getWorkingDirectory() {
     return this.workdir;

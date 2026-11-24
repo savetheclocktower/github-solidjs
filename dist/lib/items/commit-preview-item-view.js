@@ -2,6 +2,7 @@
 
 var solid = require('../../solid.js');
 var lib_containers_commitPreviewContainer = require('../containers/commit-preview-container.js');
+var lib_hooks_useWorkdirRepository = require('../hooks/use-workdir-repository.js');
 require('atom');
 require('../../index4.js');
 require('../models/patch/patch-buffer.js');
@@ -32,12 +33,12 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('./file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../models/patch/file.js');
-require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../../web.js');
 require('../atom/octicon.js');
@@ -81,7 +82,7 @@ require('../views/loading-view.js');
 /** The view for a {@link CommitPreviewItem}. */
 function CommitPreviewItemView(props) {
   const [local, rest] = solid.splitProps(props, ['item']);
-  const repository = () => props.workdirContextPool.getContext(local.item.workingDirectory).getRepository();
+  const repository = lib_hooks_useWorkdirRepository.useWorkdirRepository(() => props.workdirContextPool, () => local.item.workingDirectory);
   return solid.createComponent(lib_containers_commitPreviewContainer, solid.mergeProps(rest, {
     itemType: "CommitPreviewItem",
     get repository() {

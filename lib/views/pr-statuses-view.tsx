@@ -1,6 +1,13 @@
 import { useQuery } from '@tanstack/solid-query';
-import { Emitter } from 'atom';
-import { For, mergeProps, onCleanup, onMount } from 'solid-js';
+import {
+  Accessor,
+  createEffect,
+  createMemo,
+  For,
+  mergeProps,
+  onCleanup,
+  Show
+} from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -11,21 +18,13 @@ import {
   combineBuildStatuses
 } from '../models/build-status';
 
-import {
-  CHECK_SUITES_ACCUMULATOR_COMMIT,
-  CheckSuite,
-  CheckSuitesAccumulator,
-  CheckSuitesAccumulatorBundle
-} from '../accumulators/check-suites-accumulator';
-import {
-  FragmentOf,
-  graphql,
-  readFragment,
-  ResultOf,
-  VariablesOf
-} from '../graphql/index';
+import { FragmentOf, graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE, toSentence } from '../helpers';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
+import {
+  CHECK_SUITES_ACCUMULATOR_COMMIT,
+  useCheckSuitesWithRuns
+} from '../hooks/use-pr-checks';
 import PeriodicRefresher from '../periodic-refresher';
 import { KEYS } from '../queries/keys';
 
@@ -92,6 +91,7 @@ const QUERY = graphql(
       $checkRunCursor: String
     ) {
       node(id: $id) {
+        __typename
         ... on PullRequest {
           ...prStatusesView_pullRequest
         }
@@ -119,11 +119,18 @@ type QueryResult = ResultOf<typeof QUERY>;
 //   };
 // }
 
-function usePullRequestStatusesViewQuery(id: string) {
+/** The pull request's most recent commit, or `null` if it has none. */
+function headCommitOf(pr: ResultOf<typeof PR_STATUSES_VIEW_PULL_REQUEST>) {
+  return pr.recentCommits?.edges?.[0]?.node?.commit ?? null;
+}
+
+type HeadCommit = NonNullable<ReturnType<typeof headCommitOf>>;
+
+function usePullRequestStatusesViewQuery(id: Accessor<string>) {
   const client = useGithubClient();
 
   const initialParams = (): QueryParams => ({
-    id,
+    id: id(),
     checkSuiteCount: PAGE_SIZE,
     checkRunCount: PAGE_SIZE
   });
@@ -133,7 +140,7 @@ function usePullRequestStatusesViewQuery(id: string) {
   return useQuery(() => {
     let params = initialParams();
     return {
-      queryKey: KEYS.pullRequestStatuses(id),
+      queryKey: KEYS.pullRequestStatuses(id()),
       async queryFn() {
         return await gqlQuery<QueryResult, QueryParams>(
           client(),
@@ -150,180 +157,78 @@ function usePullRequestStatusesViewQuery(id: string) {
 export default function PullRequestStatusesView(
   rawProps: PullRequestStatusesViewProps
 ) {
-  const props = mergeProps(
-    {
-      displayType: 'full'
-    },
-    rawProps
+  const props = mergeProps({ displayType: 'full' as const }, rawProps);
+  const $query = usePullRequestStatusesViewQuery(() => props.pullRequest.id);
+
+  // Prefer refetched data once there is some; until then, prefer what the
+  // parent passed in.
+  const current = () => {
+    const node = $query.data?.node;
+    return node?.__typename === 'PullRequest' ? node : props.pullRequest;
+  };
+
+  const headCommit = () => headCommitOf(current());
+
+  return (
+    <Show when={headCommit()}>
+      {(commit) => (
+        <StatusesForCommit
+          commit={commit()}
+          prId={props.pullRequest.id}
+          displayType={props.displayType}
+          refetchStatuses={() => void $query.refetch()}
+          switchToIssueish={props.switchToIssueish}
+        />
+      )}
+    </Show>
   );
+}
 
-  const pr = () =>
-    readFragment(PR_STATUSES_VIEW_PULL_REQUEST, props.pullRequest);
-  const $query = usePullRequestStatusesViewQuery(pr().id);
+interface StatusesForCommitProps {
+  commit: HeadCommit;
+  prId: string;
+  displayType: 'check' | 'full';
+  refetchStatuses(): void;
+  switchToIssueish: PullRequestStatusesViewProps['switchToIssueish'];
+}
 
-  const emitter = new Emitter();
-  let refresher: PeriodicRefresher | undefined;
-  const refresh = () => $query.refetch();
-
-  const headCommit = () => {
-    return pr().recentCommits!.edges![0]!.node!.commit!;
-  };
-
-  // TODO: Revisit after writing `CheckSuitesAccumulator`.
-  const createIntervalCallback = (runs: CheckSuite[]) => {
-    return () => {
-      let statuses = [
-        buildStatusFromStatusContext(headCommit().status ?? { state: 'ERROR' }),
-        ...runs.map(buildStatusFromCheckResult)
-      ];
-
-      if (statuses.some((status) => status.classSuffix === 'pending')) {
-        return PENDING_REFRESH_TIMEOUT;
-      } else {
-        return COMPLETED_REFRESH_TIMEOUT;
-      }
-    };
-  };
-
-  // const getSummaryBuildStatus = (runsBySuite) => {
-  //   const contextStatus = buildStatusFromStatusContext()
-  // }
-
-  const allSucceededFromSummaryStatus = (summaryStatus: BuildStatus) =>
-    summaryStatus.classSuffix === 'success';
-
-  const allFailedFromDetailStatuses = (detailStatuses: BuildStatus[]) => {
-    return detailStatuses.every((s) => s.classSuffix === 'failure');
-  };
-
-  const refresherOptions = {
-    interval: createIntervalCallback([]),
-    getCurrentId: () => pr().id,
-    refresh,
-    minimumIntervalPerId: MINIMUM_REFRESH_INTERVAL
-  };
-
-  onMount(() => {
-    // Until the refetch query has data, use the check suites that arrived
-    // with the pull request.
-    let node = $query.data?.node;
-    let source = node && 'recentCommits' in node ? node : pr();
-    let suites = (
-      source.recentCommits?.edges?.[0]?.node?.commit.checkSuites?.edges ?? []
-    )
-      .map((edge) => edge?.node)
-      .filter((suite) => !!suite);
-    refresherOptions.interval = createIntervalCallback(suites);
-    refresher = new PeriodicRefresher(
-      PullRequestStatusesView,
-      refresherOptions
-    );
+function StatusesForCommit(props: StatusesForCommitProps) {
+  const checks = useCheckSuitesWithRuns(() => props.commit.id);
+  createEffect(() => {
+    for (const error of checks.errors()) console.error(error);
   });
 
-  onCleanup(() => refresher?.destroy());
+  const contexts = () => props.commit.status?.contexts ?? [];
+  const summaryStatus = createMemo(() =>
+    combineBuildStatuses(
+      buildStatusFromStatusContext(props.commit.status ?? {}),
+      ...[...checks.runsBySuite().values()]
+        .flat()
+        .map(buildStatusFromCheckResult)
+    )
+  );
+  const detailStatuses = createMemo(() => [
+    ...contexts().map(buildStatusFromStatusContext),
+    ...[...checks.runsBySuite().values()].flat().map(buildStatusFromCheckResult)
+  ]);
 
-  const getSummaryBuildStatus = (
-    runsBySuite: CheckSuitesAccumulatorBundle['runsBySuite']
-  ) => {
-    const contextStatus = buildStatusFromStatusContext(
-      headCommit().status || {}
-    );
-    const checkRunStatuses = [];
-    for (const [, runs] of runsBySuite) {
-      for (const checkRun of runs) {
-        checkRunStatuses.push(buildStatusFromCheckResult(checkRun));
-      }
-    }
+  // Poll faster while anything is pending, as the original did.
+  const refresher = new PeriodicRefresher(PullRequestStatusesView, {
+    interval: () =>
+      detailStatuses().some((status) => status.classSuffix === 'pending')
+        ? PENDING_REFRESH_TIMEOUT
+        : COMPLETED_REFRESH_TIMEOUT,
+    getCurrentId: () => props.prId,
+    refresh: () => {
+      props.refetchStatuses();
+      checks.refetch();
+    },
+    minimumIntervalPerId: MINIMUM_REFRESH_INTERVAL
+  });
+  refresher.start();
+  onCleanup(() => refresher.destroy());
 
-    return combineBuildStatuses(contextStatus, ...checkRunStatuses);
-  };
-
-  const getDetailBuildStatuses = (
-    runsBySuite: CheckSuitesAccumulatorBundle['runsBySuite']
-  ) => {
-    let hc = headCommit();
-    let statuses: BuildStatus[] = [];
-
-    if (hc.status) {
-      for (let context of hc.status.contexts) {
-        statuses.push(buildStatusFromStatusContext(context));
-      }
-    }
-
-    for (let checkRuns of runsBySuite.values()) {
-      for (let checkRun of checkRuns) {
-        statuses.push(buildStatusFromCheckResult(checkRun));
-      }
-    }
-
-    return statuses;
-  };
-
-  const renderWithChecks = (result: CheckSuitesAccumulatorBundle) => {
-    for (const err of result.errors) {
-      console.error(err);
-    }
-
-    if (!headCommit().status && result.suites.length === 0) {
-      return null;
-    }
-
-    refresherOptions.interval = createIntervalCallback(result.suites);
-
-    if (props.displayType === 'full') {
-      return renderAsFull(result);
-    } else {
-      return renderAsCheck(result);
-    }
-  };
-
-  const renderAsCheck = ({ runsBySuite }: CheckSuitesAccumulatorBundle) => {
-    let summaryStatus = getSummaryBuildStatus(runsBySuite);
-    return (
-      <Octicon
-        icon={summaryStatus.icon}
-        class={`github-PrStatuses--${summaryStatus.classSuffix}`}
-      />
-    );
-  };
-
-  const renderAsFull = ({
-    suites,
-    runsBySuite
-  }: CheckSuitesAccumulatorBundle) => {
-    const status = headCommit().status;
-    const contexts = status ? status.contexts : [];
-
-    const summaryStatus = getSummaryBuildStatus(runsBySuite);
-    const detailStatuses = getDetailBuildStatuses(runsBySuite);
-
-    return (
-      <div class="github-PrStatuses">
-        <div class="github-PrStatuses-header">
-          <div class="github-PrStatuses-donut-chart">
-            {renderDonutChart(detailStatuses)}
-          </div>
-          <div class="github-PrStatuses-summary">
-            {summarySentence(summaryStatus, detailStatuses)}
-          </div>
-        </div>
-        <ul class="github-PrStatuses-list">
-          <For each={contexts}>
-            {(context) => <PullRequestStatusContextView context={context} />}
-          </For>
-          <For each={suites}>
-            {(suite) => (
-              <CheckSuiteView
-                checkSuite={suite}
-                checkRuns={runsBySuite.get(suite) ?? []}
-                switchToIssueish={props.switchToIssueish}
-              />
-            )}
-          </For>
-        </ul>
-      </div>
-    );
-  };
+  const hasAnything = () => !!props.commit.status || checks.suites().length > 0;
 
   const countsFromStatuses = (statuses: BuildStatus[]) => {
     const counts: Record<BuildStatus['classSuffix'], number> = {
@@ -342,9 +247,11 @@ export default function PullRequestStatusesView(
     return counts;
   };
 
-  const renderDonutChart = (detailStatuses: BuildStatus[]) => {
-    let counts = countsFromStatuses(detailStatuses);
-    return <StatusDonutChart {...counts} />;
+  const allSucceededFromSummaryStatus = (summaryStatus: BuildStatus) =>
+    summaryStatus.classSuffix === 'success';
+
+  const allFailedFromDetailStatuses = (detailStatuses: BuildStatus[]) => {
+    return detailStatuses.every((s) => s.classSuffix === 'failure');
   };
 
   const summarySentence = (
@@ -373,13 +280,279 @@ export default function PullRequestStatusesView(
     }
   };
 
-  const onDidRefetch = (callback: () => unknown) => {
-    return emitter.on('did-refetch', callback);
-  };
-
   return (
-    <CheckSuitesAccumulator onDidRefetch={onDidRefetch} commit={headCommit()}>
-      {renderWithChecks}
-    </CheckSuitesAccumulator>
+    <Show when={hasAnything()}>
+      <Show
+        when={props.displayType === 'full'}
+        fallback={
+          <Octicon
+            icon={summaryStatus().icon}
+            class={`github-PrStatuses--${summaryStatus().classSuffix}`}
+          />
+        }
+      >
+        <div class="github-PrStatuses">
+          <div class="github-PrStatuses-header">
+            <div class="github-PrStatuses-donut-chart">
+              <StatusDonutChart {...countsFromStatuses(detailStatuses())} />
+            </div>
+            <div class="github-PrStatuses-summary">
+              {summarySentence(summaryStatus(), detailStatuses())}
+            </div>
+          </div>
+          <ul class="github-PrStatuses-list">
+            <For each={contexts()}>
+              {(context) => <PullRequestStatusContextView context={context} />}
+            </For>
+            <For each={checks.suites()}>
+              {(suite) => (
+                <CheckSuiteView
+                  checkSuite={suite}
+                  checkRuns={checks.runsBySuite().get(suite) ?? []}
+                  switchToIssueish={props.switchToIssueish}
+                />
+              )}
+            </For>
+          </ul>
+        </div>
+      </Show>
+    </Show>
   );
 }
+
+// export function _PullRequestStatusesView(
+//   rawProps: PullRequestStatusesViewProps
+// ) {
+//   const props = mergeProps(
+//     {
+//       displayType: 'full'
+//     },
+//     rawProps
+//   );
+//
+//   const pr = () =>
+//     readFragment(PR_STATUSES_VIEW_PULL_REQUEST, props.pullRequest);
+//   const $query = usePullRequestStatusesViewQuery(pr().id);
+//
+//   const emitter = new Emitter();
+//   let refresher: PeriodicRefresher | undefined;
+//   const refresh = () => $query.refetch();
+//
+//   const headCommit = () => {
+//     return pr().recentCommits!.edges![0]!.node!.commit!;
+//   };
+//
+//   // TODO: Revisit after writing `CheckSuitesAccumulator`.
+//   const createIntervalCallback = (runs: CheckSuite[]) => {
+//     return () => {
+//       let statuses = [
+//         buildStatusFromStatusContext(headCommit().status ?? { state: 'ERROR' }),
+//         ...runs.map(buildStatusFromCheckResult)
+//       ];
+//
+//       if (statuses.some((status) => status.classSuffix === 'pending')) {
+//         return PENDING_REFRESH_TIMEOUT;
+//       } else {
+//         return COMPLETED_REFRESH_TIMEOUT;
+//       }
+//     };
+//   };
+//
+//   // const getSummaryBuildStatus = (runsBySuite) => {
+//   //   const contextStatus = buildStatusFromStatusContext()
+//   // }
+//
+//   const allSucceededFromSummaryStatus = (summaryStatus: BuildStatus) =>
+//     summaryStatus.classSuffix === 'success';
+//
+//   const allFailedFromDetailStatuses = (detailStatuses: BuildStatus[]) => {
+//     return detailStatuses.every((s) => s.classSuffix === 'failure');
+//   };
+//
+//   const refresherOptions = {
+//     interval: createIntervalCallback([]),
+//     getCurrentId: () => pr().id,
+//     refresh,
+//     minimumIntervalPerId: MINIMUM_REFRESH_INTERVAL
+//   };
+//
+//   onMount(() => {
+//     // Until the refetch query has data, use the check suites that arrived
+//     // with the pull request.
+//     let node = $query.data?.node;
+//     let source = node && 'recentCommits' in node ? node : pr();
+//     let suites = (
+//       source.recentCommits?.edges?.[0]?.node?.commit.checkSuites?.edges ?? []
+//     )
+//       .map((edge) => edge?.node)
+//       .filter((suite) => !!suite);
+//     refresherOptions.interval = createIntervalCallback(suites);
+//     refresher = new PeriodicRefresher(
+//       PullRequestStatusesView,
+//       refresherOptions
+//     );
+//   });
+//
+//   onCleanup(() => refresher?.destroy());
+//
+//   const getSummaryBuildStatus = (
+//     runsBySuite: CheckSuitesAccumulatorBundle['runsBySuite']
+//   ) => {
+//     const contextStatus = buildStatusFromStatusContext(
+//       headCommit().status || {}
+//     );
+//     const checkRunStatuses = [];
+//     for (const [, runs] of runsBySuite) {
+//       for (const checkRun of runs) {
+//         checkRunStatuses.push(buildStatusFromCheckResult(checkRun));
+//       }
+//     }
+//
+//     return combineBuildStatuses(contextStatus, ...checkRunStatuses);
+//   };
+//
+//   const getDetailBuildStatuses = (
+//     runsBySuite: CheckSuitesAccumulatorBundle['runsBySuite']
+//   ) => {
+//     let hc = headCommit();
+//     let statuses: BuildStatus[] = [];
+//
+//     if (hc.status) {
+//       for (let context of hc.status.contexts) {
+//         statuses.push(buildStatusFromStatusContext(context));
+//       }
+//     }
+//
+//     for (let checkRuns of runsBySuite.values()) {
+//       for (let checkRun of checkRuns) {
+//         statuses.push(buildStatusFromCheckResult(checkRun));
+//       }
+//     }
+//
+//     return statuses;
+//   };
+//
+//   const renderWithChecks = (result: CheckSuitesAccumulatorBundle) => {
+//     for (const err of result.errors) {
+//       console.error(err);
+//     }
+//
+//     if (!headCommit().status && result.suites.length === 0) {
+//       return null;
+//     }
+//
+//     refresherOptions.interval = createIntervalCallback(result.suites);
+//
+//     if (props.displayType === 'full') {
+//       return renderAsFull(result);
+//     } else {
+//       return renderAsCheck(result);
+//     }
+//   };
+//
+//   const renderAsCheck = ({ runsBySuite }: CheckSuitesAccumulatorBundle) => {
+//     let summaryStatus = getSummaryBuildStatus(runsBySuite);
+//     return (
+//       <Octicon
+//         icon={summaryStatus.icon}
+//         class={`github-PrStatuses--${summaryStatus.classSuffix}`}
+//       />
+//     );
+//   };
+//
+//   const renderAsFull = ({
+//     suites,
+//     runsBySuite
+//   }: CheckSuitesAccumulatorBundle) => {
+//     const status = headCommit().status;
+//     const contexts = status ? status.contexts : [];
+//
+//     const summaryStatus = getSummaryBuildStatus(runsBySuite);
+//     const detailStatuses = getDetailBuildStatuses(runsBySuite);
+//
+//     return (
+//       <div class="github-PrStatuses">
+//         <div class="github-PrStatuses-header">
+//           <div class="github-PrStatuses-donut-chart">
+//             {renderDonutChart(detailStatuses)}
+//           </div>
+//           <div class="github-PrStatuses-summary">
+//             {summarySentence(summaryStatus, detailStatuses)}
+//           </div>
+//         </div>
+//         <ul class="github-PrStatuses-list">
+//           <For each={contexts}>
+//             {(context) => <PullRequestStatusContextView context={context} />}
+//           </For>
+//           <For each={suites}>
+//             {(suite) => (
+//               <CheckSuiteView
+//                 checkSuite={suite}
+//                 checkRuns={runsBySuite.get(suite) ?? []}
+//                 switchToIssueish={props.switchToIssueish}
+//               />
+//             )}
+//           </For>
+//         </ul>
+//       </div>
+//     );
+//   };
+//
+//   const countsFromStatuses = (statuses: BuildStatus[]) => {
+//     const counts: Record<BuildStatus['classSuffix'], number> = {
+//       pending: 0,
+//       failure: 0,
+//       success: 0,
+//       neutral: 0
+//     };
+//
+//     for (const buildStatus of statuses) {
+//       const count = counts[buildStatus.classSuffix];
+//       if (count !== undefined) {
+//         counts[buildStatus.classSuffix] = count + 1;
+//       }
+//     }
+//     return counts;
+//   };
+//
+//   const renderDonutChart = (detailStatuses: BuildStatus[]) => {
+//     let counts = countsFromStatuses(detailStatuses);
+//     return <StatusDonutChart {...counts} />;
+//   };
+//
+//   const summarySentence = (
+//     summaryStatus: BuildStatus,
+//     detailStatuses: BuildStatus[]
+//   ) => {
+//     if (allSucceededFromSummaryStatus(summaryStatus)) {
+//       return 'All checks succeeded';
+//     } else if (allFailedFromDetailStatuses(detailStatuses)) {
+//       return 'All checks failed';
+//     } else {
+//       const noun = detailStatuses.length === 1 ? 'check' : 'checks';
+//       const parts = [];
+//       const { pending, failure, success } = countsFromStatuses(detailStatuses);
+//
+//       if (pending > 0) {
+//         parts.push(`${pending} pending`);
+//       }
+//       if (failure > 0) {
+//         parts.push(`${failure} failing`);
+//       }
+//       if (success > 0) {
+//         parts.push(`${success} successful`);
+//       }
+//       return toSentence(parts) + ` ${noun}`;
+//     }
+//   };
+//
+//   const onDidRefetch = (callback: () => unknown) => {
+//     return emitter.on('did-refetch', callback);
+//   };
+//
+//   return (
+//     <CheckSuitesAccumulator onDidRefetch={onDidRefetch} commit={headCommit()}>
+//       {renderWithChecks}
+//     </CheckSuitesAccumulator>
+//   );
+// }

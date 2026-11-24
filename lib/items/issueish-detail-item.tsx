@@ -1,5 +1,7 @@
-import BasePaneItem from '../atom/base-pane-item';
+import BasePaneItem, { SerializedPaneItem } from '../atom/base-pane-item';
 import URIPattern from '../atom/uri-pattern';
+
+import { PACKAGE_NAME } from '../package-config';
 
 export type OpenFilesTabEvent = {
   changedFilePath: string;
@@ -55,6 +57,8 @@ export default class IssueishDetailItem extends BasePaneItem {
     return URI_PATTERN.matches(uri).ok();
   }
 
+  selectedTab: SubTab = SubTab.OVERVIEW;
+
   readonly host: string;
   readonly owner: string;
   readonly repo: string;
@@ -64,7 +68,7 @@ export default class IssueishDetailItem extends BasePaneItem {
 
   private title: string;
 
-  constructor(uri: string) {
+  constructor(uri: string, selectedTab?: SubTab) {
     super(uri);
     let match = URI_PATTERN.matches(uri);
     if (!match.ok()) {
@@ -74,6 +78,7 @@ export default class IssueishDetailItem extends BasePaneItem {
     this.host = param(params.host);
     this.owner = param(params.owner);
     this.repo = param(params.repo);
+    if (selectedTab && selectedTab in SubTab) this.selectedTab = selectedTab;
     this.issueishNumber = Number(param(params.issueishNumber));
     this.workingDirectory = param(params.workingDirectory);
     this.title = `${this.owner}/${this.repo}#${this.issueishNumber}`;
@@ -87,10 +92,16 @@ export default class IssueishDetailItem extends BasePaneItem {
   }
 
   copy() {
-    return new IssueishDetailItem(this.uri);
+    return new IssueishDetailItem(this.uri, this.selectedTab);
   }
 
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize(): SerializedPaneItem {
+    return {
+      deserializer: `${PACKAGE_NAME}:PaneItem`,
+      uri: this.uri,
+      selectedTab: this.selectedTab
+    };
+  }
 
   getWorkingDirectory() {
     return this.workingDirectory;
@@ -120,5 +131,9 @@ export default class IssueishDetailItem extends BasePaneItem {
     if (title === this.title) return;
     this.title = title;
     this.didChangeTitle();
+  }
+
+  setSelectedTab(newTab: SubTab) {
+    this.selectedTab = newTab;
   }
 }

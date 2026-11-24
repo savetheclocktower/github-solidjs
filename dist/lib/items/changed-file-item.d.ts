@@ -1,3 +1,4 @@
+import { SerializedPaneItem } from '../atom/base-pane-item';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import FilePatchPaneItem from './file-patch-pane-item';
 export type StagingStatus = 'staged' | 'unstaged';
@@ -15,6 +16,7 @@ export default class ChangedFileItem extends FilePatchPaneItem {
     constructor(uri: string);
     getTitle(): string;
     copy(): ChangedFileItem;
+    serialize(): SerializedPaneItem;
     isFilePatchItem(): boolean;
     getFilePath(): string;
     getWorkingDirectory(): string;

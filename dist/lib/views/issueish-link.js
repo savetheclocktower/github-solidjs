@@ -10,6 +10,7 @@ var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
+require('../package-config.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<a>`);
 function IssueishLink(props) {

@@ -4,6 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../event-kit.js');
 require('url');
 
@@ -32,8 +33,9 @@ class IssueishDetailItem extends lib_atom_basePaneItem {
   static matches(uri) {
     return URI_PATTERN.matches(uri).ok();
   }
-  constructor(uri) {
+  constructor(uri, selectedTab) {
     super(uri);
+    this.selectedTab = exports.SubTab.OVERVIEW;
     let match = URI_PATTERN.matches(uri);
     if (!match.ok()) {
       throw new Error(`Invalid IssueishDetailItem URI: ${uri}`);
@@ -42,6 +44,7 @@ class IssueishDetailItem extends lib_atom_basePaneItem {
     this.host = param(params.host);
     this.owner = param(params.owner);
     this.repo = param(params.repo);
+    if (selectedTab && selectedTab in exports.SubTab) this.selectedTab = selectedTab;
     this.issueishNumber = Number(param(params.issueishNumber));
     this.workingDirectory = param(params.workingDirectory);
     this.title = `${this.owner}/${this.repo}#${this.issueishNumber}`;
@@ -52,9 +55,15 @@ class IssueishDetailItem extends lib_atom_basePaneItem {
     return this.title;
   }
   copy() {
-    return new IssueishDetailItem(this.uri);
+    return new IssueishDetailItem(this.uri, this.selectedTab);
   }
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize() {
+    return {
+      deserializer: `${lib_packageConfig.PACKAGE_NAME}:PaneItem`,
+      uri: this.uri,
+      selectedTab: this.selectedTab
+    };
+  }
   getWorkingDirectory() {
     return this.workingDirectory;
   }
@@ -78,6 +87,9 @@ class IssueishDetailItem extends lib_atom_basePaneItem {
     if (title === this.title) return;
     this.title = title;
     this.didChangeTitle();
+  }
+  setSelectedTab(newTab) {
+    this.selectedTab = newTab;
   }
 }
 
