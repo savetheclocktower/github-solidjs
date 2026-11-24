@@ -124,28 +124,43 @@ function IssueishTooltipItemView(props) {
   });
 }
 class IssueishTooltipItem {
-  constructor(issueishUrl) {
+  /**
+   * @param owner The reactive owner of the component that shows this tooltip
+   *   (`getOwner()` there). The tooltip renders in its own root, outside that
+   *   component's tree, so it needs the owner to see its contexts (query
+   *   client, GitHub client, Atom services).
+   */
+  constructor(issueishUrl, owner) {
     this._element = null;
+    this.disposeView = null;
     this.issueishUrl = issueishUrl;
+    this.owner = owner;
   }
   getElement() {
     return this.element;
   }
   get element() {
     if (this._element) return this.element;
-    this._element = document.createElement('div');
-    web.render(() => {
-      const _self$ = this;
-      return solid.createComponent(IssueishTooltipItemView, {
-        get issueishUrl() {
-          return _self$.issueishUrl;
-        }
+    const element = document.createElement('div');
+    this._element = element;
+    this.disposeView = solid.createRoot(dispose => {
+      web.insert(element, () => {
+        const _self$ = this;
+        return solid.createComponent(IssueishTooltipItemView, {
+          get issueishUrl() {
+            return _self$.issueishUrl;
+          }
+        });
       });
-    }, this._element);
-    return this._element;
+      return dispose;
+    }, this.owner ?? undefined);
+    return element;
   }
   destroy() {
-    this.element.remove();
+    this.disposeView?.();
+    this.disposeView = null;
+    this._element?.remove();
+    this._element = null;
   }
 }
 

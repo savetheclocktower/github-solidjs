@@ -6,6 +6,7 @@ import { useAtom } from '../atom-environment';
 
 import ErrorView from './error-view';
 import GithubLoginView from './github-login-view';
+import OfflineView from './offline-view';
 
 // URQL doesn't export this, but we can derive it.
 export type GraphQLError = CombinedError['graphQLErrors'][number];
@@ -128,13 +129,8 @@ export default function QueryErrorView(props: QueryErrorViewProps) {
           </GithubLoginView>
         </div>
       </Match>
-      {/* TODO: The original showed `OfflineView` here; it isn't ported yet. */}
       <Match when={queryError()?.isOffline}>
-        <ErrorView
-          title="You appear to be offline"
-          descriptions={['Check your connection, then try again.']}
-          {...errorViewProps}
-        />
+        <OfflineView retry={() => props.retry?.()} />
       </Match>
       <Match when={status() !== undefined && status() !== 200}>
         <ErrorView

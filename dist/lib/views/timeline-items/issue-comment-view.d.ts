@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     author: {
         __typename?: "Bot" | undefined;
@@ -28,3 +29,10 @@ export declare const ISSUE_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNod
     on: "IssueComment";
     masked: false;
 }>;
+interface IssueCommentViewProps {
+    item: ResultOf<typeof ISSUE_COMMENT_VIEW_ITEM>;
+    switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
+}
+/** A comment on the issue or pull request's conversation. */
+export default function IssueCommentView(props: IssueCommentViewProps): import("solid-js").JSX.Element;
+export {};

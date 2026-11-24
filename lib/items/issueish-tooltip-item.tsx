@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/solid-query';
 import { Match, Switch } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createRoot, Owner } from 'solid-js';
+import { insert } from 'solid-js/web';
 
 import IssueishTooltipContainer from '../containers/issueish-tooltip-container';
 
@@ -11,18 +12,6 @@ import { KEYS } from '../queries/keys';
 interface IssueishTooltipItemViewProps {
   issueishUrl: string;
 }
-
-// export interface QueryResult {
-//   resource: {
-//     state?: Issue['state'];
-//     prState
-//     number: Issue['number'] | PullRequest['number'];
-//     title: Issue['title'] | PullRequest['title'];
-//     repository: Issue['repository'] | PullRequest['repository'];
-//     author: Issue['author'] | PullRequest['author'];
-//     __typename: Issue['__typename'] | PullRequest['__typename'];
-//   };
-// }
 
 type QueryParams = VariablesOf<typeof QUERY>;
 export type QueryResult = ResultOf<typeof QUERY>;
@@ -111,10 +100,19 @@ function IssueishTooltipItemView(props: IssueishTooltipItemViewProps) {
 
 export default class IssueishTooltipItem {
   issueishUrl: string;
-  _element: HTMLDivElement | null = null;
+  private owner: Owner | null;
+  private _element: HTMLDivElement | null = null;
+  private disposeView: (() => void) | null = null;
 
-  constructor(issueishUrl: string) {
+  /**
+   * @param owner The reactive owner of the component that shows this tooltip
+   *   (`getOwner()` there). The tooltip renders in its own root, outside that
+   *   component's tree, so it needs the owner to see its contexts (query
+   *   client, GitHub client, Atom services).
+   */
+  constructor(issueishUrl: string, owner: Owner | null) {
     this.issueishUrl = issueishUrl;
+    this.owner = owner;
   }
 
   getElement() {
@@ -124,15 +122,21 @@ export default class IssueishTooltipItem {
   get element(): HTMLDivElement {
     if (this._element) return this.element;
 
-    this._element = document.createElement('div');
-    render(
-      () => <IssueishTooltipItemView issueishUrl={this.issueishUrl} />,
-      this._element
-    );
-    return this._element;
+    const element = document.createElement('div');
+    this._element = element;
+    this.disposeView = createRoot((dispose) => {
+      insert(element, () => (
+        <IssueishTooltipItemView issueishUrl={this.issueishUrl} />
+      ));
+      return dispose;
+    }, this.owner ?? undefined);
+    return element;
   }
 
   destroy() {
-    this.element.remove();
+    this.disposeView?.();
+    this.disposeView = null;
+    this._element?.remove();
+    this._element = null;
   }
 }

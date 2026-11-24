@@ -1,6 +1,7 @@
 'use strict';
 
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
 require('../atom/base-pane-item.js');
@@ -43,7 +44,12 @@ class CommitDetailItem extends lib_items_filePatchPaneItem {
   copy() {
     return new CommitDetailItem(this.uri);
   }
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize() {
+    return {
+      deserializer: `${lib_packageConfig.PACKAGE_NAME}:PaneItem`,
+      uri: this.uri
+    };
+  }
   getWorkingDirectory() {
     return this.workingDirectory;
   }

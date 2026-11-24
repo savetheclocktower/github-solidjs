@@ -44,7 +44,6 @@ require('../hooks/use-github-client.js');
 require('./query-error-view.js');
 require('../atom-environment.js');
 require('./error-view.js');
-require('child_process');
 require('../queries/keys.js');
 require('../controllers/remote-controller.js');
 require('electron');
@@ -78,6 +77,7 @@ require('./time-ago.js');
 require('./create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
+require('child_process');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);

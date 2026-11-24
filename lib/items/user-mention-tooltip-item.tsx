@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/solid-query';
-import { Match, Show, Switch } from 'solid-js';
-import { render } from 'solid-js/web';
+import { createRoot, Match, Owner, Show, Switch, untrack } from 'solid-js';
+import { insert } from 'solid-js/web';
 
 import Octicon from '../atom/octicon';
 
@@ -25,10 +25,19 @@ type QueryResult = ResultOf<typeof QUERY>;
 
 export default class UserMentionTooltipItem {
   username: string;
-  _element?: HTMLDivElement;
+  private owner: Owner | null;
+  private _element: HTMLDivElement | null = null;
+  private disposeView: (() => void) | null = null;
 
-  constructor(username: string) {
+  /**
+   * @param owner The reactive owner of the component that shows this tooltip
+   *   (`getOwner()` there). The tooltip renders in its own root, outside that
+   *   component's tree, so it needs the owner to see its contexts (query
+   *   client, GitHub client, Atom services).
+   */
+  constructor(username: string, owner: Owner | null) {
     this.username = username.startsWith('@') ? username.substring(1) : username;
+    this.owner = owner;
   }
 
   getElement() {
@@ -38,13 +47,15 @@ export default class UserMentionTooltipItem {
   get element(): HTMLDivElement {
     if (this._element) return this._element;
 
-    this._element = document.createElement('div');
-    render(
-      () => <UserMentionTooltipItemView username={this.username} />,
-      this._element
-    );
-
-    return this._element;
+    const element = document.createElement('div');
+    this._element = element;
+    this.disposeView = createRoot((dispose) => {
+      insert(element, () => (
+        <UserMentionTooltipItemView username={this.username} />
+      ));
+      return dispose;
+    }, this.owner ?? undefined);
+    return element;
   }
 
   destroy() {
@@ -68,7 +79,9 @@ interface UserMentionTooltipItemViewProps {
 }
 
 function UserMentionTooltipItemView(props: UserMentionTooltipItemViewProps) {
-  const $query = createUserMentionTooltipItemQuery(props.username);
+  const $query = createUserMentionTooltipItemQuery(
+    untrack(() => props.username)
+  );
 
   const owner = () => $query.data?.repositoryOwner ?? null;
 
@@ -119,8 +132,6 @@ function UserMentionTooltipItemView(props: UserMentionTooltipItemViewProps) {
               <span>{owner()!.repositories.totalCount} repositories</span>
             </div>
           </div>
-          {/* TODO: FLOAT CLEARANCE? IN _THIS_ ECONOMY?! */}
-          <div style={{ clear: 'both' }} />
         </div>
       </Match>
       <Match when={true}>

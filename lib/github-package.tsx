@@ -230,6 +230,7 @@ export default class GithubPackage {
       this,
       'consumeStatusBar',
       'createDockItemStub',
+      'createPaneItem',
       'destroyGitTabItem',
       'destroyGithubTabItem'
       // 'getRepositoryForWorkdir',

@@ -4,6 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  getOwner,
   mergeProps,
   onCleanup
 } from 'solid-js';
@@ -90,6 +91,7 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
   };
 
   let [root, setRoot] = createSignal<HTMLDivElement>();
+  let owner = getOwner();
 
   createEffect(() => {
     let el = root();
@@ -101,7 +103,7 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
     let mentionElements = Array.from(el.querySelectorAll('.user-mention'));
     for (let node of mentionElements) {
       if (!(node instanceof HTMLElement)) continue;
-      let item = new UserMentionTooltipItem(node.textContent);
+      let item = new UserMentionTooltipItem(node.textContent, owner);
       tooltipSubs.add(
         atom.tooltips.add(node, {
           trigger: 'hover',
@@ -118,7 +120,7 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
       if (!(node instanceof HTMLElement)) continue;
       let href = node.getAttribute('href');
       if (!href) continue;
-      let item = new IssueishTooltipItem(href);
+      let item = new IssueishTooltipItem(href, owner);
       tooltipSubs.add(
         atom.tooltips.add(node, {
           trigger: 'hover',

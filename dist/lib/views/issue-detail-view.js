@@ -51,6 +51,8 @@ require('child_process');
 require('./timeline-items/cross-referenced-events-view.js');
 require('./timeline-items/crossed-referenced-event-view.js');
 require('./timeline-items/issue-comment-view.js');
+require('./time-ago.js');
+require('../../moment.js');
 require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');

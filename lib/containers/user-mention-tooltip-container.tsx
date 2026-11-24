@@ -80,7 +80,6 @@ export default function UserMentionTooltipContainer(
           <span>{owner().repositories.totalCount} repositories</span>
         </div>
       </div>
-      <div style={{ clear: 'both' }} />
     </div>
   );
 }

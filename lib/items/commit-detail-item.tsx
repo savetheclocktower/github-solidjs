@@ -1,4 +1,7 @@
+import { SerializedPaneItem } from '../atom/base-pane-item';
 import URIPattern from '../atom/uri-pattern';
+
+import { PACKAGE_NAME } from '../package-config';
 
 import FilePatchPaneItem from './file-patch-pane-item';
 
@@ -51,7 +54,9 @@ export default class CommitDetailItem extends FilePatchPaneItem {
     return new CommitDetailItem(this.uri);
   }
 
-  // Not yet restored across reloads; see `ChangedFileItem`.
+  serialize(): SerializedPaneItem {
+    return { deserializer: `${PACKAGE_NAME}:PaneItem`, uri: this.uri };
+  }
 
   getWorkingDirectory() {
     return this.workingDirectory;

@@ -12,7 +12,7 @@ require('../../graphql.web.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div><span> members`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-UserMentionTooltip><div class=github-UserMentionTooltip-avatar><img alt="repository owner's avatar"></div><div class=github-UserMentionTooltip-info><div class=github-UserMentionTooltip-info-username><strong></strong></div><div><span> repositories</span></div></div><div>`);
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-UserMentionTooltip><div class=github-UserMentionTooltip-avatar><img alt="repository owner's avatar"></div><div class=github-UserMentionTooltip-info><div class=github-UserMentionTooltip-info-username><strong></strong></div><div><span> repositories`);
 const USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER = lib_graphql_index.graphql(`
   fragment userMentionTooltipContainer_repositoryOwner on RepositoryOwner {
     login
@@ -55,8 +55,7 @@ function UserMentionTooltipContainer(props) {
       _el$6 = _el$5.firstChild,
       _el$10 = _el$5.nextSibling,
       _el$11 = _el$10.firstChild,
-      _el$12 = _el$11.firstChild,
-      _el$13 = _el$4.nextSibling;
+      _el$12 = _el$11.firstChild;
     web.insert(_el$5, solid.createComponent(lib_atom_octicon, {
       icon: "mention"
     }), _el$6);
@@ -94,7 +93,6 @@ function UserMentionTooltipContainer(props) {
       icon: "repo"
     }), _el$11);
     web.insert(_el$11, () => owner().repositories.totalCount, _el$12);
-    _el$13.style.setProperty("clear", "both");
     solid.createRenderEffect(() => web.setAttribute(_el$3, "src", owner().avatarUrl));
     return _el$;
   })();

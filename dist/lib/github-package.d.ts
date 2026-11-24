@@ -148,7 +148,7 @@ export default class GithubPackage {
     createPaneItem({ uri, selectedTab }: {
         uri: string;
         selectedTab?: SubTab;
-    }): ChangedFileItem | IssueishDetailItem | ReviewsItem | CommitDetailItem | CommitPreviewItem | undefined;
+    }): IssueishDetailItem | ReviewsItem | CommitDetailItem | CommitPreviewItem | ChangedFileItem | undefined;
     destroyGitTabItem(): void;
     destroyGithubTabItem(): void;
 }

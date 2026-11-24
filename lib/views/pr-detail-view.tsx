@@ -1,7 +1,7 @@
 import { Tabs } from '@ark-ui/solid/tabs';
 import { TextEditor } from 'atom';
 import cx from 'classnames';
-import { onCleanup } from 'solid-js';
+import { onCleanup, Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -14,6 +14,7 @@ import EmojiReactionsController, {
 } from '../controllers/emoji-reactions-controller';
 import { IssueishDetailControllerProps } from '../controllers/issueish-detail-controller';
 import { CHECKOUT_STATES } from '../controllers/pr-checkout-controller';
+import { usePullRequestTimeline } from '../controllers/pr-timeline-controller';
 
 import PullRequestChangedFilesContainer from '../containers/pr-changed-files-container';
 
@@ -27,6 +28,7 @@ import { RefCallback } from '../utils/types';
 import CheckoutButton from './checkout-button';
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';
 import IssueishBadge from './issueish-badge';
+import IssueishTimelineView from './issueish-timeline-view';
 import { ItemType } from './multi-file-patch-view';
 import PullRequestCommitsView, {
   PR_COMMITS_VIEW_PULL_REQUEST
@@ -149,6 +151,8 @@ export default function PullRequestDetailView(
     minimumIntervalPerId: 2 * 60 * 1000
   });
   onCleanup(() => refresher.destroy());
+
+  const timeline = usePullRequestTimeline(() => pr().url);
 
   const handleRefreshClick = (event: MouseEvent) => {
     event.preventDefault();
@@ -284,12 +288,20 @@ export default function PullRequestDetailView(
                 switchToIssueish={props.switchToIssueish}
               />
               <EmojiReactionsController reactable={pr()} />
-              {/* <PullRequestTimelineController
-                onBranch={onBranch}
-                openCommit={props.openCommit}
-                pullRequest={pullRequest}
-                switchToIssueish={props.switchToIssueish}
-              /> */}
+              <Show when={timeline.pullRequest()}>
+                {(issueish) => (
+                  <IssueishTimelineView
+                    edges={timeline.edges()}
+                    issueish={issueish()}
+                    hasMore={timeline.hasMore()}
+                    isLoadingMore={timeline.isLoadingMore()}
+                    loadMore={timeline.loadMore}
+                    switchToIssueish={props.switchToIssueish}
+                    onBranch={onBranch()}
+                    openCommit={props.openCommit}
+                  />
+                )}
+              </Show>
             </div>
           </Tabs.Content>
 

@@ -32,7 +32,10 @@ const KEYS = {
   reviewThreadComments: (prId, threadId) => ['review', prId, 'comments', threadId],
   reviewSummaries: prId => ['review', prId, 'summaries'],
   reviewThreads: prId => ['review', prId, 'threads'],
-  commentDecorationsForBranch: (host, owner, name, ref) => ['comment-decorations', host, owner, name, ref]
+  commentDecorationsForBranch: (host, owner, name, ref) => ['comment-decorations', host, owner, name, ref],
+  timeline: url => ['timeline', url],
+  /** Every timeline; for invalidating them all on refresh. */
+  timelineAll: () => ['timeline']
 };
 
 exports.KEYS = KEYS;

@@ -76,6 +76,7 @@ require('./views/error-view.js');
 require('./views/github-login-view.js');
 require('./shared/keytar-strategy.js');
 require('child_process');
+require('./atom/octicon.js');
 require('./queries/keys.js');
 require('./containers/aggregated-reviews-container.js');
 require('./accumulators/review-comments-accumulator.js');
@@ -111,7 +112,6 @@ require('net');
 require('./git-temp-dir.js');
 require('./models/author.js');
 require('./views/git-timings-view.js');
-require('./atom/octicon.js');
 require('./models/branch-set.js');
 require('./models/branch.js');
 require('./models/commit.js');
@@ -234,6 +234,13 @@ require('./views/issueish-badge.js');
 require('./views/pr-detail-view.js');
 require('./controllers/pr-checkout-controller.js');
 require('./models/enableable-operation.js');
+require('./controllers/pr-timeline-controller.js');
+require('./views/timeline-items/commit-comment-thread-view.js');
+require('./views/timeline-items/commit-comment-view.js');
+require('./views/timeline-items/commits-view.js');
+require('./views/timeline-items/commit-view.js');
+require('./views/timeline-items/head-ref-force-pushed-event-view.js');
+require('./views/timeline-items/merged-event-view.js');
 require('./containers/pr-changed-files-container.js');
 require('./views/checkout-button.js');
 require('./views/pr-commits-view.js');
@@ -417,7 +424,7 @@ class GithubPackage {
     this.renderDisposable = null;
     /** The serialization state of the package. */
     this.serialized = null;
-    lib_helpers.autobind(this, 'consumeStatusBar', 'createDockItemStub', 'destroyGitTabItem', 'destroyGithubTabItem'
+    lib_helpers.autobind(this, 'consumeStatusBar', 'createDockItemStub', 'createPaneItem', 'destroyGitTabItem', 'destroyGithubTabItem'
     // 'getRepositoryForWorkdir',
     // 'scheduleActiveContextUpdate'
     );

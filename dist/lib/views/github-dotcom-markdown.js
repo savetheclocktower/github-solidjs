@@ -89,6 +89,7 @@ function GithubDotcomMarkdown(rawProps) {
     return props.openLinkInBrowser?.(url);
   };
   let [root, setRoot] = solid.createSignal();
+  let owner = solid.getOwner();
   solid.createEffect(() => {
     let el = root();
     if (!el) return;
@@ -97,7 +98,7 @@ function GithubDotcomMarkdown(rawProps) {
     let mentionElements = Array.from(el.querySelectorAll('.user-mention'));
     for (let node of mentionElements) {
       if (!(node instanceof HTMLElement)) continue;
-      let item = new lib_items_userMentionTooltipItem(node.textContent);
+      let item = new lib_items_userMentionTooltipItem(node.textContent, owner);
       tooltipSubs.add(atom.tooltips.add(node, {
         trigger: 'hover',
         delay: {
@@ -114,7 +115,7 @@ function GithubDotcomMarkdown(rawProps) {
       if (!(node instanceof HTMLElement)) continue;
       let href = node.getAttribute('href');
       if (!href) continue;
-      let item = new lib_items_issueishTooltipItem(href);
+      let item = new lib_items_issueishTooltipItem(href, owner);
       tooltipSubs.add(atom.tooltips.add(node, {
         trigger: 'hover',
         delay: {

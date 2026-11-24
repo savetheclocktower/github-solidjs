@@ -30,4 +30,7 @@ export declare const KEYS: {
     reviewSummaries: (prId: string) => string[];
     reviewThreads: (prId: string) => string[];
     commentDecorationsForBranch: (host: string, owner: string, name: string, ref: string) => string[];
+    timeline: (url: string) => string[];
+    /** Every timeline; for invalidating them all on refresh. */
+    timelineAll: () => string[];
 };

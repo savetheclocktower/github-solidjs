@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const COMMITS_VIEW_NODES: import("gql.tada").TadaDocumentNode<{
     commit: {
         id: string;
@@ -31,3 +32,14 @@ export declare const COMMITS_VIEW_NODES: import("gql.tada").TadaDocumentNode<{
     on: "PullRequestCommit";
     masked: false;
 }>;
+type CommitsNode = ResultOf<typeof COMMITS_VIEW_NODES>;
+interface CommitsViewProps {
+    nodes: CommitsNode[];
+    onBranch: boolean;
+    openCommit(params: {
+        sha: string;
+    }): unknown;
+}
+/** A run of consecutive commits pushed to the pull request. */
+export default function CommitsView(props: CommitsViewProps): import("solid-js").JSX.Element;
+export {};

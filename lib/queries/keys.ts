@@ -73,5 +73,9 @@ export const KEYS = {
     owner: string,
     name: string,
     ref: string
-  ) => ['comment-decorations', host, owner, name, ref]
+  ) => ['comment-decorations', host, owner, name, ref],
+
+  timeline: (url: string) => ['timeline', url],
+  /** Every timeline; for invalidating them all on refresh. */
+  timelineAll: () => ['timeline']
 };

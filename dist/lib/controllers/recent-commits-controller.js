@@ -7,6 +7,7 @@ var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
 require('../atom/uri-pattern.js');
 require('url');
+require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -28,7 +29,6 @@ require('path');
 require('os');
 require('events');
 require('../items/changed-file-item.js');
-require('../package-config.js');
 require('../models/author.js');
 require('../views/time-ago.js');
 

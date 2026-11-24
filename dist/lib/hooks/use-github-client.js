@@ -30,6 +30,8 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../atom/octicon.js');
+require('../../index2.js');
 
 var teardownPlaceholder = () => {};
 

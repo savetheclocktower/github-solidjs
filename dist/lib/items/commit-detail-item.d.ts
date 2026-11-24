@@ -1,3 +1,4 @@
+import { SerializedPaneItem } from '../atom/base-pane-item';
 import FilePatchPaneItem from './file-patch-pane-item';
 /**
  * The details and diff of a single commit. Its view is
@@ -12,6 +13,7 @@ export default class CommitDetailItem extends FilePatchPaneItem {
     getTitle(): string;
     getIconName(): string;
     copy(): CommitDetailItem;
+    serialize(): SerializedPaneItem;
     getWorkingDirectory(): string;
     getSha(): string;
 }
