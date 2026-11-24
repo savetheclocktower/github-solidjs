@@ -148,15 +148,13 @@ function DialogsController(props) {
   getCurrentWindow();
   const [pendingRequest, setPendingRequest] = solid.createSignal(null);
   const [requestErrorTuple, setRequestErrorTuple] = solid.createSignal([null, null]);
-  const [{
-    request
-  }] = solid.splitProps(props, ['request']);
   const accept = solid.createMemo(() => {
-    if (props.request.isProgressing) {
+    const request = props.request;
+    if (request.isProgressing) {
       return async (...args) => {
-        setPendingRequest(props.request);
+        setPendingRequest(request);
         try {
-          const result = await props.request.accept(...args);
+          const result = await request.accept(...args);
           setPendingRequest(null);
           return result;
         } catch (error) {
@@ -180,14 +178,14 @@ function DialogsController(props) {
     }
   });
   const wrapped = solid.createMemo(() => {
-    return wrapDialogRequest(request, {
-      accept
+    return wrapDialogRequest(props.request, {
+      accept: (...args) => accept()(...args)
     });
   });
   const commonProps = () => {
     return {
       loginModel: props.loginModel,
-      request: wrapped,
+      request: wrapped(),
       inProgress: pendingRequest() === props.request,
       error: requestErrorTuple()[0] === props.request ? requestErrorTuple()[1] : null
     };

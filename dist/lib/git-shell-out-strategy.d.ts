@@ -186,7 +186,7 @@ export default class GitShellOutStrategy {
     merge(branchName: string): Promise<string>;
     isMerging(dotGitDir: string): Promise<boolean>;
     abortMerge(): Promise<string>;
-    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
+    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
     isRebasing(dotGitDir: string): Promise<boolean>;
     clone(remoteUrl: string, options?: {
         noLocal?: boolean;

@@ -3,6 +3,10 @@ interface TabNode {
     next: Focusable;
     previous: Focusable;
 }
+/**
+ * A class for managing a set of focusable elements and the order in which they
+ * are visited.
+ */
 export default class TabGroup {
     nodesByElement: Map<Focusable, TabNode>;
     lastElement: Focusable | null;

@@ -1,5 +1,9 @@
 'use strict';
 
+/**
+ * A class for managing a set of focusable elements and the order in which they
+ * are visited.
+ */
 class TabGroup {
   constructor() {
     this.nodesByElement = new Map();
@@ -102,7 +106,10 @@ class TabGroup {
    * Focuses the autofocus target, if one exists.
    */
   autofocus() {
-    this.autofocusTarget?.focus();
+    // In Solid, a parent's `onMount` runs before its children register with
+    // the tab group or attach to the dom, so we'll wait until after the
+    // current render.
+    requestAnimationFrame(() => this.autofocusTarget?.focus());
   }
   /**
    * Returns the element that currently has focus, even if it's not one of this

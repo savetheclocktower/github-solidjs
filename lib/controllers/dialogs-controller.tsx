@@ -1,4 +1,4 @@
-import { createMemo, createSignal, splitProps, ValidComponent } from 'solid-js';
+import { createMemo, createSignal, ValidComponent } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 
 import { useAtom } from '../atom-environment';
@@ -113,14 +113,13 @@ export default function DialogsController(props: DialogsControllerProps) {
     [AbstractDialogRequest, GitError] | [null, null]
   >([null, null]);
 
-  const [{ request }] = splitProps(props, ['request']);
-
   const accept = createMemo(() => {
-    if (props.request.isProgressing) {
+    const request = props.request;
+    if (request.isProgressing) {
       return async (...args: unknown[]) => {
-        setPendingRequest(props.request);
+        setPendingRequest(request);
         try {
-          const result = await props.request.accept(...args);
+          const result = await request.accept(...args);
           setPendingRequest(null);
           return result;
         } catch (error) {
@@ -145,13 +144,15 @@ export default function DialogsController(props: DialogsControllerProps) {
   });
 
   const wrapped = createMemo(() => {
-    return wrapDialogRequest(request, { accept });
+    return wrapDialogRequest(props.request, {
+      accept: (...args) => accept()(...args)
+    });
   });
 
   const commonProps = () => {
     return {
       loginModel: props.loginModel,
-      request: wrapped,
+      request: wrapped(),
       inProgress: pendingRequest() === props.request,
       error:
         requestErrorTuple()[0] === props.request ? requestErrorTuple()[1] : null

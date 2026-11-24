@@ -33,23 +33,28 @@ type OcticonProps = JSX.HTMLAttributes<HTMLSpanElement> & {
  * Render an Octicon.
  */
 export default function Octicon(props: OcticonProps) {
-  let [others, _] = splitProps(props, ['icon']);
-  const svgContent = SVG[props.icon];
-  const classNames = classnames('icon', props.class, {
-    [`icon-${props.icon ?? ''}`]: !!props.icon
-  });
+  let [local, others] = splitProps(props, ['icon', 'class']);
+
+  const svgContent = () => SVG[local.icon];
+
+  const classNames = () =>
+    classnames('icon', local.class, {
+      [`icon-${local.icon ?? ''}`]: !!local.icon
+    });
 
   return (
     <>
-      <Show when={svgContent}>
-        <span {...others} class={classNames}>
-          <svg viewBox={svgContent.viewBox} xmlns="http://www.w3.org/2000/svg">
-            {svgContent.element}
-          </svg>
-        </span>
-      </Show>
-      <Show when={!svgContent}>
-        <span {...others} class={classNames} />
+      <Show
+        when={svgContent()}
+        fallback={<span {...others} class={classNames()} />}
+      >
+        {(svg) => (
+          <span {...others} class={classNames()}>
+            <svg viewBox={svg().viewBox} xmlns="http://www.w3.org/2000/svg">
+              {svg().element}
+            </svg>
+          </span>
+        )}
       </Show>
     </>
   );

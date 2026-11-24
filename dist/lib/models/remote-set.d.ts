@@ -11,5 +11,5 @@ export default class RemoteSet {
     [Symbol.iterator](): MapIterator<AbstractRemote>;
     filter(predicate: (remote: AbstractRemote, index: number, array: AbstractRemote[]) => boolean): RemoteSet;
     matchingGitHubRepository(owner: string, name: string): AbstractRemote[];
-    mostUsedProtocol(choices: Array<'https' | 'ssh'>): "ssh" | "https";
+    mostUsedProtocol(choices: Array<'https' | 'ssh'>): "https" | "ssh";
 }

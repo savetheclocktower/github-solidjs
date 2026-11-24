@@ -79,6 +79,8 @@ export default function DialogView(rawProps: DialogViewProps) {
             <TabbableButton
               tabGroup={props.tabGroup}
               class={`btn btn-primary github-Dialog-acceptButton ${props.acceptClassName ?? ''}`}
+              onClick={() => void props.accept()}
+              disabled={!props.acceptEnabled || props.inProgress}
             >
               {props.acceptText}
             </TabbableButton>

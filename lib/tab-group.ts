@@ -5,6 +5,10 @@ interface TabNode {
   previous: Focusable;
 }
 
+/**
+ * A class for managing a set of focusable elements and the order in which they
+ * are visited.
+ */
 export default class TabGroup {
   nodesByElement = new Map<Focusable, TabNode>();
   lastElement: Focusable | null = null;
@@ -119,7 +123,10 @@ export default class TabGroup {
    * Focuses the autofocus target, if one exists.
    */
   autofocus() {
-    this.autofocusTarget?.focus();
+    // In Solid, a parent's `onMount` runs before its children register with
+    // the tab group or attach to the dom, so we'll wait until after the
+    // current render.
+    requestAnimationFrame(() => this.autofocusTarget?.focus());
   }
 
   /**

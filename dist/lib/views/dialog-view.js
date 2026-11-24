@@ -109,6 +109,10 @@ function DialogView(rawProps) {
         get ["class"]() {
           return `btn btn-primary github-Dialog-acceptButton ${props.acceptClassName ?? ''}`;
         },
+        onClick: () => void props.accept(),
+        get disabled() {
+          return !props.acceptEnabled || props.inProgress;
+        },
         get children() {
           return props.acceptText;
         }
