@@ -59,6 +59,7 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../hooks/use-mentionable-users.js');
 require('../hooks/use-config.js');
 require('../views/git-tab-view.js');
 require('../controllers/commit-controller.js');

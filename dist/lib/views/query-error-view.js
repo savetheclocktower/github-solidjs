@@ -45,7 +45,7 @@ function useReportQueryError() {
         opts.description = 'It looks like you’re offline right now.';
       } else if (err.networkError) {
         opts.description = 'The GitHub API reported an error.';
-        opts.detail = `${err.response?.status ?? ''} ${err.networkError.message}`.trim();
+        opts.detail = `${err.status ?? ''} ${err.networkError.message}`.trim();
       } else {
         opts.detail = err.graphQLErrors.map(e => e.message).join('\n');
       }
@@ -80,8 +80,7 @@ class QueryError extends Error {
     this.status = options.status;
   }
   addErrors(...errors) {
-    this.errors ?? (this.errors = []);
-    return this.errors.push(...errors);
+    return this.graphQLErrors.push(...errors);
   }
   get isOffline() {
     return !!this.networkError && this.status === undefined;
@@ -96,71 +95,72 @@ class UnknownQueryError extends QueryError {
 }
 function QueryErrorView(props) {
   let [errorViewProps] = solid.splitProps(props, ['retry', 'logout']);
+  const queryError = () => QueryError.is(props.error) ? props.error : null;
+  const status = () => queryError()?.status;
   return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return solid.createComponent(lib_views_errorView, solid.mergeProps({
+        get title() {
+          return props.error.message;
+        },
+        get descriptions() {
+          return [props.error.stack ?? ''];
+        },
+        preformatted: true
+      }, errorViewProps));
+    },
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return props.error.response;
+          return status() === 401;
         },
         get children() {
-          return solid.createComponent(solid.Switch, {
+          var _el$ = _tmpl$2();
+          web.insert(_el$, solid.createComponent(lib_views_githubLoginView, {
+            get onLogin() {
+              return props.login;
+            },
             get children() {
-              return [solid.createComponent(solid.Match, {
-                get when() {
-                  return props.error.response?.status === 401;
-                },
-                get children() {
-                  var _el$ = _tmpl$2();
-                  web.insert(_el$, solid.createComponent(lib_views_githubLoginView, {
-                    get onLogin() {
-                      return props.login;
-                    },
-                    get children() {
-                      return _tmpl$();
-                    }
-                  }));
-                  return _el$;
-                }
-              }), solid.createComponent(solid.Match, {
-                when: true,
-                get children() {
-                  return solid.createComponent(lib_views_errorView, solid.mergeProps({
-                    get title() {
-                      return `Received an error response: ${props.error.response.status}`;
-                    },
-                    get descriptions() {
-                      return [props.error.responseText ?? ''];
-                    },
-                    preformatted: true
-                  }, errorViewProps));
-                }
-              })];
+              return _tmpl$();
             }
-          });
+          }));
+          return _el$;
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return props.error.errors;
+          return queryError()?.isOffline;
+        },
+        get children() {
+          return solid.createComponent(lib_views_errorView, solid.mergeProps({
+            title: "You appear to be offline",
+            descriptions: ['Check your connection, then try again.']
+          }, errorViewProps));
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return web.memo(() => status() !== undefined)() && status() !== 200;
+        },
+        get children() {
+          return solid.createComponent(lib_views_errorView, solid.mergeProps({
+            get title() {
+              return `Received an error response: ${status()}`;
+            },
+            get descriptions() {
+              return [queryError()?.networkError?.message ?? ''];
+            },
+            preformatted: true
+          }, errorViewProps));
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return (queryError()?.graphQLErrors.length ?? 0) > 0;
         },
         get children() {
           return solid.createComponent(lib_views_errorView, solid.mergeProps({
             title: "Query errors reported",
             get descriptions() {
-              return props.error.errors.map(e => e.message);
+              return queryError()?.graphQLErrors.map(e => e.message);
             }
-          }, errorViewProps));
-        }
-      }), solid.createComponent(solid.Match, {
-        when: true,
-        get children() {
-          return solid.createComponent(lib_views_errorView, solid.mergeProps({
-            get title() {
-              return props.error.message;
-            },
-            get descriptions() {
-              return [props.error.stack ?? ''];
-            },
-            preformatted: true
           }, errorViewProps));
         }
       })];

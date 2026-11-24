@@ -54,15 +54,16 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/octicon.js');
+require('../models/comment-position.js');
 require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
 require('../package-config.js');
 require('../views/actionable-review-view.js');
 require('@electron/remote');
-require('../atom/atom-text-editor.js');
 require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
@@ -71,6 +72,13 @@ require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('electron');
+require('../views/patch-preview-view.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
+require('../views/review-comment-view.js');
 require('../views/time-ago.js');
 require('../../moment.js');
 require('../models/enableable-operation.js');
@@ -316,7 +324,7 @@ function ReviewsController(props) {
           }, {});
         } catch (e) {
           if (lib_views_queryErrorView.QueryError.is(error) && lib_views_queryErrorView.QueryError.is(e)) {
-            error.addErrors(...(e.errors ?? []));
+            error.addErrors(...e.graphQLErrors);
           } else {
             reportQueryError('Unable to delete pending review', e);
           }

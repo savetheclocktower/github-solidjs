@@ -78,26 +78,24 @@ require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
 
 function CommentDecorationsContainer(props) {
-  // 1. Local repository data, refetched whenever the repository updates
-  //    (checkouts, fetches…). `createResource` alone fetches once per
-  //    repository object.
+  // 1. Local repository data, refetched whenever the repository updates, once
+  //    it's present.
   const repoLoaded = lib_hooks_useModelValue.useModelValue(() => props.localRepository, repo => repo.isPresent(), (repo, cb) => repo.onDidChangeState(cb));
-  const [repoVersion, setRepoVersion] = solid.createSignal(0);
-  solid.createEffect(solid.on(() => props.localRepository, repo => {
-    const sub = repo.onDidUpdate(() => setRepoVersion(v => v + 1));
-    solid.onCleanup(() => sub.dispose());
-  }));
-  const [repoData] = solid.createResource(() => repoLoaded() ? {
-    repo: props.localRepository,
-    version: repoVersion()
-  } : false, ({
-    repo
-  }) => fetchRepositoryData(repo));
+  const [repoData] = lib_hooks_useModelValue.useModelResource(() => repoLoaded() ? props.localRepository : null, repo => fetchRepositoryData(repo));
   // 2. A token for the current remote's host. We never prompt: no usable
-  //    token means no decorations. (Re-runs when repoData changes; the original
-  //    also re-fetched when the login model updated, so bump on
-  //    `props.loginModel.onDidUpdate` the same way as above.)
-  const [token] = solid.createResource(repoData, data => fetchToken(props.loginModel, data));
+  //    token means no decorations. Refetched when the repository data or the
+  //    login model changes.
+  const [loginVersion, setLoginVersion] = solid.createSignal(0);
+  lib_hooks_useModelValue.useModelSubscription(() => props.loginModel, lm => lm.onDidUpdate(() => setLoginVersion(v => v + 1)));
+  const [token] = solid.createResource(() => {
+    const data = repoData();
+    return data ? {
+      data,
+      version: loginVersion()
+    } : null;
+  }, ({
+    data
+  }) => fetchToken(props.loginModel, data));
   const usableToken = () => {
     const t = token();
     return typeof t === 'string' ? t : null; // UNAUTHENTICATED, INSUFFICIENT, Error → null
@@ -120,7 +118,7 @@ function CommentDecorationsContainer(props) {
     try {
       const endpoint = repoData.currentRemote.getEndpoint();
       if (!endpoint) return null;
-      return loginModel.getToken(endpoint.getLoginAccount());
+      return await loginModel.getToken(endpoint.getLoginAccount());
     } catch (err) {
       console.error(err);
       return null;

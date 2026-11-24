@@ -11,25 +11,16 @@ export declare class QueryError extends Error {
     /** The request never got a GraphQL response (offline, DNS/HTTP failure). */
     readonly networkError?: Error;
     /** Errors the API reported in its response. */
-    readonly graphQLErrors: GraphQLError[];
+    graphQLErrors: GraphQLError[];
     /** HTTP status (when we make it to a response). */
     readonly status?: number;
-    errors?: Array<{
-        message: string;
-    }>;
-    response?: {
-        status: number;
-    };
-    responseText?: string;
     constructor(message: string, options?: {
         cause?: unknown;
         networkError?: Error;
         graphQLErrors?: GraphQLError[];
         status?: number;
     });
-    addErrors(...errors: Array<{
-        message: string;
-    }>): number;
+    addErrors(...errors: GraphQLError[]): number;
     get isOffline(): boolean;
 }
 /** The API returned neither data nor an error. */
@@ -37,7 +28,8 @@ export declare class UnknownQueryError extends QueryError {
     name: string;
 }
 interface QueryErrorViewProps {
-    error: QueryError;
+    /** Usually a `QueryError`, but any error renders (e.g. a keytar failure). */
+    error: Error;
     login(validToken: string): unknown;
     retry?(): unknown;
     logout?(): unknown;

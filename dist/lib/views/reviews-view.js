@@ -3,23 +3,25 @@
 var web = require('../../web.js');
 var index = require('../../index2.js');
 var eventKit = require('../../event-kit.js');
-require('path');
+var path = require('path');
 var solid = require('../../solid.js');
-require('atom');
-var lib_helpers = require('../../helpers.js');
+var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-require('crypto');
-require('whats-my-line');
-require('../models/patch/file.js');
-require('../controllers/pr-checkout-controller.js');
+var lib_atom_tooltip = require('../atom/tooltip.js');
+var lib_models_commentPosition = require('../models/comment-position.js');
+var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
+var lib_helpers = require('../../helpers.js');
 var lib_packageConfig = require('../package-config.js');
 var lib_views_actionableReviewView = require('./actionable-review-view.js');
 var lib_views_checkoutButton = require('./checkout-button.js');
 var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
 var lib_views_issueishLink = require('./issueish-link.js');
+var lib_views_patchPreviewView = require('./patch-preview-view.js');
+var lib_views_reviewCommentView = require('./review-comment-view.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -35,6 +37,9 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../atom-environment.js');
+require('crypto');
+require('whats-my-line');
+require('../models/patch/file.js');
 require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
@@ -69,7 +74,6 @@ require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../atom/atom-text-editor.js');
 require('../items/issueish-tooltip-item.js');
 require('../../index3.js');
 require('../containers/issueish-tooltip-container.js');
@@ -82,10 +86,44 @@ require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
 require('../items/issueish-detail-item.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../hooks/use-config.js');
+require('../hooks/use-model-value.js');
 require('../../moment.js');
 
+function _interopNamespaceDefault(e) {
+    var n = Object.create(null);
+    if (e) {
+        Object.keys(e).forEach(function (k) {
+            if (k !== 'default') {
+                var d = Object.getOwnPropertyDescriptor(e, k);
+                Object.defineProperty(n, k, d.get ? d : {
+                    enumerable: true,
+                    get: function () { return e[k]; }
+                });
+            }
+        });
+    }
+    n.default = e;
+    return Object.freeze(n);
+}
+
+var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
+
 var _tmpl$ = /*#__PURE__*/web.template(`<span class="github-Review-authorAssociationBadge badge">`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<main class=github-Review-comments><div>`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-Review-resolvedText>conversation was marked as resolved by @`),
+  _tmpl$4 = /*#__PURE__*/web.template(`<footer class=github-Review-footer><button class="github-Review-replyButton btn btn-primary"title="Add your comment">Comment`),
+  _tmpl$5 = /*#__PURE__*/web.template(`<button class="github-Review-resolveButton btn icon icon-check"title="Unresolve conversation">Unresolve conversation`),
+  _tmpl$6 = /*#__PURE__*/web.template(`<button class="github-Review-resolveButton btn icon icon-check"title="Resolve conversation">Resolve conversation`),
   _tmpl$7 = /*#__PURE__*/web.template(`<span class=github-Review-edited>&nbsp;•&nbsp;<a class=github-Review-edited>edited`),
+  _tmpl$8 = /*#__PURE__*/web.template(`<span class=github-Review-path>`),
+  _tmpl$9 = /*#__PURE__*/web.template(`<details><summary class=github-Review-reference><span class=github-Review-file></span><span class=github-Review-lineNr></span><img class=github-Review-referenceAvatar></summary><nav class=github-Review-nav><button>Jump To File</button><button>Open Diff`),
+  _tmpl$0 = /*#__PURE__*/web.template(`<main class=github-Reviews-container>`),
+  _tmpl$1 = /*#__PURE__*/web.template(`<details class="github-Reviews-section resolved-comments"open><summary class=github-Reviews-header><span class=github-Reviews-title>Resolved</span></summary><main class=github-Reviews-container>`),
+  _tmpl$10 = /*#__PURE__*/web.template(`<details class="github-Reviews-section comments"><summary class=github-Reviews-header><span class=github-Reviews-title>Comments</span><span class=github-Reviews-progress><span class=github-Reviews-count>Resolved <span class=github-Reviews-countNr></span> of <span class=github-Reviews-countNr></span></span><progress class=github-Reviews-progessBar>`),
   _tmpl$11 = /*#__PURE__*/web.template(`<div class=github-Reviews-emptyState><img src=atom://github/img/mona.svg alt="Mona the octocat in spaaaccee"class=github-Reviews-emptyImg><div class=github-Reviews-emptyText>pull request has no reviews</div><button class="github-Reviews-emptyCallToActionButton btn"><a>Start a new review`),
   _tmpl$12 = /*#__PURE__*/web.template(`<details class="github-Reviews-section summaries"><summary class=github-Reviews-header><span class=github-Reviews-title>Summaries</span></summary><main class=github-Reviews-container>`),
   _tmpl$13 = /*#__PURE__*/web.template(`<div class=github-Reviews><header class=github-Reviews-topHeader><span class="icon icon-comment-discussion"></span><span class=github-Reviews-headerTitle>Reviews for&nbsp;<span class=github-Reviews-clickable>/<!>#</span></span><button></button></header><div class=github-Reviews-list>`),
@@ -141,8 +179,27 @@ function ReviewsView(props) {
     // @ts-ignore Non-standard
     threadHolder?.scrollIntoViewIfNeeded();
   };
+  const openFile = event => {
+    if (props.checkoutOperation.isEnabled()) return;
+    let target = event.currentTarget;
+    if (!(target instanceof HTMLElement)) return;
+    if (!target.dataset.path || !target.dataset.line) return;
+    props.openFile(target.dataset.path, parseInt(target.dataset.line, 10));
+  };
+  const openDiff = event => {
+    let target = event.currentTarget;
+    if (!(target instanceof HTMLElement)) return;
+    if (!target.dataset.path) return;
+    props.openDiff(target.dataset.path, parseInt(target.dataset.line ?? '1', 10));
+  };
   const switchToIssueish = async (owner, name, number) => {
     await props.openIssueish(owner, name, number);
+  };
+  const openIssueishLinkInNewTab = event => {
+    if (!lib_helpers.eventHasElementTarget(event) || !event.target.dataset.url) {
+      throw new Error('Impossible');
+    }
+    return openIssueishLinkUrlInNewTab(event.target.dataset.url);
   };
   const openIssueishLinkUrlInNewTab = url => {
     const {
@@ -196,6 +253,33 @@ function ReviewsView(props) {
     let replyEditor = replyEditors.get(threadID);
     return submitReply(replyEditor, thread, lib_helpers.last(comments));
   };
+  const getTranslatedPosition = (rootComment, diffSide) => {
+    const translations = props.commentTranslations;
+    if (translations === null) return {
+      lineNumber: null,
+      positionText: ''
+    };
+    if (rootComment.position === null && rootComment.line === null) {
+      return {
+        lineNumber: null,
+        positionText: 'outdated'
+      };
+    }
+    const lineNumber = lib_models_commentPosition.localLineForComment(rootComment, diffSide, translations?.get(path__namespace.normalize(rootComment.path)), {
+      applyLocalChanges: props.checkoutOperation.why() === lib_controllers_prCheckoutController.CHECKOUT_STATES.CURRENT
+    });
+    return {
+      lineNumber,
+      positionText: lineNumber ? String(lineNumber) : ''
+    };
+  };
+  const resolveOrUnresolveThread = async thread => {
+    if (thread.isResolved) {
+      await props.unresolveThread(thread);
+    } else {
+      await props.resolveThread(thread);
+    }
+  };
   solid.onMount(() => {
     if (props.scrollToThreadID) {
       scrollToThread(props.scrollToThreadID);
@@ -222,6 +306,93 @@ function ReviewsView(props) {
   const refreshButtonClassNames = () => index.classnames('github-Reviews-headerButton github-Reviews-clickable icon icon-repo-sync', {
     refreshing: isRefreshing()
   });
+  const renderThread = ({
+    thread,
+    comments
+  }) => {
+    let replyEditor = replyEditors.get(thread.id);
+    let setReplyEditor = editor => {
+      replyEditors.set(thread.id, editor);
+    };
+    let hasComments = comments.length > 0;
+    let lastComment = hasComments ? lib_helpers.last(comments) : null;
+    let isPosting = props.postingToThreadID !== null;
+    return [(() => {
+      var _el$2 = _tmpl$2(),
+        _el$3 = _el$2.firstChild;
+      web.insert(_el$2, solid.createComponent(solid.For, {
+        each: comments,
+        children: comment => {
+          return solid.createComponent(lib_views_reviewCommentView, {
+            comment: comment,
+            get openIssueish() {
+              return props.openIssueish;
+            },
+            openIssueishLinkInNewTab: openIssueishLinkInNewTab,
+            renderEditedLink: renderEditedLink,
+            renderAuthorAssociation: renderAuthorAssociation,
+            isPosting: isPosting,
+            get updateComment() {
+              return props.updateComment;
+            }
+          });
+        }
+      }), _el$3);
+      web.insert(_el$3, solid.createComponent(lib_atom_atomTextEditor.default, {
+        placeholderText: "Reply...",
+        lineNumberGutterVisible: false,
+        softWrapped: true,
+        autoHeight: true,
+        readOnly: isPosting,
+        refModel: setReplyEditor
+      }));
+      solid.createRenderEffect(_p$ => {
+        var _v$ = index.classnames('github-Review-reply', {
+            'github-Review-reply--disabled': isPosting
+          }),
+          _v$2 = thread.id;
+        _v$ !== _p$.e && web.className(_el$3, _p$.e = _v$);
+        _v$2 !== _p$.t && web.setAttribute(_el$3, "data-thread-id", _p$.t = _v$2);
+        return _p$;
+      }, {
+        e: undefined,
+        t: undefined
+      });
+      return _el$2;
+    })(), solid.createComponent(solid.Show, {
+      get when() {
+        return thread.isResolved;
+      },
+      get children() {
+        var _el$4 = _tmpl$3();
+          _el$4.firstChild;
+        web.insert(_el$4, () => thread.resolvedBy?.login ?? '(unknown)', null);
+        return _el$4;
+      }
+    }), (() => {
+      var _el$6 = _tmpl$4(),
+        _el$7 = _el$6.firstChild;
+      _el$7.$$click = () => submitReply(replyEditor, thread, lastComment);
+      _el$7.disabled = isPosting;
+      web.insert(_el$6, () => renderResolveButton(thread), null);
+      return _el$6;
+    })()];
+  };
+  const renderResolveButton = thread => {
+    if (thread.isResolved) {
+      return (() => {
+        var _el$8 = _tmpl$5();
+        _el$8.$$click = () => resolveOrUnresolveThread(thread);
+        return _el$8;
+      })();
+    } else {
+      return (() => {
+        var _el$9 = _tmpl$6();
+        _el$9.$$click = () => resolveOrUnresolveThread(thread);
+        return _el$9;
+      })();
+    }
+  };
   function renderEditedLink(entity) {
     if (!entity.lastEditedAt) return null;
     return (() => {
@@ -232,11 +403,210 @@ function ReviewsView(props) {
       return _el$0;
     })();
   }
+  const renderReviewCommentThread = commentThread => {
+    const {
+      comments,
+      thread
+    } = commentThread;
+    const rootComment = comments[0];
+    if (!rootComment) {
+      return null;
+    }
+    let refSetter = el => {
+      threadHolders.set(thread.id, el);
+    };
+    let nativePath = lib_helpers.toNativePathSep(rootComment.path);
+    let {
+      dir,
+      base
+    } = path__namespace.parse(nativePath);
+    let {
+      lineNumber,
+      positionText
+    } = getTranslatedPosition(rootComment, thread.diffSide);
+    const jumpToFileDisabledLabel = 'Checkout pull request to enable Jump To File.';
+    const elementId = `review-thread-${thread.id}`;
+    const navButtonClasses = ['github-Review-navButton', 'icon', {
+      outdated: !lineNumber
+    }];
+    const openFileClasses = index.classnames('icon-code', ...navButtonClasses);
+    const openDiffClasses = index.classnames('icon-diff', ...navButtonClasses);
+    const isOpen = props.threadIDsOpen.has(thread.id);
+    const isHighlighted = props.highlightedThreadIDs.has(thread.id);
+    const toggle = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (isOpen) {
+        props.hideThreadID(thread.id);
+      } else {
+        props.showThreadID(thread.id);
+      }
+    };
+    let refJumpToFileButton;
+    const author = rootComment.author || lib_helpers.GHOST_USER;
+    return (() => {
+      var _el$11 = _tmpl$9(),
+        _el$12 = _el$11.firstChild,
+        _el$14 = _el$12.firstChild,
+        _el$15 = _el$14.nextSibling,
+        _el$16 = _el$15.nextSibling,
+        _el$17 = _el$12.nextSibling,
+        _el$18 = _el$17.firstChild,
+        _el$19 = _el$18.nextSibling;
+      var _ref$ = refSetter;
+      typeof _ref$ === "function" ? web.use(_ref$, _el$11) : refSetter = _el$11;
+      web.setAttribute(_el$11, "id", elementId);
+      _el$11.open = isOpen;
+      _el$12.$$click = toggle;
+      web.insert(_el$12, solid.createComponent(solid.Show, {
+        when: dir,
+        get children() {
+          var _el$13 = _tmpl$8();
+          web.insert(_el$13, dir);
+          return _el$13;
+        }
+      }), _el$14);
+      web.insert(_el$14, () => dir ? path__namespace.sep : '', null);
+      web.insert(_el$14, base, null);
+      web.insert(_el$15, positionText);
+      web.insert(_el$12, solid.createComponent(lib_views_timeAgo, {
+        "class": "github-Review-referenceTimeAgo",
+        get time() {
+          return rootComment.createdAt;
+        },
+        displayStyle: "short"
+      }), null);
+      var _ref$2 = refJumpToFileButton;
+      typeof _ref$2 === "function" ? web.use(_ref$2, _el$18) : refJumpToFileButton = _el$18;
+      _el$18.$$click = openFile;
+      web.className(_el$18, openFileClasses);
+      web.setAttribute(_el$18, "data-path", nativePath);
+      web.setAttribute(_el$18, "data-line", lineNumber);
+      _el$19.$$click = openDiff;
+      web.className(_el$19, openDiffClasses);
+      web.setAttribute(_el$19, "data-path", nativePath);
+      web.insert(_el$17, solid.createComponent(solid.Show, {
+        get when() {
+          return props.checkoutOperation.isEnabled();
+        },
+        get children() {
+          return solid.createComponent(lib_atom_tooltip, {
+            target: refJumpToFileButton,
+            title: jumpToFileDisabledLabel,
+            showDelay: 200
+          });
+        }
+      }), null);
+      web.insert(_el$11, solid.createComponent(solid.Show, {
+        get when() {
+          return rootComment.position !== null;
+        },
+        get children() {
+          return solid.createComponent(lib_views_patchPreviewView, {
+            get multiFilePatch() {
+              return props.multiFilePatch;
+            },
+            fileName: nativePath,
+            get diffRow() {
+              return rootComment.position;
+            },
+            get maxRowCount() {
+              return props.contextLines;
+            }
+          });
+        }
+      }), null);
+      web.insert(_el$11, () => renderThread({
+        thread,
+        comments
+      }), null);
+      solid.createRenderEffect(_p$ => {
+        var _v$3 = index.classnames('github-Review', {
+            resolved: thread.isResolved,
+            'github-Review--highlight': isHighlighted
+          }),
+          _v$4 = author.avatarUrl,
+          _v$5 = author.login,
+          _v$6 = props.checkoutOperation.isEnabled(),
+          _v$7 = rootComment.position;
+        _v$3 !== _p$.e && web.className(_el$11, _p$.e = _v$3);
+        _v$4 !== _p$.t && web.setAttribute(_el$16, "src", _p$.t = _v$4);
+        _v$5 !== _p$.a && web.setAttribute(_el$16, "alt", _p$.a = _v$5);
+        _v$6 !== _p$.o && (_el$18.disabled = _p$.o = _v$6);
+        _v$7 !== _p$.i && web.setAttribute(_el$19, "data-line", _p$.i = _v$7);
+        return _p$;
+      }, {
+        e: undefined,
+        t: undefined,
+        a: undefined,
+        o: undefined,
+        i: undefined
+      });
+      return _el$11;
+    })();
+  };
+  const resolvedThreads = () => props.commentThreads.filter(pair => pair.thread.isResolved);
+  const unresolvedThreads = () => props.commentThreads.filter(pair => !pair.thread.isResolved);
   const renderReviewCommentThreads = () => {
     let commentThreads = props.commentThreads;
     if (commentThreads.length === 0) return null;
-    commentThreads.filter(pair => pair.thread.isResolved);
-    commentThreads.filter(pair => !pair.thread.isResolved);
+    const toggleComments = event => {
+      event.preventDefault();
+      if (props.commentSectionOpen) {
+        props.hideComments();
+      } else {
+        props.showComments();
+      }
+    };
+    return (() => {
+      var _el$20 = _tmpl$10(),
+        _el$21 = _el$20.firstChild,
+        _el$22 = _el$21.firstChild,
+        _el$23 = _el$22.nextSibling,
+        _el$24 = _el$23.firstChild,
+        _el$25 = _el$24.firstChild,
+        _el$27 = _el$25.nextSibling,
+        _el$28 = _el$27.nextSibling,
+        _el$31 = _el$28.nextSibling,
+        _el$32 = _el$24.nextSibling;
+      _el$21.$$click = toggleComments;
+      web.insert(_el$27, () => resolvedThreads().length);
+      web.insert(_el$31, () => resolvedThreads().length + unresolvedThreads().length);
+      web.insert(_el$20, solid.createComponent(solid.Show, {
+        get when() {
+          return unresolvedThreads().length > 0;
+        },
+        get children() {
+          var _el$33 = _tmpl$0();
+          web.insert(_el$33, () => unresolvedThreads().map(renderReviewCommentThread));
+          return _el$33;
+        }
+      }), null);
+      web.insert(_el$20, solid.createComponent(solid.Show, {
+        get when() {
+          return resolvedThreads().length > 0;
+        },
+        get children() {
+          var _el$34 = _tmpl$1(),
+            _el$35 = _el$34.firstChild,
+            _el$36 = _el$35.nextSibling;
+          web.insert(_el$36, () => resolvedThreads().map(renderReviewCommentThread));
+          return _el$34;
+        }
+      }), null);
+      solid.createRenderEffect(_p$ => {
+        var _v$8 = props.commentSectionOpen,
+          _v$9 = resolvedThreads().length + unresolvedThreads().length;
+        _v$8 !== _p$.e && (_el$20.open = _p$.e = _v$8);
+        _v$9 !== _p$.t && web.setAttribute(_el$32, "max", _p$.t = _v$9);
+        return _p$;
+      }, {
+        e: undefined,
+        t: undefined
+      });
+      solid.createRenderEffect(() => _el$32.value = resolvedThreads().length);
+      return _el$20;
+    })();
   };
   const renderEmptyState = () => {
     let {
@@ -302,7 +672,7 @@ function ReviewsView(props) {
         });
       }
     }), _el$43);
-    web.addEventListener(_el$47, "click", props.openPR, true);
+    _el$47.$$click = () => props.openPR();
     web.insert(_el$47, () => props.owner, _el$48);
     web.insert(_el$47, () => props.repo, _el$50);
     web.insert(_el$47, () => props.number, null);

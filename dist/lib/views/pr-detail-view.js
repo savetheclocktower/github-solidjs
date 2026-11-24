@@ -2132,6 +2132,7 @@ function PullRequestDetailView(props) {
       "class": "github-IssueishDetailView-checkoutButton"
     }));
     web.insert(_el$2, solid.createComponent(tabs_exports.Root, {
+      "class": "github-tabs",
       get value() {
         return lib_items_issueishDetailItem.SubTab[props.selectedTab];
       },
@@ -2197,6 +2198,7 @@ function PullRequestDetailView(props) {
             })];
           }
         }), solid.createComponent(tabs_exports.Content, {
+          "class": "github-tab-panel",
           get value() {
             return lib_items_issueishDetailItem.SubTab[lib_items_issueishDetailItem.SubTab.OVERVIEW];
           },
@@ -2218,6 +2220,7 @@ function PullRequestDetailView(props) {
             return _el$22;
           }
         }), solid.createComponent(tabs_exports.Content, {
+          "class": "github-tab-panel",
           get value() {
             return lib_items_issueishDetailItem.SubTab[lib_items_issueishDetailItem.SubTab.BUILD_STATUS];
           },
@@ -2235,6 +2238,7 @@ function PullRequestDetailView(props) {
             return _el$23;
           }
         }), solid.createComponent(tabs_exports.Content, {
+          "class": "github-tab-panel",
           get value() {
             return lib_items_issueishDetailItem.SubTab[lib_items_issueishDetailItem.SubTab.COMMITS];
           },
@@ -2252,10 +2256,10 @@ function PullRequestDetailView(props) {
             });
           }
         }), solid.createComponent(tabs_exports.Content, {
+          "class": "github-tab-panel github-IssueishDetailView-filesChanged",
           get value() {
             return lib_items_issueishDetailItem.SubTab[lib_items_issueishDetailItem.SubTab.FILES];
           },
-          "class": "github-IssueishDetailView-filesChanged",
           get children() {
             return solid.createComponent(lib_containers_prChangedFilesContainer, {
               get localRepository() {

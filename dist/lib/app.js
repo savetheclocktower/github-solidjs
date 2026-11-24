@@ -158,6 +158,7 @@ require('./views/merge-conflict-list-item-view.js');
 require('./items/git-tab-item-view.js');
 require('./containers/git-tab-container.js');
 require('./controllers/git-tab-controller.js');
+require('./hooks/use-mentionable-users.js');
 require('./views/git-tab-view.js');
 require('./controllers/commit-controller.js');
 require('./hooks/use-is-active-pane-item.js');
@@ -239,6 +240,8 @@ require('./mutations/update-pr-review-comment.js');
 require('./mutations/update-pr-review-summary.js');
 require('./views/reviews-view.js');
 require('./views/actionable-review-view.js');
+require('./views/patch-preview-view.js');
+require('./views/review-comment-view.js');
 require('./hooks/use-github-login.js');
 require('./views/create-dialog.js');
 require('./containers/create-dialog-container.js');
@@ -566,13 +569,12 @@ function App(props) {
   });
   subs.add(contextPool.onDidChangeWorkdirOrHead(context => {
     let workdir = context.getWorkingDirectory();
-    setSerializedWorkdir(workdir ?? undefined);
     if (workdir) refreshAtomGitRepository(workdir);
   }), contextPool.onDidUpdateRepository(context => {
     // @ts-ignore Dynamic API.
     switchboard.didUpdateRepository(context.getRepository());
   }), contextPool.onDidDestroyRepository(context => {
-    if (context !== activeContext()) return;
+    if (context !== solid.untrack(activeContext)) return;
     setActiveContext(lib_models_workdirContext.absent({
       pipelineManager
     }));

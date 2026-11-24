@@ -56,8 +56,10 @@ require('../mutations/unresolve-review-thread.js');
 require('../mutations/update-pr-review-comment.js');
 require('../mutations/update-pr-review-summary.js');
 require('../views/reviews-view.js');
+require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/octicon.js');
+require('../models/comment-position.js');
 require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
@@ -96,7 +98,6 @@ require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
 require('../views/actionable-review-view.js');
-require('../atom/atom-text-editor.js');
 require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');
@@ -104,10 +105,15 @@ require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('./user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
+require('../views/patch-preview-view.js');
+require('../atom/decoration.js');
+require('../../marker.js');
+require('../atom/gutter.js');
+require('../hooks/use-config.js');
+require('../views/review-comment-view.js');
 require('../views/time-ago.js');
 require('../../moment.js');
 require('../../graphql.web.js');
-require('../models/comment-position.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
@@ -204,7 +210,9 @@ function ReviewsContainer(props) {
           return token() instanceof Error;
         },
         get children() {
-          return solid.createComponent(lib_views_queryErrorView.default, {
+          return solid.createComponent(lib_views_queryErrorView.default
+          // We just proved this was an `Error`, so…
+          , {
             get error() {
               return token();
             },

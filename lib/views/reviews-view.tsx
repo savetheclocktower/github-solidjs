@@ -139,6 +139,14 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
   let subs = new CompositeDisposable();
 
+  // When you leave a single comment on a PR without starting a review,
+  // GitHub still turns it into a review with one comment.
+  const isSingleCommentReview = (review: RSAPullRequestReview) => {
+    return review.state === 'COMMENTED' && review.bodyHTML === '';
+  };
+  const meaningfulReviewCount = () =>
+    props.summaries.filter(isSingleCommentReview).length;
+
   const renderAuthorAssociation = (entity: {
     authorAssociation: CommentAuthorAssociation;
   }) => {
@@ -532,11 +540,11 @@ export default function ReviewsView(props: ReviewsViewProps) {
           </Show>
         </nav>
 
-        <Show when={rootComment.line !== null}>
+        <Show when={rootComment.position !== null}>
           <PatchPreviewView
             multiFilePatch={props.multiFilePatch}
             fileName={nativePath}
-            diffRow={rootComment.line!}
+            diffRow={rootComment.position!}
             maxRowCount={props.contextLines}
           />
         </Show>
@@ -546,16 +554,14 @@ export default function ReviewsView(props: ReviewsViewProps) {
     );
   };
 
+  const resolvedThreads = () =>
+    props.commentThreads.filter((pair) => pair.thread.isResolved);
+  const unresolvedThreads = () =>
+    props.commentThreads.filter((pair) => !pair.thread.isResolved);
+
   const renderReviewCommentThreads = () => {
     let commentThreads = props.commentThreads;
     if (commentThreads.length === 0) return null;
-
-    const resolvedThreads = commentThreads.filter(
-      (pair) => pair.thread.isResolved
-    );
-    const unresolvedThreads = commentThreads.filter(
-      (pair) => !pair.thread.isResolved
-    );
 
     const toggleComments = (event: MouseEvent) => {
       event.preventDefault();
@@ -564,52 +570,52 @@ export default function ReviewsView(props: ReviewsViewProps) {
       } else {
         props.showComments();
       }
-
-      return (
-        <details
-          class="github-Reviews-section comments"
-          open={props.commentSectionOpen}
-        >
-          <summary class="github-Reviews-header" onClick={toggleComments}>
-            <span class="github-Reviews-title">Comments</span>
-            <span class="github-Reviews-progress">
-              <span class="github-Reviews-count">
-                Resolved{' '}
-                <span class="github-Reviews-countNr">
-                  {resolvedThreads.length}
-                </span>{' '}
-                of{' '}
-                <span class="github-Reviews-countNr">
-                  {resolvedThreads.length + unresolvedThreads.length}
-                </span>
-              </span>
-              <progress
-                class="github-Reviews-progessBar"
-                value={resolvedThreads.length}
-                max={resolvedThreads.length + unresolvedThreads.length}
-              />
-            </span>
-          </summary>
-
-          <Show when={unresolvedThreads.length > 0}>
-            <main class="github-Reviews-container">
-              {unresolvedThreads.map(renderReviewCommentThread)}
-            </main>
-          </Show>
-
-          <Show when={resolvedThreads.length > 0}>
-            <details class="github-Reviews-section resolved-comments" open>
-              <summary class="github-Reviews-header">
-                <span class="github-Reviews-title">Resolved</span>
-              </summary>
-              <main class="github-Reviews-container">
-                {resolvedThreads.map(renderReviewCommentThread)}
-              </main>
-            </details>
-          </Show>
-        </details>
-      );
     };
+
+    return (
+      <details
+        class="github-Reviews-section comments"
+        open={props.commentSectionOpen}
+      >
+        <summary class="github-Reviews-header" onClick={toggleComments}>
+          <span class="github-Reviews-title">Comments</span>
+          <span class="github-Reviews-progress">
+            <span class="github-Reviews-count">
+              Resolved{' '}
+              <span class="github-Reviews-countNr">
+                {resolvedThreads().length}
+              </span>{' '}
+              of{' '}
+              <span class="github-Reviews-countNr">
+                {resolvedThreads().length + unresolvedThreads().length}
+              </span>
+            </span>
+            <progress
+              class="github-Reviews-progessBar"
+              value={resolvedThreads().length}
+              max={resolvedThreads().length + unresolvedThreads().length}
+            />
+          </span>
+        </summary>
+
+        <Show when={unresolvedThreads().length > 0}>
+          <main class="github-Reviews-container">
+            {unresolvedThreads().map(renderReviewCommentThread)}
+          </main>
+        </Show>
+
+        <Show when={resolvedThreads().length > 0}>
+          <details class="github-Reviews-section resolved-comments" open>
+            <summary class="github-Reviews-header">
+              <span class="github-Reviews-title">Resolved</span>
+            </summary>
+            <main class="github-Reviews-container">
+              {resolvedThreads().map(renderReviewCommentThread)}
+            </main>
+          </details>
+        </Show>
+      </details>
+    );
   };
 
   const renderEmptyState = () => {
@@ -636,8 +642,14 @@ export default function ReviewsView(props: ReviewsViewProps) {
     <div class="github-Reviews" ref={setRefRoot}>
       {/* COMMANDS */}
       <Commands target={refRoot()}>
-        <Command command={commandName('more-context')} callback={props.moreContext} />
-        <Command command={commandName('less-context')} callback={props.lessContext} />
+        <Command
+          command={commandName('more-context')}
+          callback={props.moreContext}
+        />
+        <Command
+          command={commandName('less-context')}
+          callback={props.lessContext}
+        />
       </Commands>
       <Commands target=".github-Review-reply">
         <Command
@@ -651,7 +663,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
         <span class="icon icon-comment-discussion" />
         <span class="github-Reviews-headerTitle">
           Reviews for&nbsp;
-          <span class="github-Reviews-clickable" onClick={props.openPR}>
+          <span class="github-Reviews-clickable" onClick={() => props.openPR()}>
             {props.owner}/{props.repo}#{props.number}
           </span>
         </span>

@@ -238,6 +238,7 @@ export default function PullRequestDetailView(
         onValueChange={onTabSelected} */}
 
         <Tabs.Root
+          class="github-tabs"
           value={SubTab[props.selectedTab]}
           onValueChange={(details) => {
             props.onTabSelected(SubTab[details.value as keyof typeof SubTab]);
@@ -273,7 +274,10 @@ export default function PullRequestDetailView(
           {/* 'Reviews' tab to be added in the future. */}
 
           {/* overview */}
-          <Tabs.Content value={SubTab[SubTab.OVERVIEW]}>
+          <Tabs.Content
+            class="github-tab-panel"
+            value={SubTab[SubTab.OVERVIEW]}
+          >
             <div class="github-IssueishDetailView-overview">
               <GithubDotcomMarkdown
                 html={pr().bodyHTML || '<em>No description provided.</em>'}
@@ -290,7 +294,10 @@ export default function PullRequestDetailView(
           </Tabs.Content>
 
           {/* build status */}
-          <Tabs.Content value={SubTab[SubTab.BUILD_STATUS]}>
+          <Tabs.Content
+            class="github-tab-panel"
+            value={SubTab[SubTab.BUILD_STATUS]}
+          >
             <div class="github-IssueishDetailView-buildStatus">
               <PullRequestStatusesView
                 pullRequest={pr()}
@@ -301,7 +308,7 @@ export default function PullRequestDetailView(
           </Tabs.Content>
 
           {/* commits */}
-          <Tabs.Content value={SubTab[SubTab.COMMITS]}>
+          <Tabs.Content class="github-tab-panel" value={SubTab[SubTab.COMMITS]}>
             <PullRequestCommitsView
               pullRequest={pr()}
               onBranch={onBranch()}
@@ -311,8 +318,8 @@ export default function PullRequestDetailView(
 
           {/* files changed */}
           <Tabs.Content
+            class="github-tab-panel github-IssueishDetailView-filesChanged"
             value={SubTab[SubTab.FILES]}
-            class="github-IssueishDetailView-filesChanged"
           >
             <PullRequestChangedFilesContainer
               localRepository={props.localRepository}

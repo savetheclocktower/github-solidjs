@@ -5,8 +5,6 @@ import {
   createMemo,
   createResource,
   createSignal,
-  on,
-  onCleanup,
   Show
 } from 'solid-js';
 
@@ -28,7 +26,11 @@ import {
   gqlQuery,
   useGithubClient
 } from '../hooks/use-github-client';
-import { useModelValue } from '../hooks/use-model-value';
+import {
+  useModelResource,
+  useModelSubscription,
+  useModelValue
+} from '../hooks/use-model-value';
 import { KEYS } from '../queries/keys';
 
 import { useAggregatedReviews } from './aggregated-reviews-container';
@@ -50,39 +52,34 @@ export interface CommentDecorationsContainerData {
 export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
-  // 1. Local repository data, refetched whenever the repository updates
-  //    (checkouts, fetches…). `createResource` alone fetches once per
-  //    repository object.
+  // 1. Local repository data, refetched whenever the repository updates, once
+  //    it's present.
   const repoLoaded = useModelValue(
     () => props.localRepository,
     (repo) => repo.isPresent(),
     (repo, cb) => repo.onDidChangeState(cb)
   );
-  const [repoVersion, setRepoVersion] = createSignal(0);
-  createEffect(
-    on(
-      () => props.localRepository,
-      (repo) => {
-        const sub = repo.onDidUpdate(() => setRepoVersion((v) => v + 1));
-        onCleanup(() => sub.dispose());
-      }
-    )
-  );
-  const [repoData] = createResource(
-    () =>
-      repoLoaded()
-        ? { repo: props.localRepository, version: repoVersion() }
-        : false,
-    ({ repo }) => fetchRepositoryData(repo)
+  const [repoData] = useModelResource(
+    () => (repoLoaded() ? props.localRepository : null),
+    (repo) => fetchRepositoryData(repo)
   );
 
   // 2. A token for the current remote's host. We never prompt: no usable
-  //    token means no decorations. (Re-runs when repoData changes; the original
-  //    also re-fetched when the login model updated, so bump on
-  //    `props.loginModel.onDidUpdate` the same way as above.)
-  const [token] = createResource(repoData, (data) =>
-    fetchToken(props.loginModel, data)
+  //    token means no decorations. Refetched when the repository data or the
+  //    login model changes.
+  const [loginVersion, setLoginVersion] = createSignal(0);
+  useModelSubscription(
+    () => props.loginModel,
+    (lm) => lm.onDidUpdate(() => setLoginVersion((v) => v + 1))
   );
+  const [token] = createResource(
+    () => {
+      const data = repoData();
+      return data ? { data, version: loginVersion() } : null;
+    },
+    ({ data }) => fetchToken(props.loginModel, data)
+  );
+
   const usableToken = () => {
     const t = token();
     return typeof t === 'string' ? t : null; // UNAUTHENTICATED, INSUFFICIENT, Error → null
@@ -112,7 +109,7 @@ export default function CommentDecorationsContainer(
     try {
       const endpoint = repoData.currentRemote.getEndpoint();
       if (!endpoint) return null;
-      return loginModel.getToken(endpoint.getLoginAccount());
+      return await loginModel.getToken(endpoint.getLoginAccount());
     } catch (err) {
       console.error(err);
       return null;

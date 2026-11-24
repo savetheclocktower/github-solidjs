@@ -397,7 +397,6 @@ export default function App(props: AppProps) {
   subs.add(
     contextPool.onDidChangeWorkdirOrHead((context) => {
       let workdir = context.getWorkingDirectory();
-      setSerializedWorkdir(workdir ?? undefined);
       if (workdir) refreshAtomGitRepository(workdir);
     }),
     contextPool.onDidUpdateRepository((context) => {
@@ -405,7 +404,7 @@ export default function App(props: AppProps) {
       switchboard.didUpdateRepository(context.getRepository());
     }),
     contextPool.onDidDestroyRepository((context) => {
-      if (context !== activeContext()) return;
+      if (context !== untrack(activeContext)) return;
       setActiveContext(WorkdirContext.absent({ pipelineManager }));
     })
   );

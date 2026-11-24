@@ -389,7 +389,9 @@ function IssueishDetailContainer(props) {
           return token() instanceof Error;
         },
         get children() {
-          return solid.createComponent(lib_views_queryErrorView.default, {
+          return solid.createComponent(lib_views_queryErrorView.default
+          // We just proved this was an `Error`, so…
+          , {
             get error() {
               return token();
             },
