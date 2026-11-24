@@ -7,22 +7,14 @@ function partial(fn, ...args) {
     return fn(...args);
   };
 }
-// type LastFn<T = unknown, P extends unknown[] = unknown[]> = (
-//   next: null,
-//   ...args: P
-// ) => T;
 class ActionPipeline {
   constructor(actionKey) {
     this.actionKey = actionKey;
     this.middleware = [];
   }
   run(fn, repository, ...args) {
-    let pipelineFn = this.middleware.map(m => m.fn).reduceRight((acc, earlierFn) => {
-      partial(earlierFn, acc, repository, ...args);
-      return partial(fn, ...args);
-    });
-    // @ts-ignore
-    return pipelineFn(...args);
+    let pipelineFn = this.middleware.map(m => m.fn).reduceRight((acc, nextFn) => partial(nextFn, acc, repository, ...args), partial(fn, ...args));
+    return pipelineFn();
   }
   addMiddleware(name, fn) {
     if (!name) {

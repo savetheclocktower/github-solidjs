@@ -14,11 +14,6 @@ export type NextFn<T = unknown, P extends unknown[] = unknown[]> = (
   ...args: P
 ) => T;
 
-// type LastFn<T = unknown, P extends unknown[] = unknown[]> = (
-//   next: null,
-//   ...args: P
-// ) => T;
-
 class ActionPipeline {
   actionKey: symbol;
   middleware: Array<{
@@ -38,12 +33,11 @@ class ActionPipeline {
   ): T {
     let pipelineFn = this.middleware
       .map((m) => m.fn)
-      .reduceRight((acc, earlierFn) => {
-        partial(earlierFn, acc, repository, ...args);
-        return partial<T, P>(fn, ...args);
-      });
-    // @ts-ignore
-    return pipelineFn(...args) as T;
+      .reduceRight<() => T>(
+        (acc, nextFn) => partial(nextFn, acc, repository, ...args) as () => T,
+        partial<T, P>(fn, ...args)
+      );
+    return pipelineFn();
   }
 
   addMiddleware<T = unknown, P extends unknown[] = unknown[]>(
