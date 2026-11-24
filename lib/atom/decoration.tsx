@@ -162,16 +162,7 @@ function BareDecoration(rawProps: BareDecorationProps) {
     on(
       () => props.class,
       (newClass) => {
-        if (node) {
-          node.className = cx('react-atom-decoration', newClass);
-        } else if (decoration && !decoration.value.isDestroyed()) {
-          const opts = buildDecorationOptions(decorationProps);
-          if (decoration.kind === 'marker') {
-            decoration.value.setProperties(opts);
-          } else {
-            decoration.value.setProperties(opts as DecorationLayerOptions);
-          }
-        }
+        if (node) node.className = cx('react-atom-decoration', newClass);
       }
     )
   );
@@ -179,10 +170,10 @@ function BareDecoration(rawProps: BareDecorationProps) {
   const createDecoration = (
     editor: TextEditor,
     decorateMethod: 'decorateMarker' | 'decorateMarkerLayer',
-    target: Decorable
+    target: Decorable,
+    opts: DecorationOptions
   ) => {
     decoration?.value.destroy();
-    let opts = untrack(() => buildDecorationOptions(decorationProps));
     if (node) opts.item = node;
     if (decorateMethod === 'decorateMarker') {
       decoration = {
@@ -205,6 +196,9 @@ function BareDecoration(rawProps: BareDecorationProps) {
   // Decoration shouldn't happen until an editor is visible.
   createEffect(() => {
     let { marker, layer, decorateMethod } = props;
+
+    // Read every option tracked so that any change recreates the decoration.
+    let opts = buildDecorationOptions(decorationProps);
 
     decoration?.value.destroy();
     let editorIsValid = !(editor?.isDestroyed() ?? true);
@@ -240,8 +234,6 @@ function BareDecoration(rawProps: BareDecorationProps) {
       return;
     }
 
-    // console.warn('[BareDecoration] Proceeding to creation!', decorationTarget);
-
     // Delay decoration creation when it's a gutter type; instead wait for the
     // `Gutter` to be added to the editor first.
     if (type === 'gutter') {
@@ -253,14 +245,16 @@ function BareDecoration(rawProps: BareDecorationProps) {
       }
       const sub = editor.observeGutters((gutter) => {
         if (gutter.name && gutter.name === gutterName && decorationTarget) {
-          createDecoration(editor, decorateMethod, decorationTarget);
+          createDecoration(editor, decorateMethod, decorationTarget, {
+            ...opts
+          });
         }
       });
       onCleanup(() => sub.dispose());
       return;
     }
     if (decorationTarget) {
-      createDecoration(editor, decorateMethod, decorationTarget);
+      createDecoration(editor, decorateMethod, decorationTarget, opts);
     }
   });
 

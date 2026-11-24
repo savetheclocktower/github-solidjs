@@ -35,7 +35,14 @@ function Command(props) {
   solid.createEffect(() => {
     const t = target();
     if (!t) return;
-    const sub = commands.add(t, props.command, props.callback);
+    const sub = commands.add(t, props.command,
+    // The target comes from the parent `Commands` via context. A context
+    // can't be generic per use site, so its value is typed as the widest
+    // possible target: any `Node` or a selector string. We therefore trust
+    // the caller's `TTarget` to describe the element the command will
+    // actually be dispatched on. Avoiding the cast would mean passing
+    // `target` to `<Command>` directly.
+    props.callback);
     solid.onCleanup(() => sub.dispose());
   });
   return null;

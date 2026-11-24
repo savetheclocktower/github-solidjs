@@ -27,5 +27,5 @@ type CommandProps<TTarget extends EventTarget = EventTarget> = {
  * component. It is invalid to place `Command` anywhere where it is not a
  * descendant of `Commands`.
  */
-export declare function Command(props: CommandProps): null;
+export declare function Command<TTarget extends EventTarget = EventTarget>(props: CommandProps<TTarget>): null;
 export {};

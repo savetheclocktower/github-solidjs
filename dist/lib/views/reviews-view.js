@@ -386,7 +386,7 @@ function ReviewsView(props) {
                       })(), (() => {
                         var _el$63 = _tmpl$16();
                         web.insert(_el$63, solid.createComponent(lib_views_githubDotcomMarkdown.GithubDotcomMarkdown, {
-                          get markdown() {
+                          get html() {
                             return review.bodyHTML;
                           },
                           switchToIssueish: switchToIssueish,

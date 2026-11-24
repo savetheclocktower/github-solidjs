@@ -99,20 +99,10 @@ function BareDecoration(rawProps) {
     node = document.createElement('div');
   }
   solid.createEffect(solid.on(() => props.class, newClass => {
-    if (node) {
-      node.className = index.classnames('react-atom-decoration', newClass);
-    } else if (decoration && !decoration.value.isDestroyed()) {
-      const opts = buildDecorationOptions(decorationProps);
-      if (decoration.kind === 'marker') {
-        decoration.value.setProperties(opts);
-      } else {
-        decoration.value.setProperties(opts);
-      }
-    }
+    if (node) node.className = index.classnames('react-atom-decoration', newClass);
   }));
-  const createDecoration = (editor, decorateMethod, target) => {
+  const createDecoration = (editor, decorateMethod, target, opts) => {
     decoration?.value.destroy();
-    let opts = solid.untrack(() => buildDecorationOptions(decorationProps));
     if (node) opts.item = node;
     if (decorateMethod === 'decorateMarker') {
       decoration = {
@@ -134,6 +124,8 @@ function BareDecoration(rawProps) {
       layer,
       decorateMethod
     } = props;
+    // Read every option tracked so that any change recreates the decoration.
+    let opts = buildDecorationOptions(decorationProps);
     decoration?.value.destroy();
     let editorIsValid = !(editor?.isDestroyed() ?? true);
     let decorableIsValid = true;
@@ -164,7 +156,6 @@ function BareDecoration(rawProps) {
     if (!editorIsValid || !decorableIsValid || !decorableMatches) {
       return;
     }
-    // console.warn('[BareDecoration] Proceeding to creation!', decorationTarget);
     // Delay decoration creation when it's a gutter type; instead wait for the
     // `Gutter` to be added to the editor first.
     if (type === 'gutter') {
@@ -174,14 +165,16 @@ function BareDecoration(rawProps) {
       }
       const sub = editor.observeGutters(gutter => {
         if (gutter.name && gutter.name === gutterName && decorationTarget) {
-          createDecoration(editor, decorateMethod, decorationTarget);
+          createDecoration(editor, decorateMethod, decorationTarget, {
+            ...opts
+          });
         }
       });
       solid.onCleanup(() => sub.dispose());
       return;
     }
     if (decorationTarget) {
-      createDecoration(editor, decorateMethod, decorationTarget);
+      createDecoration(editor, decorateMethod, decorationTarget, opts);
     }
   });
   // TODO: Create convenience class around SolidJS’s `Portal` that

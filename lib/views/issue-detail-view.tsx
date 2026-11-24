@@ -141,7 +141,7 @@ export default function IssueDetailView(props: IssueDetailViewProps) {
 
         <div class="github-IssueishDetailView-issueBody">
           <GithubDotcomMarkdown
-            markdown={issue().bodyHTML || '<em>No description provided.</em>'}
+            html={issue().bodyHTML || '<em>No description provided.</em>'}
             switchToIssueish={props.switchToIssueish}
           />
           <EmojiReactionsController reactable={issue()} />

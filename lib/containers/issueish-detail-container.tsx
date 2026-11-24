@@ -40,6 +40,7 @@ import Console from '../utils/console';
 import { RefCallback } from '../utils/types';
 import ErrorView from '../views/error-view';
 import GithubLoginView from '../views/github-login-view';
+import LoadingView from '../views/loading-view';
 // import GithubLoginView from '../views/github-login-view';
 // import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
@@ -191,6 +192,14 @@ type RepoData = {
   isPresent: boolean;
 };
 
+const NO_REVIEWS: AggregatedReviews = {
+  summaries: () => [],
+  errors: () => [],
+  commentThreads: () => [],
+  loading: () => false,
+  refetch: () => Promise.resolve()
+};
+
 export default function IssueishDetailContainer(
   props: IssueishDetailContainerProps
 ) {
@@ -256,6 +265,13 @@ export default function IssueishDetailContainer(
     return issueish;
   };
 
+  const issue = () => {
+    let issueish = $query.data?.repository?.issueish;
+    if (!issueish) return null;
+    if (issueish.__typename !== 'Issue') return null;
+    return issueish;
+  };
+
   const renderWithCommentResult = (
     repoData: Accessor<RepoData>,
     queryResult: Accessor<QueryResult>,
@@ -308,10 +324,9 @@ export default function IssueishDetailContainer(
   };
 
   return (
-    <Switch>
+    <Switch fallback={<LoadingView />}>
       <Match when={token() instanceof Error}>
         <>
-          <p>(query error)</p>
           <QueryErrorView
             error={token() as QueryError}
             login={handleLogin}
@@ -335,11 +350,9 @@ export default function IssueishDetailContainer(
       </Match>
 
       <Match when={typeof token() === 'string'}>
-        <p>Has token</p>
         <GithubClientProvider token={token() as string}>
-          <Switch>
+          <Switch fallback={<LoadingView />}>
             <Match when={repoData.error}>
-              <p>repo error</p>
               <QueryErrorView
                 error={repoData.error}
                 login={handleLogin}
@@ -347,16 +360,25 @@ export default function IssueishDetailContainer(
                 retry={refetchRepoData}
               />
             </Match>
-            <Match when={$query.isError}>
-              <p>query error</p>
+            <Match when={$query.isLoadingError}>
               <QueryErrorView
                 error={$query.error! as QueryError}
                 login={handleLogin}
                 logout={handleLogout}
-                retry={refetchRepoData}
+                retry={retry}
               />
             </Match>
-
+            <Match when={issue()}>
+              <Show when={repoData()}>
+                {(data) => (
+                  <Show when={$query.data}>
+                    {(queryResult) =>
+                      renderWithCommentResult(data, queryResult, NO_REVIEWS)
+                    }
+                  </Show>
+                )}
+              </Show>
+            </Match>
             <Match when={pullRequest()}>
               {(pr) => {
                 const reviews = useAggregatedReviews(pr);

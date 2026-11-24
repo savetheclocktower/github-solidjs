@@ -15,6 +15,7 @@ var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_utils_console = require('../utils/console.js');
 var lib_views_errorView = require('../views/error-view.js');
 var lib_views_githubLoginView = require('../views/github-login-view.js');
+var lib_views_loadingView = require('../views/loading-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 var lib_containers_aggregatedReviewsContainer = require('./aggregated-reviews-container.js');
 require('../atom-environment.js');
@@ -54,6 +55,7 @@ require('../views/timeline-items/crossed-referenced-event-view.js');
 require('../views/timeline-items/issue-comment-view.js');
 require('../periodic-refresher.js');
 require('../views/github-dotcom-markdown.js');
+require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
@@ -100,7 +102,6 @@ require('./pr-changed-files-container.js');
 require('../controllers/multi-file-patch-controller.js');
 require('../views/multi-file-patch-view.js');
 require('../atom/atom-text-editor.js');
-require('../atom/commands.js');
 require('../atom/decoration.js');
 require('../../marker.js');
 require('../atom/gutter.js');
@@ -112,7 +113,6 @@ require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../views/hunk-header-view.js');
 require('../atom/keystroke.js');
-require('../views/loading-view.js');
 require('./pr-patch-container.js');
 require('../models/patch/filter.js');
 require('../../graphql.web.js');
@@ -137,11 +137,7 @@ require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<p>(query error)`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<p>Has token`),
-  _tmpl$4 = /*#__PURE__*/web.template(`<p>repo error`),
-  _tmpl$5 = /*#__PURE__*/web.template(`<p>query error`);
+var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`);
 const DEBUG = true;
 const CONSOLE = new lib_utils_console('[IssueishDetailContainer]', {
   enabled: DEBUG
@@ -231,6 +227,13 @@ function useIssueishDetailContainerQueryWithRefresh(token, params) {
     refresh
   };
 }
+const NO_REVIEWS = {
+  summaries: () => [],
+  errors: () => [],
+  commentThreads: () => [],
+  loading: () => false,
+  refetch: () => Promise.resolve()
+};
 function IssueishDetailContainer(props) {
   CONSOLE.log('Props:', {
     ...props
@@ -283,6 +286,12 @@ function IssueishDetailContainer(props) {
     let issueish = $query.data?.repository?.issueish;
     if (!issueish) return null;
     if (issueish.__typename !== 'PullRequest') return null;
+    return issueish;
+  };
+  const issue = () => {
+    let issueish = $query.data?.repository?.issueish;
+    if (!issueish) return null;
+    if (issueish.__typename !== 'Issue') return null;
     return issueish;
   };
   const renderWithCommentResult = (repoData, queryResult, reviews) => {
@@ -371,20 +380,23 @@ function IssueishDetailContainer(props) {
     });
   };
   return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return solid.createComponent(lib_views_loadingView, {});
+    },
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
           return token() instanceof Error;
         },
         get children() {
-          return [_tmpl$(), solid.createComponent(lib_views_queryErrorView.default, {
+          return solid.createComponent(lib_views_queryErrorView.default, {
             get error() {
               return token();
             },
             login: handleLogin,
             logout: handleLogout,
             retry: handleTokenRetry
-          })];
+          });
         }
       }), solid.createComponent(solid.Match, {
         get when() {
@@ -403,7 +415,7 @@ function IssueishDetailContainer(props) {
           return solid.createComponent(lib_views_githubLoginView, {
             onLogin: handleLogin,
             get children() {
-              return _tmpl$2();
+              return _tmpl$();
             }
           });
         }
@@ -412,40 +424,60 @@ function IssueishDetailContainer(props) {
           return typeof token() === 'string';
         },
         get children() {
-          return [_tmpl$3(), solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
+          return solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
             get token() {
               return token();
             },
             get children() {
               return solid.createComponent(solid.Switch, {
+                get fallback() {
+                  return solid.createComponent(lib_views_loadingView, {});
+                },
                 get children() {
                   return [solid.createComponent(solid.Match, {
                     get when() {
                       return repoData.error;
                     },
                     get children() {
-                      return [_tmpl$4(), solid.createComponent(lib_views_queryErrorView.default, {
+                      return solid.createComponent(lib_views_queryErrorView.default, {
                         get error() {
                           return repoData.error;
                         },
                         login: handleLogin,
                         logout: handleLogout,
                         retry: refetchRepoData
-                      })];
+                      });
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
-                      return $query.isError;
+                      return $query.isLoadingError;
                     },
                     get children() {
-                      return [_tmpl$5(), solid.createComponent(lib_views_queryErrorView.default, {
+                      return solid.createComponent(lib_views_queryErrorView.default, {
                         get error() {
                           return $query.error;
                         },
                         login: handleLogin,
                         logout: handleLogout,
-                        retry: refetchRepoData
-                      })];
+                        retry: retry
+                      });
+                    }
+                  }), solid.createComponent(solid.Match, {
+                    get when() {
+                      return issue();
+                    },
+                    get children() {
+                      return solid.createComponent(solid.Show, {
+                        get when() {
+                          return repoData();
+                        },
+                        children: data => solid.createComponent(solid.Show, {
+                          get when() {
+                            return $query.data;
+                          },
+                          children: queryResult => renderWithCommentResult(data, queryResult, NO_REVIEWS)
+                        })
+                      });
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
@@ -469,7 +501,7 @@ function IssueishDetailContainer(props) {
                 }
               });
             }
-          })];
+          });
         }
       })];
     }

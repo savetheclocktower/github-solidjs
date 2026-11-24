@@ -737,7 +737,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
                                 </header>
                                 <main class="github-ReviewSummary-comment">
                                   <GithubDotcomMarkdown
-                                    markdown={review.bodyHTML}
+                                    html={review.bodyHTML}
                                     switchToIssueish={switchToIssueish}
                                     openIssueishLinkInNewTab={
                                       openIssueishLinkUrlInNewTab

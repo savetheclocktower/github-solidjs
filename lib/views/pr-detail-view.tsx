@@ -276,7 +276,7 @@ export default function PullRequestDetailView(
           <Tabs.Content value={SubTab[SubTab.OVERVIEW]}>
             <div class="github-IssueishDetailView-overview">
               <GithubDotcomMarkdown
-                markdown={pr().bodyHTML || '<em>No description provided.</em>'}
+                html={pr().bodyHTML || '<em>No description provided.</em>'}
                 switchToIssueish={props.switchToIssueish}
               />
               <EmojiReactionsController reactable={pr()} />

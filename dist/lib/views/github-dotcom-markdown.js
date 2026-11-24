@@ -4,11 +4,13 @@ var web = require('../../web.js');
 var atom$1 = require('atom');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
+var lib_atom_commands = require('../atom/commands.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_issueishTooltipItem = require('../items/issueish-tooltip-item.js');
 var lib_items_userMentionTooltipItem = require('../items/user-mention-tooltip-item.js');
 var lib_views_issueishLink = require('./issueish-link.js');
 require('../../_commonjsHelpers.js');
+require('../atom-environment.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -33,7 +35,6 @@ require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
 require('../utils/console.js');
 require('./query-error-view.js');
-require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -51,61 +52,11 @@ function GithubDotcomMarkdown(rawProps) {
     openIssueishLinkInNewTab: lib_views_issueishLink.openIssueishLinkInNewTab,
     openLinkInBrowser: lib_views_issueishLink.openLinkInBrowser
   }, rawProps);
-  let html = solid.createMemo(() => lib_helpers.renderMarkdown(props.markdown));
+  let html = solid.createMemo(() => {
+    return props.html !== undefined ? props.html // TODO: Sanitization?
+    : lib_helpers.renderMarkdown(props.markdown);
+  });
   let rootClassNames = () => index.classnames('github-DotComMarkdownHtml', 'native-key-bindings', props.class);
-  let commandsSub;
-  let clickSub;
-  let tooltipSubs = new atom$1.CompositeDisposable();
-  solid.onMount(() => {
-    if (!refRoot) return;
-    commandsSub?.dispose();
-    commandsSub = atom.commands.add(refRoot, {
-      'github:open-link-in-new-tab': openLinkInNewTab,
-      'github:open-link-in-browser': openLinkInBrowser,
-      'github:open-link-in-this-tab': openLinkInThisTab
-    });
-    refRoot.addEventListener('click', handleClick);
-    clickSub = new atom$1.Disposable(() => refRoot.removeEventListener('click', handleClick));
-    tooltipSubs?.dispose();
-    tooltipSubs = new atom$1.CompositeDisposable();
-    let mentionElements = Array.from(refRoot.querySelectorAll('.user-mention'));
-    for (let node of mentionElements) {
-      if (!(node instanceof HTMLElement)) continue;
-      let item = new lib_items_userMentionTooltipItem(node.textContent);
-      tooltipSubs.add(atom.tooltips.add(node, {
-        trigger: 'hover',
-        delay: {
-          show: 0,
-          hide: 0
-        },
-        class: 'github-Popover',
-        item
-      }));
-      tooltipSubs.add(new atom$1.Disposable(() => item.destroy()));
-    }
-    let issueElements = Array.from(refRoot.querySelectorAll('.issue-link'));
-    for (let node of issueElements) {
-      if (!(node instanceof HTMLElement)) continue;
-      let href = node.getAttribute('href');
-      if (!href) continue;
-      let item = new lib_items_issueishTooltipItem(href);
-      tooltipSubs.add(atom.tooltips.add(node, {
-        trigger: 'hover',
-        delay: {
-          show: 0,
-          hide: 0
-        },
-        class: 'github-Popover',
-        item
-      }));
-      tooltipSubs.add(new atom$1.Disposable(() => item.destroy()));
-    }
-  });
-  solid.onCleanup(() => {
-    commandsSub?.dispose();
-    clickSub?.dispose();
-    tooltipSubs?.dispose();
-  });
   const handleClick = event => {
     if (!lib_helpers.eventHasElementTarget(event)) return;
     if (event.target.dataset.url) {
@@ -136,23 +87,71 @@ function GithubDotcomMarkdown(rawProps) {
     if (!url) return;
     return props.openLinkInBrowser?.(url);
   };
-  let refRoot;
-  return (() => {
+  let [root, setRoot] = solid.createSignal();
+  solid.createEffect(() => {
+    let el = root();
+    if (!el) return;
+    el.innerHTML = html();
+    let tooltipSubs = new atom$1.CompositeDisposable();
+    let mentionElements = Array.from(el.querySelectorAll('.user-mention'));
+    for (let node of mentionElements) {
+      if (!(node instanceof HTMLElement)) continue;
+      let item = new lib_items_userMentionTooltipItem(node.textContent);
+      tooltipSubs.add(atom.tooltips.add(node, {
+        trigger: 'hover',
+        delay: {
+          show: 0,
+          hide: 0
+        },
+        class: 'github-Popover',
+        item
+      }));
+      tooltipSubs.add(new atom$1.Disposable(() => item.destroy()));
+    }
+    let issueElements = Array.from(el.querySelectorAll('.issue-link'));
+    for (let node of issueElements) {
+      if (!(node instanceof HTMLElement)) continue;
+      let href = node.getAttribute('href');
+      if (!href) continue;
+      let item = new lib_items_issueishTooltipItem(href);
+      tooltipSubs.add(atom.tooltips.add(node, {
+        trigger: 'hover',
+        delay: {
+          show: 0,
+          hide: 0
+        },
+        class: 'github-Popover',
+        item
+      }));
+      tooltipSubs.add(new atom$1.Disposable(() => item.destroy()));
+    }
+    solid.onCleanup(() => tooltipSubs.dispose());
+  });
+  return [(() => {
     var _el$ = _tmpl$();
-    var _ref$ = refRoot;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
-    solid.createRenderEffect(_p$ => {
-      var _v$ = rootClassNames(),
-        _v$2 = html();
-      _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
-      _v$2 !== _p$.t && (_el$.innerHTML = _p$.t = _v$2);
-      return _p$;
-    }, {
-      e: undefined,
-      t: undefined
-    });
+    _el$.$$click = handleClick;
+    var _ref$ = setRoot;
+    typeof _ref$ === "function" ? web.use(_ref$, _el$) : setRoot = _el$;
+    solid.createRenderEffect(() => web.className(_el$, rootClassNames()));
     return _el$;
-  })();
+  })(), solid.createComponent(lib_atom_commands.default, {
+    get target() {
+      return root();
+    },
+    get children() {
+      return [solid.createComponent(lib_atom_commands.Command, {
+        command: "github:open-link-in-new-tab",
+        callback: openLinkInNewTab
+      }), solid.createComponent(lib_atom_commands.Command, {
+        command: "github:open-link-in-browser",
+        callback: openLinkInBrowser
+      }), solid.createComponent(lib_atom_commands.Command, {
+        command: "github:open-link-in-this-tab",
+        callback: openLinkInThisTab
+      })];
+    }
+  })];
 }
+web.delegateEvents(["click"]);
 
 exports.GithubDotcomMarkdown = GithubDotcomMarkdown;

@@ -50,6 +50,7 @@ require('child_process');
 require('./timeline-items/cross-referenced-events-view.js');
 require('./timeline-items/crossed-referenced-event-view.js');
 require('./timeline-items/issue-comment-view.js');
+require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../queries/keys.js');
@@ -150,7 +151,7 @@ function IssueDetailView(props) {
     }), _el$1);
     web.insert(_el$1, issueRef);
     web.insert(_el$10, solid.createComponent(lib_views_githubDotcomMarkdown.GithubDotcomMarkdown, {
-      get markdown() {
+      get html() {
         return issue().bodyHTML || '<em>No description provided.</em>';
       },
       get switchToIssueish() {

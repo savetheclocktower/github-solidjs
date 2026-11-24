@@ -51,7 +51,9 @@ type CommandProps<TTarget extends EventTarget = EventTarget> = {
  * component. It is invalid to place `Command` anywhere where it is not a
  * descendant of `Commands`.
  */
-export function Command(props: CommandProps) {
+export function Command<TTarget extends EventTarget = EventTarget>(
+  props: CommandProps<TTarget>
+) {
   const target = useContext(CommandTargetContext);
   const { commands } = useAtom();
   if (!target) throw new Error('Command must be a descendant of Commands');
@@ -59,7 +61,17 @@ export function Command(props: CommandProps) {
   createEffect(() => {
     const t = target();
     if (!t) return;
-    const sub = commands.add<typeof t>(t, props.command, props.callback);
+    const sub = commands.add(
+      t,
+      props.command,
+      // The target comes from the parent `Commands` via context. A context
+      // can't be generic per use site, so its value is typed as the widest
+      // possible target: any `Node` or a selector string. We therefore trust
+      // the caller's `TTarget` to describe the element the command will
+      // actually be dispatched on. Avoiding the cast would mean passing
+      // `target` to `<Command>` directly.
+      props.callback as CommandRegistryListener<EventTarget>
+    );
     onCleanup(() => sub.dispose());
   });
 

@@ -64,6 +64,7 @@ require('../models/build-status.js');
 require('../accumulators/check-suites-accumulator.js');
 require('../views/check-run-view.js');
 require('../views/github-dotcom-markdown.js');
+require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');

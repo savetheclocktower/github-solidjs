@@ -2203,7 +2203,7 @@ function PullRequestDetailView(props) {
           get children() {
             var _el$22 = _tmpl$2();
             web.insert(_el$22, solid.createComponent(lib_views_githubDotcomMarkdown.GithubDotcomMarkdown, {
-              get markdown() {
+              get html() {
                 return pr().bodyHTML || '<em>No description provided.</em>';
               },
               get switchToIssueish() {

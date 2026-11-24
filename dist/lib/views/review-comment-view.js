@@ -102,7 +102,7 @@ function ReviewCommentView(props) {
         onClick: event => showActionsMenu(event, comment, comment.author)
       }), null);
       web.insert(_el$9, solid.createComponent(lib_views_githubDotcomMarkdown.GithubDotcomMarkdown, {
-        get markdown() {
+        get html() {
           return comment.bodyHTML;
         },
         switchToIssueish: switchToIssueish

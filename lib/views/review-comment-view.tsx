@@ -93,7 +93,7 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
         </header>
         <div class="github-Review-text">
           <GithubDotcomMarkdown
-            markdown={comment.bodyHTML}
+            html={comment.bodyHTML}
             switchToIssueish={switchToIssueish}
           />
           {/* TODO */}
