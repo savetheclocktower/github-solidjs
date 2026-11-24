@@ -8,6 +8,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_issueishTooltipItem = require('../items/issueish-tooltip-item.js');
 var lib_items_userMentionTooltipItem = require('../items/user-mention-tooltip-item.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_issueishLink = require('./issueish-link.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
@@ -140,13 +141,19 @@ function GithubDotcomMarkdown(rawProps) {
     },
     get children() {
       return [solid.createComponent(lib_atom_commands.Command, {
-        command: "github:open-link-in-new-tab",
+        get command() {
+          return lib_packageConfig.commandName('open-link-in-new-tab');
+        },
         callback: openLinkInNewTab
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github:open-link-in-browser",
+        get command() {
+          return lib_packageConfig.commandName('open-link-in-browser');
+        },
         callback: openLinkInBrowser
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github:open-link-in-this-tab",
+        get command() {
+          return lib_packageConfig.commandName('open-link-in-this-tab');
+        },
         callback: openLinkInThisTab
       })];
     }

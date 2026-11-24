@@ -4,21 +4,20 @@ var atom = require('atom');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
-var lib_models_userStore = require('../models/user-store.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var index = require('../../index4.js');
+var lib_models_author = require('../models/author.js');
+var lib_packageConfig = require('../package-config.js');
+var lib_hooks_useConfig = require('../hooks/use-config.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_gitTabView = require('../views/git-tab-view.js');
-require('../../event-kit.js');
-require('../../index4.js');
-require('../package-config.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('fs');
-require('../models/author.js');
-require('../models/model-observer.js');
 require('@electron/remote');
+require('child_process');
 require('dugite');
+require('../../event-kit.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
+require('fs');
 require('constants');
 require('stream');
 require('util');
@@ -70,10 +69,7 @@ require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/tooltip.js');
 require('../focusable-group.js');
-require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../views/co-author-form.js');
-require('../views/observe-model.js');
 require('./git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
 require('./recent-commits-controller.js');
@@ -90,6 +86,51 @@ require('../models/conflicts/resolution-progress.js');
 require('../items/git-tab-item-context.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
+
+// This is a guess about what a reasonable value is. Can adjust if performance
+// is poor.
+const MAX_COMMITS = 5000;
+/**
+ * The people who can be picked as co-authors in this repository: recent commit
+ * authors, plus anyone added by hand, minus the committer, no-reply
+ * addresses, and anyone in the `excludedUsers` setting. Sorted for display.
+ *
+ * TODO: When the GitHub API path is implemented, prefer the repository's
+ * mentionable users (via a query keyed on its GitHub remotes) and fall back to
+ * git log authors when it yields none, as the original `UserStore` did.
+ */
+function useMentionableUsers(repository) {
+  const [repoData] = lib_hooks_useModelValue.useModelResource(repository, r => index.pProps({
+    committer: r.getCommitter(),
+    authors: r.getAuthors({
+      max: MAX_COMMITS
+    })
+  }));
+  const excludedSetting = lib_hooks_useConfig.useConfig(lib_packageConfig.configKey('excludedUsers'));
+  const excludedEmails = solid.createMemo(() => new Set((excludedSetting() || '').split(/\s*,\s*/).filter(each => each.length > 0)));
+  // Co-authors typed in by hand. They belong to one repository, so a switch
+  // clears them, as the original's `addUsers` did.
+  const [addedUsers, setAddedUsers] = solid.createSignal([]);
+  solid.createEffect(solid.on(repository, () => setAddedUsers([]), {
+    defer: true
+  }));
+  const users = solid.createMemo(() => {
+    const data = repoData();
+    if (!data) return [];
+    // De-duplicate by email; a hand-added author replaces a git log one.
+    const byEmail = new Map();
+    for (const author of [...data.authors, ...addedUsers()]) {
+      const email = author.getEmail();
+      if (email) byEmail.set(email, author);
+    }
+    const excluded = excludedEmails();
+    return Array.from(byEmail.values()).filter(author => !author.isEqual(data.committer) && !author.isNoReply() && !excluded.has(author.getEmail() ?? '')).sort(lib_models_author.default.compare);
+  });
+  const addUser = author => setAddedUsers(previous => [...previous, author]);
+  return [users, {
+    addUser
+  }];
+}
 
 function GitTabController(props) {
   const [stagingOperationInProgress, setStagingOperationInProgress] = solid.createSignal(false);
@@ -110,7 +151,7 @@ function GitTabController(props) {
   });
   const updateSelectedCoAuthors = (selectedCoAuthors, newAuthor) => {
     if (newAuthor) {
-      userStore.addUsers([newAuthor]);
+      addUser(newAuthor);
       selectedCoAuthors = selectedCoAuthors.concat([newAuthor]);
     }
     setSelectedCoAuthors(selectedCoAuthors);
@@ -279,20 +320,9 @@ function GitTabController(props) {
     usernameBuffer.release();
     emailBuffer.release();
   });
-  const userStore = solid.untrack(() => new lib_models_userStore.default({
-    repository: props.repository,
-    login: props.loginModel,
-    config
-  }));
-  solid.onCleanup(() => userStore.dispose());
-  // Keep repository and login in sync. `config` won't change over the life of
-  // the component.
-  solid.createEffect(solid.on(() => props.repository, r => userStore.setRepository(r), {
-    defer: true
-  }));
-  solid.createEffect(solid.on(() => props.loginModel, lm => userStore.setLoginModel(lm), {
-    defer: true
-  }));
+  const [mentionableUsers, {
+    addUser
+  }] = useMentionableUsers(() => props.repository);
   return solid.createComponent(lib_views_gitTabView, {
     get stagingOperationInProgress() {
       return stagingOperationInProgress();
@@ -341,7 +371,9 @@ function GitTabController(props) {
     get mergeMessage() {
       return props.mergeMessage ?? undefined;
     },
-    userStore: userStore,
+    get mentionableUsers() {
+      return mentionableUsers();
+    },
     get selectedCoAuthors() {
       return selectedCoAuthors();
     },

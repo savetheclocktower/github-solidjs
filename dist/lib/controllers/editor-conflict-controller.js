@@ -7,6 +7,7 @@ var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_controllers_conflictController = require('./conflict-controller.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
@@ -199,38 +200,54 @@ function EditorConflictController(props) {
           target: "atom-text-editor",
           get children() {
             return [solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-ours",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-ours');
+              },
               get callback() {
                 return getResolverUsing([lib_models_conflicts_source.OURS]);
               }
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-theirs",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-theirs');
+              },
               get callback() {
                 return getResolverUsing([lib_models_conflicts_source.THEIRS]);
               }
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-base",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-base');
+              },
               get callback() {
                 return getResolverUsing([lib_models_conflicts_source.BASE]);
               }
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-ours-then-theirs",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-ours-then-theirs');
+              },
               get callback() {
                 return getResolverUsing([lib_models_conflicts_source.OURS, lib_models_conflicts_source.THEIRS]);
               }
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-theirs-then-ours",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-theirs-then-ours');
+              },
               get callback() {
                 return getResolverUsing([lib_models_conflicts_source.THEIRS, lib_models_conflicts_source.OURS]);
               }
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:resolve-as-current",
+              get command() {
+                return lib_packageConfig.commandName('resolve-as-current');
+              },
               callback: resolveAsCurrent
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:revert-conflict-modifications",
+              get command() {
+                return lib_packageConfig.commandName('revert-conflict-modifications');
+              },
               callback: revertConflictModifications
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github:dismiss-conflict",
+              get command() {
+                return lib_packageConfig.commandName('dismiss-conflict');
+              },
               callback: dismissCurrent
             })];
           }

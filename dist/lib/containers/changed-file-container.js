@@ -3,9 +3,9 @@
 var eventKit = require('../../event-kit.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
 var lib_controllers_changedFileController = require('../controllers/changed-file-controller.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('atom');
 require('util');
@@ -70,7 +70,6 @@ require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
 require('../items/reviews-item.js');
 require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
@@ -80,29 +79,8 @@ require('../atom/tooltip.js');
 
 function ChangedFileContainer(props) {
   const [renderStatusOverride, setRenderStatusOverride] = solid.createSignal(null);
-  const [data, setData] = solid.createSignal(null);
-  let sub = new eventKit.eventKitExports.CompositeDisposable();
   const patchBuffer = new lib_models_patch_patchBuffer();
-  console.log('[ChangedFileContainer] props:', props);
-  solid.createEffect(solid.on(
-  // When the data changes…
-  () => data(), (current, prev) => {
-    // …keep this component's `renderStatusOverride` synchronized with the
-    // `FilePatch` we're rendering.
-    if (current?.multiFilePatch !== prev?.multiFilePatch) {
-      sub?.dispose();
-      if (current?.multiFilePatch) {
-        let disposables = current.multiFilePatch.getFilePatches().map(fp => {
-          return fp.onDidChangeRenderStatus(() => setRenderStatusOverride(fp.getRenderStatus()));
-        });
-        sub = new eventKit.eventKitExports.CompositeDisposable(...disposables);
-      }
-    }
-  }));
-  const emitter = new eventKit.eventKitExports.Emitter();
-  solid.onCleanup(() => emitter.dispose());
   const fetchData = async () => {
-    console.log('[ChangedFileContainer] fetchData:', props.repository);
     let repo = props.repository;
     let staged = props.stagingStatus === 'staged';
     let builderOpts = {};
@@ -129,24 +107,18 @@ function ChangedFileContainer(props) {
       hasUndoHistory: repo.hasDiscardHistory(props.relPath)
     });
   };
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    console.log('[ChangedFileContainer] didUpdate:', newData);
-    setData(newData);
-    if (newData?.multiFilePatch) {
-      props.onDidLoadPatch?.(newData.multiFilePatch);
-    }
-  };
-  // Update the `ModelObserver` when the model changes.
-  const observer = new lib_models_modelObserver({
-    fetchData,
-    didUpdate
-  });
-  observer.setActiveModel(props.repository);
-  solid.createEffect(() => {
-    console.log('setActiveModel:', props.repository);
-    observer.setActiveModel(props.repository);
-  });
+  const [data] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchData);
+  // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
+  // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs
+  // both when the patch is replaced and when this component unmounts.
+  lib_hooks_useModelValue.useModelSubscription(
+  // Despite this being called a "multi-file" patch, in practice it contains
+  // patches for only one file. As the naming of this component implies, we
+  // care about the changes within a single file, and the patch has already
+  // had other files' changes filtered out of it.
+  () => data()?.multiFilePatch?.getFilePatches()[0], filePatch => filePatch.onDidChangeRenderStatus(() => setRenderStatusOverride(filePatch.getRenderStatus())));
+  const emitter = new eventKit.eventKitExports.Emitter();
+  solid.onCleanup(() => emitter.dispose());
   const onWillUpdatePatch = cb => {
     return emitter.on('will-update-patch', cb);
   };

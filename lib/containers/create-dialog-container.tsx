@@ -3,13 +3,10 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { createSignal, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 
-// import { PAGE_SIZE } from '../views/repository-home-selection-view';
-// import RelayNetworkLayerManager from '../relay-network-layer-manager';
 import { getEndpoint } from '../models/endpoint';
-import GithubLoginModel, { Token } from '../models/github-login-model';
-import ModelObserver from '../models/model-observer';
+import GithubLoginModel from '../models/github-login-model';
 
 import CreateDialogController, {
   AcceptProps
@@ -22,8 +19,8 @@ import {
   gqlQuery,
   useGithubClient
 } from '../hooks/use-github-client';
+import { useModelResource } from '../hooks/use-model-value';
 import { KEYS } from '../queries/keys';
-// import CreateDialogController from '../controllers/create-dialog-controller';
 import {
   PAGE_SIZE,
   REPOSITORY_HOME_SELECTION_VIEW_USER
@@ -107,18 +104,10 @@ function useCreateDialogContainerQuery() {
 export default function CreateDialogContainer(
   props: CreateDialogContainerProps
 ) {
-  const [token, setToken] = createSignal<Token | null>(null);
   const fetchToken = (loginModel: GithubLoginModel) => {
     return loginModel.getToken(DOTCOM.getLoginAccount());
   };
-  const didUpdateToken = (_: GithubLoginModel | null, newData: Token | null) =>
-    setToken(newData);
-
-  const tokenObserver = new ModelObserver<GithubLoginModel, Token>({
-    fetchData: fetchToken,
-    didUpdate: didUpdateToken
-  });
-  tokenObserver.setActiveModel(props.loginModel);
+  const [token] = useModelResource(() => props.loginModel, fetchToken);
 
   return (
     <Switch>

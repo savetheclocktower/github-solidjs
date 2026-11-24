@@ -48,6 +48,7 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('../items/user-mention-tooltip-item.js');
 require('./user-mention-tooltip-container.js');
+require('../package-config.js');
 require('../views/issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');

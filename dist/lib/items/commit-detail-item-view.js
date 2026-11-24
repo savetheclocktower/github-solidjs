@@ -3,7 +3,6 @@
 var solid = require('../../solid.js');
 var lib_containers_commitDetailContainer = require('../containers/commit-detail-container.js');
 require('../../index4.js');
-require('../models/model-observer.js');
 require('../controllers/commit-detail-controller.js');
 require('../views/commit-detail-view.js');
 require('../../web.js');

@@ -23,6 +23,18 @@ function configKey(key) {
   return `${PACKAGE_NAME}.${key}`;
 }
 /**
+ * Converts a bare command name into one of this package's commands:
+ *
+ *   commandName('resolve-as-ours')
+ *   // → 'github-solidjs:resolve-as-ours'
+ *
+ * Commands share one global namespace, so the prefix keeps them from colliding
+ * with the original `github` package's commands.
+ */
+function commandName(name) {
+  return `${PACKAGE_NAME}:${name}`;
+}
+/**
  * The gutter that shows review-comment icons. Gutter names are per editor and
  * shared by every package, so this one is prefixed with the package's name.
  */
@@ -30,4 +42,5 @@ const COMMENT_ICON_GUTTER = `${PACKAGE_NAME}-comment-icon`;
 
 exports.COMMENT_ICON_GUTTER = COMMENT_ICON_GUTTER;
 exports.PACKAGE_NAME = PACKAGE_NAME;
+exports.commandName = commandName;
 exports.configKey = configKey;

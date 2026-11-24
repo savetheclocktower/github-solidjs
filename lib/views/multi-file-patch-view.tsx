@@ -44,7 +44,7 @@ import CommentGutterDecorationController from '../controllers/comment-gutter-dec
 import { blankLabel, NBSP_CHARACTER, pluralizeWord } from '../helpers';
 import { useConfig } from '../hooks/use-config';
 import { useModelValue } from '../hooks/use-model-value';
-import { COMMENT_ICON_GUTTER, configKey } from '../package-config';
+import { commandName, COMMENT_ICON_GUTTER, configKey } from '../package-config';
 import Console from '../utils/console';
 import { RefCallback } from '../utils/types';
 
@@ -412,8 +412,8 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     }
     const command =
       props.stagingStatus === 'unstaged'
-        ? 'github:stage-file-mode-change'
-        : 'github:unstage-file-mode-change';
+        ? commandName('stage-file-mode-change')
+        : commandName('unstage-file-mode-change');
 
     return <Command command={command} callback={didToggleModeChange} />;
   };
@@ -424,8 +424,8 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     }
     const command =
       props.stagingStatus === 'unstaged'
-        ? 'github:stage-symlink-change'
-        : 'github:unstage-symlink-change';
+        ? commandName('stage-symlink-change')
+        : commandName('unstage-symlink-change');
     return <Command command={command} callback={didToggleSymlinkChange} />;
   };
 

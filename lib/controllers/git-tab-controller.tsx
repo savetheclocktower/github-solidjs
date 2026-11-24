@@ -6,7 +6,6 @@ import { useAtom } from '../atom-environment';
 
 import { AbstractAuthor } from '../models/author';
 import { GitMethodOptions } from '../models/repository-states/state';
-import UserStore from '../models/user-store';
 
 import {
   GitTabContainerData,
@@ -14,6 +13,7 @@ import {
 } from '../containers/git-tab-container';
 
 import { GitError } from '../git-shell-out-strategy';
+import { useMentionableUsers } from '../hooks/use-mentionable-users';
 import GitTabView from '../views/git-tab-view';
 
 type GitTabControllerProps = GitTabContainerProps &
@@ -48,7 +48,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     newAuthor?: AbstractAuthor
   ) => {
     if (newAuthor) {
-      userStore.addUsers([newAuthor]);
+      addUser(newAuthor);
       selectedCoAuthors = selectedCoAuthors.concat([newAuthor]);
     }
     setSelectedCoAuthors(selectedCoAuthors);
@@ -278,32 +278,8 @@ export default function GitTabController(props: GitTabControllerProps) {
     emailBuffer.release();
   });
 
-  const userStore = untrack(
-    () =>
-      new UserStore({
-        repository: props.repository,
-        login: props.loginModel,
-        config
-      })
-  );
-  onCleanup(() => userStore.dispose());
-
-  // Keep repository and login in sync. `config` won't change over the life of
-  // the component.
-  createEffect(
-    on(
-      () => props.repository,
-      (r) => userStore.setRepository(r),
-      { defer: true }
-    )
-  );
-
-  createEffect(
-    on(
-      () => props.loginModel,
-      (lm) => userStore.setLoginModel(lm),
-      { defer: true }
-    )
+  const [mentionableUsers, { addUser }] = useMentionableUsers(
+    () => props.repository
   );
 
   return (
@@ -325,7 +301,7 @@ export default function GitTabController(props: GitTabControllerProps) {
       mergeConflicts={props.mergeConflicts}
       workingDirectoryPath={props.workingDirectoryPath || props.currentWorkDir}
       mergeMessage={props.mergeMessage ?? undefined}
-      userStore={userStore}
+      mentionableUsers={mentionableUsers()}
       selectedCoAuthors={selectedCoAuthors()}
       updateSelectedCoAuthors={updateSelectedCoAuthors}
       resolutionProgress={props.resolutionProgress}

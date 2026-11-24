@@ -10,6 +10,8 @@ import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Side from '../models/conflicts/side';
 import { BASE, OURS, Source, THEIRS } from '../models/conflicts/source';
 
+import { commandName } from '../package-config';
+
 import ConflictController from './conflict-controller';
 
 interface EditorConflictControllerProps {
@@ -225,35 +227,35 @@ export default function EditorConflictController(
       <Show when={conflicts().size > 0}>
         <Commands target="atom-text-editor">
           <Command
-            command="github:resolve-as-ours"
+            command={commandName('resolve-as-ours')}
             callback={getResolverUsing([OURS])}
           />
           <Command
-            command="github:resolve-as-theirs"
+            command={commandName('resolve-as-theirs')}
             callback={getResolverUsing([THEIRS])}
           />
           <Command
-            command="github:resolve-as-base"
+            command={commandName('resolve-as-base')}
             callback={getResolverUsing([BASE])}
           />
           <Command
-            command="github:resolve-as-ours-then-theirs"
+            command={commandName('resolve-as-ours-then-theirs')}
             callback={getResolverUsing([OURS, THEIRS])}
           />
           <Command
-            command="github:resolve-as-theirs-then-ours"
+            command={commandName('resolve-as-theirs-then-ours')}
             callback={getResolverUsing([THEIRS, OURS])}
           />
           <Command
-            command="github:resolve-as-current"
+            command={commandName('resolve-as-current')}
             callback={resolveAsCurrent}
           />
           <Command
-            command="github:revert-conflict-modifications"
+            command={commandName('revert-conflict-modifications')}
             callback={revertConflictModifications}
           />
           <Command
-            command="github:dismiss-conflict"
+            command={commandName('dismiss-conflict')}
             callback={dismissCurrent}
           />
         </Commands>

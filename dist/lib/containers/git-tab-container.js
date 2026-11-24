@@ -5,8 +5,8 @@ var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_branch = require('../models/branch.js');
 var lib_models_commit = require('../models/commit.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_gitTabController = require('../controllers/git-tab-controller.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 require('../models/author.js');
 require('../models/patch/builder.js');
 require('../../console.js');
@@ -35,12 +35,9 @@ require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
 require('../models/patch/patch-buffer.js');
 require('../atom-environment.js');
-require('../models/user-store.js');
-require('../package-config.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
+require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -48,6 +45,7 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../package-config.js');
 require('../views/git-timings-view.js');
 require('../../web.js');
 require('../atom/octicon.js');
@@ -61,6 +59,7 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../hooks/use-config.js');
 require('../views/git-tab-view.js');
 require('../controllers/commit-controller.js');
 require('../hooks/use-is-active-pane-item.js');
@@ -71,10 +70,7 @@ require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/tooltip.js');
 require('../focusable-group.js');
-require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../views/co-author-form.js');
-require('../views/observe-model.js');
 require('../controllers/git-tab-header-controller.js');
 require('../views/git-tab-header-view.js');
 require('../controllers/recent-commits-controller.js');
@@ -132,25 +128,7 @@ function GitTabContainer(props) {
     });
     return result;
   };
-  let [repoData, setRepoData] = solid.createSignal(null);
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    setRepoData(newData);
-  };
-  let observer = new lib_models_modelObserver({
-    fetchData,
-    didUpdate
-  });
-  observer.setActiveModel(props.repository);
-  // Update the `ModelObserver` when the model changes.
-  let stateChangeSub = new atom.Disposable();
-  solid.createEffect(solid.on(() => props.repository, repo => {
-    observer.setActiveModel(repo);
-    stateChangeSub?.dispose();
-    stateChangeSub = repo.onDidChangeState(() => {
-      observer.refreshModelData();
-    });
-  }));
+  const [repoData] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchData, (repo, onChange) => new atom.CompositeDisposable(repo.onDidUpdate(onChange), repo.onDidChangeState(onChange)));
   let combinedProps = () => solid.mergeProps(repoData() ?? DEFAULT_REPO_DATA, props);
   return solid.createComponent(lib_controllers_gitTabController, solid.mergeProps(combinedProps, {
     get repositoryDrift() {

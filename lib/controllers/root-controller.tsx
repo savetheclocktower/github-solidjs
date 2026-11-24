@@ -3,7 +3,14 @@ import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
 import * as path from 'path';
-import { createEffect, createSignal, on, onCleanup, Show } from 'solid-js';
+import {
+  createEffect,
+  createResource,
+  createSignal,
+  on,
+  onCleanup,
+  Show
+} from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import PaneItemHost from '../atom/pane-item-host';
@@ -52,7 +59,6 @@ import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
 import GitTimingsView from '../views/git-timings-view';
-import ObserveModel from '../views/observe-model';
 import { useOpenCommitDetailItem } from '../views/open-commit-dialog';
 import { useOpenIssueishItem } from '../views/open-issueish-dialog';
 
@@ -124,20 +130,31 @@ export default function RootController(props: RootControllerProps) {
     getWorkspace: () => workspace
   });
 
-  // createEffect(
-  //   on(
-  //     () => props.repository,
-  //     (repo) => {
-  //       CONSOLE.log('Repo __actually changed__ to', repo);
-  //     }
-  //   )
-  // );
-
-  const fetchData = async (repository: Repository) => {
+  // Whether to offer the "publish repository" command: the repository can be
+  // published and has no GitHub remote yet. Refetched whenever it updates.
+  const fetchPublishData = async (repository: Repository) => {
     return await pProps({
       isPublishable: repository.isPublishable,
       remotes: repository.getRemotes()
     });
+  };
+
+  const [publishData, { refetch: refetchPublishData }] = createResource(
+    () => props.repository,
+    fetchPublishData
+  );
+
+  createEffect(() => {
+    const sub = props.repository.onDidUpdate(() => refetchPublishData());
+    onCleanup(() => sub.dispose());
+  });
+
+  const canPublish = () => {
+    let data = publishData();
+    return (
+      data?.isPublishable &&
+      data.remotes.filter((r) => r.isGithubRepo()).isEmpty()
+    );
   };
 
   const closeDialog = () => setCurrentDialogRequest(DialogRequests.null);
@@ -821,26 +838,14 @@ export default function RootController(props: RootControllerProps) {
           />
         </Commands>
 
-        <ObserveModel model={props.repository} fetchData={fetchData}>
-          {(data: Awaited<ReturnType<typeof fetchData>>) => {
-            if (
-              !data ||
-              !data.isPublishable ||
-              !data.remotes.filter((r) => r.isGithubRepo()).isEmpty()
-            ) {
-              return null;
-            }
-
-            return (
-              <Commands target="atom-workspace">
-                <Command
-                  command="github-solidjs:publish-repository"
-                  callback={() => openPublishDialog(props.repository)}
-                />
-              </Commands>
-            );
-          }}
-        </ObserveModel>
+        <Show when={canPublish()}>
+          <Commands target="atom-workspace">
+            <Command
+              command="github-solidjs:publish-repository"
+              callback={() => openPublishDialog(props.repository)}
+            />
+          </Commands>
+        </Show>
       </>
 
       {/* STATUS BAR */}

@@ -38,8 +38,6 @@ require('../focusable-group.js');
 require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('../views/co-author-form.js');
-require('../views/observe-model.js');
-require('../models/model-observer.js');
 
 const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[CommitController]', {
@@ -293,8 +291,8 @@ function CommitController(props) {
     get deactivateCommitBox() {
       return isCommitMessageEditorExpanded();
     },
-    get userStore() {
-      return props.userStore;
+    get mentionableUsers() {
+      return props.mentionableUsers;
     },
     get selectedCoAuthors() {
       return props.selectedCoAuthors;

@@ -13,6 +13,7 @@ require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
 require('../controllers/pr-checkout-controller.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_actionableReviewView = require('./actionable-review-view.js');
 var lib_views_checkoutButton = require('./checkout-button.js');
 var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
@@ -46,7 +47,6 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
-require('../package-config.js');
 require('./git-timings-view.js');
 require('../worker-manager.js');
 require('electron');
@@ -275,12 +275,16 @@ function ReviewsView(props) {
       },
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
-          command: "github:more-context",
+          get command() {
+            return lib_packageConfig.commandName('more-context');
+          },
           get callback() {
             return props.moreContext;
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github:less-context",
+          get command() {
+            return lib_packageConfig.commandName('less-context');
+          },
           get callback() {
             return props.lessContext;
           }
@@ -291,7 +295,9 @@ function ReviewsView(props) {
       target: ".github-Review-reply",
       get children() {
         return solid.createComponent(lib_atom_commands.Command, {
-          command: "github:submit-comment",
+          get command() {
+            return lib_packageConfig.commandName('submit-comment');
+          },
           callback: submitCurrentComment
         });
       }

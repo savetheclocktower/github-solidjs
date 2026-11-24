@@ -252,7 +252,7 @@ function MultiFilePatchView(rawProps) {
     if (!props.multiFilePatch.didAnyChangeExecutableMode()) {
       return null;
     }
-    const command = props.stagingStatus === 'unstaged' ? 'github:stage-file-mode-change' : 'github:unstage-file-mode-change';
+    const command = props.stagingStatus === 'unstaged' ? lib_packageConfig.commandName('stage-file-mode-change') : lib_packageConfig.commandName('unstage-file-mode-change');
     return solid.createComponent(lib_atom_commands.Command, {
       command: command,
       callback: didToggleModeChange
@@ -262,7 +262,7 @@ function MultiFilePatchView(rawProps) {
     if (!props.multiFilePatch.anyHaveTypechange()) {
       return null;
     }
-    const command = props.stagingStatus === 'unstaged' ? 'github:stage-symlink-change' : 'github:unstage-symlink-change';
+    const command = props.stagingStatus === 'unstaged' ? lib_packageConfig.commandName('stage-symlink-change') : lib_packageConfig.commandName('unstage-symlink-change');
     return solid.createComponent(lib_atom_commands.Command, {
       command: command,
       callback: didToggleSymlinkChange

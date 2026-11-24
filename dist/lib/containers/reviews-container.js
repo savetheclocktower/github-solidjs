@@ -1,16 +1,16 @@
 'use strict';
 
 var web = require('../../web.js');
-var index$1 = require('../../index3.js');
-var index = require('../../index4.js');
+var index = require('../../index3.js');
+var index$1 = require('../../index4.js');
 var solid = require('../../solid.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_reviewsController = require('../controllers/reviews-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useCommentTranslations = require('../hooks/use-comment-translations.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useGithubLogin = require('../hooks/use-github-login.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_views_errorView = require('../views/error-view.js');
@@ -116,7 +116,8 @@ require('../accumulators/review-threads-accumulator.js');
 require('../models/patch/filter.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token is longer valid for unknown reasons. Please re-authenticate and generate a new one`);
+  _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token is longer valid for unknown reasons. Please re-authenticate and generate a new one.`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<p>GitHub rejected the token while fetching the diff. Please re-authenticate.`);
 const QUERY = lib_graphql_index.graphql(`
     query reviewsContainerQuery(
       $repoOwner: String!
@@ -145,27 +146,37 @@ const QUERY = lib_graphql_index.graphql(`
       }
     }
   `, [lib_controllers_reviewsController.REVIEWS_CONTROLLER_REPOSITORY, lib_controllers_reviewsController.REVIEWS_CONTROLLER_PULL_REQUEST, lib_controllers_reviewsController.REVIEWS_CONTROLLER_VIEWER, lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST]);
-function useReviewsContainerQuery({
-  owner,
-  repo,
-  number
-}, queryOptions = () => ({})) {
-  const params = () => ({
-    repoOwner: owner,
-    repoName: repo,
-    prNumber: number,
-    reviewCount: lib_helpers.PAGE_SIZE,
-    threadCount: lib_helpers.PAGE_SIZE,
-    commentCount: lib_helpers.PAGE_SIZE
-  });
+function useReviewsContainerQuery(bundle, queryOptions = () => ({})) {
+  const params = () => {
+    const {
+      owner,
+      repo,
+      number
+    } = bundle();
+    return {
+      repoOwner: owner,
+      repoName: repo,
+      prNumber: number,
+      reviewCount: lib_helpers.PAGE_SIZE,
+      threadCount: lib_helpers.PAGE_SIZE,
+      commentCount: lib_helpers.PAGE_SIZE
+    };
+  };
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index$1.useQuery(() => ({
-    queryKey: lib_queries_keys.KEYS.reviewsContainerQuery(owner, repo, number),
-    async queryFn() {
-      return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, params());
-    },
-    ...queryOptions()
-  }));
+  return index.useQuery(() => {
+    const {
+      owner,
+      repo,
+      number
+    } = bundle();
+    return {
+      queryKey: lib_queries_keys.KEYS.reviewsContainerQuery(owner, repo, number),
+      async queryFn() {
+        return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, params());
+      },
+      ...queryOptions()
+    };
+  });
 }
 function ReviewsContainer(props) {
   const fetchToken = loginModel => loginModel.getToken(props.endpoint.getLoginAccount());
@@ -224,7 +235,9 @@ function ReviewsContainer(props) {
           });
         }
       }), solid.createComponent(solid.Match, {
-        when: !tokenIsValid,
+        get when() {
+          return !tokenIsValid();
+        },
         get children() {
           return _tmpl$2();
         }
@@ -250,25 +263,16 @@ function ReviewsContainer(props) {
   });
 }
 function ReviewsContainerWithValidToken(props) {
-  const token = lib_hooks_useGithubClient.useGithubClientToken();
-  const patchFetcher = new lib_containers_prPatchContainer.PullRequestPatchFetcher({
+  const $patch = lib_containers_prPatchContainer.usePullRequestPatch(() => ({
     owner: props.owner,
     repo: props.repo,
     number: props.number,
-    endpoint: props.endpoint,
-    token: token(),
+    endpoint: props.endpoint
+  }), {
     largeDiffThreshold: Infinity
   });
-  solid.createEffect(solid.on(token, currentToken => {
-    if (currentToken !== patchFetcher.token) {
-      patchFetcher.setNewToken(currentToken);
-    }
-  }));
-  let [patch, {
-    refetch: refetchPatch
-  }] = solid.createResource(() => patchFetcher.fetch());
   const fetchRepositoryData = repository => {
-    return index.pProps({
+    return index$1.pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
       isAbsent: repository.isAbsent(),
@@ -278,48 +282,55 @@ function ReviewsContainerWithValidToken(props) {
       isRebasing: repository.isRebasing()
     });
   };
-  const [repoData, setRepoData] = solid.createSignal(null);
-  const modelObserver = new lib_models_modelObserver({
-    fetchData: fetchRepositoryData,
-    didUpdate(_, data) {
-      setRepoData(data);
-    }
-  });
-  modelObserver.setActiveModel(props.repository);
-  const $query = useReviewsContainerQuery({
+  const [repoData] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchRepositoryData);
+  const $query = useReviewsContainerQuery(() => ({
     owner: props.owner,
     repo: props.repo,
     number: props.number
-  });
+  }));
   const refetchData = () => void $query.refetch();
   const data = () => $query.data;
+  let isAuthError = () => {
+    let err = $patch.error;
+    return lib_containers_prPatchContainer.FetchPatchError.is(err) && err.status === 401;
+  };
   return solid.createComponent(solid.Switch, {
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return !patch() || $query.isLoading;
+          return $patch.isPending || $query.isLoading || !repoData();
         },
         get children() {
           return solid.createComponent(lib_views_loadingView, {});
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return patch.error;
+          return $patch.error;
         },
-        get children() {
-          return solid.createComponent(lib_views_queryErrorView.default, {
-            get error() {
-              return patch.error;
-            },
-            retry: refetchPatch,
-            get login() {
-              return props.handleLogin;
-            },
-            get logout() {
-              return props.handleLogout;
-            }
-          });
-        }
+        children: error => solid.createComponent(solid.Show, {
+          get when() {
+            return isAuthError();
+          },
+          get fallback() {
+            return solid.createComponent(lib_views_errorView, {
+              title: "Unable to fetch the pull request's diff",
+              get descriptions() {
+                return [error().message];
+              },
+              retry: () => void $patch.refetch()
+            });
+          },
+          get children() {
+            return solid.createComponent(lib_views_githubLoginView, {
+              get onLogin() {
+                return props.handleLogin;
+              },
+              get children() {
+                return _tmpl$3();
+              }
+            });
+          }
+        })
       }), solid.createComponent(solid.Match, {
         get when() {
           return $query.isError;
@@ -365,7 +376,7 @@ function ReviewsContainerWithValidToken(props) {
                 }
               }), solid.createComponent(solid.Match, {
                 get when() {
-                  return patch();
+                  return $patch.data;
                 },
                 children: multiFilePatch => {
                   const commentTranslations = lib_hooks_useCommentTranslations.useCommentTranslations({

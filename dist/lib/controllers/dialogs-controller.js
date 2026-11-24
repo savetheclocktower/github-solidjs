@@ -74,7 +74,6 @@ require('../../index6.js');
 require('../atom/atom-text-editor.js');
 require('../containers/create-dialog-container.js');
 require('../../index3.js');
-require('../models/model-observer.js');
 require('./create-dialog-controller.js');
 require('../hooks/use-config.js');
 require('../views/create-dialog-view.js');

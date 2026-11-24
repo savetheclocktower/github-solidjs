@@ -14,6 +14,16 @@ export type PackageConfigKey = keyof typeof packageJson.configSchema;
  */
 export declare function configKey(key: PackageConfigKey): string;
 /**
+ * Converts a bare command name into one of this package's commands:
+ *
+ *   commandName('resolve-as-ours')
+ *   // → 'github-solidjs:resolve-as-ours'
+ *
+ * Commands share one global namespace, so the prefix keeps them from colliding
+ * with the original `github` package's commands.
+ */
+export declare function commandName(name: string): string;
+/**
  * The gutter that shows review-comment icons. Gutter names are per editor and
  * shared by every package, so this one is prefixed with the package's name.
  */

@@ -27,6 +27,7 @@ require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
+require('../package-config.js');
 require('./issueish-link.js');
 require('electron');
 require('url');

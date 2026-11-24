@@ -1,19 +1,14 @@
 'use strict';
 
-var solid = require('../../solid.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
+var lib_hooks_useModelValue = require('./use-model-value.js');
+require('../../solid.js');
 
 function useGithubLogin(model, fetchToken) {
-  let [token, setToken] = solid.createSignal(null);
-  const modelObserver = new lib_models_modelObserver({
-    fetchData: fetchToken,
-    didUpdate(_, newData) {
-      setToken(newData);
-    }
-  });
-  solid.createEffect(solid.on(model, newModel => modelObserver.setActiveModel(newModel)));
+  const [rawToken, {
+    refetch
+  }] = lib_hooks_useModelValue.useModelResource(model, fetchToken);
+  const token = () => rawToken() ?? null;
   let isValid = () => typeof token() === 'string';
-  const refetch = () => modelObserver.refreshModelData();
   return [token, {
     isValid,
     refetch

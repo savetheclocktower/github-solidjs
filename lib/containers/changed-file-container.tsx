@@ -1,16 +1,8 @@
 import { TextEditor } from 'atom';
-import { CompositeDisposable, Emitter } from 'event-kit';
+import { Emitter } from 'event-kit';
 import pProps from 'p-props';
-import {
-  createEffect,
-  createSignal,
-  Match,
-  on,
-  onCleanup,
-  Switch
-} from 'solid-js';
+import { createSignal, Match, onCleanup, Switch } from 'solid-js';
 
-import ModelObserver from '../models/model-observer';
 import { BuildFilePatchOptions } from '../models/patch/builder';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import { RenderStatus } from '../models/patch/patch';
@@ -19,25 +11,14 @@ import Repository from '../models/repository';
 
 import ChangedFileController from '../controllers/changed-file-controller';
 
+import {
+  useModelResource,
+  useModelSubscription
+} from '../hooks/use-model-value';
 import type { ChangedFileItemViewProps } from '../items/changed-file-item-view';
 import type { RefCallback } from '../utils/types';
 import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
-
-// repository: PropTypes.object.isRequired,
-// stagingStatus: PropTypes.oneOf(['staged', 'unstaged']),
-// relPath: PropTypes.string.isRequired,
-// largeDiffThreshold: PropTypes.number,
-//
-// workspace: PropTypes.object.isRequired,
-// commands: PropTypes.object.isRequired,
-// keymaps: PropTypes.object.isRequired,
-// tooltips: PropTypes.object.isRequired,
-// config: PropTypes.object.isRequired,
-//
-// destroy: PropTypes.func.isRequired,
-// undoLastDiscard: PropTypes.func.isRequired,
-// surfaceFileAtPath: PropTypes.func.isRequired,
 
 export type ChangedFileContainerProps = ChangedFileItemViewProps & {
   repository: Repository;
@@ -61,42 +42,10 @@ export type ChangedFileContainerData = {
 export default function ChangedFileContainer(props: ChangedFileContainerProps) {
   const [renderStatusOverride, setRenderStatusOverride] =
     createSignal<RenderStatus | null>(null);
-  const [data, setData] = createSignal<ChangedFileContainerData | null>(null);
 
-  let sub = new CompositeDisposable();
   const patchBuffer = new PatchBuffer();
 
-  console.log('[ChangedFileContainer] props:', props);
-
-  createEffect(
-    on(
-      // When the data changes…
-      () => data(),
-      (current, prev) => {
-        // …keep this component's `renderStatusOverride` synchronized with the
-        // `FilePatch` we're rendering.
-        if (current?.multiFilePatch !== prev?.multiFilePatch) {
-          sub?.dispose();
-          if (current?.multiFilePatch) {
-            let disposables = current.multiFilePatch
-              .getFilePatches()
-              .map((fp) => {
-                return fp.onDidChangeRenderStatus(() =>
-                  setRenderStatusOverride(fp.getRenderStatus())
-                );
-              });
-            sub = new CompositeDisposable(...disposables);
-          }
-        }
-      }
-    )
-  );
-
-  const emitter = new Emitter();
-  onCleanup(() => emitter.dispose());
-
   const fetchData = async () => {
-    console.log('[ChangedFileContainer] fetchData:', props.repository);
     let repo = props.repository;
     let staged = props.stagingStatus === 'staged';
     let builderOpts: Partial<BuildFilePatchOptions> = {};
@@ -124,23 +73,25 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
     });
   };
 
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    console.log('[ChangedFileContainer] didUpdate:', newData);
-    setData(newData);
-    if (newData?.multiFilePatch) {
-      props.onDidLoadPatch?.(newData.multiFilePatch);
-    }
-  };
+  const [data] = useModelResource(() => props.repository, fetchData);
 
-  // Update the `ModelObserver` when the model changes.
-  const observer = new ModelObserver({ fetchData, didUpdate });
-  observer.setActiveModel(props.repository);
+  // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
+  // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs
+  // both when the patch is replaced and when this component unmounts.
+  useModelSubscription(
+    // Despite this being called a "multi-file" patch, in practice it contains
+    // patches for only one file. As the naming of this component implies, we
+    // care about the changes within a single file, and the patch has already
+    // had other files' changes filtered out of it.
+    () => data()?.multiFilePatch?.getFilePatches()[0],
+    (filePatch) =>
+      filePatch.onDidChangeRenderStatus(() =>
+        setRenderStatusOverride(filePatch.getRenderStatus())
+      )
+  );
 
-  createEffect(() => {
-    console.log('setActiveModel:', props.repository);
-    observer.setActiveModel(props.repository);
-  });
+  const emitter = new Emitter();
+  onCleanup(() => emitter.dispose());
 
   const onWillUpdatePatch = (cb: () => unknown) => {
     return emitter.on('will-update-patch', cb);

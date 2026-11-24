@@ -69,6 +69,7 @@ require('./issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('./user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
+require('../package-config.js');
 require('../views/issueish-link.js');
 require('./issueish-detail-item.js');
 require('../views/check-suite-view.js');
@@ -86,7 +87,9 @@ require('../containers/issueish-search-container.js');
 require('./reviews-item.js');
 require('../hooks/use-model-value.js');
 require('../views/github-blank-nolocal.js');
+require('../views/github-blank-noremote.js');
 require('../views/github-blank-uninitialized.js');
+require('../views/remote-selector-view.js');
 
 /** The view for a {@link GithubTabItem}. */
 function GithubTabItemView(props) {

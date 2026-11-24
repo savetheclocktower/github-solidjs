@@ -1,20 +1,10 @@
 import { useQuery, UseQueryOptions } from '@tanstack/solid-query';
 import pProps from 'p-props';
-import {
-  Accessor,
-  createEffect,
-  createResource,
-  createSignal,
-  For,
-  Match,
-  on,
-  Switch
-} from 'solid-js';
+import { Accessor, For, Match, Show, Switch } from 'solid-js';
 
 import BranchSet from '../models/branch-set';
 import { Endpoint } from '../models/endpoint';
 import GithubLoginModel from '../models/github-login-model';
-import ModelObserver from '../models/model-observer';
 import RemoteSet from '../models/remote-set';
 import Repository from '../models/repository';
 import WorkdirContextPool from '../models/workdir-context-pool';
@@ -31,10 +21,10 @@ import { useCommentTranslations } from '../hooks/use-comment-translations';
 import {
   GithubClientProvider,
   gqlQuery,
-  useGithubClient,
-  useGithubClientToken
+  useGithubClient
 } from '../hooks/use-github-client';
 import { useGithubLogin } from '../hooks/use-github-login';
+import { useModelResource } from '../hooks/use-model-value';
 import { KEYS } from '../queries/keys';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import ErrorView from '../views/error-view';
@@ -46,7 +36,7 @@ import {
   AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
   useAggregatedReviews
 } from './aggregated-reviews-container';
-import { PullRequestPatchFetcher } from './pr-patch-container';
+import { FetchPatchError, usePullRequestPatch } from './pr-patch-container';
 
 interface ReviewsContainerProps {
   // Connection
@@ -118,40 +108,42 @@ const QUERY = graphql(
 );
 
 function useReviewsContainerQuery(
-  {
-    owner,
-    repo,
-    number
-  }: {
+  bundle: Accessor<{
     owner: string;
     repo: string;
     number: number;
-  },
+  }>,
   queryOptions: Accessor<
     Partial<UseQueryOptions<ReviewsContainerQueryResult>>
   > = () => ({})
 ) {
-  const params = () => ({
-    repoOwner: owner,
-    repoName: repo,
-    prNumber: number,
-    reviewCount: PAGE_SIZE,
-    threadCount: PAGE_SIZE,
-    commentCount: PAGE_SIZE
-  });
+  const params = () => {
+    const { owner, repo, number } = bundle();
+    return {
+      repoOwner: owner,
+      repoName: repo,
+      prNumber: number,
+      reviewCount: PAGE_SIZE,
+      threadCount: PAGE_SIZE,
+      commentCount: PAGE_SIZE
+    };
+  };
 
   const client = useGithubClient();
 
-  return useQuery<ReviewsContainerQueryResult>(() => ({
-    queryKey: KEYS.reviewsContainerQuery(owner, repo, number),
-    async queryFn() {
-      return await gqlQuery<
-        ReviewsContainerQueryResult,
-        ReviewsContainerQueryParams
-      >(client(), QUERY, params());
-    },
-    ...queryOptions()
-  }));
+  return useQuery<ReviewsContainerQueryResult>(() => {
+    const { owner, repo, number } = bundle();
+    return {
+      queryKey: KEYS.reviewsContainerQuery(owner, repo, number),
+      async queryFn() {
+        return await gqlQuery<
+          ReviewsContainerQueryResult,
+          ReviewsContainerQueryParams
+        >(client(), QUERY, params());
+      },
+      ...queryOptions()
+    };
+  });
 }
 
 export default function ReviewsContainer(props: ReviewsContainerProps) {
@@ -194,10 +186,10 @@ export default function ReviewsContainer(props: ReviewsContainerProps) {
           </p>
         </GithubLoginView>
       </Match>
-      <Match when={!tokenIsValid}>
+      <Match when={!tokenIsValid()}>
         <p>
           Your token is longer valid for unknown reasons. Please re-authenticate
-          and generate a new one
+          and generate a new one.
         </p>
       </Match>
       <Match when={!!token()}>
@@ -219,27 +211,14 @@ function ReviewsContainerWithValidToken(
     handleLogout(): void;
   }
 ) {
-  const token = useGithubClientToken();
-
-  const patchFetcher = new PullRequestPatchFetcher({
-    owner: props.owner,
-    repo: props.repo,
-    number: props.number,
-    endpoint: props.endpoint,
-    token: token(),
-    largeDiffThreshold: Infinity
-  });
-
-  createEffect(
-    on(token, (currentToken) => {
-      if (currentToken !== patchFetcher.token) {
-        patchFetcher.setNewToken(currentToken);
-      }
-    })
-  );
-
-  let [patch, { refetch: refetchPatch }] = createResource(() =>
-    patchFetcher.fetch()
+  const $patch = usePullRequestPatch(
+    () => ({
+      owner: props.owner,
+      repo: props.repo,
+      number: props.number,
+      endpoint: props.endpoint
+    }),
+    { largeDiffThreshold: Infinity }
   );
 
   const fetchRepositoryData = (repository: Repository) => {
@@ -254,40 +233,50 @@ function ReviewsContainerWithValidToken(
     });
   };
 
-  const [repoData, setRepoData] =
-    createSignal<ReviewsContainerRepositoryData | null>(null);
-  const modelObserver = new ModelObserver<
-    Repository,
-    ReviewsContainerRepositoryData
-  >({
-    fetchData: fetchRepositoryData,
-    didUpdate(_, data) {
-      setRepoData(data);
-    }
-  });
-  modelObserver.setActiveModel(props.repository);
+  const [repoData] = useModelResource(
+    () => props.repository,
+    fetchRepositoryData
+  );
 
-  const $query = useReviewsContainerQuery({
+  const $query = useReviewsContainerQuery(() => ({
     owner: props.owner,
     repo: props.repo,
     number: props.number
-  });
+  }));
 
   const refetchData = () => void $query.refetch();
   const data = () => $query.data;
 
+  let isAuthError = () => {
+    let err = $patch.error;
+    return FetchPatchError.is(err) && err.status === 401;
+  };
+
   return (
     <Switch>
-      <Match when={!patch() || $query.isLoading}>
+      <Match when={$patch.isPending || $query.isLoading || !repoData()}>
         <LoadingView />
       </Match>
-      <Match when={patch.error}>
-        <QueryErrorView
-          error={patch.error}
-          retry={refetchPatch}
-          login={props.handleLogin}
-          logout={props.handleLogout}
-        />
+      <Match when={$patch.error}>
+        {(error) => (
+          <Show
+            when={isAuthError()}
+            fallback={
+              <ErrorView
+                title="Unable to fetch the pull request's diff"
+                descriptions={[error().message]}
+                retry={() => void $patch.refetch()}
+              />
+            }
+          >
+            <GithubLoginView onLogin={props.handleLogin}>
+              <p>
+                GitHub rejected the token while fetching the diff. Please
+                re-authenticate.
+              </p>
+            </GithubLoginView>
+          </Show>
+        )}
       </Match>
       <Match when={$query.isError}>
         <QueryErrorView
@@ -313,7 +302,7 @@ function ReviewsContainerWithValidToken(
                   )}
                 </For>
               </Match>
-              <Match when={patch()}>
+              <Match when={$patch.data}>
                 {(multiFilePatch) => {
                   const commentTranslations = useCommentTranslations({
                     localRepository: () => props.repository,

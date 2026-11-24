@@ -2,7 +2,6 @@ import { TextBuffer } from 'atom';
 import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
-import UserStore from '../models/user-store';
 export declare const COMMIT_PREVIEW_BUTTON = "commit-preview-button";
 export declare const COMMIT_EDITOR = "commit-editor";
 export declare const COAUTHOR_INPUT = "coauthor-input";
@@ -19,7 +18,7 @@ interface CommitViewProps {
     deactivateCommitBox: boolean;
     maximumCharacterLimit: number;
     messageBuffer: TextBuffer;
-    userStore: UserStore;
+    mentionableUsers: AbstractAuthor[];
     selectedCoAuthors?: AbstractAuthor[];
     updateSelectedCoAuthors?(selectedCoAuthors: AbstractAuthor[], newCoAuthor?: AbstractAuthor): void;
     commit(message: string, coAuthors: AbstractAuthor[], options: {

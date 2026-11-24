@@ -69,6 +69,7 @@ require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('./user-mention-tooltip-container.js');
+require('../package-config.js');
 require('../views/issueish-link.js');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');
@@ -85,7 +86,9 @@ require('../views/create-pull-request-tile.js');
 require('./issueish-search-container.js');
 require('../items/reviews-item.js');
 require('../views/github-blank-nolocal.js');
+require('../views/github-blank-noremote.js');
 require('../views/github-blank-uninitialized.js');
+require('../views/remote-selector-view.js');
 
 const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[GithubTabContainer]', {

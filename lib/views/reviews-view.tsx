@@ -43,6 +43,7 @@ import {
   last,
   toNativePathSep
 } from '../helpers';
+import { commandName } from '../package-config';
 import { ItemOf } from '../types/util';
 
 import ActionableReviewView from './actionable-review-view';
@@ -635,12 +636,12 @@ export default function ReviewsView(props: ReviewsViewProps) {
     <div class="github-Reviews" ref={setRefRoot}>
       {/* COMMANDS */}
       <Commands target={refRoot()}>
-        <Command command="github:more-context" callback={props.moreContext} />
-        <Command command="github:less-context" callback={props.lessContext} />
+        <Command command={commandName('more-context')} callback={props.moreContext} />
+        <Command command={commandName('less-context')} callback={props.lessContext} />
       </Commands>
       <Commands target=".github-Review-reply">
         <Command
-          command="github:submit-comment"
+          command={commandName('submit-comment')}
           callback={submitCurrentComment}
         />
       </Commands>

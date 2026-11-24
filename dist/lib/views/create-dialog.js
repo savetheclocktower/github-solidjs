@@ -14,7 +14,6 @@ require('assert');
 require('path');
 require('../../index3.js');
 require('../models/endpoint.js');
-require('../models/model-observer.js');
 require('../controllers/create-dialog-controller.js');
 require('atom');
 require('../../event-kit.js');

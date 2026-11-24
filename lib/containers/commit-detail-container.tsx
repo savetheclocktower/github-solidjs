@@ -1,15 +1,15 @@
 import { TextEditor } from 'atom';
 import pProps from 'p-props';
-import { createSignal, Match, Switch } from 'solid-js';
+import { Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
-import ModelObserver from '../models/model-observer';
 import { AbstractRemote } from '../models/remote';
 import Repository from '../models/repository';
 
 import CommitDetailController from '../controllers/commit-detail-controller';
 
+import { useModelResource } from '../hooks/use-model-value';
 import type {
   CommitDetailItemViewParams,
   CommitDetailItemViewProps
@@ -41,12 +41,6 @@ export default function CommitDetailContainer(
   const fetchData = async (
     repository: Repository
   ): Promise<CommitDetailContainerData> => {
-    console.log(
-      '[CommitDetailContainer] Commit for sha',
-      props.sha,
-      'is',
-      await repository.getCommit(props.sha)
-    );
     return await pProps({
       commit: repository.getCommit(props.sha),
       currentBranch: repository.getCurrentBranch(),
@@ -58,20 +52,7 @@ export default function CommitDetailContainer(
     });
   };
 
-  let [commitData, setCommitData] =
-    createSignal<CommitDetailContainerData | null>(null);
-
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    console.log(
-      '[CommitDetailContainer] Updating commitData with new data:',
-      newData
-    );
-    setCommitData(newData);
-  };
-
-  let observer = new ModelObserver({ fetchData, didUpdate });
-  observer.setActiveModel(props.repository);
+  const [commitData] = useModelResource(() => props.repository, fetchData);
 
   let readyToShow = () => {
     let data = commitData();

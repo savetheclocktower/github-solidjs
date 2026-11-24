@@ -13,6 +13,7 @@ import Commands, { Command } from '../atom/commands';
 import { eventHasElementTarget, renderMarkdown } from '../helpers';
 import IssueishTooltipItem from '../items/issueish-tooltip-item';
 import UserMentionTooltipItem from '../items/user-mention-tooltip-item';
+import { commandName } from '../package-config';
 
 import {
   getDataFromGithubUrl,
@@ -141,15 +142,15 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
       />
       <Commands target={root()!}>
         <Command
-          command="github:open-link-in-new-tab"
+          command={commandName('open-link-in-new-tab')}
           callback={openLinkInNewTab}
         />
         <Command
-          command="github:open-link-in-browser"
+          command={commandName('open-link-in-browser')}
           callback={openLinkInBrowser}
         />
         <Command
-          command="github:open-link-in-this-tab"
+          command={commandName('open-link-in-this-tab')}
           callback={openLinkInThisTab}
         />
       </Commands>

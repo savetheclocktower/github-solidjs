@@ -4,7 +4,7 @@ import { StatusBar } from 'atom/status-bar';
 import { CompositeDisposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import * as path from 'path';
-import { createEffect, createSignal, on, onCleanup } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
 
 import AsyncQueue from './async-queue';
 import { useAtom } from './atom-environment';
@@ -19,7 +19,7 @@ import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
-import { PACKAGE_NAME } from './package-config';
+import { commandName, PACKAGE_NAME } from './package-config';
 import Switchboard from './switchboard';
 import Console from './utils/console';
 import Yardstick from './yardstick';
@@ -96,7 +96,10 @@ export default function App(props: AppProps) {
 
   const activeContextQueue = new AsyncQueue();
 
-  const guessedContext = WorkdirContext.guess(criteria(), pipelineManager);
+  let guessedContext: WorkdirContext | null = WorkdirContext.guess(
+    criteria(),
+    pipelineManager
+  );
 
   const [lockedContext, setLockedContext] = createSignal<WorkdirContext | null>(
     null
@@ -130,22 +133,29 @@ export default function App(props: AppProps) {
    * the context update queue; use {@link scheduleActiveContextUpdate} to do
    * this.
    *
-   * @param nextActiveContext The context to make active next, as derived from
+   * @param next The context to make active next, as derived from
    *   the current workspace.
    * @param lock When `true`, will also set this context as the “locked” one
    *   and engage the context lock if it isn’t already engaged. When `false`,
    *   will clear any existing context lock. When `null` or `undefined`, will
    *   leave the lock in its existing state.
    */
-  const setActiveContext = (
-    nextActiveContext: WorkdirContext,
-    lock: boolean | null | undefined = false
-  ) => {
-    console.warn('[App] setActiveContext:', nextActiveContext, lock);
-    _setActiveContext(nextActiveContext);
-    if (lock) {
-      setLockedContext(nextActiveContext);
+  const setActiveContext = (next: WorkdirContext, lock?: boolean | null) => {
+    const current = untrack(activeContext);
+    if (next !== current) {
+      if (current && current === guessedContext) {
+        guessedContext.destroy();
+        guessedContext = null;
+      }
+      _setActiveContext(next);
     }
+    // `true` locks to `next`, `false` unlocks, `null`/`undefined` leave it
+    // alone.
+    if (lock === true) setLockedContext(next);
+    else if (lock === false) setLockedContext(null);
+
+    switchboard.didFinishContextChangeRender();
+    switchboard.didFinishActiveContextUpdate();
   };
 
   const onActivate = async (savedState: SerializedPackageState) => {
@@ -198,7 +208,7 @@ export default function App(props: AppProps) {
           },
           {
             label: 'Discard Changes',
-            command: 'github:discard-changes-in-selected-files',
+            command: commandName('discard-changes-in-selected-files'),
             shouldDisplay: hasSelectedFiles
           }
         ],
@@ -221,12 +231,12 @@ export default function App(props: AppProps) {
           },
           {
             label: 'Resolve File As Ours',
-            command: 'github:resolve-file-as-ours',
+            command: commandName('resolve-file-as-ours'),
             shouldDisplay: hasSelectedFiles
           },
           {
             label: 'Resolve File As Theirs',
-            command: 'github:resolve-file-as-theirs',
+            command: commandName('resolve-file-as-theirs'),
             shouldDisplay: hasSelectedFiles
           }
         ]
@@ -245,7 +255,7 @@ export default function App(props: AppProps) {
     subs.dispose();
     contextPool.clear();
     guessedContext?.destroy();
-    // guessedContext = null;
+    guessedContext &&= null;
     await Yardstick.flush();
   };
 
@@ -468,22 +478,21 @@ export default function App(props: AppProps) {
    * directories that correspond to open projects and pane items.
    */
   const getNextContext = async (usePath: string | undefined | null = null) => {
-    console.log('[App] getNextContext:', usePath);
-    // Identify paths that *could* contribute a git working directory to the pool. This is drawn from
-    // the roots of open projects, the currently locked context if one is present, and the path of the
-    // open workspace item.
+    // Identify paths that *could* contribute a git working directory to the
+    // pool. This is drawn from the roots of open projects, the currently
+    // locked context if one is present, and the path of the open workspace
+    // item.
     const candidatePaths = new Set(project.getPaths());
-    console.log('[App] Candidate paths:', candidatePaths);
     if (lockedContext()) {
-      // @ts-ignore
-      const lockedRepo = lockedContext.getRepository();
-      /* istanbul ignore else */
+      const lockedRepo = lockedContext()!.getRepository();
       if (lockedRepo) {
-        candidatePaths.add(lockedRepo.getWorkingDirectoryPath());
+        let workdirPath = lockedRepo.getWorkingDirectoryPath();
+        if (workdirPath) {
+          candidatePaths.add(workdirPath);
+        }
       }
     }
     const activeItemPath = pathForPaneItem(
-      // TODO: Fix @pulsar-edit/types
       workspace.getCenter().getActivePaneItem() as AbstractPaneItem
     );
     if (activeItemPath) {

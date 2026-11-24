@@ -49,6 +49,7 @@ require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('./user-mention-tooltip-container.js');
+require('../package-config.js');
 require('../views/issueish-link.js');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');

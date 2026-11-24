@@ -2,8 +2,8 @@
 
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_commitDetailController = require('../controllers/commit-detail-controller.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('../views/commit-detail-view.js');
 require('../../web.js');
@@ -73,7 +73,6 @@ require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
 require('../items/reviews-item.js');
 require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
@@ -83,7 +82,6 @@ require('../atom/tooltip.js');
 
 function CommitDetailContainer(props) {
   const fetchData = async repository => {
-    console.log('[CommitDetailContainer] Commit for sha', props.sha, 'is', await repository.getCommit(props.sha));
     return await index.pProps({
       commit: repository.getCommit(props.sha),
       currentBranch: repository.getCurrentBranch(),
@@ -91,17 +89,7 @@ function CommitDetailContainer(props) {
       isCommitPushed: repository.isCommitPushed(props.sha)
     });
   };
-  let [commitData, setCommitData] = solid.createSignal(null);
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    console.log('[CommitDetailContainer] Updating commitData with new data:', newData);
-    setCommitData(newData);
-  };
-  let observer = new lib_models_modelObserver({
-    fetchData,
-    didUpdate
-  });
-  observer.setActiveModel(props.repository);
+  const [commitData] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchData);
   let readyToShow = () => {
     let data = commitData();
     return !props.repository.isLoading() && data?.commit.isPresent();

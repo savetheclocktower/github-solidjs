@@ -41,8 +41,6 @@ require('../atom/tooltip.js');
 require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('./co-author-form.js');
-require('./observe-model.js');
-require('../models/model-observer.js');
 require('./git-tab-header-view.js');
 require('../atom/octicon.js');
 require('../items/commit-detail-item.js');
@@ -212,8 +210,8 @@ function GitTabView(rawProps) {
       get repository() {
         return props.repository;
       },
-      get userStore() {
-        return props.userStore;
+      get mentionableUsers() {
+        return props.mentionableUsers;
       },
       get selectedCoAuthors() {
         return props.selectedCoAuthors;

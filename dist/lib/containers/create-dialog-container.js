@@ -3,10 +3,10 @@
 var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_models_endpoint = require('../models/endpoint.js');
-var lib_models_modelObserver = require('../models/model-observer.js');
 var lib_controllers_createDialogController = require('../controllers/create-dialog-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_views_repositoryHomeSelectionView = require('../views/repository-home-selection-view.js');
 require('atom');
@@ -14,7 +14,6 @@ require('../../event-kit.js');
 require('path');
 require('../atom-environment.js');
 require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../package-config.js');
 require('../views/create-dialog-view.js');
 require('../../web.js');
@@ -102,16 +101,10 @@ function useCreateDialogContainerQuery() {
   }));
 }
 function CreateDialogContainer(props) {
-  const [token, setToken] = solid.createSignal(null);
   const fetchToken = loginModel => {
     return loginModel.getToken(DOTCOM.getLoginAccount());
   };
-  const didUpdateToken = (_, newData) => setToken(newData);
-  const tokenObserver = new lib_models_modelObserver({
-    fetchData: fetchToken,
-    didUpdate: didUpdateToken
-  });
-  tokenObserver.setActiveModel(props.loginModel);
+  const [token] = lib_hooks_useModelValue.useModelResource(() => props.loginModel, fetchToken);
   return solid.createComponent(solid.Switch, {
     get children() {
       return solid.createComponent(solid.Match, {

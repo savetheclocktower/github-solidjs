@@ -4,7 +4,6 @@ var solid = require('../../solid.js');
 var lib_containers_changedFileContainer = require('../containers/changed-file-container.js');
 require('../../event-kit.js');
 require('../../index4.js');
-require('../models/model-observer.js');
 require('../models/patch/patch-buffer.js');
 require('atom');
 require('util');

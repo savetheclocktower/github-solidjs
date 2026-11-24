@@ -25,7 +25,6 @@ import { useAtom } from '../atom-environment';
 import Author, { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
-import UserStore from '../models/user-store';
 
 import { FocusableGroupContext, focusStop } from '../focusable-group';
 import { LINE_ENDING_REGEX, mergeRefs } from '../helpers';
@@ -34,7 +33,6 @@ import { useModelValue } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 
 import CoAuthorForm from './co-author-form';
-import ObserveModel from './observe-model';
 
 const TOOLTIP_DELAY = 200;
 
@@ -168,7 +166,7 @@ interface CommitViewProps {
   deactivateCommitBox: boolean;
   maximumCharacterLimit: number;
   messageBuffer: TextBuffer;
-  userStore: UserStore;
+  mentionableUsers: AbstractAuthor[];
   selectedCoAuthors?: AbstractAuthor[];
 
   updateSelectedCoAuthors?(
@@ -456,10 +454,8 @@ export default function CommitView(props: CommitViewProps) {
       focused: showCoAuthorInput()
     }
   );
-  const remainingCharactersClassNames = cx(
-    'github-CommitView-remaining-characters',
-    remainingCharactersClassName
-  );
+  const remainingCharactersClassNames = () =>
+    cx('github-CommitView-remaining-characters', remainingCharactersClassName);
 
   const toggleHardWrap = () => {
     const currentSetting = config.get(
@@ -510,10 +506,6 @@ export default function CommitView(props: CommitViewProps) {
       props.updateSelectedCoAuthors?.([]);
     }
   };
-
-  // let selectFormat = (_item, _type) => {
-  //   // TODO
-  // };
 
   const modKey = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
 
@@ -595,7 +587,7 @@ export default function CommitView(props: CommitViewProps) {
           )}
           class="github-CommitView-commitPreview github-CommitView-button btn"
           disabled={!props.stagedChangesExist}
-          onClick={props.toggleCommitPreview}
+          onClick={() => props.toggleCommitPreview()}
         >
           {props.commitPreviewActive
             ? 'Hide All Staged Changes'
@@ -676,22 +668,12 @@ export default function CommitView(props: CommitViewProps) {
             focus: () => refCoAuthorSelect?.focus()
           })}
         >
-          <ObserveModel
-            model={props.userStore}
-            fetchData={() => Promise.resolve(props.userStore.getUsers())}
-          >
-            {(mentionableUsers: AbstractAuthor[]) => {
-              // TODO: Implement equivalent
-              return (
-                <Select
-                  ref={refCoAuthorSelect}
-                  class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
-                  placeholder="Co-Authors"
-                  options={mentionableUsers}
-                />
-              );
-            }}
-          </ObserveModel>
+          <Select
+            ref={refCoAuthorSelect}
+            class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
+            placeholder="Co-Authors"
+            options={props.mentionableUsers}
+          />
         </div>
       </Show>
 
@@ -728,7 +710,7 @@ export default function CommitView(props: CommitViewProps) {
             showDelay={TOOLTIP_DELAY}
           />
         </Show>
-        <div class={remainingCharactersClassNames}>
+        <div class={remainingCharactersClassNames()}>
           {remainingCharactersLabel()}
         </div>
       </footer>

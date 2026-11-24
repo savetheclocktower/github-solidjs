@@ -35,7 +35,6 @@ import { configKey } from '../package-config';
 import Console from '../utils/console';
 
 import FilePatchListItemView from './file-patch-list-item-view';
-// import ObserveModel from './observe-model';
 import MergeConflictListItemView from './merge-conflict-list-item-view';
 
 const { Menu, MenuItem } = remote;

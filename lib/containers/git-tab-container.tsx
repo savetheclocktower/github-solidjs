@@ -1,15 +1,15 @@
-import { Disposable } from 'atom';
+import { CompositeDisposable } from 'atom';
 import pProps from 'p-props';
-import { createEffect, createSignal, mergeProps, on } from 'solid-js';
+import { mergeProps } from 'solid-js';
 
 import { AbstractBranch, NULL_BRANCH } from '../models/branch';
 import { AbstractCommit, NULL_COMMIT } from '../models/commit';
-import ModelObserver from '../models/model-observer';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
 
 import GitTabController from '../controllers/git-tab-controller';
 
+import { useModelResource } from '../hooks/use-model-value';
 import type { GitTabItemViewProps } from '../items/git-tab-item-view';
 
 export interface GitTabContainerData {
@@ -74,29 +74,14 @@ export default function GitTabContainer(props: GitTabContainerProps) {
     return result;
   };
 
-  let [repoData, setRepoData] = createSignal<GitTabContainerData | null>(null);
-
-  const didUpdate = () => {
-    let newData = observer.getActiveModelData();
-    setRepoData(newData);
-  };
-
-  let observer = new ModelObserver({ fetchData, didUpdate });
-  observer.setActiveModel(props.repository);
-
-  // Update the `ModelObserver` when the model changes.
-  let stateChangeSub: Disposable = new Disposable();
-  createEffect(
-    on(
-      () => props.repository,
-      (repo) => {
-        observer.setActiveModel(repo);
-        stateChangeSub?.dispose();
-        stateChangeSub = repo.onDidChangeState(() => {
-          observer.refreshModelData();
-        });
-      }
-    )
+  const [repoData] = useModelResource(
+    () => props.repository,
+    fetchData,
+    (repo, onChange) =>
+      new CompositeDisposable(
+        repo.onDidUpdate(onChange),
+        repo.onDidChangeState(onChange)
+      )
   );
 
   let combinedProps = () => mergeProps(repoData() ?? DEFAULT_REPO_DATA, props);

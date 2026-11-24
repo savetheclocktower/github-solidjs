@@ -121,7 +121,6 @@ require('./items/changed-file-item.js');
 require('./items/file-patch-pane-item.js');
 require('./items/changed-file-item-view.js');
 require('./containers/changed-file-container.js');
-require('./models/model-observer.js');
 require('./controllers/changed-file-controller.js');
 require('./controllers/multi-file-patch-controller.js');
 require('./views/multi-file-patch-view.js');
@@ -147,7 +146,6 @@ require('./focusable-group.js');
 require('./views/commit-view.js');
 require('../index6.js');
 require('./views/co-author-form.js');
-require('./views/observe-model.js');
 require('./views/recent-commits-view.js');
 require('./views/time-ago.js');
 require('./views/staging-view.js');
@@ -160,7 +158,6 @@ require('./views/merge-conflict-list-item-view.js');
 require('./items/git-tab-item-view.js');
 require('./containers/git-tab-container.js');
 require('./controllers/git-tab-controller.js');
-require('./models/user-store.js');
 require('./views/git-tab-view.js');
 require('./controllers/commit-controller.js');
 require('./hooks/use-is-active-pane-item.js');
@@ -206,7 +203,9 @@ require('./views/donut-chart.js');
 require('./views/create-pull-request-tile.js');
 require('./containers/issueish-search-container.js');
 require('./views/github-blank-nolocal.js');
+require('./views/github-blank-noremote.js');
 require('./views/github-blank-uninitialized.js');
+require('./views/remote-selector-view.js');
 require('./items/issueish-detail-item-view.js');
 require('./containers/issueish-detail-container.js');
 require('./controllers/issueish-detail-controller.js');
@@ -352,7 +351,7 @@ function App(props) {
   const configDirPath = () => props.configDirPath;
   const configPath = () => path__namespace.join(configDirPath(), `${lib_packageConfig.PACKAGE_NAME}.cson`);
   const activeContextQueue = new lib_asyncQueue();
-  const guessedContext = lib_models_workdirContext.guess(criteria(), pipelineManager);
+  let guessedContext = lib_models_workdirContext.guess(criteria(), pipelineManager);
   const [lockedContext, setLockedContext] = solid.createSignal(null);
   const [activeContext, _setActiveContext] = solid.createSignal(guessedContext);
   solid.createEffect(() => {
@@ -369,19 +368,27 @@ function App(props) {
    * the context update queue; use {@link scheduleActiveContextUpdate} to do
    * this.
    *
-   * @param nextActiveContext The context to make active next, as derived from
+   * @param next The context to make active next, as derived from
    *   the current workspace.
    * @param lock When `true`, will also set this context as the “locked” one
    *   and engage the context lock if it isn’t already engaged. When `false`,
    *   will clear any existing context lock. When `null` or `undefined`, will
    *   leave the lock in its existing state.
    */
-  const setActiveContext = (nextActiveContext, lock = false) => {
-    console.warn('[App] setActiveContext:', nextActiveContext, lock);
-    _setActiveContext(nextActiveContext);
-    if (lock) {
-      setLockedContext(nextActiveContext);
+  const setActiveContext = (next, lock) => {
+    const current = solid.untrack(activeContext);
+    if (next !== current) {
+      if (current && current === guessedContext) {
+        guessedContext.destroy();
+        guessedContext = null;
+      }
+      _setActiveContext(next);
     }
+    // `true` locks to `next`, `false` unlocks, `null`/`undefined` leave it
+    // alone.
+    if (lock === true) setLockedContext(next);else if (lock === false) setLockedContext(null);
+    switchboard.didFinishContextChangeRender();
+    switchboard.didFinishActiveContextUpdate();
   };
   const onActivate = async savedState => {
     setState({
@@ -413,7 +420,7 @@ function App(props) {
         shouldDisplay: hasSelectedFiles
       }, {
         label: 'Discard Changes',
-        command: 'github:discard-changes-in-selected-files',
+        command: lib_packageConfig.commandName('discard-changes-in-selected-files'),
         shouldDisplay: hasSelectedFiles
       }],
       '.github-StagedChanges .github-FilePatchListView': [{
@@ -430,11 +437,11 @@ function App(props) {
         shouldDisplay: hasSelectedFiles
       }, {
         label: 'Resolve File As Ours',
-        command: 'github:resolve-file-as-ours',
+        command: lib_packageConfig.commandName('resolve-file-as-ours'),
         shouldDisplay: hasSelectedFiles
       }, {
         label: 'Resolve File As Theirs',
-        command: 'github:resolve-file-as-theirs',
+        command: lib_packageConfig.commandName('resolve-file-as-theirs'),
         shouldDisplay: hasSelectedFiles
       }]
     }));
@@ -448,7 +455,7 @@ function App(props) {
     subs.dispose();
     contextPool.clear();
     guessedContext?.destroy();
-    // guessedContext = null;
+    guessedContext && (guessedContext = null);
     await lib_yardstick.flush();
   };
   const onConsumeStatusBar = newStatusBar => setStatusBar(newStatusBar);
@@ -622,23 +629,21 @@ function App(props) {
    * directories that correspond to open projects and pane items.
    */
   const getNextContext = async (usePath = null) => {
-    console.log('[App] getNextContext:', usePath);
-    // Identify paths that *could* contribute a git working directory to the pool. This is drawn from
-    // the roots of open projects, the currently locked context if one is present, and the path of the
-    // open workspace item.
+    // Identify paths that *could* contribute a git working directory to the
+    // pool. This is drawn from the roots of open projects, the currently
+    // locked context if one is present, and the path of the open workspace
+    // item.
     const candidatePaths = new Set(project.getPaths());
-    console.log('[App] Candidate paths:', candidatePaths);
     if (lockedContext()) {
-      // @ts-ignore
-      const lockedRepo = lockedContext.getRepository();
-      /* istanbul ignore else */
+      const lockedRepo = lockedContext().getRepository();
       if (lockedRepo) {
-        candidatePaths.add(lockedRepo.getWorkingDirectoryPath());
+        let workdirPath = lockedRepo.getWorkingDirectoryPath();
+        if (workdirPath) {
+          candidatePaths.add(workdirPath);
+        }
       }
     }
-    const activeItemPath = pathForPaneItem(
-    // TODO: Fix @pulsar-edit/types
-    workspace.getCenter().getActivePaneItem());
+    const activeItemPath = pathForPaneItem(workspace.getCenter().getActivePaneItem());
     if (activeItemPath) {
       candidatePaths.add(activeItemPath);
     }

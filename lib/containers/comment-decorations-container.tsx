@@ -1,8 +1,3 @@
-// import CommentDecorationsController from '../controllers/comment-decorations-controller';
-// import ObserveModel from '../views/observe-model';
-// import RelayEnvironment from '../views/relay-environment';
-// import RelayNetworkLayerManager from '../relay-network-layer-manager';
-// import { QueryRenderer, graphql } from 'react-relay';
 import { useQuery } from '@tanstack/solid-query';
 import pProps from 'p-props';
 import {

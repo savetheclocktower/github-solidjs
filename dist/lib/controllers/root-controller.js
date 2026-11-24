@@ -1,8 +1,8 @@
 'use strict';
 
 var web = require('../../web.js');
-var index$1 = require('../../index.js');
-var index = require('../../index4.js');
+var index = require('../../index.js');
+var index$1 = require('../../index4.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
@@ -34,7 +34,6 @@ var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
-var lib_views_observeModel = require('../views/observe-model.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
 var lib_controllers_dialogsController = require('./dialogs-controller.js');
@@ -130,7 +129,6 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
 require('../containers/changed-file-container.js');
-require('../models/model-observer.js');
 require('./changed-file-controller.js');
 require('./multi-file-patch-controller.js');
 require('../views/multi-file-patch-view.js');
@@ -163,7 +161,6 @@ require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 require('../containers/git-tab-container.js');
 require('./git-tab-controller.js');
-require('../models/user-store.js');
 require('../views/git-tab-view.js');
 require('./commit-controller.js');
 require('../hooks/use-is-active-pane-item.js');
@@ -205,7 +202,9 @@ require('../views/donut-chart.js');
 require('../views/create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../views/github-blank-nolocal.js');
+require('../views/github-blank-noremote.js');
 require('../views/github-blank-uninitialized.js');
+require('../views/remote-selector-view.js');
 require('../models/repository.js');
 require('../action-pipeline.js');
 require('../models/repository-states/absent.js');
@@ -320,19 +319,24 @@ function RootController(props) {
     uri: lib_items_githubTabItem.buildURI(),
     getWorkspace: () => workspace
   });
-  // createEffect(
-  //   on(
-  //     () => props.repository,
-  //     (repo) => {
-  //       CONSOLE.log('Repo __actually changed__ to', repo);
-  //     }
-  //   )
-  // );
-  const fetchData = async repository => {
-    return await index.pProps({
+  // Whether to offer the "publish repository" command: the repository can be
+  // published and has no GitHub remote yet. Refetched whenever it updates.
+  const fetchPublishData = async repository => {
+    return await index$1.pProps({
       isPublishable: repository.isPublishable,
       remotes: repository.getRemotes()
     });
+  };
+  const [publishData, {
+    refetch: refetchPublishData
+  }] = solid.createResource(() => props.repository, fetchPublishData);
+  solid.createEffect(() => {
+    const sub = props.repository.onDidUpdate(() => refetchPublishData());
+    solid.onCleanup(() => sub.dispose());
+  });
+  const canPublish = () => {
+    let data = publishData();
+    return data?.isPublishable && data.remotes.filter(r => r.isGithubRepo()).isEmpty();
   };
   const closeDialog = () => setCurrentDialogRequest(lib_controllers_dialogsController.DialogRequests.null);
   const [currentDialogRequest, setCurrentDialogRequest] = solid.createSignal(lib_controllers_dialogsController.DialogRequests.null);
@@ -496,7 +500,7 @@ function RootController(props) {
     const editor = workspace.getActiveTextEditor();
     const editorPath = editor?.getPath();
     if (!editor || !editorPath) return;
-    const absFilePath = await index$1.libExports.realpath(editorPath);
+    const absFilePath = await index.libExports.realpath(editorPath);
     const repoPath = props.repository.getWorkingDirectoryPath();
     if (repoPath === null) {
       // const [projectPath] = project.relativizePath(editorPath);
@@ -693,9 +697,9 @@ function RootController(props) {
       }
       const absFilePath = path__namespace.join(workdirPath, filePath);
       if (deleted && resultPath === null) {
-        await index$1.libExports.remove(absFilePath);
+        await index.libExports.remove(absFilePath);
       } else {
-        await index$1.libExports.copy(resultPath, absFilePath);
+        await index.libExports.copy(resultPath, absFilePath);
       }
       if (!currentSha) {
         throw new Error('Missing currentSha');
@@ -718,7 +722,7 @@ function RootController(props) {
    * the full path.
    */
   const refreshResolutionProgress = fullPath => {
-    const readStream = index$1.libExports.createReadStream(fullPath, {
+    const readStream = index.libExports.createReadStream(fullPath, {
       encoding: 'utf8'
     });
     return lib_models_conflicts_conflict.default.countFromStream(readStream).then(count => {
@@ -840,15 +844,11 @@ function RootController(props) {
         callback: destroyEmptyFilePatchPaneItems
       })];
     }
-  }), solid.createComponent(lib_views_observeModel, {
-    get model() {
-      return props.repository;
+  }), solid.createComponent(solid.Show, {
+    get when() {
+      return canPublish();
     },
-    fetchData: fetchData,
-    children: data => {
-      if (!data || !data.isPublishable || !data.remotes.filter(r => r.isGithubRepo()).isEmpty()) {
-        return null;
-      }
+    get children() {
       return solid.createComponent(lib_atom_commands.default, {
         target: "atom-workspace",
         get children() {

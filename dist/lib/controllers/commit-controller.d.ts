@@ -2,7 +2,6 @@ import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
-import UserStore from '../models/user-store';
 export declare const COMMIT_GRAMMAR_SCOPE = "text.git-commit";
 interface CommitControllerProps {
     repository: Repository;
@@ -11,7 +10,7 @@ interface CommitControllerProps {
     stagedChangesExist: boolean;
     lastCommit: AbstractCommit;
     currentBranch: AbstractBranch;
-    userStore: UserStore;
+    mentionableUsers: AbstractAuthor[];
     selectedCoAuthors: AbstractAuthor[];
     updateSelectedCoAuthors(selectedCoAuthors: AbstractAuthor[], newCoAuthor?: AbstractAuthor): void;
     prepareToCommit(): unknown;

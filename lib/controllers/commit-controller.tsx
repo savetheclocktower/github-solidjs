@@ -16,7 +16,6 @@ import { AbstractAuthor } from '../models/author';
 import { AbstractBranch } from '../models/branch';
 import { AbstractCommit } from '../models/commit';
 import Repository from '../models/repository';
-import UserStore from '../models/user-store';
 
 // import { GitError } from '../git-shell-out-strategy';
 import useIsActivePaneItem from '../hooks/use-is-active-pane-item';
@@ -80,7 +79,7 @@ interface CommitControllerProps {
   stagedChangesExist: boolean;
   lastCommit: AbstractCommit;
   currentBranch: AbstractBranch;
-  userStore: UserStore;
+  mentionableUsers: AbstractAuthor[];
   selectedCoAuthors: AbstractAuthor[];
 
   updateSelectedCoAuthors(
@@ -359,7 +358,7 @@ export default function CommitController(props: CommitControllerProps) {
       currentBranch={props.currentBranch}
       toggleExpandedCommitMessageEditor={toggleExpandedCommitMessageEditor}
       deactivateCommitBox={isCommitMessageEditorExpanded()}
-      userStore={props.userStore}
+      mentionableUsers={props.mentionableUsers}
       selectedCoAuthors={props.selectedCoAuthors}
       updateSelectedCoAuthors={props.updateSelectedCoAuthors}
       toggleCommitPreview={toggleCommitPreview}

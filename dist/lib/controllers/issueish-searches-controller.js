@@ -54,6 +54,7 @@ require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
+require('../package-config.js');
 require('../views/issueish-link.js');
 require('../views/check-suite-view.js');
 require('../accumulators/accumulator.js');

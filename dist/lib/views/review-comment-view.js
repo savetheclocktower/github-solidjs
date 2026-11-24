@@ -45,6 +45,7 @@ require('child_process');
 require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../containers/user-mention-tooltip-container.js');
+require('../package-config.js');
 require('./issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');

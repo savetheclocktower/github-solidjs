@@ -35,8 +35,6 @@ require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('../package-config.js');
 require('../views/co-author-form.js');
-require('../views/observe-model.js');
-require('../models/model-observer.js');
 require('../../moment.js');
 require('../../index5.js');
 require('../views/time-ago.js');

@@ -17,7 +17,6 @@ import { AbstractCommit } from '../models/commit';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Repository, { SimpleFilePatch } from '../models/repository';
 import { SimpleMergeConflictItem } from '../models/repository-states/state';
-import UserStore from '../models/user-store';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
 
 import CommitController from '../controllers/commit-controller';
@@ -49,7 +48,7 @@ interface GitTabViewProps {
   mergeConflicts?: SimpleMergeConflictItem[];
   workingDirectoryPath?: string;
   mergeMessage?: string;
-  userStore: UserStore;
+  mentionableUsers: AbstractAuthor[];
   selectedCoAuthors?: AbstractAuthor[];
   updateSelectedCoAuthors(
     selectedCoAuthors: AbstractAuthor[],
@@ -220,7 +219,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
           isMerging={props.isMerging}
           lastCommit={props.lastCommit}
           repository={props.repository}
-          userStore={props.userStore}
+          mentionableUsers={props.mentionableUsers}
           selectedCoAuthors={props.selectedCoAuthors}
           updateSelectedCoAuthors={props.updateSelectedCoAuthors}
         />

@@ -1,7 +1,8 @@
-import { Accessor, createEffect, createSignal, on } from 'solid-js';
+import { Accessor } from 'solid-js';
 
 import GithubLoginModel, { Token } from '../models/github-login-model';
-import ModelObserver from '../models/model-observer';
+
+import { useModelResource } from './use-model-value';
 
 export function useGithubLogin(
   model: () => GithubLoginModel,
@@ -13,15 +14,8 @@ export function useGithubLogin(
     refetch: () => void;
   }
 ] {
-  let [token, setToken] = createSignal<Token | null>(null);
-  const modelObserver = new ModelObserver<GithubLoginModel, Token>({
-    fetchData: fetchToken,
-    didUpdate(_, newData) {
-      setToken(newData);
-    }
-  });
-  createEffect(on(model, (newModel) => modelObserver.setActiveModel(newModel)));
+  const [rawToken, { refetch }] = useModelResource(model, fetchToken);
+  const token = () => rawToken() ?? null;
   let isValid = () => typeof token() === 'string';
-  const refetch = () => modelObserver.refreshModelData();
   return [token, { isValid, refetch }];
 }
