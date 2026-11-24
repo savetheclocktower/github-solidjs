@@ -337,7 +337,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
           );
         } catch (e) {
           if (QueryError.is(error) && QueryError.is(e)) {
-            error.addErrors(...(e.errors ?? []));
+            error.addErrors(...e.graphQLErrors);
           } else {
             reportQueryError('Unable to delete pending review', e);
           }

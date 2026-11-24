@@ -30,7 +30,7 @@ import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import ErrorView from '../views/error-view';
 import GithubLoginView from '../views/github-login-view';
 import LoadingView from '../views/loading-view';
-import QueryErrorView, { QueryError } from '../views/query-error-view';
+import QueryErrorView from '../views/query-error-view';
 
 import {
   AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
@@ -169,7 +169,8 @@ export default function ReviewsContainer(props: ReviewsContainerProps) {
       </Match>
       <Match when={token() instanceof Error}>
         <QueryErrorView
-          error={token() as QueryError}
+          // We just proved this was an `Error`, so…
+          error={token() as Error}
           retry={refetch}
           login={handleLogin}
           logout={handleLogout}
@@ -280,7 +281,7 @@ function ReviewsContainerWithValidToken(
       </Match>
       <Match when={$query.isError}>
         <QueryErrorView
-          error={$query.error! as QueryError} // TODO
+          error={$query.error!}
           retry={refetchData}
           login={props.handleLogin}
           logout={props.handleLogout}

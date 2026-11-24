@@ -19,7 +19,7 @@ import {
 import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
 import LoadingView from '../views/loading-view';
-import QueryErrorView, { QueryError } from '../views/query-error-view';
+import QueryErrorView from '../views/query-error-view';
 
 const DEBUG = true;
 const CONSOLE = new Console('[RemoteContainer]', { enabled: DEBUG });
@@ -124,7 +124,7 @@ function RemoteContainerWithValidToken(
     <Switch>
       <Match when={$query.isError}>
         <QueryErrorView
-          error={$query.error! as QueryError}
+          error={$query.error!}
           login={props.handleLogin}
           logout={props.handleLogout}
           retry={$query.refetch}

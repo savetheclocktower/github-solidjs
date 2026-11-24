@@ -21,8 +21,7 @@ export function useReportQueryError() {
         opts.description = 'It looks like you’re offline right now.';
       } else if (err.networkError) {
         opts.description = 'The GitHub API reported an error.';
-        opts.detail =
-          `${err.response?.status ?? ''} ${err.networkError.message}`.trim();
+        opts.detail = `${err.status ?? ''} ${err.networkError.message}`.trim();
       } else {
         opts.detail = err.graphQLErrors.map((e) => e.message).join('\n');
       }
@@ -60,14 +59,10 @@ export class QueryError extends Error {
   readonly networkError?: Error;
 
   /** Errors the API reported in its response. */
-  readonly graphQLErrors: GraphQLError[];
+  graphQLErrors: GraphQLError[];
 
   /** HTTP status (when we make it to a response). */
   readonly status?: number;
-
-  errors?: Array<{ message: string }>;
-  response?: { status: number };
-  responseText?: string;
 
   constructor(
     message: string,
@@ -84,9 +79,8 @@ export class QueryError extends Error {
     this.status = options.status;
   }
 
-  addErrors(...errors: Array<{ message: string }>) {
-    this.errors ??= [];
-    return this.errors.push(...errors);
+  addErrors(...errors: GraphQLError[]) {
+    return this.graphQLErrors.push(...errors);
   }
 
   get isOffline() {
@@ -100,7 +94,8 @@ export class UnknownQueryError extends QueryError {
 }
 
 interface QueryErrorViewProps {
-  error: QueryError;
+  /** Usually a `QueryError`, but any error renders (e.g. a keytar failure). */
+  error: Error;
   login(validToken: string): unknown;
   retry?(): unknown;
   logout?(): unknown;
@@ -109,49 +104,51 @@ interface QueryErrorViewProps {
 export default function QueryErrorView(props: QueryErrorViewProps) {
   let [errorViewProps] = splitProps(props, ['retry', 'logout']);
 
+  const queryError = () => (QueryError.is(props.error) ? props.error : null);
+  const status = () => queryError()?.status;
+
   return (
-    <Switch>
-      <Match when={props.error.response}>
-        <Switch>
-          {/* Unauthorized */}
-          <Match when={props.error.response?.status === 401}>
-            <div class="github-GithubLoginView-Container">
-              <GithubLoginView onLogin={props.login}>
-                <p>
-                  The API endpoint returned a unauthorized error. Please try to
-                  re-authenticate with the endpoint.
-                </p>
-              </GithubLoginView>
-            </div>
-          </Match>
-          {/* Unknown error */}
-          <Match when={true}>
-            <ErrorView
-              title={`Received an error response: ${
-                props.error.response!.status
-              }`}
-              descriptions={[props.error.responseText ?? '']}
-              preformatted={true}
-              {...errorViewProps}
-            />
-          </Match>
-        </Switch>
-      </Match>
-
-      <Match when={props.error.errors}>
-        {/* GraphQL errors */}
-        <ErrorView
-          title="Query errors reported"
-          descriptions={props.error.errors!.map((e) => e.message)}
-          {...errorViewProps}
-        />
-      </Match>
-
-      <Match when={true}>
+    <Switch
+      fallback={
         <ErrorView
           title={props.error.message}
           descriptions={[props.error.stack ?? '']}
           preformatted={true}
+          {...errorViewProps}
+        />
+      }
+    >
+      <Match when={status() === 401}>
+        <div class="github-GithubLoginView-Container">
+          <GithubLoginView onLogin={props.login}>
+            <p>
+              The API endpoint returned a unauthorized error. Please try to
+              re-authenticate with the endpoint.
+            </p>
+          </GithubLoginView>
+        </div>
+      </Match>
+      {/* TODO: The original showed `OfflineView` here; it isn't ported yet. */}
+      <Match when={queryError()?.isOffline}>
+        <ErrorView
+          title="You appear to be offline"
+          descriptions={['Check your connection, then try again.']}
+          {...errorViewProps}
+        />
+      </Match>
+      <Match when={status() !== undefined && status() !== 200}>
+        <ErrorView
+          title={`Received an error response: ${status()}`}
+          descriptions={[queryError()?.networkError?.message ?? '']}
+          preformatted={true}
+          {...errorViewProps}
+        />
+      </Match>
+      <Match when={(queryError()?.graphQLErrors.length ?? 0) > 0}>
+        {/* GraphQL errors */}
+        <ErrorView
+          title="Query errors reported"
+          descriptions={queryError()?.graphQLErrors.map((e) => e.message)}
           {...errorViewProps}
         />
       </Match>

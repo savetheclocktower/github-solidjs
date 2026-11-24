@@ -45,7 +45,7 @@ import LoadingView from '../views/loading-view';
 // import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
 // import QueryErrorView from '../views/query-error-view';
-import QueryErrorView, { QueryError } from '../views/query-error-view';
+import QueryErrorView from '../views/query-error-view';
 
 import {
   AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST,
@@ -328,7 +328,8 @@ export default function IssueishDetailContainer(
       <Match when={token() instanceof Error}>
         <>
           <QueryErrorView
-            error={token() as QueryError}
+            // We just proved this was an `Error`, so…
+            error={token() as Error}
             login={handleLogin}
             logout={handleLogout}
             retry={handleTokenRetry}
@@ -362,7 +363,7 @@ export default function IssueishDetailContainer(
             </Match>
             <Match when={$query.isLoadingError}>
               <QueryErrorView
-                error={$query.error! as QueryError}
+                error={$query.error!}
                 login={handleLogin}
                 logout={handleLogout}
                 retry={retry}

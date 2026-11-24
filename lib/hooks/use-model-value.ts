@@ -121,7 +121,7 @@ export function useModelResource<TModel extends Updatable, TData>(
       return result;
     } catch (error) {
       // A background reload failing shouldn't tear down the UI; keep showing
-      // the last good data, as `ModelObserver` did.
+      // the last good data, as `ModelObserver` used to.
       console.error('[useModelResource] Load failed:', error);
       return info.value;
     } finally {
