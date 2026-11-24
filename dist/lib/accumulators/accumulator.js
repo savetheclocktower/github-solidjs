@@ -5,11 +5,11 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var web = require('../../web.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_utils_timer = require('../utils/timer.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[Accumulator]', {
+const CONSOLE = new lib_utils_console.Console('[Accumulator]', {
   enabled: DEBUG
 });
 /**

@@ -41,7 +41,7 @@ require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../utils/timer.js');
 
 const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`

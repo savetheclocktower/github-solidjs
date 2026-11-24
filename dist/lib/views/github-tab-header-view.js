@@ -4,7 +4,7 @@ var web = require('../../web.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 
@@ -30,7 +30,7 @@ var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 var _tmpl$ = /*#__PURE__*/web.template(`<header class=github-Project><img class=github-Project-avatar><select class="github-Project-path input-select"></select><button class="github-Project-lock btn btn-small">`),
   _tmpl$2 = /*#__PURE__*/web.template(`<option>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[GithubTabHeaderView]', {
+const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderView]', {
   enabled: DEBUG
 });
 function GithubTabHeaderView(props) {

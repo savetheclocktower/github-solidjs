@@ -51,7 +51,7 @@ require('./branch-set.js');
 require('./branch.js');
 require('./commit.js');
 require('./patch/builder.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./patch/file-patch.js');
 require('./patch/patch.js');
 require('./patch/hunk.js');
@@ -79,6 +79,10 @@ require('./repository-states/too-large.js');
 
 /**
  * Manage a `WorkdirContext` for each open directory.
+ *
+ * This is needed because a Pulsar project can have multiple roots, each of
+ * which may have its own Git repository. For each such root, we find the
+ * local repository and its corresponding remote (if one exists).
  */
 class WorkdirContextPool {
   /**

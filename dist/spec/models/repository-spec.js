@@ -55,7 +55,7 @@ require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
 require('../../lib/models/patch/builder.js');
-require('../../lib/utils/console.js');
+require('../../console.js');
 require('../../lib/models/patch/file-patch.js');
 require('../../lib/models/patch/patch.js');
 require('../../lib/models/patch/hunk.js');

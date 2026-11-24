@@ -29,7 +29,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./query-error-view.js');
 require('../atom-environment.js');
 require('./error-view.js');

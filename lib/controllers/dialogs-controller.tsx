@@ -43,6 +43,7 @@ export interface AbstractDialogRequest {
   params: Record<string, unknown>;
   accept(...args: unknown[]): void | Promise<void>;
   cancel(): void;
+  signal: AbortSignal;
 }
 
 export class DialogRequest<
@@ -50,6 +51,7 @@ export class DialogRequest<
 > implements AbstractDialogRequest {
   identifier: DialogRequestIdentifier;
   params: Record<string, unknown>;
+  #abort = new AbortController();
 
   static copy(other: AbstractDialogRequest) {
     const result = new DialogRequest(other.identifier, other.params);
@@ -71,12 +73,19 @@ export class DialogRequest<
     this.params = params;
   }
 
+  get signal() {
+    return this.#abort.signal;
+  }
+
   onAccept(callback: (...args: TParams) => void | Promise<void>) {
     this.accept = callback;
   }
 
   onCancel(callback: () => void) {
-    this.cancel = callback;
+    this.cancel = () => {
+      this.#abort.abort();
+      callback();
+    };
   }
 
   onProgressingAccept(callback: (...args: TParams) => void | Promise<void>) {
@@ -120,13 +129,14 @@ export default function DialogsController(props: DialogsControllerProps) {
         setPendingRequest(request);
         try {
           const result = await request.accept(...args);
-          setPendingRequest(null);
           return result;
         } catch (error) {
+          if (request.signal.aborted) return undefined;
           if (!GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
-          setPendingRequest(null);
           return undefined;
+        } finally {
+          setPendingRequest(null);
         }
       };
     } else {
@@ -135,6 +145,7 @@ export default function DialogsController(props: DialogsControllerProps) {
         try {
           return request.accept(...args);
         } catch (error) {
+          if (request.signal.aborted) return undefined;
           if (!GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           return undefined;
@@ -194,7 +205,9 @@ export const DialogRequests = {
     isProgressing: false,
     params: {},
     accept: EMPTY_FUNCTION,
-    cancel: EMPTY_FUNCTION
+    cancel: EMPTY_FUNCTION,
+    // Never aborted; nothing is ever pending on the null request.
+    signal: new AbortController().signal
   } satisfies AbstractDialogRequest,
 
   init({ dirPath }: { dirPath: string }) {

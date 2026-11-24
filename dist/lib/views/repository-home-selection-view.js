@@ -11,7 +11,7 @@ var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_views_tabbable = require('./tabbable.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./query-error-view.js');
 require('../atom-environment.js');
 require('./error-view.js');

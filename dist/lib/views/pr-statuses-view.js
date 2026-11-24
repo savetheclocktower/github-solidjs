@@ -47,7 +47,7 @@ require('../items/changed-file-item.js');
 require('../items/file-patch-pane-item.js');
 require('../models/author.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');
 require('./github-login-view.js');

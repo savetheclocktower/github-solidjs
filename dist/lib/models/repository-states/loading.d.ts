@@ -10,7 +10,7 @@ export default class Loading extends State {
     start(): Promise<void>;
     isLoading(): boolean;
     init(): Promise<void>;
-    clone(remoteUrl: string): Promise<void>;
+    clone(remoteUrl: string, sourceRemoteName?: string, signal?: AbortSignal): Promise<void>;
     showGitTabLoading(): boolean;
     directResolveDotGitDir(): Promise<string | null>;
     directGetConfig(key: string, options?: {

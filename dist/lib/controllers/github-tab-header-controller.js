@@ -3,7 +3,7 @@
 var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_helpers = require('../../helpers.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_githubTabHeaderView = require('../views/github-tab-header-view.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
@@ -27,7 +27,7 @@ require('../atom/octicon.js');
 require('../../index2.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[GithubTabHeaderController]', {
+const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderController]', {
   enabled: DEBUG
 });
 function GithubTabHeaderController(props) {

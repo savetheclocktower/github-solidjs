@@ -43,7 +43,7 @@ require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
 require('../patch/builder.js');
-require('../../utils/console.js');
+require('../../../console.js');
 require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');
@@ -81,9 +81,9 @@ class Loading extends lib_compositeGitStrategy.State {
     await this.getLoadPromise();
     await this.repository.init();
   }
-  async clone(remoteUrl) {
+  async clone(remoteUrl, sourceRemoteName, signal) {
     await this.getLoadPromise();
-    await this.repository.clone(remoteUrl);
+    await this.repository.clone(remoteUrl, sourceRemoteName, signal);
   }
   showGitTabLoading() {
     return true;

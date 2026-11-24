@@ -48,7 +48,7 @@ require('whats-my-line');
 require('../models/patch/file.js');
 require('../controllers/comment-gutter-decoration-controller.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');

@@ -6,7 +6,8 @@ import State from './state';
 export default class Cloning extends State {
     remoteUrl: string;
     sourceRemoteName: string;
-    constructor(repository: Repository, remoteUrl: string, sourceRemoteName: string);
+    signal?: AbortSignal;
+    constructor(repository: Repository, remoteUrl: string, sourceRemoteName: string, signal?: AbortSignal);
     start(): Promise<void>;
     showGitTabLoading(): boolean;
     directClone(remoteUrl: string, options?: {

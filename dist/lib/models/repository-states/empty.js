@@ -43,7 +43,7 @@ require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
 require('../patch/builder.js');
-require('../../utils/console.js');
+require('../../../console.js');
 require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');
@@ -66,8 +66,8 @@ class Empty extends lib_compositeGitStrategy.State {
   init() {
     return this.transitionTo('Initializing');
   }
-  clone(remoteUrl, sourceRemoteName) {
-    return this.transitionTo('Cloning', remoteUrl, sourceRemoteName);
+  clone(remoteUrl, sourceRemoteName, signal) {
+    return this.transitionTo('Cloning', remoteUrl, sourceRemoteName, signal);
   }
   showGitTabInit() {
     return true;

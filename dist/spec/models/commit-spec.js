@@ -5,7 +5,7 @@ var lib_models_commit = require('../../lib/models/commit.js');
 var spec_builder_commit = require('../builder/commit.js');
 require('../../lib/models/author.js');
 require('../../lib/models/patch/builder.js');
-require('../../lib/utils/console.js');
+require('../../console.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/patch/file-patch.js');
 require('atom');

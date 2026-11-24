@@ -45,7 +45,7 @@ require('../models/composite-list-selection.js');
 require('../models/list-selection.js');
 require('../models/conflicts/resolution-progress.js');
 require('./git-tab-item-context.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/file-patch-list-item-view.js');
 require('../views/merge-conflict-list-item-view.js');
 

@@ -13,8 +13,8 @@ export interface RootControllerProps {
     repository: Repository;
     resolutionProgress: ResolutionProgress;
     statusBar: IStatusBar;
-    initialize: (root: string) => Promise<void>;
-    clone: (remoteUrl: string, projectPath: string, sourceRemoteName?: string) => Promise<void>;
+    initialize: (root: string, signal?: AbortSignal) => Promise<void>;
+    clone: (remoteUrl: string, projectPath: string, sourceRemoteName?: string, signal?: AbortSignal) => Promise<void>;
     switchboard: Switchboard;
     startOpen: boolean;
     startRevealed: boolean;

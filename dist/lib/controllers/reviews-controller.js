@@ -27,7 +27,7 @@ require('../../index3.js');
 require('./emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
 require('../hooks/use-github-client.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../mutations/remove-reaction.js');
 require('../views/emoji-reactions-view.js');
 require('../../web.js');

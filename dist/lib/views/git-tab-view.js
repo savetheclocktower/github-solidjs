@@ -28,7 +28,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../package-config.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./commit-view.js');
 require('../../index6.js');
 require('../atom/atom-text-editor.js');

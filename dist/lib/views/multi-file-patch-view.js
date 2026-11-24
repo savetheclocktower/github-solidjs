@@ -16,7 +16,7 @@ var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
 var lib_views_filePatchMetaView = require('./file-patch-meta-view.js');
 var lib_views_hunkHeaderView = require('./hunk-header-view.js');
@@ -55,7 +55,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message i
   _tmpl$0 = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-warning">This diff is too large to load at all. Use the command line to view it.`);
 const IS_WINDOWS = process.platform === 'win32';
 const DEBUG = false;
-const CONSOLE = new lib_utils_console('[MultiFilePatchView]', {
+const CONSOLE = new lib_utils_console.Console('[MultiFilePatchView]', {
   enabled: DEBUG
 });
 const executableText = {

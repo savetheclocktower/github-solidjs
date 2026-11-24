@@ -10,7 +10,7 @@ require('../models/branch.js');
 require('../models/commit.js');
 require('../models/author.js');
 require('../models/patch/builder.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../models/patch/file.js');
 require('../models/patch/file-patch.js');
 require('../../helpers.js');

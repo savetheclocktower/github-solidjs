@@ -289,7 +289,7 @@ export default function App(props: AppProps) {
   const switchboard = new Switchboard();
   const styleCalculator = new StyleCalculator(styles, config);
 
-  const loginModel = props.loginModel ?? new GitHubLoginModel();
+  const loginModel = () => props.loginModel ?? new GitHubLoginModel();
 
   const setupYardstick = () => {
     const stagingSeries = [
@@ -596,7 +596,6 @@ export default function App(props: AppProps) {
   } = {}) => {
     if (workspace.isDestroyed()) return;
 
-    // @ts-ignore
     switchboard.didBeginActiveContextUpdate();
     let nextActiveContext = await getNextContext(usePath);
     if (!nextActiveContext) {
@@ -668,9 +667,13 @@ export default function App(props: AppProps) {
    *
    * Also adds the path to the current project.
    */
-  const initialize = async (projectPath: string) => {
-    await fs.mkdir(projectPath);
+  const initialize = async (projectPath: string, signal?: AbortSignal) => {
+    await fs.ensureDir(projectPath);
+    signal?.throwIfAborted();
 
+    // Once we get as far as repository initialization, it makes more sense to
+    // proceed than to abort in the middle. Don't check `aborted` after this
+    // point.
     let repository = contextPool.add(projectPath).getRepository();
     await repository.init();
     workdirCache.invalidate();
@@ -691,17 +694,18 @@ export default function App(props: AppProps) {
   const clone = async (
     remoteUrl: string,
     projectPath: string,
-    sourceRemoteName: string = 'origin'
+    sourceRemoteName: string = 'origin',
+    signal?: AbortSignal
   ) => {
     let context = contextPool.getContext(projectPath);
     let repository;
     if (context.isPresent()) {
       repository = context.getRepository();
-      await repository.clone(remoteUrl, sourceRemoteName);
+      await repository.clone(remoteUrl, sourceRemoteName, signal);
       repository.destroy();
     } else {
       repository = new Repository(projectPath, undefined, { pipelineManager });
-      await repository.clone(remoteUrl, sourceRemoteName);
+      await repository.clone(remoteUrl, sourceRemoteName, signal);
     }
 
     workdirCache.invalidate();
@@ -717,7 +721,7 @@ export default function App(props: AppProps) {
       <RootController
         registerCredentialsDialog={(open) => (openCredentialsDialog = open)}
         workdirContextPool={contextPool}
-        loginModel={loginModel}
+        loginModel={loginModel()}
         repository={activeRepository()!}
         resolutionProgress={activeResolutionProgress()!}
         statusBar={statusBar()!}

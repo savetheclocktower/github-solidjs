@@ -25,7 +25,7 @@ require('../mutations/add-reaction.js');
 require('../../index3.js');
 require('../hooks/use-github-client.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../atom-environment.js');
 require('./error-view.js');
 require('./github-login-view.js');

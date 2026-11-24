@@ -48,7 +48,7 @@ require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
 require('../lib/models/commit.js');
 require('../lib/models/patch/builder.js');
-require('../lib/utils/console.js');
+require('../console.js');
 require('../lib/models/patch/file-patch.js');
 require('../lib/models/patch/patch.js');
 require('../lib/models/patch/hunk.js');

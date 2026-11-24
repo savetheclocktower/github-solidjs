@@ -79,6 +79,7 @@ export interface GitMethodOptions {
     bare?: boolean;
     recursive?: boolean;
     sourceRemoteName?: string;
+    signal?: AbortSignal;
   };
 
   acceptInvalidation: { globally?: boolean };
@@ -88,7 +89,11 @@ export abstract class AbstractState {
   abstract fetchCommitMessageTemplate(): Promise<string>;
 
   abstract init(): Promise<void>;
-  abstract clone(remoteUrl?: string, remoteName?: string): Promise<void>;
+  abstract clone(
+    remoteUrl?: string,
+    remoteName?: string,
+    signal?: AbortSignal
+  ): Promise<void>;
   abstract destroy(): Promise<void>;
 
   abstract stageFiles(paths: string[]): Promise<string>;
@@ -297,7 +302,11 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise<void>(this, 'init');
   }
 
-  async clone(_remoteUrl?: string, _remoteName?: string) {
+  async clone(
+    _remoteUrl?: string,
+    _remoteName?: string,
+    _signal?: AbortSignal
+  ) {
     return unsupportedOperationPromise<void>(this, 'clone');
   }
 

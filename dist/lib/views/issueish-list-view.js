@@ -2,7 +2,7 @@
 
 var web = require('../../web.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_accordion = require('./accordion.js');
 var lib_views_queryErrorTile = require('./query-error-tile.js');
 var lib_views_statusDonutChart = require('./status-donut-chart.js');
@@ -38,7 +38,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-IssueishList-more><a>M
   _tmpl$5 = /*#__PURE__*/web.template(`<span class="github-IssueishList-item github-IssueishList-item--title">`),
   _tmpl$6 = /*#__PURE__*/web.template(`<span class="github-IssueishList-item github-IssueishList-item--number">#`);
 const DEBUG = true;
-new lib_utils_console('[IssueishListView]', {
+new lib_utils_console.Console('[IssueishListView]', {
   enabled: DEBUG
 });
 function IssueishListView(props) {

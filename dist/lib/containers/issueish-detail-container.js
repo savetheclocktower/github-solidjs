@@ -12,7 +12,7 @@ var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_errorView = require('../views/error-view.js');
 var lib_views_githubLoginView = require('../views/github-login-view.js');
 var lib_views_loadingView = require('../views/loading-view.js');
@@ -139,7 +139,7 @@ require('../accumulators/review-threads-accumulator.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[IssueishDetailContainer]', {
+const CONSOLE = new lib_utils_console.Console('[IssueishDetailContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`

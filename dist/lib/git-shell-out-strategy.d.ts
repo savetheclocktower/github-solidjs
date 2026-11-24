@@ -60,6 +60,11 @@ type GitShellOutStrategyExecOptions = {
     useGpgAtomPrompt?: boolean;
     writeOperation?: boolean;
     beforeRun?(event: BeforeRunEvent): Promise<BeforeRunEvent>;
+    /**
+     * Kills the git process when aborted. The `exec` promise then rejects with
+     * the signal's `reason`.
+     */
+    signal?: AbortSignal;
 };
 type ExecuteGitCommandOptions = {
     env: typeof process.env;
@@ -186,13 +191,14 @@ export default class GitShellOutStrategy {
     merge(branchName: string): Promise<string>;
     isMerging(dotGitDir: string): Promise<boolean>;
     abortMerge(): Promise<string>;
-    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
+    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
     isRebasing(dotGitDir: string): Promise<boolean>;
     clone(remoteUrl: string, options?: {
         noLocal?: boolean;
         bare?: boolean;
         recursive?: boolean;
         sourceRemoteName?: string;
+        signal?: AbortSignal;
     }): Promise<string>;
     fetch(remoteName: string, branchName: string): Promise<string>;
     pull(remoteName: string, branchName: string, options?: {

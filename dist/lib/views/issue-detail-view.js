@@ -19,7 +19,7 @@ require('../mutations/add-reaction.js');
 require('../../index3.js');
 require('../hooks/use-github-client.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../mutations/remove-reaction.js');
 require('./emoji-reactions-view.js');
 require('../atom/tooltip.js');

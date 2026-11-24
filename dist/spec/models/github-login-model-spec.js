@@ -5,7 +5,7 @@ var lib_shared_keytarStrategy = require('../../lib/shared/keytar-strategy.js');
 var spec_helpers = require('../helpers.js');
 require('crypto');
 require('../../event-kit.js');
-require('../../lib/utils/console.js');
+require('../../console.js');
 require('child_process');
 require('fs');
 require('atom');

@@ -31,7 +31,7 @@ var lib_items_issueishDetailItemView = require('../items/issueish-detail-item-vi
 var lib_items_reviewsItem = require('../items/reviews-item.js');
 var lib_items_reviewsItemView = require('../items/reviews-item-view.js');
 var lib_packageConfig = require('../package-config.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_observeModel = require('../views/observe-model.js');
@@ -295,7 +295,7 @@ var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[RootController]', {
+const CONSOLE = new lib_utils_console.Console('[RootController]', {
   enabled: DEBUG
 });
 function RootController(props) {
@@ -365,7 +365,7 @@ function RootController(props) {
       dirPath: dirPath
     });
     dialogRequest.onProgressingAccept(async chosenPath => {
-      await props.initialize(chosenPath);
+      await props.initialize(chosenPath, dialogRequest.signal);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -375,7 +375,7 @@ function RootController(props) {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.clone(opts);
     const clone = props.clone;
     dialogRequest.onProgressingAccept(async (url, chosenPath) => {
-      await clone(url, chosenPath);
+      await clone(url, chosenPath, undefined, dialogRequest.signal);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);

@@ -18,7 +18,7 @@ var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
 var lib_packageConfig = require('./package-config.js');
 var lib_switchboard = require('./switchboard.js');
-var lib_utils_console = require('./utils/console.js');
+var lib_utils_console = require('../console.js');
 var lib_yardstick = require('./yardstick.js');
 require('../_commonjsHelpers.js');
 require('fs');
@@ -304,7 +304,7 @@ function _interopNamespaceDefault(e) {
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 const DEBUG = false;
-const CONSOLE = new lib_utils_console('[App]', {
+const CONSOLE = new lib_utils_console.Console('[App]', {
   enabled: DEBUG
 });
 const queryClient = new index.QueryClient({
@@ -479,7 +479,7 @@ function App(props) {
   });
   const switchboard = new lib_switchboard();
   const styleCalculator = new lib_models_styleCalculator(styles, config);
-  const loginModel = props.loginModel ?? new lib_models_githubLoginModel();
+  const loginModel = () => props.loginModel ?? new lib_models_githubLoginModel();
   const setupYardstick = () => {
     const stagingSeries = ['stageLine', 'stageHunk', 'unstageLine', 'unstageHunk'];
     subs.add(
@@ -725,7 +725,6 @@ function App(props) {
     lock
   } = {}) => {
     if (workspace.isDestroyed()) return;
-    // @ts-ignore
     switchboard.didBeginActiveContextUpdate();
     let nextActiveContext = await getNextContext(usePath);
     if (!nextActiveContext) {
@@ -787,8 +786,12 @@ function App(props) {
    *
    * Also adds the path to the current project.
    */
-  const initialize = async projectPath => {
-    await index$1.libExports.mkdir(projectPath);
+  const initialize = async (projectPath, signal) => {
+    await index$1.libExports.ensureDir(projectPath);
+    signal?.throwIfAborted();
+    // Once we get as far as repository initialization, it makes more sense to
+    // proceed than to abort in the middle. Don't check `aborted` after this
+    // point.
     let repository = contextPool.add(projectPath).getRepository();
     await repository.init();
     workdirCache.invalidate();
@@ -803,18 +806,18 @@ function App(props) {
    *
    * Also adds the path to the current project.
    */
-  const clone = async (remoteUrl, projectPath, sourceRemoteName = 'origin') => {
+  const clone = async (remoteUrl, projectPath, sourceRemoteName = 'origin', signal) => {
     let context = contextPool.getContext(projectPath);
     let repository;
     if (context.isPresent()) {
       repository = context.getRepository();
-      await repository.clone(remoteUrl, sourceRemoteName);
+      await repository.clone(remoteUrl, sourceRemoteName, signal);
       repository.destroy();
     } else {
       repository = new lib_models_repository(projectPath, undefined, {
         pipelineManager
       });
-      await repository.clone(remoteUrl, sourceRemoteName);
+      await repository.clone(remoteUrl, sourceRemoteName, signal);
     }
     workdirCache.invalidate();
     project.addPath(projectPath);
@@ -827,7 +830,9 @@ function App(props) {
       return solid.createComponent(lib_controllers_rootController, {
         registerCredentialsDialog: open => openCredentialsDialog = open,
         workdirContextPool: contextPool,
-        loginModel: loginModel,
+        get loginModel() {
+          return loginModel();
+        },
         get repository() {
           return activeRepository();
         },

@@ -53,7 +53,7 @@ require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
 require('../patch/builder.js');
-require('../../utils/console.js');
+require('../../../console.js');
 require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');

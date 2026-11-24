@@ -69,7 +69,7 @@ require('./graphql/index.js');
 require('../graphql.web.js');
 require('./hooks/use-comment-translations.js');
 require('./hooks/use-github-client.js');
-require('./utils/console.js');
+require('../console.js');
 require('./views/query-error-view.js');
 require('./views/error-view.js');
 require('./views/github-login-view.js');

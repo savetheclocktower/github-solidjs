@@ -11,7 +11,7 @@ require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
 require('../hooks/use-github-client.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
 require('../atom-environment.js');

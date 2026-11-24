@@ -3,7 +3,7 @@ import remote from '@electron/remote';
 import * as childProcess from 'child_process';
 import { ChildProcess } from 'child_process';
 import { GitProcess, IGitResult } from 'dugite';
-import { CompositeDisposable } from 'event-kit';
+import { CompositeDisposable, Disposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import * as os from 'os';
 import * as path from 'path';
@@ -131,6 +131,11 @@ type GitShellOutStrategyExecOptions = {
   useGpgAtomPrompt?: boolean;
   writeOperation?: boolean;
   beforeRun?(event: BeforeRunEvent): Promise<BeforeRunEvent>;
+  /**
+   * Kills the git process when aborted. The `exec` promise then rejects with
+   * the signal's `reason`.
+   */
+  signal?: AbortSignal;
 };
 
 type ExecuteGitCommandOptions = {
@@ -488,6 +493,29 @@ export default class GitShellOutStrategy {
 
           let expectCancel = false;
 
+          // Unlike a cancelled credential prompt (which resolves), an abort
+          // must reject so that callers don't proceed as if the command
+          // succeeded.
+          const abortSignal = options.signal;
+          let aborted = false;
+          const onAbort = () => {
+            aborted = true;
+            expectCancel = true;
+            void cancel();
+          };
+          if (abortSignal) {
+            if (abortSignal.aborted) {
+              onAbort();
+            } else {
+              abortSignal.addEventListener('abort', onAbort, { once: true });
+              subscriptions.add(
+                new Disposable(() =>
+                  abortSignal.removeEventListener('abort', onAbort)
+                )
+              );
+            }
+          }
+
           if (gitPromptServer) {
             subscriptions.add(
               gitPromptServer.onDidCancel(async ({ handlerPid }) => {
@@ -623,6 +651,11 @@ export default class GitShellOutStrategy {
               console.log(exposeControlCharacters(stderr));
               console.groupEnd();
             }
+          }
+
+          if (aborted) {
+            reject(abortSignal!.reason);
+            return;
           }
 
           if (exitCode !== 0 && !expectCancel) {
@@ -1351,6 +1384,7 @@ export default class GitShellOutStrategy {
       bare?: boolean;
       recursive?: boolean;
       sourceRemoteName?: string;
+      signal?: AbortSignal;
     } = {}
   ) {
     const args = ['clone'];
@@ -1364,7 +1398,8 @@ export default class GitShellOutStrategy {
 
     return this.exec(args, {
       useGitPromptServer: true,
-      writeOperation: true
+      writeOperation: true,
+      signal: options.signal
     });
   }
 

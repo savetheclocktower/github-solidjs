@@ -9,7 +9,7 @@ var lib_containers_currentPullRequestContainer = require('../containers/current-
 var lib_containers_issueishSearchContainer = require('../containers/issueish-search-container.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 var lib_items_reviewsItem = require('../items/reviews-item.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 require('../../index3.js');
 require('./issueish-list-controller.js');
 require('@electron/remote');
@@ -69,7 +69,7 @@ require('../views/create-pull-request-tile.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-IssueishSearch>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[IssueishSearchesController]', {
+const CONSOLE = new lib_utils_console.Console('[IssueishSearchesController]', {
   enabled: DEBUG
 });
 function IssueishSearchesController(props) {

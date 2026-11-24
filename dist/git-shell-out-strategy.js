@@ -171,7 +171,7 @@ class State {
   async init() {
     return unsupportedOperationPromise(this, 'init');
   }
-  async clone(_remoteUrl, _remoteName) {
+  async clone(_remoteUrl, _remoteName, _signal) {
     return unsupportedOperationPromise(this, 'clone');
   }
   destroy() {
@@ -787,6 +787,26 @@ class GitShellOutStrategy {
           cancel
         } = this.executeGitCommand(args, opts, timingMarker);
         let expectCancel = false;
+        // Unlike a cancelled credential prompt (which resolves), an abort
+        // must reject so that callers don't proceed as if the command
+        // succeeded.
+        const abortSignal = options.signal;
+        let aborted = false;
+        const onAbort = () => {
+          aborted = true;
+          expectCancel = true;
+          void cancel();
+        };
+        if (abortSignal) {
+          if (abortSignal.aborted) {
+            onAbort();
+          } else {
+            abortSignal.addEventListener('abort', onAbort, {
+              once: true
+            });
+            subscriptions.add(new eventKit.eventKitExports.Disposable(() => abortSignal.removeEventListener('abort', onAbort)));
+          }
+        }
         if (gitPromptServer) {
           subscriptions.add(gitPromptServer.onDidCancel(async ({
             handlerPid
@@ -899,6 +919,10 @@ class GitShellOutStrategy {
             console.log(exposeControlCharacters(stderr));
             console.groupEnd();
           }
+        }
+        if (aborted) {
+          reject(abortSignal.reason);
+          return;
         }
         if (exitCode !== 0 && !expectCancel) {
           const err = new GitError(`${formattedArgs} exited with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`, {
@@ -1464,7 +1488,8 @@ class GitShellOutStrategy {
     args.push(remoteUrl, this.workingDir ?? '');
     return this.exec(args, {
       useGitPromptServer: true,
-      writeOperation: true
+      writeOperation: true,
+      signal: options.signal
     });
   }
   fetch(remoteName, branchName) {

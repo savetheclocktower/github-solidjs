@@ -9,8 +9,10 @@ export interface AbstractDialogRequest {
     params: Record<string, unknown>;
     accept(...args: unknown[]): void | Promise<void>;
     cancel(): void;
+    signal: AbortSignal;
 }
 export declare class DialogRequest<TParams extends unknown[] = [string]> implements AbstractDialogRequest {
+    #private;
     identifier: DialogRequestIdentifier;
     params: Record<string, unknown>;
     static copy(other: AbstractDialogRequest): DialogRequest<[string]>;
@@ -18,6 +20,7 @@ export declare class DialogRequest<TParams extends unknown[] = [string]> impleme
     accept: (...args: TParams) => void | Promise<void>;
     cancel: () => void | Promise<void>;
     constructor(identifier: DialogRequestIdentifier, params?: Record<string, unknown>);
+    get signal(): AbortSignal;
     onAccept(callback: (...args: TParams) => void | Promise<void>): void;
     onCancel(callback: () => void): void;
     onProgressingAccept(callback: (...args: TParams) => void | Promise<void>): void;
@@ -50,6 +53,7 @@ export declare const DialogRequests: {
         params: {};
         accept: typeof EMPTY_FUNCTION;
         cancel: typeof EMPTY_FUNCTION;
+        signal: AbortSignal;
     };
     init({ dirPath }: {
         dirPath: string;

@@ -7,7 +7,7 @@ var solid = require('../../solid.js');
 var lib_models_issueish = require('../models/issueish.js');
 var lib_accumulators_checkSuitesAccumulator = require('../accumulators/check-suites-accumulator.js');
 var lib_graphql_index = require('../graphql/index.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_issueishListView = require('../views/issueish-list-view.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -64,7 +64,7 @@ require('../views/donut-chart.js');
 require('../views/time-ago.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[IssueishListController]', {
+const CONSOLE = new lib_utils_console.Console('[IssueishListController]', {
   enabled: DEBUG
 });
 // type SearchResult = {

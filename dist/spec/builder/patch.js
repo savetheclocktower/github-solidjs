@@ -3,7 +3,7 @@
 var lib_models_patch_builder = require('../../lib/models/patch/builder.js');
 var lib_models_patch_file = require('../../lib/models/patch/file.js');
 var lib_models_patch_patch = require('../../lib/models/patch/patch.js');
-require('../../lib/utils/console.js');
+require('../../console.js');
 require('../../lib/models/patch/file-patch.js');
 require('atom');
 require('../../helpers.js');

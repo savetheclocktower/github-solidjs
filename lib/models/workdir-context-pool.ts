@@ -17,6 +17,10 @@ export type DidChangeContextsEvent = {
 
 /**
  * Manage a `WorkdirContext` for each open directory.
+ *
+ * This is needed because a Pulsar project can have multiple roots, each of
+ * which may have its own Git repository. For each such root, we find the
+ * local repository and its corresponding remote (if one exists).
  */
 export default class WorkdirContextPool {
   options: WorkdirContextOptions;

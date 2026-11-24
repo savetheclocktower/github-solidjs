@@ -3,6 +3,7 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
+var lib_utils_console = require('../../console.js');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
@@ -52,7 +53,6 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../utils/console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -92,6 +92,7 @@ require('../queries/keys.js');
 require('../items/commit-detail-item.js');
 require('../items/issueish-detail-item.js');
 
+var _DialogRequest_abort;
 const DIALOG_COMPONENTS = {
   null: NullDialog,
   init: lib_views_initDialog,
@@ -111,17 +112,24 @@ class DialogRequest {
     return result;
   }
   constructor(identifier, params = {}) {
+    _DialogRequest_abort.set(this, new AbortController());
     this.isProgressing = false;
     this.accept = lib_helpers.EMPTY_FUNCTION;
     this.cancel = lib_helpers.EMPTY_FUNCTION;
     this.identifier = identifier;
     this.params = params;
   }
+  get signal() {
+    return lib_utils_console.__classPrivateFieldGet(this, _DialogRequest_abort, "f").signal;
+  }
   onAccept(callback) {
     this.accept = callback;
   }
   onCancel(callback) {
-    this.cancel = callback;
+    this.cancel = () => {
+      lib_utils_console.__classPrivateFieldGet(this, _DialogRequest_abort, "f").abort();
+      callback();
+    };
   }
   onProgressingAccept(callback) {
     this.isProgressing = true;
@@ -131,6 +139,7 @@ class DialogRequest {
     return this.params;
   }
 }
+_DialogRequest_abort = new WeakMap();
 function wrapDialogRequest(original, {
   accept
 }) {
@@ -155,13 +164,14 @@ function DialogsController(props) {
         setPendingRequest(request);
         try {
           const result = await request.accept(...args);
-          setPendingRequest(null);
           return result;
         } catch (error) {
+          if (request.signal.aborted) return undefined;
           if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
-          setPendingRequest(null);
           return undefined;
+        } finally {
+          setPendingRequest(null);
         }
       };
     } else {
@@ -170,6 +180,7 @@ function DialogsController(props) {
         try {
           return request.accept(...args);
         } catch (error) {
+          if (request.signal.aborted) return undefined;
           if (!lib_compositeGitStrategy.GitError.is(error)) throw error;
           setRequestErrorTuple([request, error]);
           return undefined;
@@ -205,7 +216,9 @@ const DialogRequests = {
     isProgressing: false,
     params: {},
     accept: lib_helpers.EMPTY_FUNCTION,
-    cancel: lib_helpers.EMPTY_FUNCTION
+    cancel: lib_helpers.EMPTY_FUNCTION,
+    // Never aborted; nothing is ever pending on the null request.
+    signal: new AbortController().signal
   },
   init({
     dirPath

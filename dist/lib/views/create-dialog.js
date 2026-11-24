@@ -49,7 +49,7 @@ require('./repository-home-selection-view.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-github-client.js');
-require('../utils/console.js');
+require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');
 require('./github-login-view.js');

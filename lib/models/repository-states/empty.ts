@@ -12,8 +12,8 @@ export default class Empty extends State {
     return this.transitionTo('Initializing');
   }
 
-  clone(remoteUrl: string, sourceRemoteName: string) {
-    return this.transitionTo('Cloning', remoteUrl, sourceRemoteName);
+  clone(remoteUrl: string, sourceRemoteName: string, signal?: AbortSignal) {
+    return this.transitionTo('Cloning', remoteUrl, sourceRemoteName, signal);
   }
 
   showGitTabInit() {

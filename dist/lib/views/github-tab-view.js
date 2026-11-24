@@ -6,7 +6,7 @@ var lib_containers_githubTabHeaderContainer = require('../containers/github-tab-
 var lib_containers_remoteContainer = require('../containers/remote-container.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 var lib_views_githubBlankNolocal = require('./github-blank-nolocal.js');
 var lib_views_githubBlankUninitialized = require('./github-blank-uninitialized.js');
 var lib_views_githubLoginView = require('./github-login-view.js');
@@ -136,7 +136,7 @@ web.delegateEvents(["click"]);
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[GitHubTabView]', {
+const CONSOLE = new lib_utils_console.Console('[GitHubTabView]', {
   enabled: DEBUG
 });
 function GitHubTabView(props) {

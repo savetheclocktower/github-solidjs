@@ -28,9 +28,13 @@ export default class Loading extends State {
     await this.repository.init();
   }
 
-  async clone(remoteUrl: string) {
+  async clone(
+    remoteUrl: string,
+    sourceRemoteName?: string,
+    signal?: AbortSignal
+  ) {
     await this.getLoadPromise();
-    await this.repository.clone(remoteUrl);
+    await this.repository.clone(remoteUrl, sourceRemoteName, signal);
   }
 
   showGitTabLoading() {

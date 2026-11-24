@@ -6,7 +6,7 @@ var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 require('../../solid.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
 require('../atom-environment.js');

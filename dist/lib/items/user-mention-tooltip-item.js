@@ -11,7 +11,7 @@ var lib_queries_keys = require('../queries/keys.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../atom-environment.js');
 require('../views/error-view.js');

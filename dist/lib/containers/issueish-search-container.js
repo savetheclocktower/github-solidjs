@@ -7,7 +7,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
-var lib_utils_console = require('../utils/console.js');
+var lib_utils_console = require('../../console.js');
 require('@electron/remote');
 require('../models/issueish.js');
 require('../../moment.js');
@@ -63,7 +63,7 @@ require('../views/donut-chart.js');
 require('../views/time-ago.js');
 
 const DEBUG = true;
-const CONSOLE = new lib_utils_console('[IssueishSearchContainer]', {
+const CONSOLE = new lib_utils_console.Console('[IssueishSearchContainer]', {
   enabled: DEBUG
 });
 const QUERY = lib_graphql_index.graphql(`

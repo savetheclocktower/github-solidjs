@@ -76,11 +76,12 @@ export interface RootControllerProps {
   resolutionProgress: ResolutionProgress;
   statusBar: IStatusBar;
 
-  initialize: (root: string) => Promise<void>;
+  initialize: (root: string, signal?: AbortSignal) => Promise<void>;
   clone: (
     remoteUrl: string,
     projectPath: string,
-    sourceRemoteName?: string
+    sourceRemoteName?: string,
+    signal?: AbortSignal
   ) => Promise<void>;
 
   switchboard: Switchboard;
@@ -181,7 +182,7 @@ export default function RootController(props: RootControllerProps) {
 
     const dialogRequest = DialogRequests.init({ dirPath: dirPath! });
     dialogRequest.onProgressingAccept(async (chosenPath) => {
-      await props.initialize(chosenPath);
+      await props.initialize(chosenPath, dialogRequest.signal);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -194,7 +195,7 @@ export default function RootController(props: RootControllerProps) {
     const clone = props.clone;
     dialogRequest.onProgressingAccept(
       async (url: string, chosenPath: string) => {
-        await clone(url, chosenPath);
+        await clone(url, chosenPath, undefined, dialogRequest.signal);
         closeDialog();
       }
     );

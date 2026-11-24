@@ -43,7 +43,7 @@ require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
 require('../patch/builder.js');
-require('../../utils/console.js');
+require('../../../console.js');
 require('../patch/file-patch.js');
 require('../patch/patch.js');
 require('../patch/hunk.js');
@@ -60,17 +60,26 @@ require('./cache/keys.js');
  * Git is asynchronously cloning a repository into this working directory.
  */
 class Cloning extends lib_compositeGitStrategy.State {
-  constructor(repository, remoteUrl, sourceRemoteName) {
+  constructor(repository, remoteUrl, sourceRemoteName, signal) {
     super(repository);
     this.remoteUrl = remoteUrl;
     this.sourceRemoteName = sourceRemoteName;
+    this.signal = signal;
   }
   async start() {
     await index.fs.mkdirs(this.workdir());
-    await this.doClone(this.remoteUrl, {
-      recursive: true,
-      sourceRemoteName: this.sourceRemoteName
-    });
+    try {
+      await this.doClone(this.remoteUrl, {
+        recursive: true,
+        sourceRemoteName: this.sourceRemoteName,
+        signal: this.signal
+      });
+    } catch (error) {
+      // When killed, `git clone` removes what it wrote, leaving the directory
+      // as it was. Go back to `Empty` so the repository isn't stuck here.
+      if (this.signal?.aborted) await this.transitionTo('Empty');
+      throw error;
+    }
     await this.transitionTo('Loading');
   }
   showGitTabLoading() {

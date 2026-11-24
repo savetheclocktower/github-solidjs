@@ -11,7 +11,7 @@ var solid = require('../../solid.js');
 require('../../graphql.web.js');
 require('../../index3.js');
 require('../hooks/use-github-client.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../../web.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');

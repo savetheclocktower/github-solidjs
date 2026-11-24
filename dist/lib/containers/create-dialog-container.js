@@ -47,7 +47,7 @@ require('../views/directory-select.js');
 require('@electron/remote');
 require('../views/remote-configuration-view.js');
 require('../../graphql.web.js');
-require('../utils/console.js');
+require('../../console.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');

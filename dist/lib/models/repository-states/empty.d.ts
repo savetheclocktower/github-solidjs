@@ -5,6 +5,6 @@ import State from './state';
 export default class Empty extends State {
     isEmpty(): boolean;
     init(): Promise<void>;
-    clone(remoteUrl: string, sourceRemoteName: string): Promise<void>;
+    clone(remoteUrl: string, sourceRemoteName: string, signal?: AbortSignal): Promise<void>;
     showGitTabInit(): boolean;
 }
