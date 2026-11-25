@@ -128,7 +128,7 @@ function GitTabView(rawProps) {
   const isLoading = () => {
     return props.isLoading || props.repository.showGitTabLoading();
   };
-  const classNames = () => index.classnames('github-Git', {
+  const classNames = () => index.cx('github-Git', {
     'is-empty': isEmpty(),
     'is-loading': !isEmpty() && isLoading()
   });

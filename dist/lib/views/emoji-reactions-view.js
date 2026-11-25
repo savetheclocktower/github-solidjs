@@ -10,8 +10,8 @@ var lib_controllers_reactionPickerController = require('../controllers/reaction-
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 require('../../_commonjsHelpers.js');
-require('atom');
 require('../atom-environment.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -105,7 +105,7 @@ function EmojiReactionsView(props) {
         const emoji = lib_helpers.reactionTypeToEmoji[group.content];
         if (!emoji) return null;
         if (group.reactors.totalCount === 0) return null;
-        const className = index.classnames('github-EmojiReactions-group', 'btn', group.content.toLowerCase(), {
+        const className = index.cx('github-EmojiReactions-group', 'btn', group.content.toLowerCase(), {
           selected: group.viewerHasReacted
         });
         const toggle = !group.viewerHasReacted ? () => props.addReaction(group.content) : () => props.removeReaction(group.content);

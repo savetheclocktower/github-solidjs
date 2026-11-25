@@ -2,12 +2,12 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
+var solid = require('../../solid.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_mutations_addReaction = require('../mutations/add-reaction.js');
 var lib_mutations_removeReaction = require('../mutations/remove-reaction.js');
 var lib_views_emojiReactionsView = require('../views/emoji-reactions-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
-var solid = require('../../solid.js');
 require('../../graphql.web.js');
 require('../../index3.js');
 require('../hooks/use-github-client.js');
@@ -16,9 +16,9 @@ require('../../web.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../atom/tooltip.js');
-require('atom');
 require('../atom-environment.js');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -55,23 +55,41 @@ function EmojiReactionsController(props) {
   const addReactionMutation = lib_mutations_addReaction();
   const removeReactionMutation = lib_mutations_removeReaction();
   const reportQueryError = lib_views_queryErrorView.useReportQueryError();
-  const reactable = () => lib_graphql_index.readFragment(EMOJI_REACTIONS_CONTROLLER_REACTABLE, props.reactable);
+  // The mutations return the subject's updated reaction groups. Relay merged
+  // those into its store; here, keep them locally until the reactable itself
+  // is refetched (a new `props.reactable` replaces them).
+  const [updatedGroups, setUpdatedGroups] = solid.createSignal(null);
+  solid.createEffect(solid.on(() => props.reactable, () => setUpdatedGroups(null), {
+    defer: true
+  }));
+  const reactable = () => {
+    const base = lib_graphql_index.readFragment(EMOJI_REACTIONS_CONTROLLER_REACTABLE, props.reactable);
+    const groups = updatedGroups();
+    return groups ? {
+      ...base,
+      reactionGroups: groups
+    } : base;
+  };
   const addReaction = async content => {
     try {
-      await addReactionMutation.mutateAsync({
+      const result = await addReactionMutation.mutateAsync({
         subjectId: reactable().id,
         content
       });
+      const groups = result.addReaction?.subject?.reactionGroups;
+      if (groups) setUpdatedGroups(() => groups);
     } catch (err) {
       reportQueryError('Unable to add reaction emoji', err);
     }
   };
   const removeReaction = async content => {
     try {
-      await removeReactionMutation.mutateAsync({
+      const result = await removeReactionMutation.mutateAsync({
         subjectId: reactable().id,
         content
       });
+      const groups = result.removeReaction?.subject?.reactionGroups;
+      if (groups) setUpdatedGroups(() => groups);
     } catch (err) {
       reportQueryError('Unable to remove reaction emoji', err);
     }

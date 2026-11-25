@@ -7,8 +7,8 @@ var lib_atom_keystroke = require('../atom/keystroke.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
-require('atom');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -34,7 +34,7 @@ function stopPropagation(e) {
   e.stopPropagation();
 }
 function HunkHeaderView(props) {
-  let rootClassNames = () => index.classnames('github-HunkHeaderView', {
+  let rootClassNames = () => index.cx('github-HunkHeaderView', {
     'github-HunkHeaderView--isSelected': props.isSelected,
     'github-HunkHeaderView--isHunkMode': props.selectionMode === 'hunk'
   });

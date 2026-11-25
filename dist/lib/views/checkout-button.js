@@ -85,7 +85,7 @@ function CheckoutButton(props) {
       current: 'current'
     })}`;
   }
-  let classNames = index.classnames(extraClassNames, 'btn', 'btn-primary', 'checkoutButton', disabledStateClassName);
+  let classNames = index.cx(extraClassNames, 'btn', 'btn-primary', 'checkoutButton', disabledStateClassName);
   return (() => {
     var _el$ = _tmpl$();
     _el$.$$click = () => props.checkoutOperation.run();

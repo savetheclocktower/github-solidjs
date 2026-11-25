@@ -44,7 +44,7 @@ const MUTATION = lib_graphql_index.graphql(`
         reactionGroups {
           content
           viewerHasReacted
-          users {
+          reactors {
             totalCount
           }
         }

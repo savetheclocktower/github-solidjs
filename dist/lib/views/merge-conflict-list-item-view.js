@@ -42,10 +42,10 @@ function MergeConflictListItemView(props) {
   const fileStatus = () => lib_helpers.getClassNameForStatus(local.mergeConflict.status.file);
   const oursStatus = () => lib_helpers.getClassNameForStatus(local.mergeConflict.status.ours);
   const theirsStatus = () => lib_helpers.getClassNameForStatus(local.mergeConflict.status.theirs);
-  const itemClassNames = () => index.classnames('github-MergeConflictListView-item', `is-${fileStatus()}`, {
+  const itemClassNames = () => index.cx('github-MergeConflictListView-item', `is-${fileStatus()}`, {
     'is-selected': local.selected
   });
-  const statusClassNames = () => index.classnames('github-FilePatchListView-icon', 'icon', `icon-diff-${fileStatus()}`, `status-${fileStatus()}`);
+  const statusClassNames = () => index.cx('github-FilePatchListView-icon', 'icon', `icon-diff-${fileStatus()}`, `status-${fileStatus()}`);
   return (() => {
     var _el$ = _tmpl$3(),
       _el$2 = _el$.firstChild,

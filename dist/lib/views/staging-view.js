@@ -199,13 +199,13 @@ function StagingView(rawProps) {
   solid.createEffect(solid.on(isPopulated, (now, before) => {
     if (now && !before) syncWithWorkspace();
   }));
-  let classNames = () => index$1.classnames('github-StagingView', {
+  let classNames = () => index$1.cx('github-StagingView', {
     [`${selection()?.getActiveListKey() ?? ''}-changes-focused`]: !!selection(),
     'github-StagingView--busy': props.stagingOperationInProgress
   });
-  let unstagedChangesClassNames = () => index$1.classnames('github-StagingView-group', 'github-UnstagedChanges', getFocusClass('unstaged'));
-  let mergeConflictsClassNames = () => index$1.classnames('github-StagingView-group', 'github-MergeConflictPaths', getFocusClass('conflicts'));
-  let stagedChangesClassNames = () => index$1.classnames('github-StagingView-group', 'github-StagedChanges', getFocusClass('staged'));
+  let unstagedChangesClassNames = () => index$1.cx('github-StagingView-group', 'github-UnstagedChanges', getFocusClass('unstaged'));
+  let mergeConflictsClassNames = () => index$1.cx('github-StagingView-group', 'github-MergeConflictPaths', getFocusClass('conflicts'));
+  let stagedChangesClassNames = () => index$1.cx('github-StagingView-group', 'github-StagedChanges', getFocusClass('staged'));
   let unstagedChanges = () => truncatedLists().unstagedChanges;
   let stagedChanges = () => truncatedLists().stagedChanges;
   let mergeConflicts = () => truncatedLists().mergeConflicts;

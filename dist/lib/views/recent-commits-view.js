@@ -55,7 +55,7 @@ function RecentCommitView(props) {
     }
     return props.isSelected;
   }, false);
-  let classNames = () => index$1.classnames('github-RecentCommit', {
+  let classNames = () => index$1.cx('github-RecentCommit', {
     'most-recent': props.isMostRecent,
     'is-selected': props.isSelected
   });

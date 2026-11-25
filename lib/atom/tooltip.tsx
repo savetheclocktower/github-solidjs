@@ -44,27 +44,6 @@ const VERBATIM_OPTION_PROPS: Array<keyof NativeTooltipProps> = [
   'keyBindingTarget'
 ];
 
-// manager: PropTypes.object.isRequired,
-// target: RefHolderPropType.isRequired,
-// title: PropTypes.oneOfType([
-//   PropTypes.string,
-//   PropTypes.func,
-// ]),
-// html: PropTypes.bool,
-// className: PropTypes.string,
-// placement: PropTypes.oneOfType([
-//   PropTypes.string,
-//   PropTypes.func,
-// ]),
-// trigger: PropTypes.oneOf(['hover', 'click', 'focus', 'manual']),
-// showDelay: PropTypes.number,
-// hideDelay: PropTypes.number,
-// keyBindingCommand: PropTypes.string,
-// keyBindingTarget: PropTypes.element,
-// children: PropTypes.element,
-// itemHolder: RefHolderPropType,
-// tooltipHolder: RefHolderPropType,
-
 interface TooltipPropsExtra {
   target?: HTMLElement;
   showDelay?: number;
@@ -79,6 +58,10 @@ type TooltipProps = TooltipPropsExtra & NativeTooltipProps;
 
 export default function Tooltip(rawProps: TooltipProps) {
   const { tooltips: manager } = useAtom();
+  // Whether this tooltip has custom content. Checked once without reading
+  // `children`; in Solid, reading `props.children` builds the content, but the
+  // content is already built once in the `Portal` below.
+  const hasChildren = 'children' in rawProps;
   let props = mergeProps(
     {
       getItemComponent: EMPTY_FUNCTION
@@ -86,15 +69,14 @@ export default function Tooltip(rawProps: TooltipProps) {
     rawProps
   );
 
-  let tipSub = new Disposable();
-
   let node = document.createElement('div');
   node.classList.add('react-atom-tooltip');
 
-  const setupTooltip = () => {
-    if (!props.target) return new Disposable();
-    const [verbatimOptionProps] = splitProps(props, VERBATIM_OPTION_PROPS);
-    let options: Partial<AllTooltipOptions> = verbatimOptionProps;
+  const [verbatimOptionProps] = splitProps(props, VERBATIM_OPTION_PROPS);
+
+  createEffect(() => {
+    if (!props.target) return;
+    let options: Partial<AllTooltipOptions> = { ...verbatimOptionProps };
     if (props.class !== undefined) {
       options.class = props.class;
     }
@@ -109,25 +91,16 @@ export default function Tooltip(rawProps: TooltipProps) {
         hide: props.hideDelay ?? delayDefaults.hide
       };
     }
-    if (props.children) {
+    if (hasChildren) {
       options.item = node;
     }
-    return manager.add(props.target, options);
-  };
-
-  createEffect(() => {
-    tipSub.dispose();
-    if (props.target === null) return;
-    tipSub = setupTooltip();
-    if (props.ref) {
-      assignRef(props.ref, tipSub);
-    }
+    let sub = manager.add(props.target, options);
+    if (props.ref) assignRef(props.ref, sub);
+    onCleanup(() => sub.dispose());
   });
 
-  onCleanup(() => tipSub.dispose());
-
   return (
-    <Show when={!!props.children}>
+    <Show when={hasChildren}>
       <Portal mount={node}>{props.children}</Portal>
     </Show>
   );

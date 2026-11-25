@@ -125,8 +125,9 @@ export declare const EMOJI_REACTIONS_CONTROLLER_REACTABLE: import("gql.tada").Ta
     on: "Reactable";
     masked: false;
 }>;
+export type Reactable = FragmentOf<typeof EMOJI_REACTIONS_CONTROLLER_REACTABLE>;
 interface EmojiReactionsControllerProps {
-    reactable: FragmentOf<typeof EMOJI_REACTIONS_CONTROLLER_REACTABLE>;
+    reactable: Reactable;
 }
 export default function EmojiReactionsController(props: EmojiReactionsControllerProps): import("solid-js").JSX.Element;
 export {};

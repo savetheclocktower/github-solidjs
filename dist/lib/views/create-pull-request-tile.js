@@ -47,7 +47,7 @@ function CreatePullRequestTile(props) {
   const hasUpstreamBranch = () => {
     return props.branches.getHeadBranch().getUpstream().isPresent();
   };
-  const classNames = () => index.classnames('github-CreatePullRequestTile-message');
+  const classNames = () => index.cx('github-CreatePullRequestTile-message');
   const createPrMessage = () => {
     if (props.pushInProgress) {
       return 'Pushing…';

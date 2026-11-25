@@ -100,7 +100,7 @@ function BareDecoration(rawProps) {
     node = document.createElement('div');
   }
   solid.createEffect(solid.on(() => props.class, newClass => {
-    if (node) node.className = index.classnames('react-atom-decoration', newClass);
+    if (node) node.className = index.cx('react-atom-decoration', newClass);
   }));
   const createDecoration = (editor, decorateMethod, target, opts) => {
     decoration?.value.destroy();

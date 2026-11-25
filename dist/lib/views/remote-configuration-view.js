@@ -31,8 +31,8 @@ require('../atom-environment.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<details class="github-RemoteConfiguration-details block"><main><div class="github-RemoteConfiguration-protocol block"><span class=github-RemoteConfiguration-protocolHeading>Protocol:</span><label>HTTPS</label><label>SSH</label></div><div class="github-RemoteConfiguration-sourceRemote block"><label class=input-label>Source remote name:`);
 function RemoteConfigurationView(props) {
-  const httpsClassNames = () => index.classnames('github-RemoteConfiguration-protocolOption', 'github-RemoteConfiguration-protocolOption--https', 'input-label');
-  const sshClassNames = () => index.classnames('github-RemoteConfiguration-protocolOption', 'github-RemoteConfiguration-protocolOption--ssh', 'input-label');
+  const httpsClassNames = () => index.cx('github-RemoteConfiguration-protocolOption', 'github-RemoteConfiguration-protocolOption--https', 'input-label');
+  const sshClassNames = () => index.cx('github-RemoteConfiguration-protocolOption', 'github-RemoteConfiguration-protocolOption--ssh', 'input-label');
   const handleProtocolChange = event => {
     if (!(event.target instanceof HTMLInputElement)) return;
     props.didChangeProtocol(event.target.value);

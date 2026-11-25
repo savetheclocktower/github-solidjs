@@ -5,9 +5,9 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 require('../../_commonjsHelpers.js');
-require('atom');
 require('../atom-environment.js');
 require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -31,7 +31,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<span class=secondary><span>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div>`);
 function getIconClass(icon, animation) {
   if (!icon) return '';
-  return index.classnames('github-PushPull-icon', 'icon', `icon-${icon}`, {
+  return index.cx('github-PushPull-icon', 'icon', `icon-${icon}`, {
     [`animate-${animation}`]: !!animation
   });
 }
@@ -173,7 +173,7 @@ function PushPullView(rawProps) {
     }
     return null;
   });
-  const classNames = () => index.classnames('github-PushPull', 'inline-block', {
+  const classNames = () => index.cx('github-PushPull', 'inline-block', {
     'github-branch-detached': isDetached()
   });
   return (() => {

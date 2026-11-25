@@ -42,7 +42,7 @@ function ReactionPickerView(props) {
         if (emojiIndex >= CONTENT_TYPES.length) break;
         let content = CONTENT_TYPES[emojiIndex];
         let toggle = !viewerReactedSet().has(content) ? () => props.addReactionAndClose(content) : () => props.removeReactionAndClose(content);
-        const className = index.classnames('github-ReactionPicker-reaction', 'btn', {
+        const className = index.cx('github-ReactionPicker-reaction', 'btn', {
           selected: viewerReactedSet().has(content)
         });
         emojiButtons.push((() => {

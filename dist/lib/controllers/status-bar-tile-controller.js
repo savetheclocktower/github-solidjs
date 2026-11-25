@@ -4,10 +4,13 @@ var web = require('../../web.js');
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
+var lib_views_branchMenuView = require('../views/branch-menu-view.js');
 var lib_views_branchView = require('../views/branch-view.js');
 var lib_views_changedFilesCountView = require('../views/changed-files-count-view.js');
+var lib_views_githubTileView = require('../views/github-tile-view.js');
 var lib_views_pushPullView = require('../views/push-pull-view.js');
 require('../atom-environment.js');
 require('atom');
@@ -30,8 +33,39 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../../index2.js');
+require('../atom/atom-text-editor.js');
+require('../../git-shell-out-strategy.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('../git-temp-dir.js');
+require('../models/patch/file.js');
+require('../views/git-timings-view.js');
 require('../atom/octicon.js');
-require('../atom/tooltip.js');
+require('../worker-manager.js');
+require('electron');
+require('querystring');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../../console.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/endpoint.js');
+require('../models/repository-states/cache/keys.js');
 
 async function getChangedFilesCount(repository) {
   let statuses = await repository.getStatusesForChangedFiles();
@@ -109,18 +143,14 @@ function StatusBarTileController(rawProps) {
       });
     };
   };
-  const [_branchView, setBranchView] = solid.createSignal();
-  const [data] = solid.createResource(() => repoLoaded() ? props.repository : false, repository => fetchData(repository));
-  // const checkout = (
-  //   branchName: string,
-  //   options: {
-  //     createNew?: boolean;
-  //     startPoint?: string;
-  //     track?: boolean;
-  //   } = {}
-  // ) => {
-  //   return props.repository.checkout(branchName, options);
-  // };
+  const checkout = (branchName, options = {}) => {
+    return props.repository.checkout(branchName, options);
+  };
+  const [branchView, setBranchView] = solid.createSignal();
+  const [data] = lib_hooks_useModelValue.useModelResource(() => repoLoaded() ? props.repository : null, fetchData);
+  solid.createEffect(() => {
+    console.log('[StatusBarTileController] Changed data to', data());
+  });
   const os = solid.createMemo(() => {
     const operationStates = props.repository.getOperationStates();
     return {
@@ -171,6 +201,23 @@ function StatusBarTileController(rawProps) {
             get currentBranch() {
               return data().currentBranch;
             }
+          }), solid.createComponent(lib_atom_tooltip, {
+            get target() {
+              return branchView();
+            },
+            trigger: "click",
+            "class": "github-StatusBarTileController-tooltipMenu",
+            get children() {
+              return solid.createComponent(lib_views_branchMenuView, {
+                checkout: checkout,
+                get branches() {
+                  return data().branches;
+                },
+                get currentBranch() {
+                  return data().currentBranch;
+                }
+              });
+            }
           }), solid.createComponent(lib_views_pushPullView, {
             get isSyncing() {
               return os().fetchInProgress || os().pullInProgress || os().pushInProgress;
@@ -209,6 +256,10 @@ function StatusBarTileController(rawProps) {
               return data().originExists;
             }
           })];
+        }
+      }), solid.createComponent(lib_views_githubTileView, {
+        get didClick() {
+          return props.toggleGithubTab;
         }
       }), solid.createComponent(lib_views_changedFilesCountView, {
         get didClick() {

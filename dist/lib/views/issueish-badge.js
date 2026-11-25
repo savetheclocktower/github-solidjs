@@ -24,7 +24,7 @@ function IssueishBadge(props) {
     return group[props.state] ?? 'question';
   };
   let [_, otherProps] = solid.splitProps(props, ['type', 'class', 'state']);
-  let classNames = () => index.classnames(props.class ?? '', 'github-IssueishBadge', props.state.toLowerCase());
+  let classNames = () => index.cx(props.class ?? '', 'github-IssueishBadge', props.state.toLowerCase());
   return (() => {
     var _el$ = _tmpl$();
     web.spread(_el$, solid.mergeProps({

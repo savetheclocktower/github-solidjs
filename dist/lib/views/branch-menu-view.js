@@ -5,7 +5,6 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
-var lib_atomEnvironment = require('../atom-environment.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
 require('../../_commonjsHelpers.js');
@@ -27,6 +26,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('../atom-environment.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -67,9 +67,6 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div>`),
 function BranchMenuView(props) {
   let [createNew, setCreateNew] = solid.createSignal(false);
   let [checkedOutBranch, setCheckedOutBranch] = solid.createSignal(null);
-  const {
-    commands
-  } = lib_atomEnvironment.useAtom();
   let refEditorElement;
   const didSelectItem = async event => {
     if (!lib_helpers.eventHasTargetValue(event)) return;
@@ -123,13 +120,13 @@ function BranchMenuView(props) {
     return props.currentBranch.isDetached() ? 'detached' : props.currentBranch.getName();
   };
   const disableControls = () => !!checkedOutBranch();
-  let branchEditorClassNames = () => index.classnames('github-BranchMenuView-item', 'github-BranchMenuView-editor', {
+  let branchEditorClassNames = () => index.cx('github-BranchMenuView-item', 'github-BranchMenuView-editor', {
     hidden: !createNew()
   });
-  const branchSelectListClassNames = () => index.classnames('github-BranchMenuView-item', 'github-BranchMenuView-select', 'input-select', {
+  const branchSelectListClassNames = () => index.cx('github-BranchMenuView-item', 'github-BranchMenuView-select', 'input-select', {
     hidden: !!createNew()
   });
-  const iconClassNames = () => index.classnames('github-BranchMenuView-item', 'icon', {
+  const iconClassNames = () => index.cx('github-BranchMenuView-item', 'icon', {
     'icon-git-branch': !disableControls(),
     'icon-sync': disableControls()
   });

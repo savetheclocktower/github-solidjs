@@ -45,10 +45,10 @@ function FilePatchListItemView(rawProps) {
     solid.onCleanup(() => sub.dispose());
   });
   const status = () => lib_helpers.getClassNameForStatus(local.filePatch.status);
-  const rootClassNames = () => index.classnames('github-FilePatchListView-item', `is-${status()}`, {
+  const rootClassNames = () => index.cx('github-FilePatchListView-item', `is-${status()}`, {
     'is-selected': local.selected
   });
-  const iconClassNames = () => index.classnames('github-FilePatchListView-icon', 'icon', `icon-diff-${status()}`, `status-${status()}`);
+  const iconClassNames = () => index.cx('github-FilePatchListView-icon', 'icon', `icon-diff-${status()}`, `status-${status()}`);
   return (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild,

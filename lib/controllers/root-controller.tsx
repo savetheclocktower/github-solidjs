@@ -80,7 +80,7 @@ export interface RootControllerProps {
   workdirContextPool: WorkdirContextPool;
   repository: Repository;
   resolutionProgress: ResolutionProgress;
-  statusBar: IStatusBar;
+  statusBar?: IStatusBar;
 
   initialize: (root: string, signal?: AbortSignal) => Promise<void>;
   clone: (
@@ -757,11 +757,16 @@ export default function RootController(props: RootControllerProps) {
     return props.workdirContextPool.onDidChangePoolContexts(callback);
   };
 
-  const onConsumeStatusBar = (_statusBar: IStatusBar) => {
-    // statusBar?.disableGitInfoTile?.();
+  // Hide the status bar's built-in git tile; ours replaces it.
+  // `onConsumeStatusBar` runs every time a tile is (re)created, and the
+  // built-in tile's `destroy` isn't idempotent (a second call removes an
+  // unrelated tile), so do this only once per status bar.
+  const disabledGitInfoFor = new WeakSet<IStatusBar>();
+  const onConsumeStatusBar = (statusBar: IStatusBar) => {
+    if (disabledGitInfoFor.has(statusBar)) return;
+    disabledGitInfoFor.add(statusBar);
+    statusBar.disableGitInfoTile?.();
   };
-
-  CONSOLE.warn(tag, 'About to return JSX!', performance.now());
 
   return (
     <>

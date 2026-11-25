@@ -4,9 +4,8 @@ import { createSignal, For, Show } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
-import { useAtom } from '../atom-environment';
 
-import Branch from '../models/branch';
+import { AbstractBranch } from '../models/branch';
 import BranchSet from '../models/branch-set';
 
 import { GitError } from '../git-shell-out-strategy';
@@ -14,7 +13,7 @@ import { eventHasTargetValue } from '../helpers';
 
 interface BranchMenuViewProps {
   branches: BranchSet;
-  currentBranch: Branch;
+  currentBranch: AbstractBranch;
   checkout?(branchName: string, options: unknown): unknown;
 }
 
@@ -23,7 +22,6 @@ export default function BranchMenuView(props: BranchMenuViewProps) {
   let [checkedOutBranch, setCheckedOutBranch] = createSignal<string | null>(
     null
   );
-  const { commands } = useAtom();
   let refEditorElement: TextEditorElement | undefined;
 
   const didSelectItem = async (event: Event) => {

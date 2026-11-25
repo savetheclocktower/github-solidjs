@@ -10,7 +10,7 @@ const MUTATION = graphql(`
         reactionGroups {
           content
           viewerHasReacted
-          users {
+          reactors {
             totalCount
           }
         }

@@ -232,7 +232,7 @@ function MultiFilePatchView(rawProps) {
   solid.onCleanup(() => willUpdateSub.dispose());
   const didUpdateSub = solid.untrack(() => props.onDidUpdatePatch(handleDidUpdatePatch));
   solid.onCleanup(() => didUpdateSub.dispose());
-  const rootClassNames = () => index.classnames('github-FilePatchView', {
+  const rootClassNames = () => index.cx('github-FilePatchView', {
     [`github-FilePatchView--${props.stagingStatus}`]: props.stagingStatus,
     'github-FilePatchView--blank': !props.multiFilePatch.anyPresent(),
     'github-FilePatchView--hunkMode': props.selectionMode === 'hunk'
@@ -884,8 +884,8 @@ function MultiFilePatchView(rawProps) {
                   const atEnd = filePatch.getStartRange().start.isEqual(props.multiFilePatch.getBuffer().getEndPosition());
                   return isEmpty && atEnd ? 'after' : 'before';
                 };
-                let symlinkRemovedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
-                let symlinkAddedClassNames = index.classnames('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
+                let symlinkRemovedClassNames = index.cx('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--removed');
+                let symlinkAddedClassNames = index.cx('github-FilePatchView-metaDiff', 'github-FilePatchView-metaDiff--fullWidth', 'github-FilePatchView-metaDiff--added');
                 const showDiff = () => props.multiFilePatch.expandFilePatch(filePatch);
                 const oldSymlink = () => filePatch.getOldSymlink();
                 const newSymlink = () => filePatch.getNewSymlink();

@@ -106,7 +106,7 @@ function ActionableReviewView(rawProps) {
   };
   const [refEditor, setRefEditor] = solid.createSignal();
   const buffer = new atom$1.TextBuffer();
-  const editorClassNames = () => index.classnames('github-Review-editable', {
+  const editorClassNames = () => index.cx('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting
   });
   const [root, setRoot] = solid.createSignal();

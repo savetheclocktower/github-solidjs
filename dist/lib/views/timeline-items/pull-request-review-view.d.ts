@@ -5,10 +5,6 @@ export declare const PULL_REQUEST_REVIEW_VIEW_ITEM: import("gql.tada").TadaDocum
         login: string;
         avatarUrl: string;
     } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
         __typename?: "Mannequin" | undefined;
         login: string;
         avatarUrl: string;
@@ -20,8 +16,12 @@ export declare const PULL_REQUEST_REVIEW_VIEW_ITEM: import("gql.tada").TadaDocum
         __typename?: "User" | undefined;
         login: string;
         avatarUrl: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
+        login: string;
+        avatarUrl: string;
     } | null;
-    state: "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED" | "PENDING";
+    state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
     bodyHTML: string;
     submittedAt: string | null;
     comments: {

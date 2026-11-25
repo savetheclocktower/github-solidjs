@@ -4,6 +4,8 @@ import { JSX } from 'solid-js/jsx-runtime';
 
 import Octicon from '../atom/octicon';
 
+import EmojiReactionsController from '../controllers/emoji-reactions-controller';
+
 import { RCAReviewComment } from '../accumulators/review-threads-accumulator';
 import { GHOST_USER } from '../helpers';
 import { ActionMethods } from '../types/action-methods';
@@ -96,11 +98,7 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
             html={comment.bodyHTML}
             switchToIssueish={switchToIssueish}
           />
-          {/* TODO */}
-          {/* <EmojiReactionsController
-            reactable={comment}
-            tooltips={props.tooltips}
-          /> */}
+          <EmojiReactionsController reactable={comment} />
         </div>
       </div>
     );

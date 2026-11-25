@@ -25,22 +25,32 @@ require('../models/author.js');
 
 function StatusBar(rawProps) {
   const props = solid.mergeProps({
-    onConsumeStatusBar: lib_helpers.EMPTY_FUNCTION
+    onConsumeStatusBar: lib_helpers.EMPTY_FUNCTION,
+    side: 'right',
+    priority: -50
   }, rawProps);
   const node = document.createElement('div');
   node.classList.add('github-status-bar');
-  let tile;
-  const consumeStatusBar = () => {
-    if (tile) return;
-    if (!props.statusBar) return;
-    tile = props.statusBar.addRightTile({
+  // The status bar service usually arrives after this component mounts
+  // (Pulsar connects services after `activate`), so add the tile whenever a
+  // status bar shows up. Changing the side or priority moves the tile.
+  solid.createEffect(() => {
+    const statusBar = props.statusBar;
+    if (!statusBar) return;
+    const options = {
       item: node,
-      priority: -50
-    });
-    props.onConsumeStatusBar(props.statusBar);
-  };
-  solid.onCleanup(() => tile?.destroy());
-  solid.onMount(() => consumeStatusBar());
+      priority: props.priority
+    };
+    const tile = props.position === 'left' ? statusBar.addLeftTile(options) : statusBar.addRightTile(options);
+    solid.untrack(() => props.onConsumeStatusBar(statusBar));
+    solid.onCleanup(() => tile.destroy());
+  });
+  solid.createEffect(() => {
+    if (props.class) {
+      node.classList.add(props.class);
+      solid.onCleanup(() => node.classList.remove(props.class));
+    }
+  });
   return solid.createComponent(web.Portal, {
     mount: node,
     get children() {

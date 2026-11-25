@@ -2076,7 +2076,7 @@ function PullRequestDetailView(props) {
     event.preventDefault();
     refresher?.refreshNow(true);
   };
-  const refreshButtonClassNames = () => index.classnames('github-IssueishDetailView-headerRefreshButton', {
+  const refreshButtonClassNames = () => index.cx('github-IssueishDetailView-headerRefreshButton', {
     refreshing: props.isRefreshing
   });
   return (() => {

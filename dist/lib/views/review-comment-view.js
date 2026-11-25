@@ -3,15 +3,28 @@
 var web = require('../../web.js');
 var index = require('../../index2.js');
 var lib_atom_octicon = require('../atom/octicon.js');
+var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_helpers = require('../../helpers.js');
 var lib_views_actionableReviewView = require('./actionable-review-view.js');
 var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
 var lib_views_timeAgo = require('./time-ago.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
+require('../graphql/index.js');
+require('../../graphql.web.js');
+require('../mutations/add-reaction.js');
+require('../../index3.js');
+require('../hooks/use-github-client.js');
+require('../../console.js');
+require('./query-error-view.js');
+require('../atom-environment.js');
+require('./error-view.js');
+require('./github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('fs');
 require('atom');
 require('../../index.js');
-require('fs');
 require('constants');
 require('stream');
 require('util');
@@ -27,23 +40,17 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('./offline-view.js');
+require('../mutations/remove-reaction.js');
+require('./emoji-reactions-view.js');
+require('../atom/tooltip.js');
+require('../controllers/reaction-picker-controller.js');
+require('./reaction-picker-view.js');
 require('@electron/remote');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
-require('../atom-environment.js');
 require('../items/issueish-tooltip-item.js');
-require('../../index3.js');
 require('../containers/issueish-tooltip-container.js');
-require('../graphql/index.js');
-require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
-require('../../console.js');
-require('./query-error-view.js');
-require('./error-view.js');
-require('./github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('./offline-view.js');
 require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('./issueish-link.js');
@@ -68,7 +75,7 @@ function ReviewCommentView(props) {
         return _el$;
       })();
     }
-    let commentClassNames = index.classnames('github-Review-comment', {
+    let commentClassNames = index.cx('github-Review-comment', {
       'github-Review-comment--pending': comment.state === 'PENDING'
     });
     const switchToIssueish = async (owner, name, number) => {
@@ -107,7 +114,10 @@ function ReviewCommentView(props) {
           return comment.bodyHTML;
         },
         switchToIssueish: switchToIssueish
-      }));
+      }), null);
+      web.insert(_el$9, solid.createComponent(lib_controllers_emojiReactionsController.default, {
+        reactable: comment
+      }), null);
       solid.createRenderEffect(_p$ => {
         var _v$ = author.avatarUrl,
           _v$2 = author.login,

@@ -19,7 +19,7 @@ function Button(rawProps) {
     size: 'md'
   }, rawProps);
   let [_, buttonProps] = solid.splitProps(props, EXTRA_BUTTON_PROPS);
-  let classNames = () => index.classnames('btn', props.class, {
+  let classNames = () => index.cx('btn', props.class, {
     icon: !!props.icon,
     [`icon-${props.icon}`]: !!props.icon,
     [`btn-${props.size}`]: !!props.size && props.size !== 'md'
@@ -39,7 +39,7 @@ function Button(rawProps) {
  * Construct a button group.
  */
 function ButtonGroup(props) {
-  let classNames = () => index.classnames('btn-group', {
+  let classNames = () => index.cx('btn-group', {
     [`btn-group-${props.size}`]: !!props.size && props.size !== 'md'
   });
   let [_, divProps] = solid.splitProps(props, ['children', 'class', 'size']);

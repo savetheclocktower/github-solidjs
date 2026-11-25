@@ -2,7 +2,7 @@
 
 var _commonjsHelpers = require('./_commonjsHelpers.js');
 
-var classnames$1 = {exports: {}};
+var classnames = {exports: {}};
 
 /*!
 	Copyright (c) 2018 Jed Watson.
@@ -13,7 +13,7 @@ var classnames$1 = {exports: {}};
 var hasRequiredClassnames;
 
 function requireClassnames () {
-	if (hasRequiredClassnames) return classnames$1.exports;
+	if (hasRequiredClassnames) return classnames.exports;
 	hasRequiredClassnames = 1;
 	(function (module) {
 		/* global define */
@@ -82,11 +82,11 @@ function requireClassnames () {
 				window.classNames = classNames;
 			}
 		}()); 
-	} (classnames$1));
-	return classnames$1.exports;
+	} (classnames));
+	return classnames.exports;
 }
 
 var classnamesExports = requireClassnames();
-var classnames = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(classnamesExports);
+var cx = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(classnamesExports);
 
-exports.classnames = classnames;
+exports.cx = cx;

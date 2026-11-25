@@ -14,10 +14,8 @@ export default function BranchView(props: BranchViewProps) {
       'github-branch-detached': props.currentBranch.isDetached()
     });
 
-  let ref: HTMLDivElement | undefined;
-
   return (
-    <div class={classNames()} ref={ref}>
+    <div class={classNames()} ref={props.ref}>
       <span class="icon icon-git-branch" />
       <span class="branch-label">{props.currentBranch.getName()}</span>
     </div>

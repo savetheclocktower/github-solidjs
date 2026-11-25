@@ -23,8 +23,8 @@ require('../../console.js');
 require('../mutations/remove-reaction.js');
 require('./emoji-reactions-view.js');
 require('../atom/tooltip.js');
-require('atom');
 require('../atom-environment.js');
+require('atom');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -146,7 +146,7 @@ function IssueDetailView(props) {
     web.insert(_el$0, solid.createComponent(lib_atom_octicon, {
       icon: "repo-sync",
       get ["class"]() {
-        return index.classnames('github-IssueishDetailView-headerRefreshButton', {
+        return index.cx('github-IssueishDetailView-headerRefreshButton', {
           refreshing: props.isRefreshing
         });
       },

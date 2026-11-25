@@ -26,7 +26,11 @@
         // Field-usage tracking expects masked fragments read via
         // `readFragment`. With `disableMasking: true`, it flags fields that
         // are read straight off the parent's result.
-        "trackFieldUsage": false
+        "trackFieldUsage": false,
+        // Expects each importing file to spread the imported module's
+        // fragments. With masking off, data often reaches components through
+        // an ancestor's spread in another file, which this check can't see.
+        "shouldCheckForColocatedFragments": false
       }
     ]
   },

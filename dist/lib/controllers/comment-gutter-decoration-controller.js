@@ -51,7 +51,7 @@ function CommentGutterDecorationController(rawProps) {
     });
     if (item instanceof lib_items_reviewsItem) item.jumpToThread(threadId);
   };
-  const decorationClasses = () => index.classnames('github-editorCommentGutterIcon', props.extraClasses);
+  const decorationClasses = () => index.cx('github-editorCommentGutterIcon', props.extraClasses);
   return solid.createComponent(lib_atom_markerLayer.Marker, {
     get editor() {
       return props.editor;

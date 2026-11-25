@@ -732,7 +732,7 @@ export default function App(props: AppProps) {
         loginModel={loginModel()}
         repository={activeRepository()!}
         resolutionProgress={activeResolutionProgress()!}
-        statusBar={statusBar()!}
+        statusBar={statusBar()}
         initialize={initialize}
         clone={clone}
         switchboard={switchboard}

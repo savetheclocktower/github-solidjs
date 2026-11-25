@@ -57,7 +57,7 @@ function TimeAgo(rawProps) {
   });
   solid.onCleanup(() => clearInterval(timer));
   let display = () => getTimeDisplay(props.time, moment.moment(), props.displayStyle);
-  let classNames = () => index.classnames('timeago', props.class);
+  let classNames = () => index.cx('timeago', props.class);
   return solid.createComponent(web.Dynamic, {
     key: key,
     get component() {

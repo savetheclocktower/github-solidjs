@@ -10,6 +10,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_models_commentPosition = require('../models/comment-position.js');
+var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
 var lib_helpers = require('../../helpers.js');
 var lib_packageConfig = require('../package-config.js');
@@ -40,11 +41,26 @@ require('../atom-environment.js');
 require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
+require('../graphql/index.js');
+require('../../graphql.web.js');
+require('../mutations/add-reaction.js');
+require('../../index3.js');
+require('../hooks/use-github-client.js');
+require('../../console.js');
+require('./query-error-view.js');
+require('./error-view.js');
+require('./github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('./offline-view.js');
+require('../mutations/remove-reaction.js');
+require('./emoji-reactions-view.js');
+require('../controllers/reaction-picker-controller.js');
+require('./reaction-picker-view.js');
 require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
-require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -60,7 +76,6 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -72,17 +87,8 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
-require('../graphql/index.js');
-require('../../graphql.web.js');
 require('../items/issueish-tooltip-item.js');
-require('../../index3.js');
 require('../containers/issueish-tooltip-container.js');
-require('../hooks/use-github-client.js');
-require('./query-error-view.js');
-require('./error-view.js');
-require('./github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('./offline-view.js');
 require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../items/issueish-detail-item.js');
@@ -303,7 +309,7 @@ function ReviewsView(props) {
     }
   };
   const [refRoot, setRefRoot] = solid.createSignal();
-  const refreshButtonClassNames = () => index.classnames('github-Reviews-headerButton github-Reviews-clickable icon icon-repo-sync', {
+  const refreshButtonClassNames = () => index.cx('github-Reviews-headerButton github-Reviews-clickable icon icon-repo-sync', {
     refreshing: isRefreshing()
   });
   const renderThread = ({
@@ -347,7 +353,7 @@ function ReviewsView(props) {
         refModel: setReplyEditor
       }));
       solid.createRenderEffect(_p$ => {
-        var _v$ = index.classnames('github-Review-reply', {
+        var _v$ = index.cx('github-Review-reply', {
             'github-Review-reply--disabled': isPosting
           }),
           _v$2 = thread.id;
@@ -429,8 +435,8 @@ function ReviewsView(props) {
     const navButtonClasses = ['github-Review-navButton', 'icon', {
       outdated: !lineNumber
     }];
-    const openFileClasses = index.classnames('icon-code', ...navButtonClasses);
-    const openDiffClasses = index.classnames('icon-diff', ...navButtonClasses);
+    const openFileClasses = index.cx('icon-code', ...navButtonClasses);
+    const openDiffClasses = index.cx('icon-diff', ...navButtonClasses);
     const isOpen = props.threadIDsOpen.has(thread.id);
     const isHighlighted = props.highlightedThreadIDs.has(thread.id);
     const toggle = event => {
@@ -521,7 +527,7 @@ function ReviewsView(props) {
         comments
       }), null);
       solid.createRenderEffect(_p$ => {
-        var _v$3 = index.classnames('github-Review', {
+        var _v$3 = index.cx('github-Review', {
             resolved: thread.isResolved,
             'github-Review--highlight': isHighlighted
           }),
@@ -767,7 +773,10 @@ function ReviewsView(props) {
                           },
                           switchToIssueish: switchToIssueish,
                           openIssueishLinkInNewTab: openIssueishLinkUrlInNewTab
-                        }));
+                        }), null);
+                        web.insert(_el$63, solid.createComponent(lib_controllers_emojiReactionsController.default, {
+                          reactable: review
+                        }), null);
                         return _el$63;
                       })()];
                     }

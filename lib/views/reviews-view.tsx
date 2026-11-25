@@ -27,6 +27,7 @@ import { localLineForComment } from '../models/comment-position';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 
+import EmojiReactionsController from '../controllers/emoji-reactions-controller';
 import { CHECKOUT_STATES } from '../controllers/pr-checkout-controller';
 import { ReviewsControllerProps } from '../controllers/reviews-controller';
 
@@ -756,11 +757,9 @@ export default function ReviewsView(props: ReviewsViewProps) {
                                       openIssueishLinkUrlInNewTab
                                     }
                                   />
-                                  {/* TODO */}
-                                  {/* <EmojiReactionsController
+                                  <EmojiReactionsController
                                     reactable={review}
-                                    tooltips={props.tooltips}
-                                  /> */}
+                                  />
                                 </main>
                               </>
                             );

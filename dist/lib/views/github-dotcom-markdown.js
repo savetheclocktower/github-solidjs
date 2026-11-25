@@ -57,7 +57,7 @@ function GithubDotcomMarkdown(rawProps) {
     return props.html !== undefined ? props.html // TODO: Sanitization?
     : lib_helpers.renderMarkdown(props.markdown);
   });
-  let rootClassNames = () => index.classnames('github-DotComMarkdownHtml', 'native-key-bindings', props.class);
+  let rootClassNames = () => index.cx('github-DotComMarkdownHtml', 'native-key-bindings', props.class);
   const handleClick = event => {
     if (!lib_helpers.eventHasElementTarget(event)) return;
     if (event.target.dataset.url) {

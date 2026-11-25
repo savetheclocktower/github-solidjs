@@ -22,7 +22,7 @@ const SVG = {
 function Octicon(props) {
   let [local, others] = solid.splitProps(props, ['icon', 'class']);
   const svgContent = () => SVG[local.icon];
-  const classNames = () => index.classnames('icon', local.class, {
+  const classNames = () => index.cx('icon', local.class, {
     [`icon-${local.icon ?? ''}`]: !!local.icon
   });
   return solid.createComponent(solid.Show, {

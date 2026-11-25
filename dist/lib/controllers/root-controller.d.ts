@@ -12,7 +12,7 @@ export interface RootControllerProps {
     workdirContextPool: WorkdirContextPool;
     repository: Repository;
     resolutionProgress: ResolutionProgress;
-    statusBar: IStatusBar;
+    statusBar?: IStatusBar;
     initialize: (root: string, signal?: AbortSignal) => Promise<void>;
     clone: (remoteUrl: string, projectPath: string, sourceRemoteName?: string, signal?: AbortSignal) => Promise<void>;
     switchboard: Switchboard;

@@ -282,8 +282,10 @@ require('../views/init-dialog.js');
 require('./editor-conflict-controller.js');
 require('../../compare-sets.js');
 require('./conflict-controller.js');
+require('../views/branch-menu-view.js');
 require('../views/branch-view.js');
 require('../views/changed-files-count-view.js');
+require('../views/github-tile-view.js');
 require('../views/push-pull-view.js');
 
 function _interopNamespaceDefault(e) {
@@ -307,7 +309,7 @@ var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[RootController]', {
+new lib_utils_console.Console('[RootController]', {
   enabled: DEBUG
 });
 function RootController(props) {
@@ -322,7 +324,6 @@ function RootController(props) {
     tooltips,
     workspace
   } = lib_atomEnvironment.useAtom();
-  const tag = Math.random();
   // const [dialogRequest, setDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
   const gitTabTracker = new TabTracker('git', {
     uri: lib_items_gitTabItem.buildURI(),
@@ -789,10 +790,16 @@ function RootController(props) {
   const onDidChangeWorkDirs = callback => {
     return props.workdirContextPool.onDidChangePoolContexts(callback);
   };
-  const onConsumeStatusBar = _statusBar => {
-    // statusBar?.disableGitInfoTile?.();
+  // Hide the status bar's built-in git tile; ours replaces it.
+  // `onConsumeStatusBar` runs every time a tile is (re)created, and the
+  // built-in tile's `destroy` isn't idempotent (a second call removes an
+  // unrelated tile), so do this only once per status bar.
+  const disabledGitInfoFor = new WeakSet();
+  const onConsumeStatusBar = statusBar => {
+    if (disabledGitInfoFor.has(statusBar)) return;
+    disabledGitInfoFor.add(statusBar);
+    statusBar.disableGitInfoTile?.();
   };
-  CONSOLE.warn(tag, 'About to return JSX!', performance.now());
   return [[solid.createComponent(lib_atom_commands.default, {
     target: "atom-workspace",
     get children() {

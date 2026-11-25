@@ -1,15 +1,14 @@
 import pProps from 'p-props';
 import {
+  createEffect,
   createMemo,
-  createResource,
   createSignal,
   mergeProps,
   Show
 } from 'solid-js';
 
-// import GithubTileView from '../views/github-tile-view';
-// import Tooltip from '../atom/tooltip';
 import Commands, { Command } from '../atom/commands';
+import Tooltip from '../atom/tooltip';
 
 import { AbstractBranch } from '../models/branch';
 import BranchSet from '../models/branch-set';
@@ -18,9 +17,11 @@ import Repository from '../models/repository';
 import { Statuses } from '../models/repository-states/state';
 
 import { EMPTY_FUNCTION } from '../helpers';
-import { useModelValue } from '../hooks/use-model-value';
+import { useModelResource, useModelValue } from '../hooks/use-model-value';
+import BranchMenuView from '../views/branch-menu-view';
 import BranchView from '../views/branch-view';
 import ChangedFilesCountView from '../views/changed-files-count-view';
+import GithubTileView from '../views/github-tile-view';
 import PushPullView from '../views/push-pull-view';
 
 async function getChangedFilesCount(repository: Repository) {
@@ -141,25 +142,29 @@ export default function StatusBarTileController(
     };
   };
 
-  const [_branchView, setBranchView] = createSignal<
+  const checkout = (
+    branchName: string,
+    options: {
+      createNew?: boolean;
+      startPoint?: string;
+      track?: boolean;
+    } = {}
+  ) => {
+    return props.repository.checkout(branchName, options);
+  };
+
+  const [branchView, setBranchView] = createSignal<
     HTMLDivElement | undefined
   >();
 
-  const [data] = createResource(
-    () => (repoLoaded() ? props.repository : false),
-    (repository) => fetchData(repository)
+  const [data] = useModelResource(
+    () => (repoLoaded() ? props.repository : null),
+    fetchData
   );
 
-  // const checkout = (
-  //   branchName: string,
-  //   options: {
-  //     createNew?: boolean;
-  //     startPoint?: string;
-  //     track?: boolean;
-  //   } = {}
-  // ) => {
-  //   return props.repository.checkout(branchName, options);
-  // };
+  createEffect(() => {
+    console.log('[StatusBarTileController] Changed data to', data());
+  });
 
   const os = createMemo(() => {
     const operationStates = props.repository.getOperationStates();
@@ -203,17 +208,17 @@ export default function StatusBarTileController(
         </Commands>
 
         <BranchView ref={setBranchView} currentBranch={data()!.currentBranch} />
-        {/* <Tooltip
-          manager={props.tooltips}
-          target={branchViewRef}
+        <Tooltip
+          target={branchView()}
           trigger="click"
-          className="github-StatusBarTileController-tooltipMenu">
+          class="github-StatusBarTileController-tooltipMenu"
+        >
           <BranchMenuView
             checkout={checkout}
-            branches={repoProps.branches}
-            currentBranch={repoProps.currentBranch}
+            branches={data()!.branches}
+            currentBranch={data()!.currentBranch}
           />
-        </Tooltip> */}
+        </Tooltip>
         <PushPullView
           isSyncing={
             os().fetchInProgress || os().pullInProgress || os().pushInProgress
@@ -231,7 +236,7 @@ export default function StatusBarTileController(
           originExists={data()!.originExists}
         />
       </Show>
-      {/* <GithubTileView didClick={props.toggleGithubTab} /> */}
+      <GithubTileView didClick={props.toggleGithubTab} />
       <ChangedFilesCountView
         didClick={props.toggleGitTab}
         changedFilesCount={data()!.changedFilesCount ?? 0}

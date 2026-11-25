@@ -81,7 +81,7 @@ function IssueishTooltipContainer(props) {
           var _v$ = author().avatarUrl,
             _v$2 = author().login,
             _v$3 = author().login,
-            _v$4 = index.classnames('issueish-badge', 'badge', state().toLowerCase());
+            _v$4 = index.cx('issueish-badge', 'badge', state().toLowerCase());
           _v$ !== _p$.e && web.setAttribute(_el$3, "src", _p$.e = _v$);
           _v$2 !== _p$.t && web.setAttribute(_el$3, "title", _p$.t = _v$2);
           _v$3 !== _p$.a && web.setAttribute(_el$3, "alt", _p$.a = _v$3);

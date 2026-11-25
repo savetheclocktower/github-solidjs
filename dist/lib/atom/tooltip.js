@@ -1,10 +1,10 @@
 'use strict';
 
 var web = require('../../web.js');
-var atom = require('atom');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_helpers = require('../../helpers.js');
+require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -29,16 +29,21 @@ function Tooltip(rawProps) {
   const {
     tooltips: manager
   } = lib_atomEnvironment.useAtom();
+  // Whether this tooltip has custom content. Checked once without reading
+  // `children`; in Solid, reading `props.children` builds the content, but the
+  // content is already built once in the `Portal` below.
+  const hasChildren = 'children' in rawProps;
   let props = solid.mergeProps({
     getItemComponent: lib_helpers.EMPTY_FUNCTION
   }, rawProps);
-  let tipSub = new atom.Disposable();
   let node = document.createElement('div');
   node.classList.add('react-atom-tooltip');
-  const setupTooltip = () => {
-    if (!props.target) return new atom.Disposable();
-    const [verbatimOptionProps] = solid.splitProps(props, VERBATIM_OPTION_PROPS);
-    let options = verbatimOptionProps;
+  const [verbatimOptionProps] = solid.splitProps(props, VERBATIM_OPTION_PROPS);
+  solid.createEffect(() => {
+    if (!props.target) return;
+    let options = {
+      ...verbatimOptionProps
+    };
     if (props.class !== undefined) {
       options.class = props.class;
     }
@@ -55,24 +60,15 @@ function Tooltip(rawProps) {
         hide: props.hideDelay ?? delayDefaults.hide
       };
     }
-    if (props.children) {
+    if (hasChildren) {
       options.item = node;
     }
-    return manager.add(props.target, options);
-  };
-  solid.createEffect(() => {
-    tipSub.dispose();
-    if (props.target === null) return;
-    tipSub = setupTooltip();
-    if (props.ref) {
-      lib_helpers.assignRef(props.ref, tipSub);
-    }
+    let sub = manager.add(props.target, options);
+    if (props.ref) lib_helpers.assignRef(props.ref, sub);
+    solid.onCleanup(() => sub.dispose());
   });
-  solid.onCleanup(() => tipSub.dispose());
   return solid.createComponent(solid.Show, {
-    get when() {
-      return !!props.children;
-    },
+    when: hasChildren,
     get children() {
       return solid.createComponent(web.Portal, {
         mount: node,

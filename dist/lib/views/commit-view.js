@@ -56,7 +56,7 @@ const COAUTHOR_INPUT = 'coauthor-input';
 const ABORT_MERGE_BUTTON = 'abort-merge-button';
 const COMMIT_BUTTON = 'commit-button';
 function CoAuthorToggleIcon(props) {
-  const classNames = index.classnames('github-CommitView-coAuthorToggleIcon', {
+  const classNames = index.cx('github-CommitView-coAuthorToggleIcon', {
     focused: props.focused
   });
   return (() => {
@@ -77,7 +77,7 @@ function HardWrapIcon(props) {
       path1: 'M11.917 8.4c0 .99-.788 1.8-1.75 1.8H6.083v2.4L2 9l4.083-3.6v2.4h3.5V4.2h2.334v4.2z'
     }
   };
-  let classNames = index.classnames('icon', {
+  let classNames = index.cx('icon', {
     hardwrap: props.hardWrap,
     'icon-hardwrap-enabled': props.hardWrap,
     'no-hardwrap': !props.hardWrap,
@@ -263,13 +263,13 @@ function CommitView(props) {
   // const onDidAttachTextEditor = () => {
   //   setTextEditorAttached(true);
   // };
-  const commitViewEditorClassNames = () => index.classnames('github-CommitView-editor', {
+  const commitViewEditorClassNames = () => index.cx('github-CommitView-editor', {
     'is-expanded': props.deactivateCommitBox
   });
-  const coAuthorToggleButtonClassNames = index.classnames('github-CommitView-coAuthorToggle', {
+  const coAuthorToggleButtonClassNames = index.cx('github-CommitView-coAuthorToggle', {
     focused: showCoAuthorInput()
   });
-  const remainingCharactersClassNames = () => index.classnames('github-CommitView-remaining-characters', remainingCharactersClassName);
+  const remainingCharactersClassNames = () => index.cx('github-CommitView-remaining-characters', remainingCharactersClassName);
   const toggleHardWrap = () => {
     const currentSetting = config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping'));
     config.set(lib_packageConfig.configKey('automaticCommitMessageWrapping'), !currentSetting);

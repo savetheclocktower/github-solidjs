@@ -11,7 +11,7 @@ function FilePatchMetaView(props) {
   const isCommitOrIssueishDetailItem = () => {
     return ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
   };
-  const metaButtonClassNames = () => index.classnames('github-FilePatchView-metaButton', 'icon', props.actionIcon);
+  const metaButtonClassNames = () => index.cx('github-FilePatchView-metaButton', 'icon', props.actionIcon);
   return (() => {
     var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild,
