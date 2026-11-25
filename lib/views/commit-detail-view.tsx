@@ -9,6 +9,8 @@ import { AbstractAuthor } from '../models/author';
 import { CommitDetailControllerProps } from '../controllers/commit-detail-controller';
 import MultiFilePatchController from '../controllers/multi-file-patch-controller';
 
+import { commandName } from '../package-config';
+
 type CommitDetailViewProps = CommitDetailControllerProps & {
   messageCollapsible: boolean;
   messageOpen: boolean;
@@ -92,7 +94,7 @@ export default function CommitDetailView(props: CommitDetailViewProps) {
     <div class="github-CommitDetailView" ref={refRoot}>
       <Commands target={refRoot}>
         <Command
-          command="github-solidjs:surface"
+          command={commandName('surface')}
           callback={props.surfaceCommit}
         />
       </Commands>

@@ -30,7 +30,7 @@ import { FocusableGroupContext, focusStop } from '../focusable-group';
 import { LINE_ENDING_REGEX, mergeRefs } from '../helpers';
 import { useConfig } from '../hooks/use-config';
 import { useModelValue } from '../hooks/use-model-value';
-import { configKey } from '../package-config';
+import { commandName, configKey } from '../package-config';
 
 import CoAuthorForm from './co-author-form';
 
@@ -512,69 +512,69 @@ export default function CommitView(props: CommitViewProps) {
   return (
     <div class="github-CommitView" ref={refRoot} data-key={key()}>
       <Commands target="atom-workspace">
-        <Command command="github-solidjs:commit" callback={() => commit()} />
+        <Command command={commandName('commit')} callback={() => commit()} />
         <Command
-          command="github-solidjs:amend-last-commit"
+          command={commandName('amend-last-commit')}
           callback={amendLastCommit}
         />
         <Command
-          command="github-solidjs:toggle-expanded-commit-message-editor"
+          command={commandName('toggle-expanded-commit-message-editor')}
           callback={toggleExpandedCommitMessageEditor}
         />
       </Commands>
       <Commands target=".github-CommitView-coAuthorEditor">
         <Command
-          command="github-solidjs:selectbox-down"
+          command={commandName('selectbox-down')}
           callback={proxyKeyCode(40)}
         />
         <Command
-          command="github-solidjs:selectbox-up"
+          command={commandName('selectbox-up')}
           callback={proxyKeyCode(38)}
         />
         <Command
-          command="github-solidjs:selectbox-enter"
+          command={commandName('selectbox-enter')}
           callback={proxyKeyCode(13)}
         />
         <Command
-          command="github-solidjs:selectbox-tab"
+          command={commandName('selectbox-tab')}
           callback={proxyKeyCode(9)}
         />
         <Command
-          command="github-solidjs:selectbox-backspace"
+          command={commandName('selectbox-backspace')}
           callback={proxyKeyCode(8)}
         />
         <Command
-          command="github-solidjs:selectbox-pageup"
+          command={commandName('selectbox-pageup')}
           callback={proxyKeyCode(33)}
         />
         <Command
-          command="github-solidjs:selectbox-pagedown"
+          command={commandName('selectbox-pagedown')}
           callback={proxyKeyCode(34)}
         />
         <Command
-          command="github-solidjs:selectbox-end"
+          command={commandName('selectbox-end')}
           callback={proxyKeyCode(35)}
         />
         <Command
-          command="github-solidjs:selectbox-home"
+          command={commandName('selectbox-home')}
           callback={proxyKeyCode(36)}
         />
         <Command
-          command="github-solidjs:selectbox-delete"
+          command={commandName('selectbox-delete')}
           callback={proxyKeyCode(46)}
         />
         <Command
-          command="github-solidjs:selectbox-escape"
+          command={commandName('selectbox-escape')}
           callback={proxyKeyCode(27)}
         />
         <Command
-          command="github-solidjs:co-author-exclude"
+          command={commandName('co-author-exclude')}
           callback={excludeCoAuthor}
         />
       </Commands>
       <Commands target=".github-CommitView-commitPreview">
         <Command
-          command="github-solidjs:dive"
+          command={commandName('dive')}
           callback={props.activateCommitPreview}
         />
       </Commands>

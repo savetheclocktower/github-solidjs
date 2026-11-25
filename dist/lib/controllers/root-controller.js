@@ -804,63 +804,97 @@ function RootController(props) {
     target: "atom-workspace",
     get children() {
       return [solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:toggle-commit-preview",
+        get command() {
+          return lib_packageConfig.commandName('toggle-commit-preview');
+        },
         callback: toggleCommitPreviewItem
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:logout",
+        get command() {
+          return lib_packageConfig.commandName('logout');
+        },
         callback: clearGithubToken
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:show-waterfall-diagnostics",
+        get command() {
+          return lib_packageConfig.commandName('show-waterfall-diagnostics');
+        },
         callback: showWaterfallDiagnostics
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:show-cache-diagnostics",
+        get command() {
+          return lib_packageConfig.commandName('show-cache-diagnostics');
+        },
         callback: showCacheDiagnostics
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:toggle-git-tab",
+        get command() {
+          return lib_packageConfig.commandName('toggle-git-tab');
+        },
         get callback() {
           return gitTabTracker.toggle;
         }
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:toggle-git-tab-focus",
+        get command() {
+          return lib_packageConfig.commandName('toggle-git-tab-focus');
+        },
         get callback() {
           return gitTabTracker.toggleFocus;
         }
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:toggle-github-tab",
+        get command() {
+          return lib_packageConfig.commandName('toggle-github-tab');
+        },
         get callback() {
           return githubTabTracker.toggle;
         }
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:toggle-github-tab-focus",
+        get command() {
+          return lib_packageConfig.commandName('toggle-github-tab-focus');
+        },
         get callback() {
           return githubTabTracker.toggleFocus;
         }
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:initialize",
+        get command() {
+          return lib_packageConfig.commandName('initialize');
+        },
         callback: () => openInitializeDialog()
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:clone",
+        get command() {
+          return lib_packageConfig.commandName('clone');
+        },
         callback: () => openCloneDialog()
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:open-issue-or-pull-request",
+        get command() {
+          return lib_packageConfig.commandName('open-issue-or-pull-request');
+        },
         callback: () => openIssueishDialog()
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:open-commit",
+        get command() {
+          return lib_packageConfig.commandName('open-commit');
+        },
         callback: () => openCommitDialog()
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:create-repository",
+        get command() {
+          return lib_packageConfig.commandName('create-repository');
+        },
         callback: () => openCreateDialog()
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:view-unstaged-changes-for-current-file",
+        get command() {
+          return lib_packageConfig.commandName('view-unstaged-changes-for-current-file');
+        },
         callback: viewUnstagedChangesForCurrentFile
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:view-staged-changes-for-current-file",
+        get command() {
+          return lib_packageConfig.commandName('view-staged-changes-for-current-file');
+        },
         callback: viewStagedChangesForCurrentFile
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:close-all-diff-views",
+        get command() {
+          return lib_packageConfig.commandName('close-all-diff-views');
+        },
         callback: destroyFilePatchPaneItems
       }), solid.createComponent(lib_atom_commands.Command, {
-        command: "github-solidjs:close-empty-diff-views",
+        get command() {
+          return lib_packageConfig.commandName('close-empty-diff-views');
+        },
         callback: destroyEmptyFilePatchPaneItems
       })];
     }
@@ -873,7 +907,9 @@ function RootController(props) {
         target: "atom-workspace",
         get children() {
           return solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:publish-repository",
+            get command() {
+              return lib_packageConfig.commandName('publish-repository');
+            },
             callback: () => openPublishDialog(props.repository)
           });
         }

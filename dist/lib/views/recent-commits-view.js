@@ -11,6 +11,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
 require('atom');
@@ -26,7 +27,6 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -85,10 +85,14 @@ function RecentCommitView(props) {
       target: refRoot,
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:copy-commit-sha",
+          get command() {
+            return lib_packageConfig.commandName('copy-commit-sha');
+          },
           callback: copyCommitSha
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:copy-commit-subject",
+          get command() {
+            return lib_packageConfig.commandName('copy-commit-subject');
+          },
           callback: copyCommitSubject
         })];
       }
@@ -183,7 +187,9 @@ function RecentCommitsView(props) {
             return props.selectPreviousCommit;
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:dive",
+          get command() {
+            return lib_packageConfig.commandName('dive');
+          },
           callback: openSelectedCommit
         })];
       }

@@ -3,6 +3,7 @@
 var eventKit = require('../../event-kit.js');
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_focusableGroup = require('../focusable-group.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_commitView = require('../views/commit-view.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
 var lib_views_stagingView = require('../views/staging-view.js');
@@ -26,7 +27,6 @@ require('events');
 require('./changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
 require('./file-patch-pane-item.js');
 require('../models/author.js');
 require('../atom/commands.js');
@@ -84,7 +84,7 @@ class GitTabItem extends lib_atom_basePaneItem {
   }
   serialize() {
     return {
-      deserializer: 'github-solidjs:GitDockItem',
+      deserializer: `${lib_packageConfig.PACKAGE_NAME}:GitDockItem`,
       uri: this.uri
     };
   }

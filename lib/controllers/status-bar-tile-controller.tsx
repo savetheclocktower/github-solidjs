@@ -18,6 +18,7 @@ import { Statuses } from '../models/repository-states/state';
 
 import { EMPTY_FUNCTION } from '../helpers';
 import { useModelResource, useModelValue } from '../hooks/use-model-value';
+import { commandName } from '../package-config';
 import BranchMenuView from '../views/branch-menu-view';
 import BranchView from '../views/branch-view';
 import ChangedFilesCountView from '../views/changed-files-count-view';
@@ -180,15 +181,15 @@ export default function StatusBarTileController(
       <Show when={props.repository.showStatusBarTiles()}>
         <Commands target="atom-workspace">
           <Command
-            command="github-solidjs:fetch"
+            command={commandName('fetch')}
             callback={fetchRepoHandler(data()!)}
           />
           <Command
-            command="github-solidjs:pull"
+            command={commandName('pull')}
             callback={pullRepoHandler(data()!)}
           />
           <Command
-            command="github-solidjs:push"
+            command={commandName('push')}
             callback={() =>
               pushRepoHandler(data()!)({
                 force: false,
@@ -197,7 +198,7 @@ export default function StatusBarTileController(
             }
           />
           <Command
-            command="github-solidjs:force-push"
+            command={commandName('force-push')}
             callback={() =>
               pushRepoHandler(data()!)({
                 force: true,

@@ -1,5 +1,7 @@
 import BasePaneItem from '../atom/base-pane-item';
 
+import { PACKAGE_NAME } from '../package-config';
+
 /** The GitHub dock item. Its view is `GithubTabItemView`. */
 export default class GithubTabItem extends BasePaneItem {
   static URI = 'atomx-github-solidjs://dock-item/github';
@@ -39,7 +41,7 @@ export default class GithubTabItem extends BasePaneItem {
   }
 
   serialize() {
-    return { deserializer: 'github-solidjs:GithubDockItem', uri: this.uri };
+    return { deserializer: `${PACKAGE_NAME}:GithubDockItem`, uri: this.uri };
   }
 
   copy() {

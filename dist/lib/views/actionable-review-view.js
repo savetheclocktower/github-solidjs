@@ -8,6 +8,7 @@ var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atomEnvironment = require('../atom-environment.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../../helpers.js');
 require('../../index.js');
@@ -22,7 +23,6 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -122,7 +122,9 @@ function ActionableReviewView(rawProps) {
       },
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:submit-comment",
+          get command() {
+            return lib_packageConfig.commandName('submit-comment');
+          },
           callback: onSubmitUpdate
         }), solid.createComponent(lib_atom_commands.Command, {
           command: "core:cancel",

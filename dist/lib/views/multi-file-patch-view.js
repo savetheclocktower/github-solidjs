@@ -271,21 +271,27 @@ function MultiFilePatchView(rawProps) {
   let devModeCommands = () => {
     if (!atom.inDevMode) return null;
     return [solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-patch",
+      get command() {
+        return lib_packageConfig.commandName('inspect-patch');
+      },
       callback: () => {
         console.log(props.multiFilePatch.getPatchBuffer().inspect({
           layerNames: ['patch', 'hunk']
         }));
       }
     }), solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-regions",
+      get command() {
+        return lib_packageConfig.commandName('inspect-regions');
+      },
       callback: () => {
         console.log(props.multiFilePatch.getPatchBuffer().inspect({
           layerNames: ['unchanged', 'deletion', 'addition', 'nonewline']
         }));
       }
     }), solid.createComponent(lib_atom_commands.Command, {
-      command: "github-solidjs:inspect-mfp",
+      get command() {
+        return lib_packageConfig.commandName('inspect-mfp');
+      },
       callback: () => {
         console.log(props.multiFilePatch.inspect());
       }
@@ -700,13 +706,19 @@ function MultiFilePatchView(rawProps) {
           target: refRoot,
           get children() {
             return [solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-next-hunk",
+              get command() {
+                return lib_packageConfig.commandName('select-next-hunk');
+              },
               callback: selectNextHunk
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-previous-hunk",
+              get command() {
+                return lib_packageConfig.commandName('select-previous-hunk');
+              },
               callback: selectPreviousHunk
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:toggle-patch-selection-mode",
+              get command() {
+                return lib_packageConfig.commandName('toggle-patch-selection-mode');
+              },
               callback: didToggleSelectionMode
             })];
           }
@@ -722,10 +734,14 @@ function MultiFilePatchView(rawProps) {
           target: refRoot,
           get children() {
             return [solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-next-hunk",
+              get command() {
+                return lib_packageConfig.commandName('select-next-hunk');
+              },
               callback: selectNextHunk
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:select-previous-hunk",
+              get command() {
+                return lib_packageConfig.commandName('select-previous-hunk');
+              },
               callback: selectPreviousHunk
             }), solid.createComponent(lib_atom_commands.Command, {
               command: "core:confirm",
@@ -734,16 +750,24 @@ function MultiFilePatchView(rawProps) {
               command: "core:undo",
               callback: undoLastDiscardFromCoreUndo
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:discard-selected-lines",
+              get command() {
+                return lib_packageConfig.commandName('discard-selected-lines');
+              },
               callback: discardSelectionFromCommand
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:jump-to-file",
+              get command() {
+                return lib_packageConfig.commandName('jump-to-file');
+              },
               callback: () => void didOpenFile()
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:surface",
+              get command() {
+                return lib_packageConfig.commandName('surface');
+              },
               callback: () => void props.surface?.()
             }), solid.createComponent(lib_atom_commands.Command, {
-              command: "github-solidjs:toggle-patch-selection-mode",
+              get command() {
+                return lib_packageConfig.commandName('toggle-patch-selection-mode');
+              },
               callback: didToggleSelectionMode
             }), web.memo(() => stageModeCommand()), web.memo(() => stageSymlinkCommand()), web.memo(() => devModeCommands())];
           }

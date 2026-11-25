@@ -54,7 +54,7 @@ import IssueishDetailItem from '../items/issueish-detail-item';
 import IssueishDetailItemView from '../items/issueish-detail-item-view';
 import ReviewsItem from '../items/reviews-item';
 import ReviewsItemView from '../items/reviews-item-view';
-import { configKey } from '../package-config';
+import { commandName, configKey } from '../package-config';
 import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
@@ -774,71 +774,71 @@ export default function RootController(props: RootControllerProps) {
       <>
         <Commands target="atom-workspace">
           <Command
-            command="github-solidjs:toggle-commit-preview"
+            command={commandName('toggle-commit-preview')}
             callback={toggleCommitPreviewItem}
           />
           <Command
-            command="github-solidjs:logout"
+            command={commandName('logout')}
             callback={clearGithubToken}
           />
           <Command
-            command="github-solidjs:show-waterfall-diagnostics"
+            command={commandName('show-waterfall-diagnostics')}
             callback={showWaterfallDiagnostics}
           />
           <Command
-            command="github-solidjs:show-cache-diagnostics"
+            command={commandName('show-cache-diagnostics')}
             callback={showCacheDiagnostics}
           />
           <Command
-            command="github-solidjs:toggle-git-tab"
+            command={commandName('toggle-git-tab')}
             callback={gitTabTracker.toggle}
           />
           <Command
-            command="github-solidjs:toggle-git-tab-focus"
+            command={commandName('toggle-git-tab-focus')}
             callback={gitTabTracker.toggleFocus}
           />
           <Command
-            command="github-solidjs:toggle-github-tab"
+            command={commandName('toggle-github-tab')}
             callback={githubTabTracker.toggle}
           />
           <Command
-            command="github-solidjs:toggle-github-tab-focus"
+            command={commandName('toggle-github-tab-focus')}
             callback={githubTabTracker.toggleFocus}
           />
           <Command
-            command="github-solidjs:initialize"
+            command={commandName('initialize')}
             callback={() => openInitializeDialog()}
           />
           <Command
-            command="github-solidjs:clone"
+            command={commandName('clone')}
             callback={() => openCloneDialog()}
           />
           <Command
-            command="github-solidjs:open-issue-or-pull-request"
+            command={commandName('open-issue-or-pull-request')}
             callback={() => openIssueishDialog()}
           />
           <Command
-            command="github-solidjs:open-commit"
+            command={commandName('open-commit')}
             callback={() => openCommitDialog()}
           />
           <Command
-            command="github-solidjs:create-repository"
+            command={commandName('create-repository')}
             callback={() => openCreateDialog()}
           />
           <Command
-            command="github-solidjs:view-unstaged-changes-for-current-file"
+            command={commandName('view-unstaged-changes-for-current-file')}
             callback={viewUnstagedChangesForCurrentFile}
           />
           <Command
-            command="github-solidjs:view-staged-changes-for-current-file"
+            command={commandName('view-staged-changes-for-current-file')}
             callback={viewStagedChangesForCurrentFile}
           />
           <Command
-            command="github-solidjs:close-all-diff-views"
+            command={commandName('close-all-diff-views')}
             callback={destroyFilePatchPaneItems}
           />
           <Command
-            command="github-solidjs:close-empty-diff-views"
+            command={commandName('close-empty-diff-views')}
             callback={destroyEmptyFilePatchPaneItems}
           />
         </Commands>
@@ -846,7 +846,7 @@ export default function RootController(props: RootControllerProps) {
         <Show when={canPublish()}>
           <Commands target="atom-workspace">
             <Command
-              command="github-solidjs:publish-repository"
+              command={commandName('publish-repository')}
               callback={() => openPublishDialog(props.repository)}
             />
           </Commands>

@@ -647,7 +647,9 @@ function StagingView(rawProps) {
             command: "core:move-left",
             callback: diveIntoSelection
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:show-diff-view",
+            get command() {
+              return lib_packageConfig.commandName('show-diff-view');
+            },
             callback: showDiffView
           }), solid.createComponent(lib_atom_commands.Command, {
             command: "core:select-up",
@@ -686,22 +688,34 @@ function StagingView(rawProps) {
             command: "core:confirm",
             callback: confirmSelectedItems
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:activate-next-list",
+            get command() {
+              return lib_packageConfig.commandName('activate-next-list');
+            },
             callback: () => void activateNextList()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:activate-previous-list",
+            get command() {
+              return lib_packageConfig.commandName('activate-previous-list');
+            },
             callback: () => void activatePreviousList()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:jump-to-file",
+            get command() {
+              return lib_packageConfig.commandName('jump-to-file');
+            },
             callback: () => void openFile()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:resolve-file-as-ours",
+            get command() {
+              return lib_packageConfig.commandName('resolve-file-as-ours');
+            },
             callback: () => void resolveCurrentAsOurs()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:resolve-file-as-theirs",
+            get command() {
+              return lib_packageConfig.commandName('resolve-file-as-theirs');
+            },
             callback: () => void resolveCurrentAsTheirs()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:discard-changes-in-selected-files",
+            get command() {
+              return lib_packageConfig.commandName('discard-changes-in-selected-files');
+            },
             callback: () => void discardChangesFromCommand()
           }), solid.createComponent(lib_atom_commands.Command, {
             command: "core:undo",
@@ -713,16 +727,24 @@ function StagingView(rawProps) {
         target: "atom-workspace",
         get children() {
           return [solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:stage-all-changes",
+            get command() {
+              return lib_packageConfig.commandName('stage-all-changes');
+            },
             callback: () => void stageAll()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:unstage-all-changes",
+            get command() {
+              return lib_packageConfig.commandName('unstage-all-changes');
+            },
             callback: () => void unstageAll()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:discard-all-changes",
+            get command() {
+              return lib_packageConfig.commandName('discard-all-changes');
+            },
             callback: () => void discardAllFromCommand()
           }), solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:undo-last-discard-in-git-tab",
+            get command() {
+              return lib_packageConfig.commandName('undo-last-discard-in-git-tab');
+            },
             callback: undoLastDiscard
           })];
         }

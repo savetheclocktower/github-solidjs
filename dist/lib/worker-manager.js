@@ -8,6 +8,7 @@ var eventKit = require('../event-kit.js');
 var path = require('path');
 var querystring = require('querystring');
 var lib_helpers = require('../helpers.js');
+var lib_packageConfig = require('./package-config.js');
 require('../index.js');
 require('../_commonjsHelpers.js');
 require('fs');
@@ -20,7 +21,6 @@ require('events');
 require('./items/changed-file-item.js');
 require('./atom/uri-pattern.js');
 require('url');
-require('./package-config.js');
 require('./items/file-patch-pane-item.js');
 require('./atom/base-pane-item.js');
 require('./models/author.js');
@@ -307,7 +307,10 @@ class Worker {
     this.workerProcess.destroy();
   }
 }
-Worker.channelName = 'github:ipc';
+// Named after the package for consistency. (A shared name would be harmless:
+// requests go to this worker's own window, and replies are filtered by
+// `sourceWebContentsId` in `registerListeners`.)
+Worker.channelName = `${lib_packageConfig.PACKAGE_NAME}:ipc`;
 class RendererProcess {
   constructor({
     loadUrl,

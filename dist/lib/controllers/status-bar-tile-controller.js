@@ -7,6 +7,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_branchMenuView = require('../views/branch-menu-view.js');
 var lib_views_branchView = require('../views/branch-view.js');
 var lib_views_changedFilesCountView = require('../views/changed-files-count-view.js');
@@ -27,7 +28,6 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -173,23 +173,31 @@ function StatusBarTileController(rawProps) {
             target: "atom-workspace",
             get children() {
               return [solid.createComponent(lib_atom_commands.Command, {
-                command: "github-solidjs:fetch",
+                get command() {
+                  return lib_packageConfig.commandName('fetch');
+                },
                 get callback() {
                   return fetchRepoHandler(data());
                 }
               }), solid.createComponent(lib_atom_commands.Command, {
-                command: "github-solidjs:pull",
+                get command() {
+                  return lib_packageConfig.commandName('pull');
+                },
                 get callback() {
                   return pullRepoHandler(data());
                 }
               }), solid.createComponent(lib_atom_commands.Command, {
-                command: "github-solidjs:push",
+                get command() {
+                  return lib_packageConfig.commandName('push');
+                },
                 callback: () => pushRepoHandler(data())({
                   force: false,
                   setUpstream: !data().currentRemote?.isPresent()
                 })
               }), solid.createComponent(lib_atom_commands.Command, {
-                command: "github-solidjs:force-push",
+                get command() {
+                  return lib_packageConfig.commandName('force-push');
+                },
                 callback: () => pushRepoHandler(data())({
                   force: true,
                   setUpstream: !data().currentRemote?.isPresent()

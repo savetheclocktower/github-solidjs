@@ -6,6 +6,7 @@ var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
 require('path');
@@ -32,7 +33,6 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
@@ -159,7 +159,9 @@ function CommitDetailView(props) {
       target: refRoot,
       get children() {
         return solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:surface",
+          get command() {
+            return lib_packageConfig.commandName('surface');
+          },
           get callback() {
             return props.surfaceCommit;
           }

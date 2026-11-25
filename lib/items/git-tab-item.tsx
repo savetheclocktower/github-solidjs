@@ -3,6 +3,7 @@ import { Disposable } from 'event-kit';
 import BasePaneItem from '../atom/base-pane-item';
 
 import { FocusableGroup } from '../focusable-group';
+import { PACKAGE_NAME } from '../package-config';
 import { COMMIT_EDITOR, COMMIT_PREVIEW_BUTTON } from '../views/commit-view';
 import { RECENT_COMMIT } from '../views/recent-commits-view';
 import { STAGING } from '../views/staging-view';
@@ -64,7 +65,7 @@ export default class GitTabItem extends BasePaneItem {
   }
 
   serialize() {
-    return { deserializer: 'github-solidjs:GitDockItem', uri: this.uri };
+    return { deserializer: `${PACKAGE_NAME}:GitDockItem`, uri: this.uri };
   }
 
   copy() {

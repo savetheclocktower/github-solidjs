@@ -99,7 +99,9 @@ function CommentDecorationsController(props) {
         target: "atom-workspace",
         get children() {
           return solid.createComponent(lib_atom_commands.Command, {
-            command: "github-solidjs:open-reviews-tab",
+            get command() {
+              return lib_packageConfig.commandName('open-reviews-tab');
+            },
             callback: openReviewsTab
           });
         }

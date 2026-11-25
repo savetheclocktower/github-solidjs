@@ -4,33 +4,6 @@
 export default function useAddReactionMutation(): import("@tanstack/solid-query").UseMutationResult<{
     addReaction: {
         subject: {
-            __typename?: "CommitComment" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "Discussion" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "DiscussionComment" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
             __typename?: "Issue" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
@@ -40,34 +13,7 @@ export default function useAddReactionMutation(): import("@tanstack/solid-query"
                 };
             }[] | null;
         } | {
-            __typename?: "IssueComment" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
             __typename?: "PullRequest" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "PullRequestReview" | undefined;
-            reactionGroups: {
-                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                viewerHasReacted: boolean;
-                reactors: {
-                    totalCount: number;
-                };
-            }[] | null;
-        } | {
-            __typename?: "PullRequestReviewComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
                 viewerHasReacted: boolean;
@@ -95,6 +41,60 @@ export default function useAddReactionMutation(): import("@tanstack/solid-query"
             }[] | null;
         } | {
             __typename?: "TeamDiscussionComment" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "CommitComment" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "Discussion" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "DiscussionComment" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "IssueComment" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "PullRequestReview" | undefined;
+            reactionGroups: {
+                content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                viewerHasReacted: boolean;
+                reactors: {
+                    totalCount: number;
+                };
+            }[] | null;
+        } | {
+            __typename?: "PullRequestReviewComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
                 viewerHasReacted: boolean;

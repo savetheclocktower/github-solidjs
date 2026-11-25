@@ -320,13 +320,19 @@ function CommitView(props) {
       target: "atom-workspace",
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:commit",
+          get command() {
+            return lib_packageConfig.commandName('commit');
+          },
           callback: () => commit()
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:amend-last-commit",
+          get command() {
+            return lib_packageConfig.commandName('amend-last-commit');
+          },
           callback: amendLastCommit
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:toggle-expanded-commit-message-editor",
+          get command() {
+            return lib_packageConfig.commandName('toggle-expanded-commit-message-editor');
+          },
           callback: toggleExpandedCommitMessageEditor
         })];
       }
@@ -335,62 +341,86 @@ function CommitView(props) {
       target: ".github-CommitView-coAuthorEditor",
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-down",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-down');
+          },
           get callback() {
             return proxyKeyCode(40);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-up",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-up');
+          },
           get callback() {
             return proxyKeyCode(38);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-enter",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-enter');
+          },
           get callback() {
             return proxyKeyCode(13);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-tab",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-tab');
+          },
           get callback() {
             return proxyKeyCode(9);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-backspace",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-backspace');
+          },
           get callback() {
             return proxyKeyCode(8);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-pageup",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-pageup');
+          },
           get callback() {
             return proxyKeyCode(33);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-pagedown",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-pagedown');
+          },
           get callback() {
             return proxyKeyCode(34);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-end",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-end');
+          },
           get callback() {
             return proxyKeyCode(35);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-home",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-home');
+          },
           get callback() {
             return proxyKeyCode(36);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-delete",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-delete');
+          },
           get callback() {
             return proxyKeyCode(46);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:selectbox-escape",
+          get command() {
+            return lib_packageConfig.commandName('selectbox-escape');
+          },
           get callback() {
             return proxyKeyCode(27);
           }
         }), solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:co-author-exclude",
+          get command() {
+            return lib_packageConfig.commandName('co-author-exclude');
+          },
           callback: excludeCoAuthor
         })];
       }
@@ -399,7 +429,9 @@ function CommitView(props) {
       target: ".github-CommitView-commitPreview",
       get children() {
         return solid.createComponent(lib_atom_commands.Command, {
-          command: "github-solidjs:dive",
+          get command() {
+            return lib_packageConfig.commandName('dive');
+          },
           get callback() {
             return props.activateCommitPreview;
           }

@@ -8,6 +8,7 @@ import * as path from 'path';
 import querystring from 'querystring';
 
 import { autobind, getPackageRoot } from './helpers';
+import { PACKAGE_NAME } from './package-config';
 import { MarkerTiming } from './views/git-timings-view';
 
 const { BrowserWindow, getCurrentWebContents } = remote;
@@ -153,10 +154,7 @@ export default class WorkerManager {
   }
 }
 
-type WorkerOptions<
-  TData extends object = object,
-  TRawResult extends unknown = unknown
-> = {
+type WorkerOptions<TData extends object = object, TRawResult = unknown> = {
   operationCountLimit: number;
   onSick: (sickWorker: Worker<TData, TRawResult>) => void;
   onCrashed: (crashedWorker: Worker<TData, TRawResult>) => void;
@@ -198,9 +196,12 @@ export class Worker<
   /** The type of the parameters. */
   TData extends object = object,
   /** The type of the eventual resolved data. */
-  TRawResult extends unknown = unknown
+  TRawResult = unknown
 > {
-  static channelName = 'github:ipc';
+  // Named after the package for consistency. (A shared name would be harmless:
+  // requests go to this worker's own window, and replies are filtered by
+  // `sourceWebContentsId` in `registerListeners`.)
+  static channelName = `${PACKAGE_NAME}:ipc`;
 
   operationsById = new Map<number, WorkerOperation<TData, TRawResult>>();
   completedOperationCount = 0;
@@ -389,7 +390,7 @@ export class Worker<
 
 type RendererProcessOptions<
   TData extends object = object,
-  TResult extends unknown = unknown,
+  TResult = unknown,
   TRawResult = TResult
 > = {
   workerPath?: string;
@@ -406,7 +407,7 @@ type RendererProcessOptions<
 
 export class RendererProcess<
   TData extends object = object,
-  TResult extends unknown = unknown,
+  TResult = unknown,
   TRawResult = TResult
 > {
   onCrashed: (...args: unknown[]) => void;
@@ -561,7 +562,7 @@ export class Operation<
   /** The type of the parameters. */
   TData extends object = object,
   /** The type of the eventual resolved data. */
-  TResult extends unknown = unknown,
+  TResult = unknown,
   /**
    * The type that is provided to the {@link Operation#complete} method, if
    * that type differs from `TResult`.
@@ -727,7 +728,7 @@ class NodeProcess<
   /** The type of the parameters. */
   TData extends object = object,
   /** The type of the eventual resolved data. */
-  TResult extends unknown = unknown,
+  TResult = unknown,
   /**
    * The type that is provided to the {@link Operation#complete} method, if
    * that type differs from `TResult`.

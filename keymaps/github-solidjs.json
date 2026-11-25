@@ -1,6 +1,5 @@
 {
   "atom-workspace": {
-    "ctrl-alt-o": "github-solidjs:toggle",
     "ctrl-8": "github-solidjs:toggle-github-tab-focus",
     "ctrl-shift-8": "github-solidjs:toggle-github-tab",
     "ctrl-9": "github-solidjs:toggle-git-tab-focus",
@@ -9,7 +8,7 @@
     "alt-g f": "github-solidjs:fetch",
     "alt-g shift-f": "github-solidjs:pull",
     "alt-g p": "github-solidjs:push",
-    "alt-g shift-p": "github-solidjs:force-oush",
+    "alt-g shift-p": "github-solidjs:force-push",
     "alt-g =": "github-solidjs:clone",
     "alt-g r": "github-solidjs:open-reviews-tab"
   },
@@ -18,7 +17,7 @@
     "alt-m 2": "github-solidjs:resolve-as-theirs",
     "alt-m 3": "github-solidjs:resolve-as-base",
     "alt-m enter": "github-solidjs:resolve-as-current",
-    "alt-m r": "github-solidjs:revert-current"
+    "alt-m r": "github-solidjs:revert-conflict-modifications"
   },
   ".platform-darwin .github-Git": {
     "cmd-enter": "github-solidjs:commit"

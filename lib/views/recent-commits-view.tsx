@@ -11,6 +11,7 @@ import { AbstractCommit } from '../models/commit';
 
 import { focusStop } from '../focusable-group';
 import { mergeRefs } from '../helpers';
+import { commandName } from '../package-config';
 
 import TimeAgo from './time-ago';
 
@@ -71,11 +72,11 @@ function RecentCommitView(props: RecentCommitViewProps) {
     <li ref={refRoot} class={classNames()} onClick={() => props.openCommit()}>
       <Commands target={refRoot}>
         <Command
-          command="github-solidjs:copy-commit-sha"
+          command={commandName('copy-commit-sha')}
           callback={copyCommitSha}
         />
         <Command
-          command="github-solidjs:copy-commit-subject"
+          command={commandName('copy-commit-subject')}
           callback={copyCommitSubject}
         />
       </Commands>
@@ -160,7 +161,7 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
       <Commands target={refRoot}>
         <Command command="core:move-down" callback={props.selectNextCommit} />
         <Command command="core:move-up" callback={props.selectPreviousCommit} />
-        <Command command="github-solidjs:dive" callback={openSelectedCommit} />
+        <Command command={commandName('dive')} callback={openSelectedCommit} />
       </Commands>
       <Switch>
         <Match when={props.commits.length === 0}>

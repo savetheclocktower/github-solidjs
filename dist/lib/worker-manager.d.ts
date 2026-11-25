@@ -41,7 +41,7 @@ export default class WorkerManager {
     getReadyPromise(): void;
     destroy(force?: boolean): void;
 }
-type WorkerOptions<TData extends object = object, TRawResult extends unknown = unknown> = {
+type WorkerOptions<TData extends object = object, TRawResult = unknown> = {
     operationCountLimit: number;
     onSick: (sickWorker: Worker<TData, TRawResult>) => void;
     onCrashed: (crashedWorker: Worker<TData, TRawResult>) => void;
@@ -62,7 +62,7 @@ export declare class Worker<
 /** The type of the parameters. */
 TData extends object = object, 
 /** The type of the eventual resolved data. */
-TRawResult extends unknown = unknown> {
+TRawResult = unknown> {
     static channelName: string;
     operationsById: Map<number, WorkerOperation<TData, TRawResult>>;
     completedOperationCount: number;
@@ -106,7 +106,7 @@ TRawResult extends unknown = unknown> {
     getReadyPromise(): Promise<void>;
     destroy(force?: boolean): Promise<void>;
 }
-type RendererProcessOptions<TData extends object = object, TResult extends unknown = unknown, TRawResult = TResult> = {
+type RendererProcessOptions<TData extends object = object, TResult = unknown, TRawResult = TResult> = {
     workerPath?: string;
     loadUrl: string;
     onCrashed: (...args: unknown[]) => void;
@@ -133,7 +133,7 @@ type RendererProcessOptions<TData extends object = object, TResult extends unkno
         id: number;
     }) => void;
 };
-export declare class RendererProcess<TData extends object = object, TResult extends unknown = unknown, TRawResult = TResult> {
+export declare class RendererProcess<TData extends object = object, TResult = unknown, TRawResult = TResult> {
     onCrashed: (...args: unknown[]) => void;
     onDestroyed: (w: Worker) => void;
     onSick: (data: {
@@ -182,7 +182,7 @@ export declare class Operation<
 /** The type of the parameters. */
 TData extends object = object, 
 /** The type of the eventual resolved data. */
-TResult extends unknown = unknown, 
+TResult = unknown, 
 /**
  * The type that is provided to the {@link Operation#complete} method, if
  * that type differs from `TResult`.
@@ -261,7 +261,7 @@ declare class NodeProcess<
 /** The type of the parameters. */
 TData extends object = object, 
 /** The type of the eventual resolved data. */
-TResult extends unknown = unknown, 
+TResult = unknown, 
 /**
  * The type that is provided to the {@link Operation#complete} method, if
  * that type differs from `TResult`.

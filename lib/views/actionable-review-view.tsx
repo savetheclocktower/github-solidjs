@@ -10,6 +10,7 @@ import { useAtom } from '../atom-environment';
 // import { AbstractAuthor } from '../models/author';
 import { RSAPullRequestReview } from '../accumulators/review-summaries-accumulator';
 import { RCAReviewComment } from '../accumulators/review-threads-accumulator';
+import { commandName } from '../package-config';
 
 const { Menu, MenuItem, getCurrentWindow } = remote;
 
@@ -146,7 +147,7 @@ export default function ActionableReviewView(
     <div class={editorClassNames()} ref={setRoot}>
       <Commands target={root()}>
         <Command
-          command="github-solidjs:submit-comment"
+          command={commandName('submit-comment')}
           callback={onSubmitUpdate}
         />
         <Command command="core:cancel" callback={onCancel} />

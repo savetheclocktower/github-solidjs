@@ -435,7 +435,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     return (
       <>
         <Command
-          command="github-solidjs:inspect-patch"
+          command={commandName('inspect-patch')}
           callback={() => {
             console.log(
               props.multiFilePatch.getPatchBuffer().inspect({
@@ -445,7 +445,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
           }}
         />
         <Command
-          command="github-solidjs:inspect-regions"
+          command={commandName('inspect-regions')}
           callback={() => {
             console.log(
               props.multiFilePatch.getPatchBuffer().inspect({
@@ -455,7 +455,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
           }}
         />
         <Command
-          command="github-solidjs:inspect-mfp"
+          command={commandName('inspect-mfp')}
           callback={() => {
             console.log(props.multiFilePatch.inspect());
           }}
@@ -1005,15 +1005,15 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
       <Show when={isCommitOrIssueishDetailItem()}>
         <Commands target={refRoot}>
           <Command
-            command="github-solidjs:select-next-hunk"
+            command={commandName('select-next-hunk')}
             callback={selectNextHunk}
           />
           <Command
-            command="github-solidjs:select-previous-hunk"
+            command={commandName('select-previous-hunk')}
             callback={selectPreviousHunk}
           />
           <Command
-            command="github-solidjs:toggle-patch-selection-mode"
+            command={commandName('toggle-patch-selection-mode')}
             callback={didToggleSelectionMode}
           />
         </Commands>
@@ -1022,29 +1022,29 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
       <Show when={!isCommitOrIssueishDetailItem()}>
         <Commands target={refRoot}>
           <Command
-            command="github-solidjs:select-next-hunk"
+            command={commandName('select-next-hunk')}
             callback={selectNextHunk}
           />
           <Command
-            command="github-solidjs:select-previous-hunk"
+            command={commandName('select-previous-hunk')}
             callback={selectPreviousHunk}
           />
           <Command command="core:confirm" callback={didConfirm} />
           <Command command="core:undo" callback={undoLastDiscardFromCoreUndo} />
           <Command
-            command="github-solidjs:discard-selected-lines"
+            command={commandName('discard-selected-lines')}
             callback={discardSelectionFromCommand}
           />
           <Command
-            command="github-solidjs:jump-to-file"
+            command={commandName('jump-to-file')}
             callback={() => void didOpenFile()}
           />
           <Command
-            command="github-solidjs:surface"
+            command={commandName('surface')}
             callback={() => void props.surface?.()}
           />
           <Command
-            command="github-solidjs:toggle-patch-selection-mode"
+            command={commandName('toggle-patch-selection-mode')}
             callback={didToggleSelectionMode}
           />
           {stageModeCommand()}

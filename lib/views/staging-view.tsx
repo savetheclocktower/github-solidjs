@@ -31,7 +31,7 @@ import { useConfig } from '../hooks/use-config';
 // import CommitView from './commit-view';
 import ChangedFileItem from '../items/changed-file-item';
 import GitTabItemContext from '../items/git-tab-item-context';
-import { configKey } from '../package-config';
+import { commandName, configKey } from '../package-config';
 import Console from '../utils/console';
 
 import FilePatchListItemView from './file-patch-list-item-view';
@@ -936,7 +936,7 @@ export default function StagingView(rawProps: StagingViewProps) {
           <Command command="core:move-down" callback={() => selectNext()} />
           <Command command="core:move-left" callback={diveIntoSelection} />
           <Command
-            command="github-solidjs:show-diff-view"
+            command={commandName('show-diff-view')}
             callback={showDiffView}
           />
           <Command
@@ -973,27 +973,27 @@ export default function StagingView(rawProps: StagingViewProps) {
           />
           <Command command="core:confirm" callback={confirmSelectedItems} />
           <Command
-            command="github-solidjs:activate-next-list"
+            command={commandName('activate-next-list')}
             callback={() => void activateNextList()}
           />
           <Command
-            command="github-solidjs:activate-previous-list"
+            command={commandName('activate-previous-list')}
             callback={() => void activatePreviousList()}
           />
           <Command
-            command="github-solidjs:jump-to-file"
+            command={commandName('jump-to-file')}
             callback={() => void openFile()}
           />
           <Command
-            command="github-solidjs:resolve-file-as-ours"
+            command={commandName('resolve-file-as-ours')}
             callback={() => void resolveCurrentAsOurs()}
           />
           <Command
-            command="github-solidjs:resolve-file-as-theirs"
+            command={commandName('resolve-file-as-theirs')}
             callback={() => void resolveCurrentAsTheirs()}
           />
           <Command
-            command="github-solidjs:discard-changes-in-selected-files"
+            command={commandName('discard-changes-in-selected-files')}
             callback={() => void discardChangesFromCommand()}
           />
           <Command command="core:undo" callback={undoLastDiscard} />
@@ -1001,19 +1001,19 @@ export default function StagingView(rawProps: StagingViewProps) {
 
         <Commands target="atom-workspace">
           <Command
-            command="github-solidjs:stage-all-changes"
+            command={commandName('stage-all-changes')}
             callback={() => void stageAll()}
           />
           <Command
-            command="github-solidjs:unstage-all-changes"
+            command={commandName('unstage-all-changes')}
             callback={() => void unstageAll()}
           />
           <Command
-            command="github-solidjs:discard-all-changes"
+            command={commandName('discard-all-changes')}
             callback={() => void discardAllFromCommand()}
           />
           <Command
-            command="github-solidjs:undo-last-discard-in-git-tab"
+            command={commandName('undo-last-discard-in-git-tab')}
             callback={undoLastDiscard}
           />
         </Commands>

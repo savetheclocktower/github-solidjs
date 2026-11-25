@@ -19,7 +19,7 @@ import type { RCAGroupedCommentsByThread } from '../accumulators/review-threads-
 import { pushAtKey, toNativePathSep } from '../helpers';
 import { useModelValue } from '../hooks/use-model-value';
 import ReviewsItem from '../items/reviews-item';
-import { COMMENT_ICON_GUTTER } from '../package-config';
+import { commandName, COMMENT_ICON_GUTTER } from '../package-config';
 
 import EditorCommentDecorationsController from './editor-comment-decorations-controller';
 
@@ -119,7 +119,7 @@ export default function CommentDecorationsController(
     <Show when={isCheckedOut()}>
       <Commands target="atom-workspace">
         <Command
-          command="github-solidjs:open-reviews-tab"
+          command={commandName('open-reviews-tab')}
           callback={openReviewsTab}
         />
       </Commands>
