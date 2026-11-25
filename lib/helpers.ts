@@ -11,6 +11,7 @@ import temp from 'temp';
 import ChangedFileItem from './items/changed-file-item';
 import Author, { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
+import { PACKAGE_NAME } from './package-config';
 import { RefCallback } from './utils/types';
 
 const domPurify = createDOMPurify();
@@ -97,20 +98,51 @@ export function autobind(self: any, ...methods: string[]) {
   }
 }
 
+let packageRoot: string | null = null;
+
+/**
+ * The directory containing this package's `package.json` (and its `bin/`,
+ * `worker/`, and so on).
+ *
+ * Found by walking up from this file, because the depth varies: the built
+ * file lives in `dist/lib/`, but specs and type checks see `lib/`. (A fixed
+ * `path.resolve(__dirname, '..')` pointed at `dist/` in the built package.)
+ */
 export function getPackageRoot() {
-  const { resourcePath } = atom.getLoadSettings();
-  const currentFileWasRequiredFromSnapshot = !path.isAbsolute(__dirname);
-  if (currentFileWasRequiredFromSnapshot) {
-    return path.join(resourcePath, 'node_modules', 'github');
-  } else {
-    const packageRoot = path.resolve(__dirname, '..');
-    if (path.extname(resourcePath) === '.asar') {
-      if (packageRoot.indexOf(resourcePath) === 0) {
-        return path.join(`${resourcePath}.unpacked`, 'node_modules', 'github');
-      }
-    }
-    return packageRoot;
+  if (packageRoot !== null) return packageRoot;
+
+  let { resourcePath } = atom.getLoadSettings();
+  if (!path.isAbsolute(__dirname)) {
+    // Required from Pulsar's startup snapshot; only bundled packages are.
+    return (packageRoot = path.join(
+      resourcePath,
+      'node_modules',
+      PACKAGE_NAME
+    ));
   }
+
+  let dir = __dirname;
+  for (;;) {
+    let manifest = path.join(dir, 'package.json');
+    if (
+      fs.existsSync(manifest) &&
+      fs.readJsonSync(manifest, { throws: false })?.name === PACKAGE_NAME
+    ) {
+      break;
+    }
+    let parent = path.dirname(dir);
+    if (parent === dir) {
+      throw new Error(`Could not find the ${PACKAGE_NAME} package root`);
+    }
+    dir = parent;
+  }
+
+  // Files in an `.asar` archive that need to run as real files are unpacked
+  // alongside it; only bundled packages live there.
+  if (path.extname(resourcePath) === '.asar' && dir.startsWith(resourcePath)) {
+    dir = path.join(`${resourcePath}.unpacked`, 'node_modules', PACKAGE_NAME);
+  }
+  return (packageRoot = dir);
 }
 
 export function getAtomAppName() {

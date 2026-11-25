@@ -30,15 +30,6 @@ require('../../solid.js');
 require('atom');
 require('../atom/octicon.js');
 require('../../index2.js');
-require('../worker-manager.js');
-require('electron');
-require('querystring');
-require('events');
-require('../items/changed-file-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../items/file-patch-pane-item.js');
-require('../atom/base-pane-item.js');
 require('./branch-set.js');
 require('./branch.js');
 require('./commit.js');
@@ -55,6 +46,12 @@ require('./remote-set.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
 
 /**
  * Locate the nearest git working directory above a given starting point,

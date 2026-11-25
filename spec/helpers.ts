@@ -33,7 +33,6 @@ jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
 
 // import Repository from '../lib/models/repository';
 // import GitShellOutStrategy from '../lib/git-shell-out-strategy';
-// import WorkerManager from '../lib/worker-manager';
 // import ContextMenuInterceptor from '../lib/context-menu-interceptor';
 // import getRepoPipelineManager from '../lib/get-repo-pipeline-manager';
 // import { clearRelayExpectations } from '../lib/relay-network-layer-manager';

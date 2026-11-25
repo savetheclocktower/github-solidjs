@@ -1,12 +1,13 @@
 'use strict';
 
 var remote = require('@electron/remote');
-var childProcess = require('child_process');
+var require$$0 = require('child_process');
 var dugite = require('dugite');
 var eventKit = require('./event-kit.js');
 var index = require('./index.js');
 var os = require('os');
 var path = require('path');
+var _commonjsHelpers = require('./_commonjsHelpers.js');
 var util = require('util');
 var whatTheDiff = require('what-the-diff');
 var whatTheStatus = require('what-the-status');
@@ -18,7 +19,6 @@ var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
 var lib_packageConfig = require('./lib/package-config.js');
 var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
-var lib_workerManager = require('./lib/worker-manager.js');
 var lib_models_branchSet = require('./lib/models/branch-set.js');
 var lib_models_commit = require('./lib/models/commit.js');
 var lib_models_operationStates = require('./lib/models/operation-states.js');
@@ -43,10 +43,347 @@ function _interopNamespaceDefault(e) {
     return Object.freeze(n);
 }
 
-var childProcess__namespace = /*#__PURE__*/_interopNamespaceDefault(childProcess);
+var require$$0__namespace = /*#__PURE__*/_interopNamespaceDefault(require$$0);
 var os__namespace = /*#__PURE__*/_interopNamespaceDefault(os);
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 var util__namespace = /*#__PURE__*/_interopNamespaceDefault(util);
+
+var treeKill$1;
+var hasRequiredTreeKill;
+
+function requireTreeKill () {
+	if (hasRequiredTreeKill) return treeKill$1;
+	hasRequiredTreeKill = 1;
+
+	var childProcess = require$$0;
+	var spawn = childProcess.spawn;
+	var exec = childProcess.exec;
+
+	treeKill$1 = function (pid, signal, callback) {
+	    if (typeof signal === 'function' && callback === undefined) {
+	        callback = signal;
+	        signal = undefined;
+	    }
+
+	    pid = parseInt(pid);
+	    if (Number.isNaN(pid)) {
+	        if (callback) {
+	            return callback(new Error("pid must be a number"));
+	        } else {
+	            throw new Error("pid must be a number");
+	        }
+	    }
+
+	    var tree = {};
+	    var pidsToProcess = {};
+	    tree[pid] = [];
+	    pidsToProcess[pid] = 1;
+
+	    switch (process.platform) {
+	    case 'win32':
+	        exec('taskkill /pid ' + pid + ' /T /F', callback);
+	        break;
+	    case 'darwin':
+	        buildProcessTree(pid, tree, pidsToProcess, function (parentPid) {
+	          return spawn('pgrep', ['-P', parentPid]);
+	        }, function () {
+	            killAll(tree, signal, callback);
+	        });
+	        break;
+	    // case 'sunos':
+	    //     buildProcessTreeSunOS(pid, tree, pidsToProcess, function () {
+	    //         killAll(tree, signal, callback);
+	    //     });
+	    //     break;
+	    default: // Linux
+	        buildProcessTree(pid, tree, pidsToProcess, function (parentPid) {
+	          return spawn('ps', ['-o', 'pid', '--no-headers', '--ppid', parentPid]);
+	        }, function () {
+	            killAll(tree, signal, callback);
+	        });
+	        break;
+	    }
+	};
+
+	function killAll (tree, signal, callback) {
+	    var killed = {};
+	    try {
+	        Object.keys(tree).forEach(function (pid) {
+	            tree[pid].forEach(function (pidpid) {
+	                if (!killed[pidpid]) {
+	                    killPid(pidpid, signal);
+	                    killed[pidpid] = 1;
+	                }
+	            });
+	            if (!killed[pid]) {
+	                killPid(pid, signal);
+	                killed[pid] = 1;
+	            }
+	        });
+	    } catch (err) {
+	        if (callback) {
+	            return callback(err);
+	        } else {
+	            throw err;
+	        }
+	    }
+	    if (callback) {
+	        return callback();
+	    }
+	}
+
+	function killPid(pid, signal) {
+	    try {
+	        process.kill(parseInt(pid, 10), signal);
+	    }
+	    catch (err) {
+	        if (err.code !== 'ESRCH') throw err;
+	    }
+	}
+
+	function buildProcessTree (parentPid, tree, pidsToProcess, spawnChildProcessesList, cb) {
+	    var ps = spawnChildProcessesList(parentPid);
+	    var allData = '';
+	    ps.stdout.on('data', function (data) {
+	        var data = data.toString('ascii');
+	        allData += data;
+	    });
+
+	    var onClose = function (code) {
+	        delete pidsToProcess[parentPid];
+
+	        if (code != 0) {
+	            // no more parent processes
+	            if (Object.keys(pidsToProcess).length == 0) {
+	                cb();
+	            }
+	            return;
+	        }
+
+	        allData.match(/\d+/g).forEach(function (pid) {
+	          pid = parseInt(pid, 10);
+	          tree[parentPid].push(pid);
+	          tree[pid] = [];
+	          pidsToProcess[pid] = 1;
+	          buildProcessTree(pid, tree, pidsToProcess, spawnChildProcessesList, cb);
+	        });
+	    };
+
+	    ps.on('close', onClose);
+	}
+	return treeKill$1;
+}
+
+var treeKillExports = requireTreeKill();
+var treeKill = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(treeKillExports);
+
+/** Restarts allowed within {@link CRASH_WINDOW_MS} before giving up. */
+const MAX_RECENT_CRASHES = 3;
+const CRASH_WINDOW_MS = 60 * 1000;
+/**
+ * Runs `git` commands in a separate Node process, so that spawning them
+ * doesn't block Pulsar's UI thread.
+ *
+ * The worker (`worker/node-worker.js`) is started on first use. If it exits
+ * unexpectedly, the commands it was running are rejected (not retried: a
+ * write like `commit` may already have happened) and a new worker starts on
+ * the next request. If it can't be started, or keeps crashing, the worker is
+ * marked unavailable and callers should run `git` themselves.
+ */
+class GitWorker {
+  constructor() {
+    this.child = null;
+    this.unavailable = false;
+    this.destroyed = false;
+    this.nextId = 0;
+    this.pending = new Map();
+    this.recentCrashes = [];
+  }
+  static getInstance() {
+    this.instance ?? (this.instance = new GitWorker());
+    return this.instance;
+  }
+  /** Stops the worker, if one is running. Called on package deactivation. */
+  static reset() {
+    this.instance?.destroy();
+    this.instance = null;
+  }
+  /** Whether requests should go to the worker at all. */
+  isAvailable() {
+    return !this.destroyed && !this.unavailable;
+  }
+  request({
+    args,
+    workingDir,
+    options
+  }) {
+    let id = this.nextId++;
+    let operation;
+    let promise = new Promise((resolve, reject) => {
+      operation = {
+        resolve,
+        reject,
+        startTime: performance.now(),
+        cancelWaiters: []
+      };
+    });
+    this.pending.set(id, operation);
+    try {
+      this.send({
+        type: 'git-exec',
+        id,
+        args,
+        workingDir,
+        options: serializableOptions(options)
+      });
+    } catch (err) {
+      this.settle(id)?.reject(err);
+    }
+    let cancel = () => {
+      let current = this.pending.get(id);
+      // Already finished; nothing to cancel.
+      if (!current || !this.child) return Promise.resolve();
+      return new Promise(resolve => {
+        current.cancelWaiters.push(resolve);
+        // Settling the operation also counts as confirmation.
+        promise.then(() => resolve(), () => resolve());
+        this.send({
+          type: 'git-cancel',
+          id
+        });
+      });
+    };
+    return {
+      promise,
+      cancel
+    };
+  }
+  destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    let child = this.child;
+    this.child = null;
+    this.rejectAll(new Error('The git worker was shut down'));
+    child?.removeAllListeners();
+    // Closing the channel makes the worker kill its commands and exit.
+    if (child?.connected) child.disconnect();
+  }
+  send(message) {
+    if (this.destroyed) throw new Error('The git worker was shut down');
+    this.ensureStarted().send(message);
+  }
+  ensureStarted() {
+    if (this.child) return this.child;
+    let child = require$$0.fork(path__namespace.join(lib_helpers.getPackageRoot(), 'worker', 'node-worker.js'), [], {
+      // Run Pulsar's Electron binary as plain Node, as Pulsar's own
+      // `WatcherTask` does.
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        ELECTRON_NO_ATTACH_CONSOLE: '1'
+      },
+      silent: true,
+      // Not in `ForkOptions`' type, but passed through to `spawn`; keeps a
+      // console window from flashing up on Windows.
+      windowsHide: true
+    });
+    let started = false;
+    child.on('spawn', () => started = true);
+    child.on('message', message => this.handleMessage(message));
+    child.on('error', err => {
+      if (this.child !== child) return;
+      if (!started) {
+        // The worker can't run here at all; let callers run git directly.
+        console.error('[git worker] Unable to start; running git inline.', err);
+        this.unavailable = true;
+      }
+      this.handleExit(child, err);
+    });
+    child.on('exit', (code, signal) => {
+      if (this.child !== child) return;
+      this.handleExit(child, new Error(`The git worker exited unexpectedly (${signal ?? `code ${code}`})`));
+    });
+    // `silent` pipes the worker's output here instead of to the terminal.
+    child.stderr?.on('data', data => console.error('[git worker]', String(data).trimEnd()));
+    this.child = child;
+    return child;
+  }
+  handleExit(child, error) {
+    child.removeAllListeners();
+    this.child = null;
+    this.rejectAll(error);
+    let now = Date.now();
+    this.recentCrashes = this.recentCrashes.filter(time => now - time < CRASH_WINDOW_MS).concat(now);
+    if (this.recentCrashes.length > MAX_RECENT_CRASHES) {
+      console.error('[git worker] Crashed repeatedly; running git inline from now on.');
+      this.unavailable = true;
+    }
+  }
+  handleMessage(message) {
+    switch (message.type) {
+      case 'git-data':
+        {
+          let operation = this.settle(message.id);
+          if (!operation) return;
+          let {
+            timing,
+            ...result
+          } = message.result;
+          let elapsed = performance.now() - operation.startTime;
+          operation.resolve({
+            ...result,
+            timing: {
+              ...timing,
+              ipcTime: elapsed - timing.spawnTime - timing.execTime
+            }
+          });
+          break;
+        }
+      case 'git-error':
+        {
+          let operation = this.settle(message.id);
+          if (!operation) return;
+          let {
+            message: text,
+            stack,
+            ...details
+          } = message.error;
+          // Same shape as a rejection from `GitProcess.exec` itself, so `exec`
+          // handles both alike (e.g. `signal` means the command was killed).
+          let error = Object.assign(new Error(text), details);
+          if (stack) error.stack = stack;
+          operation.reject(error);
+          break;
+        }
+      case 'git-cancelled':
+        {
+          let operation = this.pending.get(message.id);
+          operation?.cancelWaiters.splice(0).forEach(resolve => resolve());
+          break;
+        }
+      case 'log':
+        console[message.level]('[git worker]', ...message.args);
+        break;
+    }
+  }
+  /** Removes an operation from the pending set and returns it. */
+  settle(id) {
+    let operation = this.pending.get(id);
+    this.pending.delete(id);
+    operation?.cancelWaiters.splice(0).forEach(resolve => resolve());
+    return operation;
+  }
+  rejectAll(error) {
+    for (let id of Array.from(this.pending.keys())) {
+      this.settle(id)?.reject(error);
+    }
+  }
+}
+GitWorker.instance = null;
+/** Drops anything that can't cross a process boundary (e.g. callbacks). */
+function serializableOptions(options) {
+  return Object.fromEntries(Object.entries(options).filter(([, value]) => typeof value !== 'function'));
+}
 
 /**
  * In theory, this lets us define a number of strategies for obtaining git
@@ -648,7 +985,6 @@ class GitShellOutStrategy {
       });
     }
     this.prompt = options.prompt;
-    this.workerManager = options.workerManager;
     headless ?? (headless = !remote.getCurrentWindow().isVisible());
   }
   /**
@@ -685,7 +1021,7 @@ class GitShellOutStrategy {
     if (execPathPromise === null) {
       // Attempt to collect the --exec-path from a native git installation.
       execPathPromise = new Promise(resolve => {
-        childProcess__namespace.exec('git --exec-path', (error, stdout) => {
+        require$$0__namespace.exec('git --exec-path', (error, stdout) => {
           if (error) {
             // Oh well
             resolve(null);
@@ -821,8 +1157,7 @@ class GitShellOutStrategy {
             // to ensure that git doesn't have a chance to fall back to
             // `GIT_ASKPASS` from the credential handler.
             await new Promise((resolveKill, rejectKill) => {
-              // @ts-ignore
-              require('tree-kill')(handlerPid, 'SIGTERM', err => {
+              treeKill(handlerPid, 'SIGTERM', err => {
                 if (err) {
                   rejectKill(err);
                 } else {
@@ -961,55 +1296,55 @@ class GitShellOutStrategy {
     }
   }
   executeGitCommand(args, options, marker = null) {
-    if (process.env.ATOM_GITHUB_INLINE_GIT_EXEC || !lib_workerManager.default.getInstance()?.isReady()) {
-      marker?.mark('nexttick');
-      let childPid;
-      options.processCallback = child => {
-        childPid = child.pid;
-        child.stdin?.on('error', err => {
-          throw new Error(`Error writing to stdin: git ${args.join(' ')} in ${this.workingDir}\n${options.stdin}\n${err}`);
-        });
-      };
-      let sanitizedArgs = args.map(arg => {
-        if (typeof arg === 'string') {
-          return arg;
-        } else if (typeof arg === 'boolean') {
-          return String(arg);
-        } else {
-          return '';
-        }
-      });
-      if (this.workingDir === null) {
-        throw new GitError('No working directory', {});
+    if (this.workingDir === null) {
+      throw new GitError('No working directory', {});
+    }
+    let sanitizedArgs = args.map(arg => {
+      if (typeof arg === 'string') {
+        return arg;
+      } else if (typeof arg === 'boolean') {
+        return String(arg);
+      } else {
+        return '';
       }
-      const promise = dugite.GitProcess.exec(sanitizedArgs, this.workingDir, options);
-      marker?.mark('execute');
-      return {
-        promise,
-        cancel: () => {
-          if (!childPid) {
-            return Promise.resolve();
-          }
-          return new Promise((resolve, reject) => {
-            // @ts-ignore
-            require('tree-kill')(childPid, 'SIGTERM', err => {
-              if (err) {
-                reject(err);
-              } else {
-                resolve();
-              }
-            });
-          });
-        }
-      };
-    } else {
-      const workerManager = this.workerManager || lib_workerManager.default.getInstance();
-      return workerManager?.request({
-        args,
+    });
+    // Run in the worker process when we can, so spawning doesn't block the
+    // UI; otherwise (or when asked to) run `git` from this process.
+    let worker = process.env.ATOM_GITHUB_INLINE_GIT_EXEC ? null : GitWorker.getInstance();
+    if (worker?.isAvailable()) {
+      return worker.request({
+        args: sanitizedArgs,
         workingDir: this.workingDir,
         options
       });
     }
+    marker?.mark('nexttick');
+    let childPid;
+    options.processCallback = child => {
+      childPid = child.pid;
+      child.stdin?.on('error', err => {
+        throw new Error(`Error writing to stdin: git ${args.join(' ')} in ${this.workingDir}\n${options.stdin}\n${err}`);
+      });
+    };
+    const promise = dugite.GitProcess.exec(sanitizedArgs, this.workingDir, options);
+    marker?.mark('execute');
+    return {
+      promise,
+      cancel: () => {
+        if (!childPid) {
+          return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+          treeKill(childPid, 'SIGTERM', err => {
+            if (err) {
+              reject(err);
+            } else {
+              resolve();
+            }
+          });
+        });
+      }
+    };
   }
   async resolveDotGitDir() {
     if (this.workingDir === null) return null;
@@ -1781,6 +2116,7 @@ exports.AbstractState = AbstractState;
 exports.CompositeGitStrategy = CompositeGitStrategy;
 exports.GitError = GitError;
 exports.GitShellOutStrategy = GitShellOutStrategy;
+exports.GitWorker = GitWorker;
 exports.LargeRepoError = LargeRepoError;
 exports.State = State;
 exports.isStagingStatusCallback = isStagingStatusCallback;

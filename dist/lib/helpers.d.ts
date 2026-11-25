@@ -28,6 +28,14 @@ export declare const classNameForStatus: {
 export declare function getClassNameForStatus(status: string): string;
 export declare const reactionTypeToEmoji: Record<ReactionContent, string>;
 export declare function autobind(self: any, ...methods: string[]): void;
+/**
+ * The directory containing this package's `package.json` (and its `bin/`,
+ * `worker/`, and so on).
+ *
+ * Found by walking up from this file, because the depth varies: the built
+ * file lives in `dist/lib/`, but specs and type checks see `lib/`. (A fixed
+ * `path.resolve(__dirname, '..')` pointed at `dist/` in the built package.)
+ */
 export declare function getPackageRoot(): string;
 export declare function getAtomAppName(): string;
 export declare function getAtomHelperPath(): string;

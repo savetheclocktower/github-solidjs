@@ -23,6 +23,7 @@ import App from './app';
 import AsyncQueue from './async-queue';
 import { AtomServicesProvider } from './atom-environment';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
+import GitWorker from './git-worker';
 import { autobind, EMPTY_FUNCTION } from './helpers';
 import ChangedFileItem from './items/changed-file-item';
 import CommitDetailItem from './items/commit-detail-item';
@@ -39,7 +40,6 @@ import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
 import { PACKAGE_NAME } from './package-config';
 import Switchboard from './switchboard';
-import WorkerManager from './worker-manager';
 
 export class PackageDelegate {
   emitter = new Emitter();
@@ -477,7 +477,7 @@ export default class GithubPackage {
 
     this.subscriptions.dispose();
     // this.contextPool.clear();
-    WorkerManager.reset(false);
+    GitWorker.reset();
     // this.guessedContext?.destroy();
     // this.guessedContext = null;
     // await Yardstick.flush();

@@ -1,6 +1,6 @@
 'use strict';
 
-var childProcess = require('child_process');
+var require$$0 = require('child_process');
 var fs = require('fs');
 
 function _interopNamespaceDefault(e) {
@@ -96,7 +96,7 @@ class SecurityBinaryStrategy {
     binary: 'security'
   }) {
     return new Promise((resolve, reject) => {
-      childProcess.execFile(binary, securityArgs, (error, stdout) => {
+      require$$0.execFile(binary, securityArgs, (error, stdout) => {
         if (error) {
           return reject(error);
         }

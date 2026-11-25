@@ -92,8 +92,6 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../views/git-timings-view.js');
-require('../worker-manager.js');
-require('querystring');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');

@@ -1,224 +1,144 @@
-// TODO: This feels like a convoluted way to do workers. Figure out if there's
-// another way. Do we need access to the whole Electron environment, or can we
-// get away with running worker tasks as pure Node processes?
+// The git worker: a plain Node process that runs `git` commands on behalf of
+// the package, so that spawning them doesn't block Pulsar's UI thread.
+//
+// Started by `lib/git-worker.ts` via `child_process.fork` with
+// `ELECTRON_RUN_AS_NODE=1`. This file is not bundled; it runs as-is, and it
+// resolves `dugite` and `tree-kill` from the package's own `node_modules`.
+//
+// Protocol (all messages go over the `fork` IPC channel):
+//
+//   parent → worker
+//     { type: 'git-exec', id, args, workingDir, options }
+//     { type: 'git-cancel', id }
+//
+//   worker → parent
+//     { type: 'git-data', id, result: { stdout, stderr, exitCode, timing } }
+//     { type: 'git-error', id, error: { message, stack, code, signal, stdout, stderr } }
+//     { type: 'git-cancelled', id }
+//     { type: 'log', level, args }
 
-// TODO: Should this stay intact? I don't know if it needs transpilation.
-
-// const qs = require('querystring');
-// const { remote, ipcRenderer: ipc } = require('electron');
-
+/* eslint-disable @typescript-eslint/no-require-imports --
+   This file runs unbundled, as plain CommonJS under Node. */
 const { GitProcess } = require('dugite');
+const treeKill = require('tree-kill');
 
-/**
- * @typedef Timing
- * @property {number} execTime
- * @property {number} spawnTime
- */
+process.title = `Pulsar git worker [PID: ${process.pid}]`;
 
-// A shim over the real `console` methods so that they send log messages back
-// to the renderer process instead of making us dig into their own console.
-const console = {
-  enabled: false,
-  log(...args) {
-    if (!this.enabled) return;
-    emit('console:log', ['[github-worker]', ...args]);
-  },
-  warn(...args) {
-    if (!this.enabled) return;
-    emit('console:warn', ['[github-worker]', ...args]);
-  },
-  error(...args) {
-    // Send errors whether logging is enabled or not.
-    emit('console:error', ['[github-worker]', ...args]);
-  }
-};
+// PIDs of running `git` processes, by operation ID, for cancellation.
+let childPidsById = new Map();
 
-/**
- * Tracks the average value over the last N entries of a series.
- */
-class AverageTracker {
-  sum = 0;
-  values = [];
+function send(message) {
+  // The parent may already be gone (e.g., during shutdown).
+  if (process.connected) process.send(message);
+}
 
-  constructor({ limit = 10 } = {}) {
-    // For now this serves a dual purpose: number of values tracked AND number
-    // discarded prior to starting average calculation.
-    this.limit = limit;
-  }
+function log(level, ...args) {
+  send({ type: 'log', level, args: args.map(String) });
+}
 
-  addValue(value) {
-    if (this.values.length >= this.limit) {
-      const discardedValue = this.values.shift();
-      this.sum -= discardedValue;
+// Errors don't survive structured cloning intact; keep the parts `exec`
+// inspects (`signal` in particular, which means "killed").
+function serializeError(err) {
+  return {
+    message: err?.message ?? String(err),
+    stack: err?.stack,
+    code: err?.code,
+    signal: err?.signal,
+    stdout: err?.stdout,
+    stderr: err?.stderr
+  };
+}
+
+function handleExec({ id, args, workingDir, options = {} }) {
+  let replied = false;
+  let reply = (message) => {
+    if (replied) return;
+    replied = true;
+    childPidsById.delete(id);
+    send(message);
+  };
+
+  let execOptions = {
+    ...options,
+    processCallback(child) {
+      childPidsById.set(id, child.pid);
+      // A failure to write `stdin` doesn't reject `exec`'s promise; report it
+      // so the parent isn't left waiting.
+      child.stdin?.on('error', (err) => {
+        reply({ type: 'git-error', id, error: serializeError(err) });
+      });
     }
-    this.values.push(value);
-    this.sum += value;
-  }
+  };
 
-  getAverage() {
-    if (this.enoughData()) {
-      return this.sum / this.limit;
-    } else {
-      return null;
+  // `exec` spawns synchronously, so the time until it returns is the spawn
+  // cost; the rest is the command itself.
+  let spawnStart = performance.now();
+  let promise = GitProcess.exec(args, workingDir, execOptions);
+  let spawnEnd = performance.now();
+
+  promise.then(
+    ({ stdout, stderr, exitCode }) => {
+      reply({
+        type: 'git-data',
+        id,
+        result: {
+          stdout,
+          stderr,
+          exitCode,
+          timing: {
+            spawnTime: spawnEnd - spawnStart,
+            execTime: performance.now() - spawnEnd
+          }
+        }
+      });
+    },
+    (err) => {
+      reply({ type: 'git-error', id, error: serializeError(err) });
     }
-  }
-
-  getLimit() {
-    return this.limit;
-  }
-
-  /**
-   * @returns {Boolean} Whether there is enough data to return a useful
-   *   average.
-   */
-  enoughData() {
-    return this.values.length === this.limit;
-  }
+  );
 }
 
-const CHILD_PIDS_BY_ID = new Map();
-
-let heartbeatResolver = null;
-function handleHeartbeat () {
-  if (!heartbeatResolver) {
-    throw new Error('Unexpected state');
+function handleCancel({ id }) {
+  let pid = childPidsById.get(id);
+  if (pid === undefined) {
+    // Already finished (or never started); nothing to kill.
+    send({ type: 'git-cancelled', id });
+    return;
   }
-  heartbeatResolver();
-  heartbeatResolver = null;
-}
-
-function destroy () {
-  process.exit(1);
-}
-
-async function heartbeat () {
-  if (heartbeatResolver) {
-    // We never received a reply from the last heartbeat! The parent process
-    // has probably crashed.
-    destroy();
-  }
-  return new Promise((resolve) => {
-    heartbeatResolver = resolve;
-    emit('git-heartbeat');
+  treeKill(pid, 'SIGTERM', (err) => {
+    if (err) log('warn', `Unable to cancel git process ${pid}:`, err);
+    // The killed command's own `exec` rejection (with `signal` set) is what
+    // settles the operation; this just confirms the cancellation.
+    send({ type: 'git-cancelled', id });
   });
 }
 
-// Initiate a heartbeat every 5 seconds. If we don't hear back from the
-// renderer after 5 seconds, it's exited or crashed, and we should terminate
-// ourselves.
-setInterval(heartbeat, 5000);
-
-async function handleMessage (message) {
-  let { id, event: eventName = null, params } = JSON.parse(message);
-  switch (eventName) {
-    case 'git-heartbeat': {
-      handleHeartbeat(message);
-      break;
+process.on('message', (message) => {
+  try {
+    switch (message?.type) {
+      case 'git-exec':
+        handleExec(message);
+        break;
+      case 'git-cancel':
+        handleCancel(message);
+        break;
+      default:
+        log('error', 'Unrecognized message type:', message?.type);
     }
-    case 'git-exec': {
-      let { args, workingDir, options: rawOptions } = params;
-      if (args) {
-        setCommand(`git ${args.join(' ')}`);
-      }
-
-      let options = {
-        ...rawOptions,
-        processCallback (child) {
-          CHILD_PIDS_BY_ID.set(id, child.pid);
-          child.on('error', err => {
-            emit('git-reply', { id, error: err });
-          });
-
-          child.stdin.on('error', err => {
-            emit('git-reply', { id, error: err });
-          });
-        }
-      };
-
-      let spawnStart = performance.now();
-
-      let reply;
-      try {
-        let result = GitProcess.exec(args, workingDir, options);
-        let { stdout, stderr, exitCode } = result;
-        reply = {
-          type: 'git-data',
-          data: {
-            id,
-            average: averageTracker.getAverage(),
-            results: { stdout, stderr, exitCode, timing }
-          }
-        };
-      } catch (err) {
-        reply = {
-          type: 'git-data',
-          data: {
-            id,
-            average: averageTracker.getAverage(),
-            results: {
-              stdout: err.stdout,
-              stderr: err.stderr,
-              exitCode: err.code,
-              signal: err.signal,
-              timing
-            }
-          }
-        };
-      } finally {
-        reply.results.timing = {
-          spawnTime: spawnEnd - spawnStart,
-          execTime: performance.now() - spawnEnd
-        };
-        CHILD_PIDS_BY_ID.delete(id);
-        emit('git-reply', reply);
-      }
-
-      let spawnEnd = performance.now();
-      averageTracker.addValue(spawnEnd - spawnStart);
-
-      if (averageTracker.enoughData() && averageTracker.getAverage() > 20) {
-        emit('git-reply', { type: 'slow-spawns' });
-      }
-      break;
+  } catch (err) {
+    // A synchronous failure (e.g. bad arguments) still has to answer the
+    // request it came with.
+    if (message?.id !== undefined) {
+      send({ type: 'git-error', id: message.id, error: serializeError(err) });
     }
-    case 'git-cancel': {
-      let childPid = CHILD_PIDS_BY_ID.get(id);
-      if (childPid === undefined) break;
-
-      require('tree-kill')(childPid, 'SIGINT', () => {
-        emit('git-reply', {
-          type: 'git-cancelled',
-          data: { id, childPid }
-        });
-      });
-      CHILD_PIDS_BY_ID.delete(id);
-      break;
-    }
-    default:
-      throw new Error(`Could not identify message type: ${type}`);
   }
-}
+});
 
-let lastCommand = '';
-function setCommand (text) {
-  lastCommand = text;
-}
-
-let args = process.argv.slice(2);
-
-let operationCountLimit = Number(args[0]);
-let channelName = args[1];
-
-const averageTracker = new AverageTracker({ limit: operationCountLimit });
-
-function run() {
-  // Run a no-op on an interval just to keep the task alive.
-  setInterval(() => {}, 10000);
-  console.log('[github] worker starting');
-  process.on('message', handleMessage);
-  emit('ready');
-}
-
-process.title = `Pulsar Git worker [PID: ${process.pid}]`;
-
-module.exports = run;
+// The IPC channel closes when the parent exits or kills us; there's nothing
+// left to do then. (This replaces the old worker's heartbeat.)
+process.on('disconnect', () => {
+  for (let pid of childPidsById.values()) {
+    treeKill(pid, 'SIGTERM');
+  }
+  process.exit(0);
+});

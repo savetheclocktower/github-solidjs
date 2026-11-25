@@ -7,6 +7,7 @@ import { CompositeDisposable, Disposable } from 'event-kit';
 import * as fs from 'fs-extra';
 import * as os from 'os';
 import * as path from 'path';
+import treeKill from 'tree-kill';
 import * as util from 'util';
 import { Diff, parse as parseDiff } from 'what-the-diff';
 import { parse as parseStatus } from 'what-the-status';
@@ -14,6 +15,7 @@ import { parse as parseStatus } from 'what-the-status';
 import AsyncQueue from './async-queue';
 import GitPromptServer, { type PromptCallback } from './git-prompt-server';
 import GitTempDir from './git-temp-dir';
+import GitWorker from './git-worker';
 import {
   CO_AUTHOR_REGEX,
   extractCoAuthorsAndRawCommitMessage,
@@ -40,7 +42,6 @@ import {
 } from './models/repository-states/state';
 import { configKey } from './package-config';
 import GitTimingsView, { Marker } from './views/git-timings-view';
-import WorkerManager from './worker-manager';
 
 export type SimpleHunk = {
   oldStartLine: number;
@@ -120,7 +121,6 @@ export type GitShellOutStrategyOptions = {
   parallelism?: number;
   queue?: AsyncQueue;
   prompt?: PromptCallback;
-  workerManager?: WorkerManager;
 };
 // { username?: string; password: String }
 
@@ -299,7 +299,6 @@ export default class GitShellOutStrategy {
 
   workingDir: string | null;
   commandQueue: AsyncQueue;
-  workerManager?: WorkerManager;
 
   prompt?: PromptCallback;
 
@@ -316,7 +315,6 @@ export default class GitShellOutStrategy {
     }
 
     this.prompt = options.prompt;
-    this.workerManager = options.workerManager;
 
     headless ??= !remote.getCurrentWindow().isVisible();
   }
@@ -530,8 +528,7 @@ export default class GitShellOutStrategy {
                 // to ensure that git doesn't have a chance to fall back to
                 // `GIT_ASKPASS` from the credential handler.
                 await new Promise<void>((resolveKill, rejectKill) => {
-                  // @ts-ignore
-                  require('tree-kill')(handlerPid, 'SIGTERM', (err) => {
+                  treeKill(handlerPid, 'SIGTERM', (err) => {
                     if (err) {
                       rejectKill(err);
                     } else {
@@ -705,70 +702,71 @@ export default class GitShellOutStrategy {
     options: ExecuteGitCommandOptions,
     marker: Marker | null = null
   ): { promise: Promise<IGitResult>; cancel: () => Promise<void> } {
-    if (
-      process.env.ATOM_GITHUB_INLINE_GIT_EXEC ||
-      !WorkerManager.getInstance()?.isReady()
-    ) {
-      marker?.mark('nexttick');
+    if (this.workingDir === null) {
+      throw new GitError('No working directory', {});
+    }
 
-      let childPid: number | undefined;
-      options.processCallback = (child) => {
-        childPid = child.pid;
-
-        child.stdin?.on('error', (err) => {
-          throw new Error(
-            `Error writing to stdin: git ${args.join(' ')} in ${
-              this.workingDir
-            }\n${options.stdin}\n${err}`
-          );
-        });
-      };
-
-      let sanitizedArgs = args.map((arg) => {
-        if (typeof arg === 'string') {
-          return arg;
-        } else if (typeof arg === 'boolean') {
-          return String(arg);
-        } else {
-          return '';
-        }
-      });
-
-      if (this.workingDir === null) {
-        throw new GitError('No working directory', {});
+    let sanitizedArgs = args.map((arg) => {
+      if (typeof arg === 'string') {
+        return arg;
+      } else if (typeof arg === 'boolean') {
+        return String(arg);
+      } else {
+        return '';
       }
+    });
 
-      const promise = GitProcess.exec(sanitizedArgs, this.workingDir, options);
-      marker?.mark('execute');
-
-      return {
-        promise,
-        cancel: () => {
-          if (!childPid) {
-            return Promise.resolve();
-          }
-
-          return new Promise<void>((resolve, reject) => {
-            // @ts-ignore
-            require('tree-kill')(childPid, 'SIGTERM', (err) => {
-              if (err) {
-                reject(err);
-              } else {
-                resolve();
-              }
-            });
-          });
-        }
-      };
-    } else {
-      const workerManager = this.workerManager || WorkerManager.getInstance();
-      return workerManager?.request({
-        args,
+    // Run in the worker process when we can, so spawning doesn't block the
+    // UI; otherwise (or when asked to) run `git` from this process.
+    let worker = process.env.ATOM_GITHUB_INLINE_GIT_EXEC
+      ? null
+      : GitWorker.getInstance();
+    if (worker?.isAvailable()) {
+      return worker.request({
+        args: sanitizedArgs,
         workingDir: this.workingDir,
         options
       });
     }
+
+    marker?.mark('nexttick');
+
+    let childPid: number | undefined;
+    options.processCallback = (child) => {
+      childPid = child.pid;
+
+      child.stdin?.on('error', (err) => {
+        throw new Error(
+          `Error writing to stdin: git ${args.join(' ')} in ${
+            this.workingDir
+          }\n${options.stdin}\n${err}`
+        );
+      });
+    };
+
+    const promise = GitProcess.exec(sanitizedArgs, this.workingDir, options);
+    marker?.mark('execute');
+
+    return {
+      promise,
+      cancel: () => {
+        if (!childPid) {
+          return Promise.resolve();
+        }
+
+        return new Promise<void>((resolve, reject) => {
+          treeKill(childPid!, 'SIGTERM', (err) => {
+            if (err) {
+              reject(err);
+            } else {
+              resolve();
+            }
+          });
+        });
+      }
+    };
   }
+
 
   async resolveDotGitDir() {
     if (this.workingDir === null) return null;

@@ -7,7 +7,6 @@ import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
 import { RawStatusEntry, StatusName } from './models/repository-states/state';
 import { Marker } from './views/git-timings-view';
-import WorkerManager from './worker-manager';
 export type SimpleHunk = {
     oldStartLine: number;
     oldLineCount: number;
@@ -51,7 +50,6 @@ export type GitShellOutStrategyOptions = {
     parallelism?: number;
     queue?: AsyncQueue;
     prompt?: PromptCallback;
-    workerManager?: WorkerManager;
 };
 type GitShellOutStrategyExecOptions = {
     stdin?: string | null;
@@ -109,7 +107,6 @@ export default class GitShellOutStrategy {
     static defaultExecArgs: GitShellOutStrategyExecOptions;
     workingDir: string | null;
     commandQueue: AsyncQueue;
-    workerManager?: WorkerManager;
     prompt?: PromptCallback;
     constructor(workingDir: string | null, options?: GitShellOutStrategyOptions);
     /**
@@ -191,7 +188,7 @@ export default class GitShellOutStrategy {
     merge(branchName: string): Promise<string>;
     isMerging(dotGitDir: string): Promise<boolean>;
     abortMerge(): Promise<string>;
-    checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
+    checkoutSide(side: string, paths: string[]): Promise<string> | Promise<void>;
     isRebasing(dotGitDir: string): Promise<boolean>;
     clone(remoteUrl: string, options?: {
         noLocal?: boolean;
