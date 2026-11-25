@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     actor: {
         __typename?: "Bot" | undefined;
@@ -55,3 +56,10 @@ export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH: import("gql.tada
     on: "PullRequest";
     masked: false;
 }>;
+type Item = ResultOf<typeof HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM>;
+export type Issueish = ResultOf<typeof HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH>;
+export default function HeadRefForcePushedEventView(props: {
+    item: Item;
+    issueish: Issueish;
+}): import("solid-js").JSX.Element;
+export {};

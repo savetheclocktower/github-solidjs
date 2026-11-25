@@ -50,6 +50,7 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                         state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
                     }[];
                 } | null;
+                __typename: "Commit";
                 id: string;
                 checkSuites: {
                     pageInfo: {
@@ -65,6 +66,7 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                             app: {
                                 name: string;
                             } | null;
+                            __typename: "CheckSuite";
                             checkRuns: {
                                 pageInfo: {
                                     hasNextPage: boolean;

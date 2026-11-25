@@ -12,6 +12,7 @@ var lib_views_timelineItems_crossReferencedEventsView = require('../views/timeli
 var lib_views_timelineItems_headRefForcePushedEventView = require('../views/timeline-items/head-ref-force-pushed-event-view.js');
 var lib_views_timelineItems_issueCommentView = require('../views/timeline-items/issue-comment-view.js');
 var lib_views_timelineItems_mergedEventView = require('../views/timeline-items/merged-event-view.js');
+var lib_views_timelineItems_pullRequestReviewView = require('../views/timeline-items/pull-request-review-view.js');
 require('../../graphql.web.js');
 require('atom');
 require('../../index.js');
@@ -40,22 +41,24 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../views/timeline-items/commit-comment-view.js');
-require('../views/timeline-items/commit-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
 require('../views/github-dotcom-markdown.js');
 require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/time-ago.js');
 require('../../moment.js');
+require('../views/timeline-items/commit-view.js');
+require('../views/timeline-items/cross-referenced-event-view.js');
+require('../views/issueish-badge.js');
+require('../models/review-state.js');
 
 const PR_TIMELINE_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
     fragment prTimelineController_pullRequest on PullRequest {
@@ -75,12 +78,13 @@ const PR_TIMELINE_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
             ...mergedEventView_item
             ...headRefForcePushedEventView_item
             ...commitCommentThreadView_item
+            ...pullRequestReviewView_item
             ...crossReferencedEventsView_nodes
           }
         }
       }
     }
-  `, [lib_views_timelineItems_headRefForcePushedEventView.HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH, lib_views_timelineItems_commitsView.COMMITS_VIEW_NODES, lib_views_timelineItems_issueCommentView.ISSUE_COMMENT_VIEW_ITEM, lib_views_timelineItems_mergedEventView.MERGED_EVENT_VIEW_ITEM, lib_views_timelineItems_headRefForcePushedEventView.HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM, lib_views_timelineItems_commitCommentThreadView.COMMIT_COMMENT_THREAD_VIEW_ITEM, lib_views_timelineItems_crossReferencedEventsView.CROSS_REFERENCED_EVENTS_VIEW_NODES]);
+  `, [lib_views_timelineItems_headRefForcePushedEventView.HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH, lib_views_timelineItems_commitsView.COMMITS_VIEW_NODES, lib_views_timelineItems_issueCommentView.ISSUE_COMMENT_VIEW_ITEM, lib_views_timelineItems_mergedEventView.MERGED_EVENT_VIEW_ITEM, lib_views_timelineItems_headRefForcePushedEventView.HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM, lib_views_timelineItems_commitCommentThreadView.COMMIT_COMMENT_THREAD_VIEW_ITEM, lib_views_timelineItems_pullRequestReviewView.PULL_REQUEST_REVIEW_VIEW_ITEM, lib_views_timelineItems_crossReferencedEventsView.CROSS_REFERENCED_EVENTS_VIEW_NODES]);
 const PR_TIMELINE_QUERY = lib_graphql_index.graphql(`
     query prTimelineControllerQuery(
       $url: URI!

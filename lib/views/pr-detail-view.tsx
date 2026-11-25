@@ -299,6 +299,7 @@ export default function PullRequestDetailView(
                     switchToIssueish={props.switchToIssueish}
                     onBranch={onBranch()}
                     openCommit={props.openCommit}
+                    openReviews={props.openReviews}
                   />
                 )}
               </Show>

@@ -34,7 +34,6 @@ import {
 } from '../hooks/use-github-client';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import { KEYS } from '../queries/keys';
-// import RelayNetworkLayerManager from '../relay-network-layer-manager';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import Console from '../utils/console';
 import { RefCallback } from '../utils/types';
@@ -44,7 +43,6 @@ import LoadingView from '../views/loading-view';
 // import GithubLoginView from '../views/github-login-view';
 // import LoadingView from '../views/loading-view';
 import { ItemType } from '../views/multi-file-patch-view';
-// import QueryErrorView from '../views/query-error-view';
 import QueryErrorView from '../views/query-error-view';
 
 import {
@@ -177,6 +175,8 @@ function useIssueishDetailContainerQueryWithRefresh(
   const refresh = async () => {
     if ($query.isFetching) return;
     await queryClient.fetchQuery({ ...options(), staleTime: 0, retry: false });
+    // The timeline is a separate query; refresh it alongside the details.
+    void queryClient.invalidateQueries({ queryKey: KEYS.timelineAll() });
   };
 
   return { $query, refresh };

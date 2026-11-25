@@ -38,6 +38,7 @@ export default class Issueish {
                 state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
             }[];
         } | null;
+        __typename: "Commit";
         id: string;
         checkSuites: {
             pageInfo: {
@@ -53,6 +54,7 @@ export default class Issueish {
                     app: {
                         name: string;
                     } | null;
+                    __typename: "CheckSuite";
                     checkRuns: {
                         pageInfo: {
                             hasNextPage: boolean;

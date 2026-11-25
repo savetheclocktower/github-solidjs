@@ -17,8 +17,7 @@ var lib_periodicRefresher = require('../periodic-refresher.js');
 var lib_views_checkoutButton = require('./checkout-button.js');
 var lib_views_githubDotcomMarkdown = require('./github-dotcom-markdown.js');
 var lib_views_issueishBadge = require('./issueish-badge.js');
-var lib_views_timelineItems_commitsView = require('./timeline-items/commits-view.js');
-var lib_views_timelineItems_issueCommentView = require('./timeline-items/issue-comment-view.js');
+var lib_views_issueishTimelineView = require('./issueish-timeline-view.js');
 var lib_views_prCommitsView = require('./pr-commits-view.js');
 var lib_views_prStatusesView = require('./pr-statuses-view.js');
 var lib_views_queryErrorView = require('./query-error-view.js');
@@ -52,6 +51,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('./offline-view.js');
 require('../mutations/remove-reaction.js');
 require('./emoji-reactions-view.js');
 require('../atom/tooltip.js');
@@ -91,19 +91,22 @@ require('../models/repository-states/cache/keys.js');
 require('../queries/keys.js');
 require('./timeline-items/commit-comment-thread-view.js');
 require('./timeline-items/commit-comment-view.js');
-require('./timeline-items/cross-referenced-events-view.js');
-require('./timeline-items/crossed-referenced-event-view.js');
-require('./timeline-items/head-ref-force-pushed-event-view.js');
-require('./timeline-items/merged-event-view.js');
-require('./timeline-items/commit-view.js');
+require('./time-ago.js');
+require('../../moment.js');
 require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
-require('../containers/user-mention-tooltip-container.js');
 require('./issueish-link.js');
-require('./time-ago.js');
-require('../../moment.js');
+require('./timeline-items/commits-view.js');
+require('./timeline-items/commit-view.js');
+require('./timeline-items/cross-referenced-events-view.js');
+require('./timeline-items/cross-referenced-event-view.js');
+require('./timeline-items/head-ref-force-pushed-event-view.js');
+require('./timeline-items/issue-comment-view.js');
+require('./timeline-items/merged-event-view.js');
+require('./timeline-items/pull-request-review-view.js');
+require('../models/review-state.js');
 require('../controllers/multi-file-patch-controller.js');
 require('./multi-file-patch-view.js');
 require('../atom/atom-text-editor.js');
@@ -2009,113 +2012,6 @@ __export(tabs_exports, {
   Trigger: () => TabTrigger
 });
 
-var _tmpl$$1 = /*#__PURE__*/web.template(`<div class=github-PrTimeline-loadMore><button class="github-PrTimeline-loadMoreButton btn">`),
-  _tmpl$2$1 = /*#__PURE__*/web.template(`<div class=github-PrTimeline>`);
-const KNOWN_TYPES = new Set(['PullRequestCommit',
-// 'PullRequestCommitCommentThread',
-'IssueComment'
-// 'MergedEvent',
-// 'HeadRefForcePushedEvent',
-// 'CrossReferencedEvent'
-]);
-function IssueishTimelineView(props) {
-  // Consecutive items of one type render as a group (e.g. "pushed 3 commits").
-  const groups = solid.createMemo(() => {
-    const result = [];
-    for (const edge of props.edges) {
-      const node = edge.node;
-      if (!node) continue;
-      if (!KNOWN_TYPES.has(node.__typename)) {
-        console.warn(`Unrecognized timeline event type: ${node.__typename}`);
-        continue;
-      }
-      const last = result[result.length - 1];
-      if (last?.type === node.__typename) {
-        last.nodes.push(node);
-      } else {
-        result.push({
-          type: node.__typename,
-          key: edge.cursor,
-          nodes: [node]
-        });
-      }
-    }
-    return result;
-  });
-  return (() => {
-    var _el$ = _tmpl$2$1();
-    web.insert(_el$, solid.createComponent(solid.For, {
-      get each() {
-        return groups();
-      },
-      children: group => solid.createComponent(solid.Switch, {
-        get children() {
-          return [solid.createComponent(solid.Match, {
-            get when() {
-              return group.type === 'PullRequestCommit';
-            },
-            get children() {
-              return solid.createComponent(lib_views_timelineItems_commitsView.default, {
-                get nodes() {
-                  return group.nodes;
-                },
-                get onBranch() {
-                  return props.onBranch ?? false;
-                },
-                get openCommit() {
-                  return props.openCommit ?? (() => {});
-                }
-              });
-            }
-          }), solid.createComponent(solid.Match, {
-            get when() {
-              return group.type === 'IssueComment';
-            },
-            get children() {
-              return solid.createComponent(solid.For, {
-                get each() {
-                  return group.nodes;
-                },
-                children: item => solid.createComponent(lib_views_timelineItems_issueCommentView.default, {
-                  item: item,
-                  get switchToIssueish() {
-                    return props.switchToIssueish;
-                  }
-                })
-              });
-            }
-          })];
-        }
-      })
-    }), null);
-    web.insert(_el$, solid.createComponent(solid.Show, {
-      get when() {
-        return props.hasMore;
-      },
-      get children() {
-        var _el$2 = _tmpl$$1(),
-          _el$3 = _el$2.firstChild;
-        _el$3.$$click = () => props.loadMore();
-        web.insert(_el$3, solid.createComponent(solid.Show, {
-          get when() {
-            return props.isLoadingMore;
-          },
-          fallback: "Load More",
-          get children() {
-            return solid.createComponent(lib_atom_octicon, {
-              icon: "ellipsis"
-            });
-          }
-        }));
-        solid.createRenderEffect(() => _el$3.disabled = props.isLoadingMore);
-        return _el$2;
-      }
-    }), null);
-    return _el$;
-  })();
-}
-web.delegateEvents(["click"]);
-
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-tab-count>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-overview>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-IssueishDetailView-buildStatus>`),
@@ -2339,7 +2235,7 @@ function PullRequestDetailView(props) {
               get when() {
                 return timeline.pullRequest();
               },
-              children: issueish => solid.createComponent(IssueishTimelineView, {
+              children: issueish => solid.createComponent(lib_views_issueishTimelineView, {
                 get edges() {
                   return timeline.edges();
                 },
@@ -2363,6 +2259,9 @@ function PullRequestDetailView(props) {
                 },
                 get openCommit() {
                   return props.openCommit;
+                },
+                get openReviews() {
+                  return props.openReviews;
                 }
               })
             }), null);

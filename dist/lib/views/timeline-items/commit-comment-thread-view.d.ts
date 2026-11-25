@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     commit: {
         oid: string;
@@ -42,3 +43,10 @@ export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDoc
     on: "PullRequestCommitCommentThread";
     masked: false;
 }>;
+interface CommitCommentThreadViewProps {
+    item: ResultOf<typeof COMMIT_COMMENT_THREAD_VIEW_ITEM>;
+    switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
+}
+/** A thread of comments on one commit; the first starts it, the rest reply. */
+export default function CommitCommentThreadView(props: CommitCommentThreadViewProps): import("solid-js").JSX.Element;
+export {};

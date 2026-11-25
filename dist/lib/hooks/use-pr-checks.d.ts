@@ -601,7 +601,7 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "CheckSuite" | undefined;
     } | {
-        __typename?: "Commit" | undefined;
+        __typename: "Commit";
         id: string;
         checkSuites: {
             pageInfo: {
@@ -617,6 +617,7 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
                     app: {
                         name: string;
                     } | null;
+                    __typename: "CheckSuite";
                     checkRuns: {
                         pageInfo: {
                             hasNextPage: boolean;
@@ -664,6 +665,7 @@ declare function suitesOf(page: SuitesQueryResult): {
             app: {
                 name: string;
             } | null;
+            __typename: "CheckSuite";
             checkRuns: {
                 pageInfo: {
                     hasNextPage: boolean;
@@ -695,6 +697,7 @@ export declare function useCheckSuites(commitId: () => string): {
         app: {
             name: string;
         } | null;
+        __typename: "CheckSuite";
         checkRuns: {
             pageInfo: {
                 hasNextPage: boolean;
@@ -730,6 +733,7 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
         app: {
             name: string;
         } | null;
+        __typename: "CheckSuite";
         checkRuns: {
             pageInfo: {
                 hasNextPage: boolean;
@@ -757,6 +761,7 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
         app: {
             name: string;
         } | null;
+        __typename: "CheckSuite";
         checkRuns: {
             pageInfo: {
                 hasNextPage: boolean;

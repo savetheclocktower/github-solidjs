@@ -41,6 +41,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p hidden>Using token: `);
 const DEBUG = true;

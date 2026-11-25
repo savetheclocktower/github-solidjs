@@ -83,6 +83,7 @@ require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
+require('../views/offline-view.js');
 
 /** The PR detail view's "Files" tab: the pull request's diff. */
 function PullRequestChangedFilesContainer(props) {

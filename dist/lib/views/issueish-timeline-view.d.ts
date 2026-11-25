@@ -1,3 +1,4 @@
+import { Issueish } from './timeline-items/head-ref-force-pushed-event-view';
 type TimelineEdge = {
     cursor: string;
     node: {
@@ -7,7 +8,7 @@ type TimelineEdge = {
 interface IssueishTimelineViewProps {
     edges: TimelineEdge[];
     /** The pull request or issue; some items need it (e.g. force pushes). */
-    issueish: unknown;
+    issueish: Issueish | null;
     hasMore: boolean;
     isLoadingMore: boolean;
     loadMore(): void;
@@ -16,6 +17,7 @@ interface IssueishTimelineViewProps {
     openCommit?(params: {
         sha: string;
     }): unknown;
+    openReviews?(): unknown;
 }
 export default function IssueishTimelineView(props: IssueishTimelineViewProps): import("solid-js").JSX.Element;
 export {};

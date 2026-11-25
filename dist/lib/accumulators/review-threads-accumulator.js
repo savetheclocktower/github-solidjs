@@ -36,6 +36,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../utils/timer.js');

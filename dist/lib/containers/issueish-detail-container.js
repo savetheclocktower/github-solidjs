@@ -52,21 +52,20 @@ require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../controllers/issue-timeline-controller.js');
 require('../views/timeline-items/cross-referenced-events-view.js');
-require('../views/timeline-items/crossed-referenced-event-view.js');
+require('../views/time-ago.js');
+require('../../moment.js');
+require('../views/timeline-items/cross-referenced-event-view.js');
+require('../views/issueish-badge.js');
+require('../views/issueish-link.js');
+require('electron');
+require('../items/issueish-detail-item.js');
 require('../views/timeline-items/issue-comment-view.js');
 require('../views/github-dotcom-markdown.js');
 require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
-require('./user-mention-tooltip-container.js');
-require('../views/issueish-link.js');
-require('electron');
-require('../items/issueish-detail-item.js');
-require('../views/time-ago.js');
-require('../../moment.js');
 require('../periodic-refresher.js');
-require('../views/issueish-badge.js');
 require('../views/pr-detail-view.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
@@ -107,6 +106,8 @@ require('../views/timeline-items/commits-view.js');
 require('../views/timeline-items/commit-view.js');
 require('../views/timeline-items/head-ref-force-pushed-event-view.js');
 require('../views/timeline-items/merged-event-view.js');
+require('../views/timeline-items/pull-request-review-view.js');
+require('../models/review-state.js');
 require('./pr-changed-files-container.js');
 require('../controllers/multi-file-patch-controller.js');
 require('../views/multi-file-patch-view.js');
@@ -125,7 +126,9 @@ require('../atom/keystroke.js');
 require('./pr-patch-container.js');
 require('../models/patch/filter.js');
 require('../../graphql.web.js');
+require('../views/offline-view.js');
 require('../views/checkout-button.js');
+require('../views/issueish-timeline-view.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
 require('../../index5.js');
@@ -227,6 +230,10 @@ function useIssueishDetailContainerQueryWithRefresh(token, params) {
       ...options(),
       staleTime: 0,
       retry: false
+    });
+    // The timeline is a separate query; refresh it alongside the details.
+    void queryClient.invalidateQueries({
+      queryKey: lib_queries_keys.KEYS.timelineAll()
     });
   };
   return {

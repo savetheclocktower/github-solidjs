@@ -103,6 +103,7 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                             targetUrl: string | null;
                         }[];
                     } | null;
+                    __typename: "Commit";
                     id: string;
                     checkSuites: {
                         pageInfo: {
@@ -118,6 +119,7 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                                 app: {
                                     name: string;
                                 } | null;
+                                __typename: "CheckSuite";
                                 checkRuns: {
                                     pageInfo: {
                                         hasNextPage: boolean;

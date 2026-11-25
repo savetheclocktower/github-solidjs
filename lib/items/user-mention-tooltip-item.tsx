@@ -4,11 +4,27 @@ import { insert } from 'solid-js/web';
 
 import Octicon from '../atom/octicon';
 
-import { USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER } from '../containers/user-mention-tooltip-container';
-
 import { graphql, ResultOf } from '../graphql/index';
 import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
+
+export const USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER = graphql(`
+  fragment userMentionTooltipContainer_repositoryOwner on RepositoryOwner {
+    login
+    avatarUrl
+    repositories {
+      totalCount
+    }
+    ... on User {
+      company
+    }
+    ... on Organization {
+      membersWithRole {
+        totalCount
+      }
+    }
+  }
+`);
 
 const QUERY = graphql(
   `
@@ -22,46 +38,6 @@ const QUERY = graphql(
 );
 
 type QueryResult = ResultOf<typeof QUERY>;
-
-export default class UserMentionTooltipItem {
-  username: string;
-  private owner: Owner | null;
-  private _element: HTMLDivElement | null = null;
-  private disposeView: (() => void) | null = null;
-
-  /**
-   * @param owner The reactive owner of the component that shows this tooltip
-   *   (`getOwner()` there). The tooltip renders in its own root, outside that
-   *   component's tree, so it needs the owner to see its contexts (query
-   *   client, GitHub client, Atom services).
-   */
-  constructor(username: string, owner: Owner | null) {
-    this.username = username.startsWith('@') ? username.substring(1) : username;
-    this.owner = owner;
-  }
-
-  getElement() {
-    return this.element;
-  }
-
-  get element(): HTMLDivElement {
-    if (this._element) return this._element;
-
-    const element = document.createElement('div');
-    this._element = element;
-    this.disposeView = createRoot((dispose) => {
-      insert(element, () => (
-        <UserMentionTooltipItemView username={this.username} />
-      ));
-      return dispose;
-    }, this.owner ?? undefined);
-    return element;
-  }
-
-  destroy() {
-    this.element.remove();
-  }
-}
 
 function createUserMentionTooltipItemQuery(username: string) {
   const client = useGithubClient();
@@ -141,4 +117,47 @@ function UserMentionTooltipItemView(props: UserMentionTooltipItemViewProps) {
       </Match>
     </Switch>
   );
+}
+
+export default class UserMentionTooltipItem {
+  username: string;
+  private owner: Owner | null;
+  private _element: HTMLDivElement | null = null;
+  private disposeView: (() => void) | null = null;
+
+  /**
+   * @param owner The reactive owner of the component that shows this tooltip
+   *   (`getOwner()` there). The tooltip renders in its own root, outside that
+   *   component's tree, so it needs the owner to see its contexts (query
+   *   client, GitHub client, Atom services).
+   */
+  constructor(username: string, owner: Owner | null) {
+    this.username = username.startsWith('@') ? username.substring(1) : username;
+    this.owner = owner;
+  }
+
+  getElement() {
+    return this.element;
+  }
+
+  get element(): HTMLDivElement {
+    if (this._element) return this._element;
+
+    const element = document.createElement('div');
+    this._element = element;
+    this.disposeView = createRoot((dispose) => {
+      insert(element, () => (
+        <UserMentionTooltipItemView username={this.username} />
+      ));
+      return dispose;
+    }, this.owner ?? undefined);
+    return element;
+  }
+
+  destroy() {
+    this.disposeView?.();
+    this.disposeView = null;
+    this._element?.remove();
+    this._element = null;
+  }
 }

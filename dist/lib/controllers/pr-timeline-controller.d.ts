@@ -348,6 +348,33 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 };
             } | {
                 __typename: "PullRequestReview";
+                author: {
+                    __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | null;
+                state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+                bodyHTML: string;
+                submittedAt: string | null;
+                comments: {
+                    totalCount: number;
+                };
             } | {
                 __typename: "PullRequestReviewThread";
             } | {
@@ -753,6 +780,33 @@ export declare function usePullRequestTimeline(url: () => string): {
                     };
                 } | {
                     __typename: "PullRequestReview";
+                    author: {
+                        __typename?: "Bot" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "User" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | null;
+                    state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+                    bodyHTML: string;
+                    submittedAt: string | null;
+                    comments: {
+                        totalCount: number;
+                    };
                 } | {
                     __typename: "PullRequestReviewThread";
                 } | {
@@ -1123,6 +1177,33 @@ export declare function usePullRequestTimeline(url: () => string): {
             };
         } | {
             __typename: "PullRequestReview";
+            author: {
+                __typename?: "Bot" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Mannequin" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Organization" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "User" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | null;
+            state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+            bodyHTML: string;
+            submittedAt: string | null;
+            comments: {
+                totalCount: number;
+            };
         } | {
             __typename: "PullRequestReviewThread";
         } | {

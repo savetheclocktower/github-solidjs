@@ -2,12 +2,15 @@ import { createMemo, For, Match, Show, Switch } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
-// import CommitCommentThreadView from './timeline-items/commit-comment-thread-view';
+import CommitCommentThreadView from './timeline-items/commit-comment-thread-view';
 import CommitsView from './timeline-items/commits-view';
-// import CrossReferencedEventsView from './timeline-items/cross-referenced-events-view';
-// import HeadRefForcePushedEventView from './timeline-items/head-ref-force-pushed-event-view';
+import CrossReferencedEventsView from './timeline-items/cross-referenced-events-view';
+import HeadRefForcePushedEventView, {
+  Issueish
+} from './timeline-items/head-ref-force-pushed-event-view';
 import IssueCommentView from './timeline-items/issue-comment-view';
-// import MergedEventView from './timeline-items/merged-event-view';
+import MergedEventView from './timeline-items/merged-event-view';
+import PullRequestReviewView from './timeline-items/pull-request-review-view';
 
 type TimelineEdge = { cursor: string; node: { __typename: string } | null };
 
@@ -15,24 +18,26 @@ type TimelineEdge = { cursor: string; node: { __typename: string } | null };
 type Group = { type: string; key: string; nodes: any[] };
 
 const KNOWN_TYPES = new Set([
+  'CrossReferencedEvent',
+  'HeadRefForcePushedEvent',
+  'IssueComment',
+  'MergedEvent',
   'PullRequestCommit',
-  // 'PullRequestCommitCommentThread',
-  'IssueComment'
-  // 'MergedEvent',
-  // 'HeadRefForcePushedEvent',
-  // 'CrossReferencedEvent'
+  'PullRequestCommitCommentThread',
+  'PullRequestReview'
 ]);
 
 interface IssueishTimelineViewProps {
   edges: TimelineEdge[];
   /** The pull request or issue; some items need it (e.g. force pushes). */
-  issueish: unknown;
+  issueish: Issueish | null;
   hasMore: boolean;
   isLoadingMore: boolean;
   loadMore(): void;
   switchToIssueish(owner: string, repo: string, number: number): Promise<void>;
   onBranch?: boolean;
   openCommit?(params: { sha: string }): unknown;
+  openReviews?(): unknown;
 }
 
 export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
@@ -53,6 +58,7 @@ export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
         result.push({ type: node.__typename, key: edge.cursor, nodes: [node] });
       }
     }
+    console.log('[???] GROUPS:', result);
     return result;
   });
 
@@ -61,6 +67,21 @@ export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
       <For each={groups()}>
         {(group) => (
           <Switch>
+            <Match
+              when={group.type === 'PullRequestReview' && props.openReviews}
+            >
+              {(openReviews) => (
+                <For each={group.nodes}>
+                  {(item) => (
+                    <PullRequestReviewView
+                      item={item}
+                      openReviews={openReviews()}
+                      switchToIssueish={props.switchToIssueish}
+                    />
+                  )}
+                </For>
+              )}
+            </Match>
             <Match when={group.type === 'PullRequestCommit'}>
               <CommitsView
                 nodes={group.nodes}
@@ -78,7 +99,7 @@ export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
                 )}
               </For>
             </Match>
-            {/* <Match when={group.type === 'PullRequestCommitCommentThread'}>
+            <Match when={group.type === 'PullRequestCommitCommentThread'}>
               <For each={group.nodes}>
                 {(item) => (
                   <CommitCommentThreadView
@@ -94,25 +115,26 @@ export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
                   {(item) => <MergedEventView item={item} />}
                 </For>
               </div>
-            </Match> */}
-            {/* <Match when={group.type === 'HeadRefForcePushedEvent'}>
-              <div class="timeline-item">
-                <For each={group.nodes}>
-                  {(item) => (
-                    <HeadRefForcePushedEventView
-                      item={item}
-                      issueish={props.issueish}
-                    />
-                  )}
-                </For>
-              </div>
-            </Match> */}
-            {/* <Match when={group.type === 'CrossReferencedEvent'}>
-              <CrossReferencedEventsView
-                nodes={group.nodes}
-                switchToIssueish={props.switchToIssueish}
-              />
-            </Match> */}
+            </Match>
+            <Match
+              when={group.type === 'HeadRefForcePushedEvent' && props.issueish}
+            >
+              {(issueish) => (
+                <div class="timeline-item">
+                  <For each={group.nodes}>
+                    {(item) => (
+                      <HeadRefForcePushedEventView
+                        item={item}
+                        issueish={issueish()}
+                      />
+                    )}
+                  </For>
+                </div>
+              )}
+            </Match>
+            <Match when={group.type === 'CrossReferencedEvent'}>
+              <CrossReferencedEventsView nodes={group.nodes} />
+            </Match>
           </Switch>
         )}
       </For>

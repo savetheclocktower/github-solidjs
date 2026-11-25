@@ -38,6 +38,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('./offline-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../atom/atom-text-editor.js');

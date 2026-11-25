@@ -8,9 +8,156 @@ import { RefCallback } from '../utils/types';
 import { ItemType } from '../views/multi-file-patch-view';
 declare const QUERY: import("gql.tada").TadaDocumentNode<{
     repository: {
-        issueish: ({
+        issueish: (({
             __typename: "Issue";
-        } & {
+        } | {
+            __typename: "PullRequest";
+            id: string;
+            url: string;
+            reviews: {
+                pageInfo: {
+                    hasNextPage: boolean;
+                    endCursor: string | null;
+                };
+                edges: ({
+                    cursor: string;
+                    node: {
+                        id: string;
+                        body: string;
+                        bodyHTML: string;
+                        state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+                        submittedAt: string | null;
+                        lastEditedAt: string | null;
+                        url: string;
+                        author: {
+                            __typename?: "Bot" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "Mannequin" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "User" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "EnterpriseUserAccount" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | null;
+                        viewerCanUpdate: boolean;
+                        authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
+                        __typename?: "PullRequestReview" | undefined;
+                        reactionGroups: {
+                            content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                            viewerHasReacted: boolean;
+                            reactors: {
+                                totalCount: number;
+                            };
+                        }[] | null;
+                        viewerCanReact: boolean;
+                    } | null;
+                } | null)[] | null;
+            } | null;
+            reviewThreads: {
+                pageInfo: {
+                    hasNextPage: boolean;
+                    endCursor: string | null;
+                };
+                edges: ({
+                    cursor: string;
+                    node: {
+                        id: string;
+                        isResolved: boolean;
+                        resolvedBy: ({
+                            login: string;
+                        } & {
+                            login: string;
+                        }) | null;
+                        viewerCanResolve: boolean;
+                        viewerCanUnresolve: boolean;
+                        __typename: "PullRequestReviewThread";
+                        diffSide: "LEFT" | "RIGHT";
+                        line: number | null;
+                        startLine: number | null;
+                        originalLine: number | null;
+                        comments: {
+                            pageInfo: {
+                                hasNextPage: boolean;
+                                endCursor: string | null;
+                            };
+                            edges: ({
+                                cursor: string;
+                                node: {
+                                    id: string;
+                                    author: {
+                                        __typename?: "Bot" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "Mannequin" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "Organization" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "User" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "EnterpriseUserAccount" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | null;
+                                    bodyHTML: string;
+                                    body: string;
+                                    isMinimized: boolean;
+                                    state: "PENDING" | "SUBMITTED";
+                                    viewerCanReact: boolean;
+                                    viewerCanUpdate: boolean;
+                                    path: string;
+                                    position: number | null;
+                                    createdAt: string;
+                                    lastEditedAt: string | null;
+                                    url: string;
+                                    authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
+                                    line: number | null;
+                                    originalLine: number | null;
+                                    startLine: number | null;
+                                    originalStartLine: number | null;
+                                    outdated: boolean;
+                                    __typename?: "PullRequestReviewComment" | undefined;
+                                    reactionGroups: {
+                                        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+                                        viewerHasReacted: boolean;
+                                        reactors: {
+                                            totalCount: number;
+                                        };
+                                    }[] | null;
+                                } | null;
+                            } | null)[] | null;
+                        };
+                    } | null;
+                } | null)[] | null;
+            };
+        }) & ({
             __typename: "Issue";
             title: string;
             number: number;
@@ -253,154 +400,7 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                 };
             }[] | null;
             viewerCanReact: boolean;
-        }) | ({
-            __typename: "PullRequest";
-            id: string;
-            url: string;
-            reviews: {
-                pageInfo: {
-                    hasNextPage: boolean;
-                    endCursor: string | null;
-                };
-                edges: ({
-                    cursor: string;
-                    node: {
-                        id: string;
-                        body: string;
-                        bodyHTML: string;
-                        state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
-                        submittedAt: string | null;
-                        lastEditedAt: string | null;
-                        url: string;
-                        author: {
-                            __typename?: "Bot" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "Mannequin" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "EnterpriseUserAccount" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | null;
-                        viewerCanUpdate: boolean;
-                        authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
-                        __typename?: "PullRequestReview" | undefined;
-                        reactionGroups: {
-                            content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                            viewerHasReacted: boolean;
-                            reactors: {
-                                totalCount: number;
-                            };
-                        }[] | null;
-                        viewerCanReact: boolean;
-                    } | null;
-                } | null)[] | null;
-            } | null;
-            reviewThreads: {
-                pageInfo: {
-                    hasNextPage: boolean;
-                    endCursor: string | null;
-                };
-                edges: ({
-                    cursor: string;
-                    node: {
-                        id: string;
-                        isResolved: boolean;
-                        resolvedBy: ({
-                            login: string;
-                        } & {
-                            login: string;
-                        }) | null;
-                        viewerCanResolve: boolean;
-                        viewerCanUnresolve: boolean;
-                        __typename: "PullRequestReviewThread";
-                        diffSide: "LEFT" | "RIGHT";
-                        line: number | null;
-                        startLine: number | null;
-                        originalLine: number | null;
-                        comments: {
-                            pageInfo: {
-                                hasNextPage: boolean;
-                                endCursor: string | null;
-                            };
-                            edges: ({
-                                cursor: string;
-                                node: {
-                                    id: string;
-                                    author: {
-                                        __typename?: "Bot" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "Mannequin" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "Organization" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "User" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "EnterpriseUserAccount" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | null;
-                                    bodyHTML: string;
-                                    body: string;
-                                    isMinimized: boolean;
-                                    state: "PENDING" | "SUBMITTED";
-                                    viewerCanReact: boolean;
-                                    viewerCanUpdate: boolean;
-                                    path: string;
-                                    position: number | null;
-                                    createdAt: string;
-                                    lastEditedAt: string | null;
-                                    url: string;
-                                    authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
-                                    line: number | null;
-                                    originalLine: number | null;
-                                    startLine: number | null;
-                                    originalStartLine: number | null;
-                                    outdated: boolean;
-                                    __typename?: "PullRequestReviewComment" | undefined;
-                                    reactionGroups: {
-                                        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-                                        viewerHasReacted: boolean;
-                                        reactors: {
-                                            totalCount: number;
-                                        };
-                                    }[] | null;
-                                } | null;
-                            } | null)[] | null;
-                        };
-                    } | null;
-                } | null)[] | null;
-            };
-        } & {
+        } | {
             __typename: "PullRequest";
             title: string;
             number: number;
@@ -491,6 +491,7 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                     targetUrl: string | null;
                                 }[];
                             } | null;
+                            __typename: "Commit";
                             id: string;
                             checkSuites: {
                                 pageInfo: {
@@ -506,15 +507,10 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                         app: {
                                             name: string;
                                         } | null;
+                                        __typename: "CheckSuite";
                                         checkRuns: {
-                                            pageInfo: {
-                                                hasNextPage: boolean;
-                                                endCursor: string | null;
-                                            };
-                                            edges: ({
-                                                cursor: string;
-                                                node: any | null;
-                                            } | null)[] | null;
+                                            pageInfo: any;
+                                            edges: (any | null)[] | null;
                                         } | null;
                                     } | null;
                                 } | null)[] | null;
@@ -531,7 +527,7 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                 };
             }[] | null;
             viewerCanReact: boolean;
-        }) | null;
+        })) | null;
         __typename: "Repository";
         id: string;
         name: string;

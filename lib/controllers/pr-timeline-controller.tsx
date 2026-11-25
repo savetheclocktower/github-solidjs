@@ -14,6 +14,7 @@ import {
 } from '../views/timeline-items/head-ref-force-pushed-event-view';
 import { ISSUE_COMMENT_VIEW_ITEM } from '../views/timeline-items/issue-comment-view';
 import { MERGED_EVENT_VIEW_ITEM } from '../views/timeline-items/merged-event-view';
+import { PULL_REQUEST_REVIEW_VIEW_ITEM } from '../views/timeline-items/pull-request-review-view';
 
 export const PR_TIMELINE_CONTROLLER_PULL_REQUEST = graphql(
   `
@@ -34,6 +35,7 @@ export const PR_TIMELINE_CONTROLLER_PULL_REQUEST = graphql(
             ...mergedEventView_item
             ...headRefForcePushedEventView_item
             ...commitCommentThreadView_item
+            ...pullRequestReviewView_item
             ...crossReferencedEventsView_nodes
           }
         }
@@ -47,6 +49,7 @@ export const PR_TIMELINE_CONTROLLER_PULL_REQUEST = graphql(
     MERGED_EVENT_VIEW_ITEM,
     HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM,
     COMMIT_COMMENT_THREAD_VIEW_ITEM,
+    PULL_REQUEST_REVIEW_VIEW_ITEM,
     CROSS_REFERENCED_EVENTS_VIEW_NODES
   ]
 );
@@ -70,6 +73,13 @@ const PR_TIMELINE_QUERY = graphql(
 );
 
 type PrTimelinePage = ResultOf<typeof PR_TIMELINE_QUERY>;
+
+/** A non-null timeline edge, as this hook's query returns it. */
+type TimelineEdge = NonNullable<
+  NonNullable<
+    NonNullable<ReturnType<typeof pullRequestOf>>['timelineItems']['edges']
+  >[number]
+>;
 
 // `resource(url:)` can return any kind of resource.
 function pullRequestOf(page: PrTimelinePage) {
@@ -106,7 +116,7 @@ export function usePullRequestTimeline(url: () => string) {
   const edges = createMemo(() =>
     pages().flatMap((pr) =>
       (pr.timelineItems.edges ?? []).filter(
-        (edge): edge is NonNullable<typeof edge> => !!edge?.node
+        (edge): edge is NonNullable<TimelineEdge> => !!edge?.node
       )
     )
   );

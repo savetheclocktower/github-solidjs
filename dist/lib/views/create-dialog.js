@@ -54,6 +54,7 @@ require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('./offline-view.js');
 require('../queries/keys.js');
 
 async function createRepository({

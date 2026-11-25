@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").TadaDocumentNode<{
     id: string;
     referencedAt: string;
@@ -87,3 +88,9 @@ export declare const CROSS_REFERENCED_EVENTS_VIEW_NODES: import("gql.tada").Tada
     on: "CrossReferencedEvent";
     masked: false;
 }>;
+type Node = ResultOf<typeof CROSS_REFERENCED_EVENTS_VIEW_NODES>;
+/** A run of consecutive references to this issue or pull request. */
+export default function CrossReferencedEventsView(props: {
+    nodes: Node[];
+}): import("solid-js").JSX.Element;
+export {};

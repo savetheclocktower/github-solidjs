@@ -54,6 +54,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../controllers/emoji-reactions-controller.js');

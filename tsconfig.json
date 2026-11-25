@@ -22,7 +22,11 @@
         "name": "gql.tada/ts-plugin",
         "schema": "./lib/graphql/schema.docs.graphql",
         "tadaOutputLocation": "./lib/types/graphql-env.d.ts",
-        "tadaTurboLocation": "./lib/types/graphql-cache.d.ts"
+        "tadaTurboLocation": "./lib/types/graphql-cache.d.ts",
+        // Field-usage tracking expects masked fragments read via
+        // `readFragment`. With `disableMasking: true`, it flags fields that
+        // are read straight off the parent's result.
+        "trackFieldUsage": false
       }
     ]
   },

@@ -1,4 +1,27 @@
 import { Owner } from 'solid-js';
+export declare const USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER: import("gql.tada").TadaDocumentNode<{
+    __typename?: "Organization" | undefined;
+    login: string;
+    avatarUrl: string;
+    repositories: {
+        totalCount: number;
+    };
+    membersWithRole: {
+        totalCount: number;
+    };
+} | {
+    __typename?: "User" | undefined;
+    login: string;
+    avatarUrl: string;
+    repositories: {
+        totalCount: number;
+    };
+    company: string | null;
+}, {}, {
+    fragment: "userMentionTooltipContainer_repositoryOwner";
+    on: "RepositoryOwner";
+    masked: false;
+}>;
 export default class UserMentionTooltipItem {
     username: string;
     private owner;

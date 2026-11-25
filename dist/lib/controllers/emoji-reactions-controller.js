@@ -42,6 +42,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 require('../atom/octicon.js');
 
 const EMOJI_REACTIONS_CONTROLLER_REACTABLE = lib_graphql_index.graphql(`

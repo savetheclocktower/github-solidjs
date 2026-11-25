@@ -40,8 +40,8 @@ require('./error-view.js');
 require('./github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('./offline-view.js');
 require('../queries/keys.js');
-require('../containers/user-mention-tooltip-container.js');
 require('electron');
 require('../items/issueish-detail-item.js');
 
@@ -98,7 +98,7 @@ function GithubDotcomMarkdown(rawProps) {
     let mentionElements = Array.from(el.querySelectorAll('.user-mention'));
     for (let node of mentionElements) {
       if (!(node instanceof HTMLElement)) continue;
-      let item = new lib_items_userMentionTooltipItem(node.textContent, owner);
+      let item = new lib_items_userMentionTooltipItem.default(node.textContent, owner);
       tooltipSubs.add(atom.tooltips.add(node, {
         trigger: 'hover',
         delay: {

@@ -1,3 +1,4 @@
+import { ResultOf } from '../../graphql/index';
 export declare const MERGED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     actor: {
         __typename?: "Bot" | undefined;
@@ -30,3 +31,6 @@ export declare const MERGED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode
     on: "MergedEvent";
     masked: false;
 }>;
+export default function MergedEventView(props: {
+    item: ResultOf<typeof MERGED_EVENT_VIEW_ITEM>;
+}): import("solid-js").JSX.Element;

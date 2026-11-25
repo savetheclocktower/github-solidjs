@@ -51,7 +51,6 @@ require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
-require('./user-mention-tooltip-container.js');
 require('../views/issueish-link.js');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');
@@ -69,6 +68,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 
 const DEBUG = true;
 const CONSOLE = new lib_utils_console.Console('[RemoteContainer]', {

@@ -37,6 +37,7 @@ require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>Could not load information`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-Loader><span class=github-Spinner>`);

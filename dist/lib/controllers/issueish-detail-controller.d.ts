@@ -359,6 +359,7 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                                 targetUrl: string | null;
                             }[];
                         } | null;
+                        __typename: "Commit";
                         id: string;
                         checkSuites: {
                             pageInfo: {
@@ -374,6 +375,7 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                                     app: {
                                         name: string;
                                     } | null;
+                                    __typename: "CheckSuite";
                                     checkRuns: {
                                         pageInfo: {
                                             hasNextPage: boolean;

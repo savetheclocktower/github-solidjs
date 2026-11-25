@@ -1,10 +1,11 @@
 'use strict';
 
+Object.defineProperty(exports, '__esModule', { value: true });
+
 var web = require('../../web.js');
 var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
-var lib_containers_userMentionTooltipContainer = require('../containers/user-mention-tooltip-container.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
@@ -37,6 +38,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('../views/offline-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>Could not load information`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div>No such user or organization`),
@@ -44,50 +46,30 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div>Could not load information`),
   _tmpl$4 = /*#__PURE__*/web.template(`<div><span> members`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div class=github-UserMentionTooltip><div class=github-UserMentionTooltip-avatar><img alt="repository owner's avatar"></div><div class=github-UserMentionTooltip-info><div class=github-UserMentionTooltip-info-username><strong></strong></div><div><span> repositories`),
   _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-Loader><span class=github-Spinner>`);
+const USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER = lib_graphql_index.graphql(`
+  fragment userMentionTooltipContainer_repositoryOwner on RepositoryOwner {
+    login
+    avatarUrl
+    repositories {
+      totalCount
+    }
+    ... on User {
+      company
+    }
+    ... on Organization {
+      membersWithRole {
+        totalCount
+      }
+    }
+  }
+`);
 const QUERY = lib_graphql_index.graphql(`
     query userMentionTooltipItemQuery($username: String!) {
       repositoryOwner(login: $username) {
         ...userMentionTooltipContainer_repositoryOwner
       }
     }
-  `, [lib_containers_userMentionTooltipContainer.USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER]);
-class UserMentionTooltipItem {
-  /**
-   * @param owner The reactive owner of the component that shows this tooltip
-   *   (`getOwner()` there). The tooltip renders in its own root, outside that
-   *   component's tree, so it needs the owner to see its contexts (query
-   *   client, GitHub client, Atom services).
-   */
-  constructor(username, owner) {
-    this._element = null;
-    this.disposeView = null;
-    this.username = username.startsWith('@') ? username.substring(1) : username;
-    this.owner = owner;
-  }
-  getElement() {
-    return this.element;
-  }
-  get element() {
-    if (this._element) return this._element;
-    const element = document.createElement('div');
-    this._element = element;
-    this.disposeView = solid.createRoot(dispose => {
-      web.insert(element, () => {
-        const _self$ = this;
-        return solid.createComponent(UserMentionTooltipItemView, {
-          get username() {
-            return _self$.username;
-          }
-        });
-      });
-      return dispose;
-    }, this.owner ?? undefined);
-    return element;
-  }
-  destroy() {
-    this.element.remove();
-  }
-}
+  `, [USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER]);
 function createUserMentionTooltipItemQuery(username) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   return index.useQuery(() => ({
@@ -191,5 +173,46 @@ function UserMentionTooltipItemView(props) {
     }
   });
 }
+class UserMentionTooltipItem {
+  /**
+   * @param owner The reactive owner of the component that shows this tooltip
+   *   (`getOwner()` there). The tooltip renders in its own root, outside that
+   *   component's tree, so it needs the owner to see its contexts (query
+   *   client, GitHub client, Atom services).
+   */
+  constructor(username, owner) {
+    this._element = null;
+    this.disposeView = null;
+    this.username = username.startsWith('@') ? username.substring(1) : username;
+    this.owner = owner;
+  }
+  getElement() {
+    return this.element;
+  }
+  get element() {
+    if (this._element) return this._element;
+    const element = document.createElement('div');
+    this._element = element;
+    this.disposeView = solid.createRoot(dispose => {
+      web.insert(element, () => {
+        const _self$ = this;
+        return solid.createComponent(UserMentionTooltipItemView, {
+          get username() {
+            return _self$.username;
+          }
+        });
+      });
+      return dispose;
+    }, this.owner ?? undefined);
+    return element;
+  }
+  destroy() {
+    this.disposeView?.();
+    this.disposeView = null;
+    this._element?.remove();
+    this._element = null;
+  }
+}
 
-module.exports = UserMentionTooltipItem;
+exports.USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER = USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER;
+exports.default = UserMentionTooltipItem;
