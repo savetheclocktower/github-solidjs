@@ -22,6 +22,7 @@ require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../lib/models/author.js');
+require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../git-shell-out-strategy.js');

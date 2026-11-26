@@ -81,15 +81,6 @@ class FocusableGroup {
    * group doesn't wrap and there's nowhere to go, focus stays put.
    */
   async move(direction) {
-    let from = this.stopContaining(document.activeElement)?.id ?? null;
-    await this.moveInternal(direction);
-    // TEMPORARY: focus debugging.
-    {
-      let active = document.activeElement;
-      console.debug(`[FocusableGroup] ${direction}: ${from} → ${this.stopContaining(active)?.id ?? '(not a stop)'}`, active);
-    }
-  }
-  async moveInternal(direction) {
     let current = this.stopContaining(document.activeElement);
     if (!current) return;
     if (current.move && (await current.move(direction))) return;

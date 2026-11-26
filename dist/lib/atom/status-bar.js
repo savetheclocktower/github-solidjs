@@ -26,7 +26,7 @@ require('../models/author.js');
 function StatusBar(rawProps) {
   const props = solid.mergeProps({
     onConsumeStatusBar: lib_helpers.EMPTY_FUNCTION,
-    side: 'right',
+    position: 'right',
     priority: -50
   }, rawProps);
   const node = document.createElement('div');
@@ -46,10 +46,12 @@ function StatusBar(rawProps) {
     solid.onCleanup(() => tile.destroy());
   });
   solid.createEffect(() => {
-    if (props.class) {
-      node.classList.add(props.class);
-      solid.onCleanup(() => node.classList.remove(props.class));
-    }
+    // Read once: the cleanup runs after `class` has changed, so reading the
+    // prop there would remove the new class instead of the old one.
+    let className = props.class;
+    if (!className) return;
+    node.classList.add(className);
+    solid.onCleanup(() => node.classList.remove(className));
   });
   return solid.createComponent(web.Portal, {
     mount: node,

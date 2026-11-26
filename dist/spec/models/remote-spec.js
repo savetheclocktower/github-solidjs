@@ -4,6 +4,7 @@ var lib_models_remote = require('../../lib/models/remote.js');
 var spec_helpers = require('../helpers.js');
 require('../../lib/models/endpoint.js');
 require('atom');
+require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');

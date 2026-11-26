@@ -116,9 +116,13 @@ function ActionableReviewView(rawProps) {
     buffer.setText(props.originalContent.body);
     setEditing(true);
   };
-  // Focus the editor once it has rendered.
+  // Focus the editor once it's on the page. `AtomTextEditor` attaches its
+  // element in its own `onMount`, after this effect runs, so wait a frame.
   solid.createEffect(() => {
-    if (editing()) refEditor()?.getElement().focus();
+    let editor = editing() ? refEditor() : undefined;
+    if (!editor) return;
+    let frame = requestAnimationFrame(() => editor.getElement().focus());
+    solid.onCleanup(() => cancelAnimationFrame(frame));
   });
   const editorClassNames = () => index.cx('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting

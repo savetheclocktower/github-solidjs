@@ -16,7 +16,7 @@ interface StatusBarProps {
 
 export default function StatusBar(rawProps: StatusBarProps) {
   const props = mergeProps(
-    { onConsumeStatusBar: EMPTY_FUNCTION, side: 'right', priority: -50 },
+    { onConsumeStatusBar: EMPTY_FUNCTION, position: 'right', priority: -50 },
     rawProps
   );
 
@@ -39,10 +39,12 @@ export default function StatusBar(rawProps: StatusBarProps) {
   });
 
   createEffect(() => {
-    if (props.class) {
-      node.classList.add(props.class);
-      onCleanup(() => node.classList.remove(props.class!));
-    }
+    // Read once: the cleanup runs after `class` has changed, so reading the
+    // prop there would remove the new class instead of the old one.
+    let className = props.class;
+    if (!className) return;
+    node.classList.add(className);
+    onCleanup(() => node.classList.remove(className));
   });
 
   return <Portal mount={node}>{props.children}</Portal>;

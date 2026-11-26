@@ -70,8 +70,8 @@ export default class GitTempDir {
     }
   }
 
-  dispose() {
-    if (this.root) fs.remove(this.root);
+  async dispose() {
+    if (this.root) await fs.remove(this.root);
   }
 
   getCredentialHelperJs() {

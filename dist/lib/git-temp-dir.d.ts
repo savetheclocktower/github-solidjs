@@ -22,7 +22,7 @@ export default class GitTempDir {
         port?: undefined;
         host?: undefined;
     };
-    dispose(): void;
+    dispose(): Promise<void>;
     getCredentialHelperJs(): string;
     getCredentialHelperSh(): string;
     getAskPassJs(): string;

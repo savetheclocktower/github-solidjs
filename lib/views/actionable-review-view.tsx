@@ -1,7 +1,14 @@
 import remote from '@electron/remote';
 import { TextBuffer, TextEditor } from 'atom';
 import classnames from 'classnames';
-import { createEffect, createSignal, JSX, mergeProps, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  JSX,
+  mergeProps,
+  onCleanup,
+  Show
+} from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
@@ -148,9 +155,13 @@ export default function ActionableReviewView(
     setEditing(true);
   };
 
-  // Focus the editor once it has rendered.
+  // Focus the editor once it's on the page. `AtomTextEditor` attaches its
+  // element in its own `onMount`, after this effect runs, so wait a frame.
   createEffect(() => {
-    if (editing()) refEditor()?.getElement().focus();
+    let editor = editing() ? refEditor() : undefined;
+    if (!editor) return;
+    let frame = requestAnimationFrame(() => editor.getElement().focus());
+    onCleanup(() => cancelAnimationFrame(frame));
   });
 
   const editorClassNames = () =>

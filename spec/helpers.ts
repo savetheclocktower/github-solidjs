@@ -1,10 +1,14 @@
 import {
   CompositeDisposable,
+  DisplayMarkerLayer,
   Disposable,
   FilesystemChange,
+  MarkerLayer,
   NotificationManager,
+  TextBuffer,
   Workspace
 } from 'atom';
+import dedent from 'dedent';
 import fs from 'fs-extra';
 import * as Grim from 'grim';
 import path from 'path';
@@ -14,6 +18,9 @@ import { Confirm } from '../lib/app';
 import getRepoPipelineManager from '../lib/get-repo-pipeline-manager';
 import GitShellOutStrategy from '../lib/git-shell-out-strategy';
 import FileSystemChangeObserver from '../lib/models/file-system-change-observer';
+import type FilePatch from '../lib/models/patch/file-patch';
+import type Hunk from '../lib/models/patch/hunk';
+import type { Region } from '../lib/models/patch/region';
 import Repository, {
   RepositoryConstructorOptions
 } from '../lib/models/repository';
@@ -297,10 +304,52 @@ export const assert = {
       setB = new Set<T>(b);
     assertEqualSets(setA, setB);
   },
+  /** Same elements, compared deeply, in any order. */
+  sameDeepMembers<T>(a: Array<T>, b: Array<T>, _msg?: string) {
+    expect(a.length).toBe(b.length);
+    let unmatched = [...b];
+    for (let item of a) {
+      let index = unmatched.findIndex((other) => deepEquals(item, other));
+      expect(index).not.toBe(-1);
+      if (index !== -1) unmatched.splice(index, 1);
+    }
+  },
+  isNotNull(value: unknown, _msg?: string) {
+    expect(value).not.toBeNull();
+  },
+  notMatch(value: string, pattern: RegExp, _msg?: string) {
+    expect(value).not.toMatch(pattern);
+  },
+  isDefined(value: unknown, _msg?: string) {
+    expect(value).not.toBeUndefined();
+  },
   lengthOf(iterable: Iterable<unknown>, expectedLength: number, _msg?: string) {
     expect(Array.from(iterable).length).toBe(expectedLength);
   }
 };
+
+/** Jasmine's own deep equality, as used by `toEqual`. */
+function deepEquals(a: unknown, b: unknown): boolean {
+  return (jasmine.getEnv() as any).equals_(a, b);
+}
+
+/**
+ * Whether a spy was ever called with exactly these arguments (compared
+ * deeply). Stands in for sinon's `spy.calledWith`.
+ */
+export function calledWith(spy: jasmine.Spy | Function, ...args: unknown[]) {
+  let calls: unknown[][] = (spy as jasmine.Spy).argsForCall ?? [];
+  return calls.some(
+    (callArgs) =>
+      callArgs.length >= args.length &&
+      args.every((arg, i) => deepEquals(arg, callArgs[i]))
+  );
+}
+
+/** The path to a file under `spec/fixtures`. */
+export function getFixturePath(...parts: string[]) {
+  return path.join(specFixturePath, ...parts);
+}
 
 export async function waitForCondition(
   condition: () => unknown,
@@ -395,4 +444,100 @@ export function expectEvents(repository: Repository, ...suffixes: string[]) {
       eventCallback();
     }
   });
+}
+
+// Helpers for the patch model specs
+// =================================
+
+type RegionSpec = {
+  kind: 'addition' | 'deletion' | 'unchanged' | 'nonewline';
+  string: string;
+  range: [[number, number], [number, number]];
+};
+type HunkSpec = {
+  startRow: number;
+  endRow: number;
+  header: string;
+  regions: RegionSpec[];
+};
+
+/** A region's kind, by the same names the original specs use. */
+function regionKind(region: Region) {
+  if (region.isAddition()) return 'addition';
+  if (region.isDeletion()) return 'deletion';
+  if (region.isUnchanged()) return 'unchanged';
+  if (region.isNoNewline()) return 'nonewline';
+  return 'unknown';
+}
+
+class PatchBufferAssertions {
+  constructor(
+    private patch: { getHunks(): Hunk[] },
+    private buffer: TextBuffer
+  ) {}
+
+  hunk(hunkIndex: number, { startRow, endRow, header, regions }: HunkSpec) {
+    let hunk = this.patch.getHunks()[hunkIndex];
+    assert.isDefined(hunk);
+
+    assert.strictEqual(hunk.getRange().start.row, startRow);
+    assert.strictEqual(hunk.getRange().end.row, endRow);
+    assert.strictEqual(hunk.getHeader(), header);
+    assert.lengthOf(hunk.getRegions(), regions.length);
+
+    for (let i = 0; i < regions.length; i++) {
+      let region = hunk.getRegions()[i];
+      let spec = regions[i];
+
+      assert.strictEqual(regionKind(region), spec.kind);
+      assert.strictEqual(region.toStringIn(this.buffer), spec.string);
+      assert.deepEqual(region.getRange().serialize(), spec.range);
+    }
+  }
+
+  hunks(...specs: HunkSpec[]) {
+    assert.lengthOf(this.patch.getHunks(), specs.length);
+    for (let i = 0; i < specs.length; i++) {
+      this.hunk(i, specs[i]);
+    }
+  }
+}
+
+export function assertInPatch(
+  patch: { getHunks(): Hunk[] },
+  buffer: TextBuffer
+) {
+  return new PatchBufferAssertions(patch, buffer);
+}
+
+export function assertInFilePatch(filePatch: FilePatch, buffer: TextBuffer) {
+  return assertInPatch(filePatch.getPatch(), buffer);
+}
+
+export function assertMarkerRanges(
+  markerLayer: MarkerLayer | DisplayMarkerLayer,
+  ...expectedRanges: unknown[]
+) {
+  let bufferLayer =
+    'bufferMarkerLayer' in markerLayer
+      ? markerLayer.bufferMarkerLayer
+      : markerLayer;
+  let actualRanges = (bufferLayer as MarkerLayer)
+    .getMarkers()
+    .map((m) => m.getRange().serialize());
+  assert.deepEqual(actualRanges, expectedRanges);
+}
+
+const dedentUntrimmed = dedent.withOptions({ trimWhitespace: false });
+
+/**
+ * `dedent` with the original package's `dedent-js` semantics, which its specs
+ * were written against: only the first line break and the last one (with its
+ * indentation) are removed, so a template ending in a blank line keeps one
+ * final newline.
+ */
+export function dedentJs(strings: TemplateStringsArray, ...values: unknown[]) {
+  return dedentUntrimmed(strings, ...values)
+    .replace(/^\r?\n/, '')
+    .replace(/\r?\n[\t ]*$/, '');
 }

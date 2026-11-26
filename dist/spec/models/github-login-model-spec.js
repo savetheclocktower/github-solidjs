@@ -9,6 +9,7 @@ require('../../console.js');
 require('child_process');
 require('fs');
 require('atom');
+require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('constants');

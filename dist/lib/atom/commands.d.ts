@@ -11,6 +11,19 @@ interface CommandsProps {
     /** Any {@link Command} instances you want to add as commands. */
     children: JSX.Element;
 }
+/**
+ * Declare a set of commands.
+ *
+ * Each individual command should be declared via the `Command` component as a
+ * descendant of `Commands`. This component declares a common target for all of
+ * its descendant commands. As with `atom.commands.add`, the `target` prop
+ * value may be either a CSS selector (in which case the command is attached to
+ * any element that matches) or a specific event target such as an HTML
+ * element node.
+ *
+ * As with the {@link Command} component, `Commands` generates no HTML and
+ * merely offers a way to register commands declaratively.
+ */
 export default function Commands(props: CommandsProps): JSX.Element;
 type CommandProps<TTarget extends EventTarget = EventTarget> = {
     command: string;

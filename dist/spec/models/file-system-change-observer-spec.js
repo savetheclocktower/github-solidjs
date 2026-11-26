@@ -9,6 +9,7 @@ require('../../event-kit.js');
 require('../../lib/models/event-logger.js');
 require('@electron/remote');
 require('../../lib/package-config.js');
+require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('constants');

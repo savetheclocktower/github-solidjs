@@ -13,7 +13,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<svg><path fill-rule=evenodd d="m 13.4,1
 const SVG = {
   unlock: {
     viewBox: '0 0 24 16',
-    element: _tmpl$()
+    element: () => _tmpl$()
   }
 };
 /**
@@ -48,7 +48,7 @@ function Octicon(props) {
           return classNames();
         }
       }), false, true);
-      web.insert(_el$4, () => svg().element);
+      web.insert(_el$4, () => svg().element());
       solid.createRenderEffect(() => web.setAttribute(_el$4, "viewBox", svg().viewBox));
       return _el$3;
     })()

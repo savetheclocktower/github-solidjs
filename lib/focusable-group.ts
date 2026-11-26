@@ -9,10 +9,6 @@ import { createContext, onCleanup, useContext } from 'solid-js';
 // rendered isn't registered, and an element that refuses focus (e.g., a
 // disabled button) is skipped.
 
-// TEMPORARY: logs each focus move to the console. Remove (or set to `false`)
-// once focus management is verified.
-const DEBUG_FOCUS = true;
-
 export type FocusDirection = 'forward' | 'backward';
 
 export interface FocusStopOptions {
@@ -133,21 +129,6 @@ export class FocusableGroup {
    * group doesn't wrap and there's nowhere to go, focus stays put.
    */
   async move(direction: FocusDirection) {
-    let from = this.stopContaining(document.activeElement)?.id ?? null;
-    await this.moveInternal(direction);
-    // TEMPORARY: focus debugging.
-    if (DEBUG_FOCUS) {
-      let active = document.activeElement;
-      console.debug(
-        `[FocusableGroup] ${direction}: ${from} → ${
-          this.stopContaining(active)?.id ?? '(not a stop)'
-        }`,
-        active
-      );
-    }
-  }
-
-  private async moveInternal(direction: FocusDirection) {
     let current = this.stopContaining(document.activeElement);
     if (!current) return;
     if (current.move && (await current.move(direction))) return;

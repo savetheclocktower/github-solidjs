@@ -1,6 +1,7 @@
 'use strict';
 
 var atom = require('atom');
+var dedent = require('../dedent.js');
 var index = require('../index.js');
 var _commonjsHelpers = require('../_commonjsHelpers.js');
 var eventKit = require('../event-kit.js');
@@ -608,10 +609,45 @@ const assert = {
       setB = new Set(b);
     assertEqualSets(setA, setB);
   },
+  /** Same elements, compared deeply, in any order. */
+  sameDeepMembers(a, b, _msg) {
+    expect(a.length).toBe(b.length);
+    let unmatched = [...b];
+    for (let item of a) {
+      let index = unmatched.findIndex(other => deepEquals(item, other));
+      expect(index).not.toBe(-1);
+      if (index !== -1) unmatched.splice(index, 1);
+    }
+  },
+  isNotNull(value, _msg) {
+    expect(value).not.toBeNull();
+  },
+  notMatch(value, pattern, _msg) {
+    expect(value).not.toMatch(pattern);
+  },
+  isDefined(value, _msg) {
+    expect(value).not.toBeUndefined();
+  },
   lengthOf(iterable, expectedLength, _msg) {
     expect(Array.from(iterable).length).toBe(expectedLength);
   }
 };
+/** Jasmine's own deep equality, as used by `toEqual`. */
+function deepEquals(a, b) {
+  return jasmine.getEnv().equals_(a, b);
+}
+/**
+ * Whether a spy was ever called with exactly these arguments (compared
+ * deeply). Stands in for sinon's `spy.calledWith`.
+ */
+function calledWith(spy, ...args) {
+  let calls = spy.argsForCall ?? [];
+  return calls.some(callArgs => callArgs.length >= args.length && args.every((arg, i) => deepEquals(arg, callArgs[i])));
+}
+/** The path to a file under `spec/fixtures`. */
+function getFixturePath(...parts) {
+  return path.join(specFixturePath, ...parts);
+}
 async function waitForCondition(condition, description = 'anonymous condition', timeoutMs = 5000) {
   const startTime = Date.now();
   while (true) {
@@ -685,17 +721,86 @@ function expectEvents(repository, ...suffixes) {
     }
   });
 }
+/** A region's kind, by the same names the original specs use. */
+function regionKind(region) {
+  if (region.isAddition()) return 'addition';
+  if (region.isDeletion()) return 'deletion';
+  if (region.isUnchanged()) return 'unchanged';
+  if (region.isNoNewline()) return 'nonewline';
+  return 'unknown';
+}
+class PatchBufferAssertions {
+  constructor(patch, buffer) {
+    this.patch = patch;
+    this.buffer = buffer;
+  }
+  hunk(hunkIndex, {
+    startRow,
+    endRow,
+    header,
+    regions
+  }) {
+    let hunk = this.patch.getHunks()[hunkIndex];
+    assert.isDefined(hunk);
+    assert.strictEqual(hunk.getRange().start.row, startRow);
+    assert.strictEqual(hunk.getRange().end.row, endRow);
+    assert.strictEqual(hunk.getHeader(), header);
+    assert.lengthOf(hunk.getRegions(), regions.length);
+    for (let i = 0; i < regions.length; i++) {
+      let region = hunk.getRegions()[i];
+      let spec = regions[i];
+      assert.strictEqual(regionKind(region), spec.kind);
+      assert.strictEqual(region.toStringIn(this.buffer), spec.string);
+      assert.deepEqual(region.getRange().serialize(), spec.range);
+    }
+  }
+  hunks(...specs) {
+    assert.lengthOf(this.patch.getHunks(), specs.length);
+    for (let i = 0; i < specs.length; i++) {
+      this.hunk(i, specs[i]);
+    }
+  }
+}
+function assertInPatch(patch, buffer) {
+  return new PatchBufferAssertions(patch, buffer);
+}
+function assertInFilePatch(filePatch, buffer) {
+  return assertInPatch(filePatch.getPatch(), buffer);
+}
+function assertMarkerRanges(markerLayer, ...expectedRanges) {
+  let bufferLayer = 'bufferMarkerLayer' in markerLayer ? markerLayer.bufferMarkerLayer : markerLayer;
+  let actualRanges = bufferLayer.getMarkers().map(m => m.getRange().serialize());
+  assert.deepEqual(actualRanges, expectedRanges);
+}
+const dedentUntrimmed = dedent.dedent.withOptions({
+  trimWhitespace: false
+});
+/**
+ * `dedent` with the original package's `dedent-js` semantics, which its specs
+ * were written against: only the first line break and the last one (with its
+ * indentation) are removed, so a template ending in a blank line keeps one
+ * final newline.
+ */
+function dedentJs(strings, ...values) {
+  return dedentUntrimmed(strings, ...values).replace(/^\r?\n/, '').replace(/\r?\n[\t ]*$/, '');
+}
 
 exports.FAKE_USER = FAKE_USER;
 exports.assert = assert;
 exports.assertDeepPropertyVals = assertDeepPropertyVals;
 exports.assertEqualSets = assertEqualSets;
 exports.assertEqualSortedArraysByKey = assertEqualSortedArraysByKey;
+exports.assertInFilePatch = assertInFilePatch;
+exports.assertInPatch = assertInPatch;
 exports.assertIsRejected = assertIsRejected;
+exports.assertMarkerRanges = assertMarkerRanges;
 exports.buildRepository = buildRepository;
 exports.buildRepositoryWithPipeline = buildRepositoryWithPipeline;
+exports.calledWith = calledWith;
 exports.cloneRepository = cloneRepository;
+exports.dedentJs = dedentJs;
 exports.expectEvents = expectEvents;
+exports.getFixturePath = getFixturePath;
 exports.getHeadCommitOnRemote = getHeadCommitOnRemote;
 exports.initRepository = initRepository;
 exports.setUpLocalAndRemoteRepositories = setUpLocalAndRemoteRepositories;

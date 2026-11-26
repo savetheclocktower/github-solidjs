@@ -24,6 +24,7 @@ require('../../lib/atom/base-pane-item.js');
 require('../../lib/models/author.js');
 require('../../lib/models/event-logger.js');
 require('@electron/remote');
+require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../git-shell-out-strategy.js');

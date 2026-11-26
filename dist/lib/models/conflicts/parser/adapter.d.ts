@@ -1,6 +1,6 @@
 import { TextEditor } from 'atom';
 export interface AbstractAdapter {
-    getCurrentRow(): number | undefined;
+    getCurrentRow(): number;
     getCurrentLine(): string | undefined;
     advanceRow(): void;
     isAtEnd(): boolean;
@@ -28,9 +28,16 @@ export declare class ChunkAdapter implements AbstractAdapter {
     lineStartPosition: number;
     eof: boolean;
     currentLine?: string;
+    private row;
+    private countedTo;
     constructor(chunk: string);
     advanceTo(pattern: RegExp): boolean;
-    getCurrentRow(): undefined;
+    /**
+     * The current row within this chunk. Counted on demand, since `advanceTo`
+     * can skip any number of lines; the current line only ever moves forward,
+     * so each line break is counted once.
+     */
+    getCurrentRow(): number;
     getCurrentLine(): string | undefined;
     advanceRow(): void;
     isAtEnd(): boolean;

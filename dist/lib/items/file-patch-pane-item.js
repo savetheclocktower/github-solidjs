@@ -40,10 +40,14 @@ class FilePatchPaneItem extends lib_atom_basePaneItem {
   }
   didEmbedTextEditor(editor) {
     super.didEmbedTextEditor(editor);
-    if (this.focusWhenEmbedded) {
+    if (!this.focusWhenEmbedded) return;
+    // The view reports the editor from `AtomTextEditor`'s constructor, before
+    // its element is on the page, so focusing now would do nothing.
+    requestAnimationFrame(() => {
+      if (!this.focusWhenEmbedded) return; // `preventFocus` was called
       this.focusWhenEmbedded = false;
       editor.getElement().focus();
-    }
+    });
   }
 }
 

@@ -1,6 +1,8 @@
-import { CompositeDisposable, NotificationManager, Workspace } from 'atom';
+import { CompositeDisposable, DisplayMarkerLayer, MarkerLayer, NotificationManager, TextBuffer, Workspace } from 'atom';
 import { Confirm } from '../lib/app';
 import FileSystemChangeObserver from '../lib/models/file-system-change-observer';
+import type FilePatch from '../lib/models/patch/file-patch';
+import type Hunk from '../lib/models/patch/hunk';
 import Repository, { RepositoryConstructorOptions } from '../lib/models/repository';
 export declare function assertDeepPropertyVals(actual: any, expected: any): void;
 export declare function assertEqualSets<T = unknown>(a: Set<T>, b: Set<T>): void;
@@ -45,8 +47,20 @@ export declare const assert: {
     isAbove(value: number, target: number, _msg?: string): void;
     match(value: string, pattern: RegExp, _msg?: string): void;
     sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, _msg?: string): void;
+    /** Same elements, compared deeply, in any order. */
+    sameDeepMembers<T>(a: Array<T>, b: Array<T>, _msg?: string): void;
+    isNotNull(value: unknown, _msg?: string): void;
+    notMatch(value: string, pattern: RegExp, _msg?: string): void;
+    isDefined(value: unknown, _msg?: string): void;
     lengthOf(iterable: Iterable<unknown>, expectedLength: number, _msg?: string): void;
 };
+/**
+ * Whether a spy was ever called with exactly these arguments (compared
+ * deeply). Stands in for sinon's `spy.calledWith`.
+ */
+export declare function calledWith(spy: jasmine.Spy | Function, ...args: unknown[]): boolean;
+/** The path to a file under `spec/fixtures`. */
+export declare function getFixturePath(...parts: string[]): string;
 export declare function waitForCondition(condition: () => unknown, description?: string, timeoutMs?: number): Promise<void>;
 export declare function wireUpObserver(fixtureName?: string, existingWorkdir?: string | null): Promise<{
     repository: Repository;
@@ -54,3 +68,36 @@ export declare function wireUpObserver(fixtureName?: string, existingWorkdir?: s
     subscriptions: CompositeDisposable;
 }>;
 export declare function expectEvents(repository: Repository, ...suffixes: string[]): Promise<void>;
+type RegionSpec = {
+    kind: 'addition' | 'deletion' | 'unchanged' | 'nonewline';
+    string: string;
+    range: [[number, number], [number, number]];
+};
+type HunkSpec = {
+    startRow: number;
+    endRow: number;
+    header: string;
+    regions: RegionSpec[];
+};
+declare class PatchBufferAssertions {
+    private patch;
+    private buffer;
+    constructor(patch: {
+        getHunks(): Hunk[];
+    }, buffer: TextBuffer);
+    hunk(hunkIndex: number, { startRow, endRow, header, regions }: HunkSpec): void;
+    hunks(...specs: HunkSpec[]): void;
+}
+export declare function assertInPatch(patch: {
+    getHunks(): Hunk[];
+}, buffer: TextBuffer): PatchBufferAssertions;
+export declare function assertInFilePatch(filePatch: FilePatch, buffer: TextBuffer): PatchBufferAssertions;
+export declare function assertMarkerRanges(markerLayer: MarkerLayer | DisplayMarkerLayer, ...expectedRanges: unknown[]): void;
+/**
+ * `dedent` with the original package's `dedent-js` semantics, which its specs
+ * were written against: only the first line break and the last one (with its
+ * indentation) are removed, so a template ending in a blank line keeps one
+ * final newline.
+ */
+export declare function dedentJs(strings: TemplateStringsArray, ...values: unknown[]): string;
+export {};

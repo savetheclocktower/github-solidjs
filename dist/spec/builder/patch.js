@@ -126,10 +126,10 @@ class FilePatchBuilder {
       raw: rawPatch
     } = this.patchBuilder.build();
     const renderStatusOverrides = {};
-    if (this._oldPath == null) {
-      throw new Error('_oldPath is null');
+    // An added file has no old path (see `nullOldFile`), so no override.
+    if (this._oldPath != null) {
+      renderStatusOverrides[this._oldPath] = rawPatch.renderStatus;
     }
-    renderStatusOverrides[this._oldPath] = rawPatch.renderStatus;
     if (this._newPath === UNSET) {
       this._newPath = this._oldPath;
     }

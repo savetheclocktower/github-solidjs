@@ -61,7 +61,6 @@ export declare class FocusableGroup {
      * group doesn't wrap and there's nowhere to go, focus stays put.
      */
     move(direction: FocusDirection): Promise<void>;
-    private moveInternal;
 }
 export declare const FocusableGroupContext: import("solid-js").Context<FocusableGroup | undefined>;
 /**

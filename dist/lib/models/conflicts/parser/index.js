@@ -49,9 +49,6 @@ class ConflictParser {
       return false;
     }
     const sideRowEnd = this.adapter.getCurrentRow();
-    if (sideRowStart === undefined || sideRowEnd === undefined) {
-      throw new Error('Invalid row boundaries');
-    }
     this.visitor[visitMethod](position, sideRowStart, sideRowStart + 1, sideRowEnd);
     return true;
   }
@@ -85,9 +82,6 @@ class ConflictParser {
       }
     }
     const sideRowEnd = this.adapter.getCurrentRow();
-    if (sideRowStart === undefined || sideRowEnd === undefined) {
-      throw new Error('Invalid row boundaries');
-    }
     this.visitor.visitBaseSide(sideRowStart, sideRowStart + 1, sideRowEnd);
     return true;
   }
@@ -95,10 +89,6 @@ class ConflictParser {
   visitSeparator() {
     const sepRowStart = this.adapter.getCurrentRow();
     this.adapter.advanceRow();
-    const sepRowEnd = this.adapter.getCurrentRow();
-    if (sepRowStart === undefined || sepRowEnd === undefined) {
-      throw new Error('Invalid row boundaries');
-    }
     this.visitor.visitSeparator(sepRowStart);
     return true;
   }
@@ -110,9 +100,6 @@ class ConflictParser {
     }
     this.adapter.advanceRow();
     const sideRowEnd = this.adapter.getCurrentRow();
-    if (sideRowStart === undefined || sideRowEnd === undefined) {
-      throw new Error('Invalid row boundaries');
-    }
     this.visitor[visitMethod](position, sideRowEnd - 1, sideRowStart, sideRowEnd - 1);
     return true;
   }

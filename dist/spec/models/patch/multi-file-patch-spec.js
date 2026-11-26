@@ -1,0 +1,1527 @@
+'use strict';
+
+var lib_models_patch_multiFilePatch = require('../../../lib/models/patch/multi-file-patch.js');
+var lib_models_patch_patch = require('../../../lib/models/patch/patch.js');
+var lib_models_patch_patchBuffer = require('../../../lib/models/patch/patch-buffer.js');
+var spec_builder_patch = require('../../builder/patch.js');
+var spec_helpers = require('../../helpers.js');
+require('atom');
+require('../../../lib/models/patch/hunk.js');
+require('../../../lib/models/patch/region.js');
+require('util');
+require('../../../lib/models/patch/builder.js');
+require('../../../console.js');
+require('../../../lib/models/patch/file.js');
+require('../../../lib/models/patch/file-patch.js');
+require('../../../helpers.js');
+require('../../../index.js');
+require('../../../_commonjsHelpers.js');
+require('fs');
+require('constants');
+require('stream');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../../../lib/items/changed-file-item.js');
+require('../../../lib/atom/uri-pattern.js');
+require('url');
+require('../../../lib/package-config.js');
+require('../../../lib/items/file-patch-pane-item.js');
+require('../../../lib/atom/base-pane-item.js');
+require('../../../event-kit.js');
+require('../../../lib/models/author.js');
+require('../../../dedent.js');
+require('../../../lib/get-repo-pipeline-manager.js');
+require('../../../lib/action-pipeline.js');
+require('../../../git-shell-out-strategy.js');
+require('@electron/remote');
+require('child_process');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../../../lib/async-queue.js');
+require('../../../lib/git-prompt-server.js');
+require('net');
+require('../../../lib/git-temp-dir.js');
+require('../../../lib/git-worker.js');
+require('../../../lib/views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../../lib/atom/octicon.js');
+require('../../../index2.js');
+require('../../../lib/models/branch-set.js');
+require('../../../lib/models/branch.js');
+require('../../../lib/models/commit.js');
+require('../../../lib/models/operation-states.js');
+require('../../../lib/models/remote-set.js');
+require('../../../lib/models/remote.js');
+require('../../../lib/models/endpoint.js');
+require('../../../lib/models/repository-states/cache/keys.js');
+require('../../../lib/models/file-system-change-observer.js');
+require('../../../lib/models/event-logger.js');
+require('../../../lib/models/repository.js');
+require('../../../index4.js');
+require('../../../lib/models/repository-states/absent.js');
+require('../../../lib/models/repository-states/absent-guess.js');
+require('../../../lib/models/repository-states/loading.js');
+require('../../../lib/models/repository-states/loading-guess.js');
+require('../../../lib/models/repository-states/cloning.js');
+require('../../../lib/models/repository-states/destroyed.js');
+require('../../../lib/models/repository-states/empty.js');
+require('../../../lib/models/repository-states/initializing.js');
+require('../../../lib/models/repository-states/present.js');
+require('../../../lib/models/discard-history.js');
+require('../../../lib/models/discard-history-stores.js');
+require('../../../lib/models/workspace-change-observer.js');
+require('../../../lib/models/repository-states/too-large.js');
+require('../../utils.js');
+
+// @ts-nocheck -- Ported mechanically from the original package's JS spec;
+// not yet typed. See the spec-porting notes (TODO: type this file).
+describe('MultiFilePatch', () => {
+  it('creates an empty patch', () => {
+    let empty = lib_models_patch_multiFilePatch.createNull();
+    spec_helpers.assert.isFalse(empty.anyPresent());
+    spec_helpers.assert.lengthOf(empty.getFilePatches(), 0);
+  });
+  it('detects when it is not empty', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => {
+      filePatch.setOldFile(file => file.path('file-0.txt')).setNewFile(file => file.path('file-0.txt'));
+    }).build();
+    spec_helpers.assert.isTrue(multiFilePatch.anyPresent());
+  });
+  describe('clone', () => {
+    let original;
+    beforeEach(() => {
+      original = spec_builder_patch.multiFilePatchBuilder().addFilePatch().addFilePatch().build().multiFilePatch;
+    });
+    it('defaults to creating an exact copy', () => {
+      let dup = original.clone();
+      spec_helpers.assert.strictEqual(dup.getBuffer(), original.getBuffer());
+      spec_helpers.assert.strictEqual(dup.getPatchLayer(), original.getPatchLayer());
+      spec_helpers.assert.strictEqual(dup.getHunkLayer(), original.getHunkLayer());
+      spec_helpers.assert.strictEqual(dup.getUnchangedLayer(), original.getUnchangedLayer());
+      spec_helpers.assert.strictEqual(dup.getAdditionLayer(), original.getAdditionLayer());
+      spec_helpers.assert.strictEqual(dup.getDeletionLayer(), original.getDeletionLayer());
+      spec_helpers.assert.strictEqual(dup.getNoNewlineLayer(), original.getNoNewlineLayer());
+      spec_helpers.assert.strictEqual(dup.getFilePatches(), original.getFilePatches());
+    });
+    it('creates a copy with a new PatchBuffer', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().build();
+      let dup = original.clone({
+        patchBuffer: multiFilePatch.getPatchBuffer()
+      });
+      spec_helpers.assert.strictEqual(dup.getBuffer(), multiFilePatch.getBuffer());
+      spec_helpers.assert.strictEqual(dup.getPatchLayer(), multiFilePatch.getPatchLayer());
+      spec_helpers.assert.strictEqual(dup.getHunkLayer(), multiFilePatch.getHunkLayer());
+      spec_helpers.assert.strictEqual(dup.getUnchangedLayer(), multiFilePatch.getUnchangedLayer());
+      spec_helpers.assert.strictEqual(dup.getAdditionLayer(), multiFilePatch.getAdditionLayer());
+      spec_helpers.assert.strictEqual(dup.getDeletionLayer(), multiFilePatch.getDeletionLayer());
+      spec_helpers.assert.strictEqual(dup.getNoNewlineLayer(), multiFilePatch.getNoNewlineLayer());
+      spec_helpers.assert.strictEqual(dup.getFilePatches(), original.getFilePatches());
+    });
+    it('creates a copy with a new set of file patches', () => {
+      let nfp = [spec_builder_patch.filePatchBuilder().build().filePatch, spec_builder_patch.filePatchBuilder().build().filePatch];
+      let dup = original.clone({
+        filePatches: nfp
+      });
+      spec_helpers.assert.strictEqual(dup.getBuffer(), original.getBuffer());
+      spec_helpers.assert.strictEqual(dup.getPatchLayer(), original.getPatchLayer());
+      spec_helpers.assert.strictEqual(dup.getHunkLayer(), original.getHunkLayer());
+      spec_helpers.assert.strictEqual(dup.getUnchangedLayer(), original.getUnchangedLayer());
+      spec_helpers.assert.strictEqual(dup.getAdditionLayer(), original.getAdditionLayer());
+      spec_helpers.assert.strictEqual(dup.getDeletionLayer(), original.getDeletionLayer());
+      spec_helpers.assert.strictEqual(dup.getNoNewlineLayer(), original.getNoNewlineLayer());
+      spec_helpers.assert.strictEqual(dup.getFilePatches(), nfp);
+    });
+  });
+  it('has an accessor for its file patches', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-0.txt'))).addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-1.txt'))).build();
+    spec_helpers.assert.lengthOf(multiFilePatch.getFilePatches(), 2);
+    let [fp0, fp1] = multiFilePatch.getFilePatches();
+    spec_helpers.assert.strictEqual(fp0.getOldPath(), 'file-0.txt');
+    spec_helpers.assert.strictEqual(fp1.getOldPath(), 'file-1.txt');
+  });
+  describe('didAnyChangeExecutableMode()', () => {
+    it('detects when at least one patch contains an executable mode change', () => {
+      let {
+        multiFilePatch: yes
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => {
+        filePatch.setOldFile(file => file.path('file-0.txt'));
+        filePatch.setNewFile(file => file.path('file-0.txt').executable());
+      }).build();
+      spec_helpers.assert.isTrue(yes.didAnyChangeExecutableMode());
+    });
+    it('detects when none of the patches contain an executable mode change', () => {
+      let {
+        multiFilePatch: no
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-0.txt'))).addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-1.txt'))).build();
+      spec_helpers.assert.isFalse(no.didAnyChangeExecutableMode());
+    });
+  });
+  describe('anyHaveTypechange()', () => {
+    it('detects when at least one patch contains a symlink change', () => {
+      let {
+        multiFilePatch: yes
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-0.txt'))).addFilePatch(filePatch => {
+        filePatch.setOldFile(file => file.path('file-0.txt'));
+        filePatch.setNewFile(file => file.path('file-0.txt').symlinkTo('somewhere.txt'));
+      }).build();
+      spec_helpers.assert.isTrue(yes.anyHaveTypechange());
+    });
+    it('detects when none of its patches contain a symlink change', () => {
+      let {
+        multiFilePatch: no
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-0.txt'))).addFilePatch(filePatch => filePatch.setOldFile(file => file.path('file-1.txt'))).build();
+      spec_helpers.assert.isFalse(no.anyHaveTypechange());
+    });
+  });
+  it('computes the maximum line number width of any hunk in any patch', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-0.txt'));
+      fp.addHunk(h => h.oldRow(10));
+      fp.addHunk(h => h.oldRow(99));
+    }).addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-1.txt'));
+      fp.addHunk(h => h.oldRow(5));
+      fp.addHunk(h => h.oldRow(15));
+    }).build();
+    spec_helpers.assert.strictEqual(multiFilePatch.getMaxLineNumberWidth(), 3);
+  });
+  it('locates an individual FilePatch by marker lookup', () => {
+    let builder = spec_builder_patch.multiFilePatchBuilder();
+    for (let i = 0; i < 10; i++) {
+      builder.addFilePatch(fp => {
+        fp.setOldFile(f => f.path(`file-${i}.txt`));
+        fp.addHunk(h => {
+          h.oldRow(1).unchanged('a', 'b').added('c').deleted('d').unchanged('e');
+        });
+        fp.addHunk(h => {
+          h.oldRow(10).unchanged('f').deleted('g', 'h', 'i').unchanged('j');
+        });
+      });
+    }
+    let {
+      multiFilePatch
+    } = builder.build();
+    let fps = multiFilePatch.getFilePatches();
+    spec_helpers.assert.isUndefined(multiFilePatch.getFilePatchAt(-1));
+    spec_helpers.assert.strictEqual(multiFilePatch.getFilePatchAt(0), fps[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getFilePatchAt(9), fps[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getFilePatchAt(10), fps[1]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getFilePatchAt(99), fps[9]);
+    spec_helpers.assert.isUndefined(multiFilePatch.getFilePatchAt(101));
+  });
+  it('creates a set of all unique paths referenced by patches', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-0-before.txt'));
+      fp.setNewFile(f => f.path('file-0-after.txt'));
+    }).addFilePatch(fp => {
+      fp.status('added');
+      fp.nullOldFile();
+      fp.setNewFile(f => f.path('file-1.txt'));
+    }).addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-2.txt'));
+      fp.setNewFile(f => f.path('file-2.txt'));
+    }).build();
+    spec_helpers.assert.sameMembers(Array.from(multiFilePatch.getPathSet()), ['file-0-before.txt', 'file-0-after.txt', 'file-1.txt', 'file-2.txt']);
+  });
+  it('locates a Hunk by marker lookup', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+      fp.addHunk(h => h.oldRow(1).added('0', '1', '2', '3', '4'));
+      fp.addHunk(h => h.oldRow(10).deleted('5', '6', '7', '8', '9'));
+    }).addFilePatch(fp => {
+      fp.addHunk(h => h.oldRow(5).unchanged('10', '11').added('12').deleted('13'));
+      fp.addHunk(h => h.oldRow(20).unchanged('14').deleted('15'));
+    }).addFilePatch(fp => {
+      fp.status('deleted');
+      fp.addHunk(h => h.oldRow(4).deleted('16', '17', '18', '19'));
+    }).build();
+    let [fp0, fp1, fp2] = multiFilePatch.getFilePatches();
+    spec_helpers.assert.isUndefined(multiFilePatch.getHunkAt(-1));
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(0), fp0.getHunks()[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(4), fp0.getHunks()[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(5), fp0.getHunks()[1]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(9), fp0.getHunks()[1]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(10), fp1.getHunks()[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(15), fp1.getHunks()[1]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(16), fp2.getHunks()[0]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getHunkAt(19), fp2.getHunks()[0]);
+    spec_helpers.assert.isUndefined(multiFilePatch.getHunkAt(21));
+  });
+  it('represents itself as an apply-ready string', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-0.txt'));
+      fp.addHunk(h => h.oldRow(1).unchanged('0;0;0').added('0;0;1').deleted('0;0;2').unchanged('0;0;3'));
+      fp.addHunk(h => h.oldRow(10).unchanged('0;1;0').added('0;1;1').deleted('0;1;2').unchanged('0;1;3'));
+    }).addFilePatch(fp => {
+      fp.setOldFile(f => f.path('file-1.txt'));
+      fp.addHunk(h => h.oldRow(1).unchanged('1;0;0').added('1;0;1').deleted('1;0;2').unchanged('1;0;3'));
+      fp.addHunk(h => h.oldRow(10).unchanged('1;1;0').added('1;1;1').deleted('1;1;2').unchanged('1;1;3'));
+    }).build();
+    spec_helpers.assert.strictEqual(multiFilePatch.toString(), spec_helpers.dedentJs`
+      diff --git a/file-0.txt b/file-0.txt
+      --- a/file-0.txt
+      +++ b/file-0.txt
+      @@ -1,3 +1,3 @@
+       0;0;0
+      +0;0;1
+      -0;0;2
+       0;0;3
+      @@ -10,3 +10,3 @@
+       0;1;0
+      +0;1;1
+      -0;1;2
+       0;1;3
+      diff --git a/file-1.txt b/file-1.txt
+      --- a/file-1.txt
+      +++ b/file-1.txt
+      @@ -1,3 +1,3 @@
+       1;0;0
+      +1;0;1
+      -1;0;2
+       1;0;3
+      @@ -10,3 +10,3 @@
+       1;1;0
+      +1;1;1
+      -1;1;2
+       1;1;3\n
+    `);
+  });
+  it('adopts a new buffer', () => {
+    let {
+      multiFilePatch
+    } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+      fp.setOldFile(f => f.path('A0.txt'));
+      fp.addHunk(h => h.unchanged('a0').added('a1').deleted('a2').unchanged('a3'));
+    }).addFilePatch(fp => {
+      fp.setOldFile(f => f.path('A1.txt'));
+      fp.addHunk(h => h.unchanged('a4').deleted('a5').unchanged('a6'));
+      fp.addHunk(h => h.unchanged('a7').added('a8').unchanged('a9'));
+    }).addFilePatch(fp => {
+      fp.setOldFile(f => f.path('A2.txt'));
+      fp.addHunk(h => h.oldRow(99).deleted('a10').noNewline());
+    }).build();
+    let nextBuffer = new lib_models_patch_patchBuffer();
+    multiFilePatch.adoptBuffer(nextBuffer);
+    spec_helpers.assert.strictEqual(nextBuffer.getBuffer(), multiFilePatch.getBuffer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('patch'), multiFilePatch.getPatchLayer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('hunk'), multiFilePatch.getHunkLayer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('unchanged'), multiFilePatch.getUnchangedLayer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('addition'), multiFilePatch.getAdditionLayer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('deletion'), multiFilePatch.getDeletionLayer());
+    spec_helpers.assert.strictEqual(nextBuffer.getLayer('nonewline'), multiFilePatch.getNoNewlineLayer());
+    spec_helpers.assert.deepEqual(nextBuffer.getBuffer().getText(), spec_helpers.dedentJs`
+      a0
+      a1
+      a2
+      a3
+      a4
+      a5
+      a6
+      a7
+      a8
+      a9
+      a10
+       No newline at end of file
+    `);
+    let assertMarkedLayerRanges = (layer, ranges) => {
+      spec_helpers.assert.deepEqual(layer.getMarkers().map(m => m.getRange().serialize()), ranges);
+    };
+    assertMarkedLayerRanges(nextBuffer.getLayer('patch'), [[[0, 0], [3, 2]], [[4, 0], [9, 2]], [[10, 0], [11, 26]]]);
+    assertMarkedLayerRanges(nextBuffer.getLayer('hunk'), [[[0, 0], [3, 2]], [[4, 0], [6, 2]], [[7, 0], [9, 2]], [[10, 0], [11, 26]]]);
+    assertMarkedLayerRanges(nextBuffer.getLayer('unchanged'), [[[0, 0], [0, 2]], [[3, 0], [3, 2]], [[4, 0], [4, 2]], [[6, 0], [6, 2]], [[7, 0], [7, 2]], [[9, 0], [9, 2]]]);
+    assertMarkedLayerRanges(nextBuffer.getLayer('addition'), [[[1, 0], [1, 2]], [[8, 0], [8, 2]]]);
+    assertMarkedLayerRanges(nextBuffer.getLayer('deletion'), [[[2, 0], [2, 2]], [[5, 0], [5, 2]], [[10, 0], [10, 3]]]);
+    assertMarkedLayerRanges(nextBuffer.getLayer('nonewline'), [[[11, 0], [11, 26]]]);
+    spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('A0.txt', 1), 0);
+    spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('A1.txt', 5), 7);
+  });
+  describe('derived patch generation', () => {
+    let multiFilePatch, rowSet;
+    beforeEach(() => {
+      // The row content pattern here is: ${fileno};${hunkno};${lineno}, with a (**) if it's selected
+      multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0.txt'));
+        fp.addHunk(h => h.oldRow(1).unchanged('0;0;0').added('0;0;1').deleted('0;0;2').unchanged('0;0;3'));
+        fp.addHunk(h => h.oldRow(10).unchanged('0;1;0').added('0;1;1').deleted('0;1;2').unchanged('0;1;3'));
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-1.txt'));
+        fp.addHunk(h => h.oldRow(1).unchanged('1;0;0').added('1;0;1 (**)').deleted('1;0;2').unchanged('1;0;3'));
+        fp.addHunk(h => h.oldRow(10).unchanged('1;1;0').added('1;1;1').deleted('1;1;2 (**)').unchanged('1;1;3'));
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-2.txt'));
+        fp.addHunk(h => h.oldRow(1).unchanged('2;0;0').added('2;0;1').deleted('2;0;2').unchanged('2;0;3'));
+        fp.addHunk(h => h.oldRow(10).unchanged('2;1;0').added('2;1;1').deleted('2;2;2').unchanged('2;1;3'));
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-3.txt'));
+        fp.addHunk(h => h.oldRow(1).unchanged('3;0;0').added('3;0;1 (**)').deleted('3;0;2 (**)').unchanged('3;0;3'));
+        fp.addHunk(h => h.oldRow(10).unchanged('3;1;0').added('3;1;1').deleted('3;2;2').unchanged('3;1;3'));
+      }).build().multiFilePatch;
+      // Buffer rows corresponding to the rows marked with (**) above
+      rowSet = new Set([9, 14, 25, 26]);
+    });
+    it('generates a stage patch for arbitrary buffer rows', () => {
+      let stagePatch = multiFilePatch.getStagePatchForLines(rowSet);
+      spec_helpers.assert.strictEqual(stagePatch.getBuffer().getText(), spec_helpers.dedentJs`
+        1;0;0
+        1;0;1 (**)
+        1;0;2
+        1;0;3
+        1;1;0
+        1;1;2 (**)
+        1;1;3
+        3;0;0
+        3;0;1 (**)
+        3;0;2 (**)
+        3;0;3
+
+      `);
+      spec_helpers.assert.lengthOf(stagePatch.getFilePatches(), 2);
+      let [fp0, fp1] = stagePatch.getFilePatches();
+      spec_helpers.assert.strictEqual(fp0.getOldPath(), 'file-1.txt');
+      spec_helpers.assertInFilePatch(fp0, stagePatch.getBuffer()).hunks({
+        startRow: 0,
+        endRow: 3,
+        header: '@@ -1,3 +1,4 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 1;0;0\n',
+          range: [[0, 0], [0, 5]]
+        }, {
+          kind: 'addition',
+          string: '+1;0;1 (**)\n',
+          range: [[1, 0], [1, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 1;0;2\n 1;0;3\n',
+          range: [[2, 0], [3, 5]]
+        }]
+      }, {
+        startRow: 4,
+        endRow: 6,
+        header: '@@ -10,3 +11,2 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 1;1;0\n',
+          range: [[4, 0], [4, 5]]
+        }, {
+          kind: 'deletion',
+          string: '-1;1;2 (**)\n',
+          range: [[5, 0], [5, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 1;1;3\n',
+          range: [[6, 0], [6, 5]]
+        }]
+      });
+      spec_helpers.assert.strictEqual(fp1.getOldPath(), 'file-3.txt');
+      spec_helpers.assertInFilePatch(fp1, stagePatch.getBuffer()).hunks({
+        startRow: 7,
+        endRow: 10,
+        header: '@@ -1,3 +1,3 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 3;0;0\n',
+          range: [[7, 0], [7, 5]]
+        }, {
+          kind: 'addition',
+          string: '+3;0;1 (**)\n',
+          range: [[8, 0], [8, 10]]
+        }, {
+          kind: 'deletion',
+          string: '-3;0;2 (**)\n',
+          range: [[9, 0], [9, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 3;0;3\n',
+          range: [[10, 0], [10, 5]]
+        }]
+      });
+    });
+    it('generates a stage patch from an arbitrary hunk', () => {
+      let hunk = multiFilePatch.getFilePatches()[0].getHunks()[1];
+      let stagePatch = multiFilePatch.getStagePatchForHunk(hunk);
+      spec_helpers.assert.strictEqual(stagePatch.getBuffer().getText(), spec_helpers.dedentJs`
+        0;1;0
+        0;1;1
+        0;1;2
+        0;1;3
+
+      `);
+      spec_helpers.assert.lengthOf(stagePatch.getFilePatches(), 1);
+      let [fp0] = stagePatch.getFilePatches();
+      spec_helpers.assert.strictEqual(fp0.getOldPath(), 'file-0.txt');
+      spec_helpers.assert.strictEqual(fp0.getNewPath(), 'file-0.txt');
+      spec_helpers.assertInFilePatch(fp0, stagePatch.getBuffer()).hunks({
+        startRow: 0,
+        endRow: 3,
+        header: '@@ -10,3 +10,3 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 0;1;0\n',
+          range: [[0, 0], [0, 5]]
+        }, {
+          kind: 'addition',
+          string: '+0;1;1\n',
+          range: [[1, 0], [1, 5]]
+        }, {
+          kind: 'deletion',
+          string: '-0;1;2\n',
+          range: [[2, 0], [2, 5]]
+        }, {
+          kind: 'unchanged',
+          string: ' 0;1;3\n',
+          range: [[3, 0], [3, 5]]
+        }]
+      });
+    });
+    it('generates an unstage patch for arbitrary buffer rows', () => {
+      let unstagePatch = multiFilePatch.getUnstagePatchForLines(rowSet);
+      spec_helpers.assert.strictEqual(unstagePatch.getBuffer().getText(), spec_helpers.dedentJs`
+        1;0;0
+        1;0;1 (**)
+        1;0;3
+        1;1;0
+        1;1;1
+        1;1;2 (**)
+        1;1;3
+        3;0;0
+        3;0;1 (**)
+        3;0;2 (**)
+        3;0;3
+
+      `);
+      spec_helpers.assert.lengthOf(unstagePatch.getFilePatches(), 2);
+      let [fp0, fp1] = unstagePatch.getFilePatches();
+      spec_helpers.assert.strictEqual(fp0.getOldPath(), 'file-1.txt');
+      spec_helpers.assertInFilePatch(fp0, unstagePatch.getBuffer()).hunks({
+        startRow: 0,
+        endRow: 2,
+        header: '@@ -1,3 +1,2 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 1;0;0\n',
+          range: [[0, 0], [0, 5]]
+        }, {
+          kind: 'deletion',
+          string: '-1;0;1 (**)\n',
+          range: [[1, 0], [1, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 1;0;3\n',
+          range: [[2, 0], [2, 5]]
+        }]
+      }, {
+        startRow: 3,
+        endRow: 6,
+        header: '@@ -10,3 +9,4 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 1;1;0\n 1;1;1\n',
+          range: [[3, 0], [4, 5]]
+        }, {
+          kind: 'addition',
+          string: '+1;1;2 (**)\n',
+          range: [[5, 0], [5, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 1;1;3\n',
+          range: [[6, 0], [6, 5]]
+        }]
+      });
+      spec_helpers.assert.strictEqual(fp1.getOldPath(), 'file-3.txt');
+      spec_helpers.assertInFilePatch(fp1, unstagePatch.getBuffer()).hunks({
+        startRow: 7,
+        endRow: 10,
+        header: '@@ -1,3 +1,3 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 3;0;0\n',
+          range: [[7, 0], [7, 5]]
+        }, {
+          kind: 'deletion',
+          string: '-3;0;1 (**)\n',
+          range: [[8, 0], [8, 10]]
+        }, {
+          kind: 'addition',
+          string: '+3;0;2 (**)\n',
+          range: [[9, 0], [9, 10]]
+        }, {
+          kind: 'unchanged',
+          string: ' 3;0;3\n',
+          range: [[10, 0], [10, 5]]
+        }]
+      });
+    });
+    it('generates an unstage patch for an arbitrary hunk', () => {
+      let hunk = multiFilePatch.getFilePatches()[1].getHunks()[0];
+      let unstagePatch = multiFilePatch.getUnstagePatchForHunk(hunk);
+      spec_helpers.assert.strictEqual(unstagePatch.getBuffer().getText(), spec_helpers.dedentJs`
+        1;0;0
+        1;0;1 (**)
+        1;0;2
+        1;0;3
+
+      `);
+      spec_helpers.assert.lengthOf(unstagePatch.getFilePatches(), 1);
+      let [fp0] = unstagePatch.getFilePatches();
+      spec_helpers.assert.strictEqual(fp0.getOldPath(), 'file-1.txt');
+      spec_helpers.assert.strictEqual(fp0.getNewPath(), 'file-1.txt');
+      spec_helpers.assertInFilePatch(fp0, unstagePatch.getBuffer()).hunks({
+        startRow: 0,
+        endRow: 3,
+        header: '@@ -1,3 +1,3 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ' 1;0;0\n',
+          range: [[0, 0], [0, 5]]
+        }, {
+          kind: 'deletion',
+          string: '-1;0;1 (**)\n',
+          range: [[1, 0], [1, 10]]
+        }, {
+          kind: 'addition',
+          string: '+1;0;2\n',
+          range: [[2, 0], [2, 5]]
+        }, {
+          kind: 'unchanged',
+          string: ' 1;0;3\n',
+          range: [[3, 0], [3, 5]]
+        }]
+      });
+    });
+  });
+  describe('maximum selection index', () => {
+    it('returns zero if there are no selections', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch().build();
+      spec_helpers.assert.strictEqual(multiFilePatch.getMaxSelectionIndex(new Set()), 0);
+    });
+    it('returns the ordinal index of the highest selected change row', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').added('0', '1', 'x *').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').deleted('2').added('3').unchanged('.'));
+      }).addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').deleted('4', '5 *', '6').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').added('7').unchanged('.'));
+      }).build();
+      spec_helpers.assert.strictEqual(multiFilePatch.getMaxSelectionIndex(new Set([3])), 2);
+      spec_helpers.assert.strictEqual(multiFilePatch.getMaxSelectionIndex(new Set([3, 11])), 5);
+    });
+  });
+  describe('selection range by change index', () => {
+    it('selects the last change row if no longer present', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').added('0', '1', '2').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').deleted('3').added('4').unchanged('.'));
+      }).addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').deleted('5', '6', '7').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').added('8').unchanged('.'));
+      }).build();
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(9).serialize(), [[15, 0], [15, Infinity]]);
+    });
+    it('returns the range of the change row by ordinal', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').added('0', '1', '2').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').deleted('3').added('4').unchanged('.'));
+      }).addFilePatch(fp => {
+        fp.addHunk(h => h.unchanged('.').deleted('5', '6', '7').unchanged('.'));
+        fp.addHunk(h => h.unchanged('.').added('8').unchanged('.'));
+      }).build();
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(0).serialize(), [[1, 0], [1, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(1).serialize(), [[2, 0], [2, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(2).serialize(), [[3, 0], [3, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(3).serialize(), [[6, 0], [6, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(4).serialize(), [[7, 0], [7, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(5).serialize(), [[10, 0], [10, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(6).serialize(), [[11, 0], [11, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(7).serialize(), [[12, 0], [12, Infinity]]);
+      spec_helpers.assert.deepEqual(multiFilePatch.getSelectionRangeForIndex(8).serialize(), [[15, 0], [15, Infinity]]);
+    });
+  });
+  describe('file-patch spanning selection detection', () => {
+    let multiFilePatch;
+    beforeEach(() => {
+      multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0'));
+        fp.addHunk(h => h.unchanged('0').added('1').deleted('2', '3').unchanged('4'));
+        fp.addHunk(h => h.unchanged('5').added('6').unchanged('7'));
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-1'));
+        fp.addHunk(h => h.unchanged('8').deleted('9', '10').unchanged('11'));
+      }).build().multiFilePatch;
+    });
+    it('with buffer positions belonging to a single patch', () => {
+      spec_helpers.assert.isFalse(multiFilePatch.spansMultipleFiles([1, 5]));
+    });
+    it('with buffer positions belonging to multiple patches', () => {
+      spec_helpers.assert.isTrue(multiFilePatch.spansMultipleFiles([6, 10]));
+    });
+  });
+  describe('isPatchVisible', () => {
+    it('returns false if patch exceeds large diff threshold', () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0'));
+        fp.renderStatus(lib_models_patch_patch.DEFERRED);
+      }).build().multiFilePatch;
+      spec_helpers.assert.isFalse(multiFilePatch.isPatchVisible('file-0'));
+    });
+    it('returns false if patch is collapsed', () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0'));
+        fp.renderStatus(lib_models_patch_patch.COLLAPSED);
+      }).build().multiFilePatch;
+      spec_helpers.assert.isFalse(multiFilePatch.isPatchVisible('file-0'));
+    });
+    it('returns true if patch is expanded', () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0'));
+        fp.renderStatus(lib_models_patch_patch.EXPANDED);
+      }).build().multiFilePatch;
+      spec_helpers.assert.isTrue(multiFilePatch.isPatchVisible('file-0'));
+    });
+    it('multiFilePatch with multiple hunks returns correct values', () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('expanded-file'));
+        fp.renderStatus(lib_models_patch_patch.EXPANDED);
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('too-large-file'));
+        fp.renderStatus(lib_models_patch_patch.DEFERRED);
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('collapsed-file'));
+        fp.renderStatus(lib_models_patch_patch.COLLAPSED);
+      }).build().multiFilePatch;
+      spec_helpers.assert.isTrue(multiFilePatch.isPatchVisible('expanded-file'));
+      spec_helpers.assert.isFalse(multiFilePatch.isPatchVisible('too-large-file'));
+      spec_helpers.assert.isFalse(multiFilePatch.isPatchVisible('collapsed-file'));
+    });
+    it('returns false if patch does not exist', () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file-0'));
+        fp.renderStatus(lib_models_patch_patch.EXPANDED);
+      }).build().multiFilePatch;
+      spec_helpers.assert.isFalse(multiFilePatch.isPatchVisible('invalid-file-path'));
+    });
+  });
+  describe('getPreviewPatchBuffer', () => {
+    it('returns a PatchBuffer containing nearby rows of the MultiFilePatch', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => h.unchanged('0').added('1', '2').unchanged('3').deleted('4', '5').unchanged('6'));
+        fp.addHunk(h => h.unchanged('7').deleted('8').unchanged('9', '10'));
+      }).build();
+      let subPatch = multiFilePatch.getPreviewPatchBuffer('file.txt', 6, 4);
+      spec_helpers.assert.strictEqual(subPatch.getBuffer().getText(), spec_helpers.dedentJs`
+        2
+        3
+        4
+        5
+      `);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('patch'), [[0, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('hunk'), [[0, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('unchanged'), [[1, 0], [1, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('addition'), [[0, 0], [0, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('deletion'), [[2, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('nonewline'));
+    });
+    it('truncates the returned buffer at hunk boundaries', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => h.unchanged('0').added('1', '2').unchanged('3'));
+        fp.addHunk(h => h.unchanged('7').deleted('8').unchanged('9', '10'));
+      }).build();
+      // diff row 8 = buffer row 9
+      let subPatch = multiFilePatch.getPreviewPatchBuffer('file.txt', 8, 4);
+      spec_helpers.assert.strictEqual(subPatch.getBuffer().getText(), spec_helpers.dedentJs`
+        7
+        8
+        9
+      `);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('patch'), [[0, 0], [2, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('hunk'), [[0, 0], [2, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('unchanged'), [[0, 0], [0, 1]], [[2, 0], [2, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('addition'));
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('deletion'), [[1, 0], [1, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('nonewline'));
+    });
+    it('excludes zero-length markers from adjacent patches, hunks, and regions', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('mode-change-0.txt'));
+        fp.setNewFile(f => f.path('mode-change-0.txt').executable());
+        fp.empty();
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => h.unchanged('0').added('1', '2').unchanged('3'));
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('mode-change-1.txt').executable());
+        fp.setNewFile(f => f.path('mode-change-1.txt'));
+        fp.empty();
+      }).build();
+      // diff row 4 = buffer row 3
+      let subPatch = multiFilePatch.getPreviewPatchBuffer('file.txt', 4, 4);
+      spec_helpers.assert.strictEqual(subPatch.getBuffer().getText(), spec_helpers.dedentJs`
+        0
+        1
+        2
+        3
+      `);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('patch'), [[0, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('hunk'), [[0, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('unchanged'), [[0, 0], [0, 1]], [[3, 0], [3, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('addition'), [[1, 0], [2, 1]]);
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('deletion'));
+      spec_helpers.assertMarkerRanges(subPatch.getLayer('nonewline'));
+    });
+    it('logs and returns an empty buffer when called with invalid arguments', () => {
+      spyOn(console, 'error');
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().build();
+      let subPatch = multiFilePatch.getPreviewPatchBuffer('file.txt', 6, 4);
+      spec_helpers.assert.strictEqual(subPatch.getBuffer().getText(), '');
+      spec_helpers.assert.isTrue(console.error.wasCalled);
+    });
+  });
+  describe('diff position translation', () => {
+    it('offsets rows in the first hunk by the first hunk header', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => {
+          h.unchanged('0 (1)').added('1 (2)', '2 (3)').deleted('3 (4)', '4 (5)', '5 (6)').unchanged('6 (7)');
+        });
+      }).build();
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 1), 0);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 7), 6);
+    });
+    it('offsets rows by the number of hunks before the diff row', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => h.unchanged('0 (1)').added('1 (2)', '2 (3)').deleted('3 (4)').unchanged('4 (5)'));
+        fp.addHunk(h => h.unchanged('5 (7)').added('6 (8)', '7 (9)', '8 (10)').unchanged('9 (11)'));
+        fp.addHunk(h => h.unchanged('10 (13)').deleted('11 (14)').unchanged('12 (15)'));
+      }).build();
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 7), 5);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 11), 9);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 13), 10);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('file.txt', 15), 12);
+    });
+    it('resets the offset at the start of each file patch', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('0.txt'));
+        fp.addHunk(h => h.unchanged('0 (1)').added('1 (2)', '2 (3)').unchanged('3 (4)')); // Offset +1
+        fp.addHunk(h => h.unchanged('4 (6)').deleted('5 (7)', '6 (8)', '7 (9)').unchanged('8 (10)')); // Offset +2
+        fp.addHunk(h => h.unchanged('9 (12)').deleted('10 (13)').unchanged('11 (14)')); // Offset +3
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('1.txt'));
+        fp.addHunk(h => h.unchanged('12 (1)').added('13 (2)').unchanged('14 (3)')); // Offset +1
+        fp.addHunk(h => h.unchanged('15 (5)').deleted('16 (6)', '17 (7)', '18 (8)').unchanged('19 (9)')); // Offset +2
+      }).addFilePatch(fp => {
+        fp.setOldFile(f => f.path('2.txt'));
+        fp.addHunk(h => h.unchanged('20 (1)').added('21 (2)', '22 (3)', '23 (4)', '24 (5)').unchanged('25 (6)')); // Offset +1
+        fp.addHunk(h => h.unchanged('26 (8)').deleted('27 (9)', '28 (10)').unchanged('29 (11)')); // Offset +2
+        fp.addHunk(h => h.unchanged('30 (13)').added('31 (14)').unchanged('32 (15)')); // Offset +3
+      }).build();
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 1), 0);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 4), 3);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 6), 4);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 10), 8);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 12), 9);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('0.txt', 14), 11);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('1.txt', 1), 12);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('1.txt', 3), 14);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('1.txt', 5), 15);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('1.txt', 9), 19);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 1), 20);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 6), 25);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 8), 26);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 11), 29);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 13), 30);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('2.txt', 15), 32);
+    });
+    it('set the offset for diff-gated file patch upon expanding', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('1.txt'));
+        fp.addHunk(h => h.unchanged('0 (1)').added('1 (2)', '2 (3)').deleted('3 (4)').unchanged('4 (5)'));
+        fp.addHunk(h => h.unchanged('5 (7)').added('6 (8)', '7 (9)', '8 (10)').unchanged('9 (11)'));
+        fp.addHunk(h => h.unchanged('10 (13)').deleted('11 (14)').unchanged('12 (15)'));
+        fp.renderStatus(lib_models_patch_patch.DEFERRED);
+      }).build();
+      spec_helpers.assert.isTrue(multiFilePatch.isDiffRowOffsetIndexEmpty('1.txt'));
+      let [fp] = multiFilePatch.getFilePatches();
+      multiFilePatch.expandFilePatch(fp);
+      spec_helpers.assert.isFalse(multiFilePatch.isDiffRowOffsetIndexEmpty('1.txt'));
+      spec_helpers.assert.strictEqual(multiFilePatch.getBufferRowForDiffPosition('1.txt', 11), 9);
+    });
+    it('does not reset the offset for normally collapsed file patch upon expanding', () => {
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('0.txt'));
+        fp.addHunk(h => h.oldRow(1).unchanged('0-0').deleted('0-1', '0-2').unchanged('0-3'));
+      }).build();
+      let [fp] = multiFilePatch.getFilePatches();
+      let stub = spyOn(multiFilePatch, 'populateDiffRowOffsetIndices');
+      multiFilePatch.collapseFilePatch(fp);
+      spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+      multiFilePatch.expandFilePatch(fp);
+      spec_helpers.assert.isFalse(stub.wasCalled);
+    });
+    it('returns null when called with an unrecognized filename', () => {
+      spyOn(console, 'error');
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().build();
+      spec_helpers.assert.isNull(multiFilePatch.getBufferRowForDiffPosition('file.txt', 1));
+      spec_helpers.assert.isTrue(console.error.wasCalled);
+    });
+    it('returns null when called with an out of range diff row', () => {
+      spyOn(console, 'error');
+      let {
+        multiFilePatch
+      } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('file.txt'));
+        fp.addHunk(h => {
+          h.unchanged('0').added('1').unchanged('2');
+        });
+      }).build();
+      spec_helpers.assert.isNull(multiFilePatch.getBufferRowForDiffPosition('file.txt', 5));
+      spec_helpers.assert.isTrue(console.error.wasCalled);
+    });
+  });
+  describe('collapsing and expanding file patches', () => {
+    function hunk({
+      index,
+      start,
+      last
+    }) {
+      return {
+        startRow: start,
+        endRow: start + 3,
+        header: '@@ -1,4 +1,2 @@',
+        regions: [{
+          kind: 'unchanged',
+          string: ` ${index}-0\n`,
+          range: [[start, 0], [start, 3]]
+        }, {
+          kind: 'deletion',
+          string: `-${index}-1\n-${index}-2\n`,
+          range: [[start + 1, 0], [start + 2, 3]]
+        }, {
+          kind: 'unchanged',
+          string: ` ${index}-3${last ? '' : '\n'}`,
+          range: [[start + 3, 0], [start + 3, 3]]
+        }]
+      };
+    }
+    function patchTextForIndexes(indexes) {
+      return indexes.map(index => {
+        return spec_helpers.dedentJs`
+        ${index}-0
+        ${index}-1
+        ${index}-2
+        ${index}-3
+        `;
+      }).join('\n');
+    }
+    describe('when there is a single file patch', () => {
+      it('collapses and expands the only file patch', () => {
+        let {
+          multiFilePatch
+        } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('0.txt'));
+          fp.addHunk(h => h.oldRow(1).unchanged('0-0').deleted('0-1', '0-2').unchanged('0-3'));
+        }).build();
+        let [fp0] = multiFilePatch.getFilePatches();
+        multiFilePatch.collapseFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        multiFilePatch.expandFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0,
+          last: true
+        }));
+      });
+    });
+    describe('when there are multiple file patches', () => {
+      let multiFilePatch, fp0, fp1, fp2, fp3;
+      beforeEach(() => {
+        let {
+          multiFilePatch: mfp
+        } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('0.txt'));
+          fp.addHunk(h => h.oldRow(1).unchanged('0-0').deleted('0-1', '0-2').unchanged('0-3'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('1.txt'));
+          fp.addHunk(h => h.oldRow(1).unchanged('1-0').deleted('1-1', '1-2').unchanged('1-3'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('2.txt'));
+          fp.addHunk(h => h.oldRow(1).unchanged('2-0').deleted('2-1', '2-2').unchanged('2-3'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('3.txt'));
+          fp.addHunk(h => h.oldRow(1).unchanged('3-0').deleted('3-1', '3-2').unchanged('3-3'));
+        }).build();
+        multiFilePatch = mfp;
+        let patches = multiFilePatch.getFilePatches();
+        fp0 = patches[0];
+        fp1 = patches[1];
+        fp2 = patches[2];
+        fp3 = patches[3];
+      });
+      it('collapses and expands the first file patch with all following expanded', () => {
+        multiFilePatch.collapseFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([1, 2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 8,
+          last: true
+        }));
+        multiFilePatch.expandFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 8
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 12,
+          last: true
+        }));
+      });
+      it('collapses and expands an intermediate file patch while all previous patches are collapsed', () => {
+        // collapse pervious files
+        multiFilePatch.collapseFilePatch(fp0);
+        multiFilePatch.collapseFilePatch(fp1);
+        // collapse intermediate file
+        multiFilePatch.collapseFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 0,
+          last: true
+        }));
+        multiFilePatch.expandFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 4,
+          last: true
+        }));
+      });
+      it('collapses and expands an intermediate file patch while all following patches are collapsed', () => {
+        // collapse following files
+        multiFilePatch.collapseFilePatch(fp2);
+        multiFilePatch.collapseFilePatch(fp3);
+        // collapse intermediate file
+        multiFilePatch.collapseFilePatch(fp1);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0,
+          last: true
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+        multiFilePatch.expandFilePatch(fp1);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4,
+          last: true
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+      });
+      it('collapses and expands a file patch with uncollapsed file patches before and after it', () => {
+        multiFilePatch.collapseFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 8,
+          last: true
+        }));
+        multiFilePatch.expandFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 8
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 12,
+          last: true
+        }));
+      });
+      it('collapses and expands the final file patch with all previous expanded', () => {
+        multiFilePatch.collapseFilePatch(fp3);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 2]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 8,
+          last: true
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+        multiFilePatch.expandFilePatch(fp3);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 8
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 12,
+          last: true
+        }));
+      });
+      it('collapses and expands the final two file patches', () => {
+        multiFilePatch.collapseFilePatch(fp3);
+        multiFilePatch.collapseFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4,
+          last: true
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+        multiFilePatch.expandFilePatch(fp3);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 8,
+          last: true
+        }));
+        multiFilePatch.expandFilePatch(fp2);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0, 1, 2, 3]));
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 0,
+          start: 0
+        }));
+        spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 1,
+          start: 4
+        }));
+        spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 2,
+          start: 8
+        }));
+        spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+          index: 3,
+          start: 12,
+          last: true
+        }));
+      });
+      describe('when all patches are collapsed', () => {
+        beforeEach(() => {
+          multiFilePatch.collapseFilePatch(fp0);
+          multiFilePatch.collapseFilePatch(fp1);
+          multiFilePatch.collapseFilePatch(fp2);
+          multiFilePatch.collapseFilePatch(fp3);
+        });
+        it('expands the first file patch', () => {
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+          multiFilePatch.expandFilePatch(fp0);
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([0]));
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0,
+            last: true
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+        });
+        it('expands a non-first file patch', () => {
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+          multiFilePatch.expandFilePatch(fp2);
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([2]));
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 0,
+            last: true
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+        });
+        it('expands the final file patch', () => {
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+          multiFilePatch.expandFilePatch(fp3);
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes([3]));
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 0,
+            last: true
+          }));
+        });
+        it('expands all patches in order', () => {
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+          multiFilePatch.expandFilePatch(fp0);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0,
+            last: true
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+          multiFilePatch.expandFilePatch(fp1);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 1,
+            start: 4,
+            last: true
+          }));
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+          multiFilePatch.expandFilePatch(fp2);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 1,
+            start: 4
+          }));
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 8,
+            last: true
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks();
+          multiFilePatch.expandFilePatch(fp3);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 1,
+            start: 4
+          }));
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 8
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 12,
+            last: true
+          }));
+        });
+        it('expands all patches in reverse order', () => {
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+          multiFilePatch.expandFilePatch(fp3);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 0,
+            last: true
+          }));
+          multiFilePatch.expandFilePatch(fp2);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 4,
+            last: true
+          }));
+          multiFilePatch.expandFilePatch(fp1);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 1,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 4
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 8,
+            last: true
+          }));
+          multiFilePatch.expandFilePatch(fp0);
+          spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 0,
+            start: 0
+          }));
+          spec_helpers.assertInFilePatch(fp1, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 1,
+            start: 4
+          }));
+          spec_helpers.assertInFilePatch(fp2, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 2,
+            start: 8
+          }));
+          spec_helpers.assertInFilePatch(fp3, multiFilePatch.getBuffer()).hunks(hunk({
+            index: 3,
+            start: 12,
+            last: true
+          }));
+        });
+      });
+      it('is deterministic regardless of the order in which collapse and expand operations are performed', () => {
+        let patches = multiFilePatch.getFilePatches();
+        function expectVisibleAfter(ops, i) {
+          return ops.reduce((visible, op) => op.index === i ? op.visibleAfter : visible, true);
+        }
+        let operations = [];
+        for (let i = 0; i < patches.length; i++) {
+          operations.push({
+            index: i,
+            visibleAfter: false,
+            name: `collapse fp${i}`,
+            canHappenAfter: ops => expectVisibleAfter(ops, i),
+            action: () => multiFilePatch.collapseFilePatch(patches[i])
+          });
+          operations.push({
+            index: i,
+            visibleAfter: true,
+            name: `expand fp${i}`,
+            canHappenAfter: ops => !expectVisibleAfter(ops, i),
+            action: () => multiFilePatch.expandFilePatch(patches[i])
+          });
+        }
+        let operationSequences = [];
+        function generateSequencesAfter(prefix) {
+          let possible = operations.filter(op => !prefix.includes(op)).filter(op => op.canHappenAfter(prefix));
+          if (possible.length === 0) {
+            operationSequences.push(prefix);
+          } else {
+            for (let next of possible) {
+              generateSequencesAfter([...prefix, next]);
+            }
+          }
+        }
+        generateSequencesAfter([]);
+        for (let sequence of operationSequences) {
+          // Uncomment to see which sequence is causing problems
+          // console.log(sequence.map(op => op.name).join(' -> '));
+          // Reset to the all-expanded state
+          multiFilePatch.expandFilePatch(fp0);
+          multiFilePatch.expandFilePatch(fp1);
+          multiFilePatch.expandFilePatch(fp2);
+          multiFilePatch.expandFilePatch(fp3);
+          // Perform the operations
+          for (let operation of sequence) {
+            operation.action();
+          }
+          // Ensure the TextBuffer and Markers are in the expected states
+          let visibleIndexes = [];
+          for (let i = 0; i < patches.length; i++) {
+            if (patches[i].getRenderStatus().isVisible()) {
+              visibleIndexes.push(i);
+            }
+          }
+          let lastVisibleIndex = Math.max(...visibleIndexes);
+          spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), patchTextForIndexes(visibleIndexes));
+          let start = 0;
+          for (let i = 0; i < patches.length; i++) {
+            let patchAssertions = spec_helpers.assertInFilePatch(patches[i], multiFilePatch.getBuffer());
+            if (patches[i].getRenderStatus().isVisible()) {
+              patchAssertions.hunks(hunk({
+                index: i,
+                start,
+                last: lastVisibleIndex === i
+              }));
+              start += 4;
+            } else {
+              patchAssertions.hunks();
+            }
+          }
+        }
+      });
+    });
+    describe('when a file patch has no content', () => {
+      it('collapses and expands', () => {
+        let {
+          multiFilePatch
+        } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('0.txt').executable());
+          fp.setNewFile(f => f.path('0.txt'));
+          fp.empty();
+        }).build();
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+        let [fp0] = multiFilePatch.getFilePatches();
+        multiFilePatch.collapseFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assert.deepEqual(fp0.getMarker().getRange().serialize(), [[0, 0], [0, 0]]);
+        spec_helpers.assert.isTrue(fp0.getMarker().isValid());
+        spec_helpers.assert.isFalse(fp0.getMarker().isDestroyed());
+        multiFilePatch.expandFilePatch(fp0);
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), '');
+        spec_helpers.assertInFilePatch(fp0, multiFilePatch.getBuffer()).hunks();
+        spec_helpers.assert.deepEqual(fp0.getMarker().getRange().serialize(), [[0, 0], [0, 0]]);
+        spec_helpers.assert.isTrue(fp0.getMarker().isValid());
+        spec_helpers.assert.isFalse(fp0.getMarker().isDestroyed());
+      });
+      it('does not insert a trailing newline when expanding a final content-less patch', () => {
+        let {
+          multiFilePatch
+        } = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('0.txt'));
+          fp.addHunk(h => h.unchanged('0').added('1').unchanged('2'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('1.txt').executable());
+          fp.setNewFile(f => f.path('1.txt'));
+          fp.empty();
+        }).build();
+        let [fp0, fp1] = multiFilePatch.getFilePatches();
+        spec_helpers.assert.isTrue(fp1.getRenderStatus().isVisible());
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), spec_helpers.dedentJs`
+          0
+          1
+          2
+        `);
+        spec_helpers.assert.deepEqual(fp0.getMarker().getRange().serialize(), [[0, 0], [2, 1]]);
+        spec_helpers.assert.deepEqual(fp1.getMarker().getRange().serialize(), [[2, 1], [2, 1]]);
+        multiFilePatch.collapseFilePatch(fp1);
+        spec_helpers.assert.isFalse(fp1.getRenderStatus().isVisible());
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), spec_helpers.dedentJs`
+          0
+          1
+          2
+        `);
+        spec_helpers.assert.deepEqual(fp0.getMarker().getRange().serialize(), [[0, 0], [2, 1]]);
+        spec_helpers.assert.deepEqual(fp1.getMarker().getRange().serialize(), [[2, 1], [2, 1]]);
+        multiFilePatch.expandFilePatch(fp1);
+        spec_helpers.assert.isTrue(fp1.getRenderStatus().isVisible());
+        spec_helpers.assert.strictEqual(multiFilePatch.getBuffer().getText(), spec_helpers.dedentJs`
+          0
+          1
+          2
+        `);
+        spec_helpers.assert.deepEqual(fp0.getMarker().getRange().serialize(), [[0, 0], [2, 1]]);
+        spec_helpers.assert.deepEqual(fp1.getMarker().getRange().serialize(), [[2, 1], [2, 1]]);
+      });
+    });
+  });
+});

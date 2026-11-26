@@ -73,6 +73,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../dedent.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
 

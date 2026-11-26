@@ -3,6 +3,7 @@
 var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var spec_helpers = require('../helpers.js');
 require('atom');
+require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');

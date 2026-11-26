@@ -26,6 +26,19 @@ interface CommandsProps {
 const CommandTargetContext =
   createContext<Accessor<CommandTarget | undefined>>();
 
+/**
+ * Declare a set of commands.
+ *
+ * Each individual command should be declared via the `Command` component as a
+ * descendant of `Commands`. This component declares a common target for all of
+ * its descendant commands. As with `atom.commands.add`, the `target` prop
+ * value may be either a CSS selector (in which case the command is attached to
+ * any element that matches) or a specific event target such as an HTML
+ * element node.
+ *
+ * As with the {@link Command} component, `Commands` generates no HTML and
+ * merely offers a way to register commands declaratively.
+ */
 export default function Commands(props: CommandsProps) {
   const target = () => props.target;
   return (
@@ -66,10 +79,11 @@ export function Command<TTarget extends EventTarget = EventTarget>(
       props.command,
       // The target comes from the parent `Commands` via context. A context
       // can't be generic per use site, so its value is typed as the widest
-      // possible target: any `Node` or a selector string. We therefore trust
-      // the caller's `TTarget` to describe the element the command will
-      // actually be dispatched on. Avoiding the cast would mean passing
-      // `target` to `<Command>` directly.
+      // possible target: any `Node` or a selector string.
+      //
+      // We therefore trust the caller's `TTarget` to describe the element the
+      // command will actually be dispatched on. Avoiding the cast would mean
+      // passing `target` to `<Command>` directly.
       props.callback as CommandRegistryListener<EventTarget>
     );
     onCleanup(() => sub.dispose());

@@ -1,14 +1,13 @@
 'use strict';
 
-var spec_render = require('../../render.js');
+var index = require('../../index7.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_views_openCommitDialog = require('../../lib/views/open-commit-dialog.js');
 var spec_helpers = require('../helpers.js');
+var spec_render = require('../render.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 require('../../web.js');
-require('../../index3.js');
-require('../../lib/atom-environment.js');
 require('@electron/remote');
 require('child_process');
 require('dugite');
@@ -58,6 +57,7 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/atom-environment.js');
 require('../../lib/hooks/use-model-value.js');
 require('../../lib/items/commit-detail-item.js');
 require('../../lib/tab-group.js');
@@ -67,6 +67,7 @@ require('../../lib/atom/panel.js');
 require('../../lib/views/tabbable.js');
 require('../../index6.js');
 require('../../lib/atom/atom-text-editor.js');
+require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');
@@ -87,6 +88,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('../../index3.js');
 
 describe('OpenCommitDialog', () => {
   let request;
@@ -99,7 +101,7 @@ describe('OpenCommitDialog', () => {
   });
   // The dialog renders into the workspace's modal panel, so query the whole
   // document (`screen`) rather than `render`'s container.
-  let acceptButton = () => spec_render.screen.getByRole('button', {
+  let acceptButton = () => index.screen.getByRole('button', {
     name: 'Open commit'
   });
   let refField = () => document.querySelector('.github-Dialog atom-text-editor');
@@ -118,7 +120,7 @@ describe('OpenCommitDialog', () => {
       request: request
     }));
     refField().getModel().setText('abc1234');
-    spec_render.fireEvent.click(acceptButton());
+    index.fireEvent.click(acceptButton());
     expect(request.accept.callCount).toBe(1);
     expect(request.accept).toHaveBeenCalledWith('abc1234');
   });
@@ -126,14 +128,14 @@ describe('OpenCommitDialog', () => {
     spec_render.renderWithPulsar(() => solid.createComponent(lib_views_openCommitDialog.default, {
       request: request
     }));
-    spec_render.fireEvent.click(acceptButton());
+    index.fireEvent.click(acceptButton());
     expect(request.accept).not.toHaveBeenCalled();
   });
   it('cancels', () => {
     spec_render.renderWithPulsar(() => solid.createComponent(lib_views_openCommitDialog.default, {
       request: request
     }));
-    spec_render.fireEvent.click(spec_render.screen.getByRole('button', {
+    index.fireEvent.click(index.screen.getByRole('button', {
       name: 'Cancel'
     }));
     expect(request.cancel.callCount).toBe(1);
@@ -153,6 +155,6 @@ describe('OpenCommitDialog', () => {
       request: request,
       error: error
     }));
-    spec_helpers.assert.isTrue(!!spec_render.screen.getByText('There is no commit associated with that reference.'));
+    spec_helpers.assert.isTrue(!!index.screen.getByText('There is no commit associated with that reference.'));
   });
 });

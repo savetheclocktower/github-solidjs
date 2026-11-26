@@ -93,8 +93,8 @@ class GitTempDir {
       };
     }
   }
-  dispose() {
-    if (this.root) index.libExports.remove(this.root);
+  async dispose() {
+    if (this.root) await index.libExports.remove(this.root);
   }
   getCredentialHelperJs() {
     return this.getScriptPath(BIN_SCRIPTS['getCredentialHelperJs']);

@@ -1000,7 +1000,9 @@ class GitShellOutStrategy {
         if (process.env.PRINT_GIT_TIMES) {
           console.timeEnd(`git:${formattedArgs}`);
         }
-        gitPromptServer?.terminate();
+        // The server's socket lives in the temp dir, so close it first.
+        // Neither is awaited; the command's result doesn't depend on them.
+        Promise.resolve(gitPromptServer?.terminate()).finally(() => gitTempDir.dispose()).catch(err => console.warn('Could not clean up git temp dir', err));
         subscriptions.dispose();
         if (diagnosticsEnabled) {
           if (headless) {

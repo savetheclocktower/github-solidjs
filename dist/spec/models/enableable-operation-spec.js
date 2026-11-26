@@ -3,6 +3,7 @@
 var lib_models_enableableOperation = require('../../lib/models/enableable-operation.js');
 var spec_helpers = require('../helpers.js');
 require('atom');
+require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('fs');

@@ -31,6 +31,9 @@ class ChunkAdapter {
     this.lineEndRx = /\r?\n/g;
     this.lineStartPosition = 0;
     this.eof = false;
+    // For `getCurrentRow`: the row of `countedTo`, a position in the chunk.
+    this.row = 0;
+    this.countedTo = 0;
     this.chunk = chunk;
     this.advanceRow();
   }
@@ -46,8 +49,17 @@ class ChunkAdapter {
       return false;
     }
   }
+  /**
+   * The current row within this chunk. Counted on demand, since `advanceTo`
+   * can skip any number of lines; the current line only ever moves forward,
+   * so each line break is counted once.
+   */
   getCurrentRow() {
-    return undefined;
+    for (let i = this.countedTo; i < this.lineStartPosition; i++) {
+      if (this.chunk[i] === '\n') this.row++;
+    }
+    this.countedTo = Math.max(this.countedTo, this.lineStartPosition);
+    return this.row;
   }
   getCurrentLine() {
     return this.currentLine;

@@ -585,7 +585,13 @@ export default class GitShellOutStrategy {
             console.timeEnd(`git:${formattedArgs}`);
           }
 
-          gitPromptServer?.terminate();
+          // The server's socket lives in the temp dir, so close it first.
+          // Neither is awaited; the command's result doesn't depend on them.
+          Promise.resolve(gitPromptServer?.terminate())
+            .finally(() => gitTempDir.dispose())
+            .catch((err) =>
+              console.warn('Could not clean up git temp dir', err)
+            );
           subscriptions.dispose();
 
           if (diagnosticsEnabled) {
@@ -766,7 +772,6 @@ export default class GitShellOutStrategy {
       }
     };
   }
-
 
   async resolveDotGitDir() {
     if (this.workingDir === null) return null;

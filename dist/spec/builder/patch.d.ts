@@ -35,7 +35,7 @@ export declare class FilePatchBuilder {
             status: string;
             hunks: SimpleHunk[];
             renderStatus: RenderStatus;
-            oldPath: string;
+            oldPath: string | null;
             oldMode: string | null;
             newPath: string | null;
             newMode: string | null;
