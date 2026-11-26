@@ -68,6 +68,7 @@ export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada")
                             state: "PENDING" | "SUBMITTED";
                             viewerCanReact: boolean;
                             viewerCanUpdate: boolean;
+                            viewerCanDelete: boolean;
                             path: string;
                             position: number | null;
                             createdAt: string;
@@ -167,6 +168,7 @@ export declare function useReviewThreads(prId: Accessor<string>, url: Accessor<s
                     state: "PENDING" | "SUBMITTED";
                     viewerCanReact: boolean;
                     viewerCanUpdate: boolean;
+                    viewerCanDelete: boolean;
                     path: string;
                     position: number | null;
                     createdAt: string;

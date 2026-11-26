@@ -1,6 +1,6 @@
 import { Disposable } from 'atom';
 import * as path from 'path';
-import { createEffect, createSignal, on, onMount } from 'solid-js';
+import { createEffect, createSignal, on, onMount, untrack } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
 
@@ -18,16 +18,17 @@ import {
   RCAReviewThread
 } from '../accumulators/review-threads-accumulator';
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
+import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import IssueishDetailItem from '../items/issueish-detail-item';
-import useAddPrReviewMutation from '../mutations/add-pr-review';
 import useAddPrReviewCommentMutation from '../mutations/add-pr-review-comment';
 import useDeletePrReviewMutation from '../mutations/delete-pr-review';
+import useDeletePrReviewCommentMutation from '../mutations/delete-pr-review-comment';
 import useResolvePrReviewThreadMutation from '../mutations/resolve-review-thread';
 import useSubmitPrReviewMutation from '../mutations/submit-pr-review';
 import useUnresolvePrReviewThreadMutation from '../mutations/unresolve-review-thread';
 import useUpdatePrReviewCommentMutation from '../mutations/update-pr-review-comment';
 import useUpdatePrReviewSummaryMutation from '../mutations/update-pr-review-summary';
-import { QueryError, useReportQueryError } from '../views/query-error-view';
+import { useReportQueryError } from '../views/query-error-view';
 import ReviewsView from '../views/reviews-view';
 
 import PullRequestCheckoutController, {
@@ -64,6 +65,23 @@ export const REVIEWS_CONTROLLER_PULL_REQUEST = graphql(
   `,
   [PR_CHECKOUT_CONTROLLER_PULL_REQUEST]
 );
+
+// The viewer's pending (draft) review on a pull request, if any. GitHub only
+// ever returns the viewer's own pending reviews, and allows at most one.
+const PENDING_REVIEW_QUERY = graphql(`
+  query reviewsControllerPendingReviewQuery($pullRequestId: ID!) {
+    node(id: $pullRequestId) {
+      __typename
+      ... on PullRequest {
+        reviews(states: PENDING, first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+    }
+  }
+`);
 
 export interface ReviewsControllerProps {
   // API data
@@ -122,16 +140,17 @@ export default function ReviewsController(props: ReviewsControllerProps) {
   const [postingToThreadID, setPostingToThreadID] = createSignal<string | null>(
     null
   );
-  const { workspace } = useAtom();
+  const { confirm, notifications, workspace } = useAtom();
+  const client = useGithubClient();
   const [scrollToThreadID, setScrollToThreadID] = createSignal<
     string | undefined
-  >(props.initThreadID);
+  >(untrack(() => props.initThreadID));
   const [summarySectionOpen, setSummarySectionOpen] =
     createSignal<boolean>(true);
   const [commentSectionOpen, setCommentSectionOpen] =
     createSignal<boolean>(true);
   const [threadIDsOpen, setThreadIDsOpen] = createSignal<Set<string>>(
-    new Set(props.initThreadID ? [props.initThreadID] : [])
+    new Set(untrack(() => (props.initThreadID ? [props.initThreadID] : [])))
   );
   const [highlightedThreadIDs, setHighlightedThreadIDs] = createSignal<
     Set<string>
@@ -149,13 +168,13 @@ export default function ReviewsController(props: ReviewsControllerProps) {
 
   const deleteReviewMutation = useDeletePrReviewMutation(prId);
 
-  const addReview = useAddPrReviewMutation(prId);
   const addReviewComment = useAddPrReviewCommentMutation(prId);
   const resolveReviewThread = useResolvePrReviewThreadMutation(prId);
   const submitReview = useSubmitPrReviewMutation(prId);
   const unresolveReviewThread = useUnresolvePrReviewThreadMutation(prId);
   const updatePrReviewCommentMutation = useUpdatePrReviewCommentMutation(prId);
   const updatePrReviewSummaryMutation = useUpdatePrReviewSummaryMutation(prId);
+  const deletePrReviewCommentMutation = useDeletePrReviewCommentMutation(prId);
 
   const openFile = async (filePath: string, lineNumber: number) => {
     await workspace.open(path.join(props.workdir, filePath), {
@@ -284,68 +303,97 @@ export default function ReviewsController(props: ReviewsControllerProps) {
     }
   };
 
+  /** The ID of the viewer's draft review on this pull request, if any. */
+  const fetchPendingReviewID = async () => {
+    let result = await gqlQuery(client(), PENDING_REVIEW_QUERY, {
+      pullRequestId: prId()
+    });
+    let node = result.node;
+    return node?.__typename === 'PullRequest'
+      ? (node.reviews?.nodes?.[0]?.id ?? null)
+      : null;
+  };
+
+  /**
+   * Reply to a review thread, as github.com's Reply does:
+   *
+   * - If the viewer has a review in progress, the reply joins it and goes out
+   *   when that review is submitted.
+   * - Otherwise it's posted right away, as a one-comment review.
+   *
+   * GraphQL replies always belong to a pending review, so the second case is
+   * two steps: reply (GitHub creates a pending review for it), then submit.
+   */
   const addSingleComment = async (
     commentBody: string,
     threadID: string,
-    replyToID: string,
-    commentPath: string,
-    position: number,
+    _replyToID: string,
     callbacks: Record<string, (...args: unknown[]) => unknown> = {}
   ) => {
-    let pendingReviewID = null;
+    // One reply at a time. Overlapping runs all see "no draft", all post, and
+    // then race to submit (and clean up) the same pending review.
+    if (untrack(postingToThreadID) !== null) return;
+
+    // The viewer's draft review from before this reply (`undefined` until
+    // checked), and any review created just for this reply.
+    let pendingReviewID: string | null | undefined;
+    let createdReviewID: string | null = null;
     try {
       setPostingToThreadID(threadID);
 
-      // Starts a review. (A review isn't submitted until one includes the
-      // `event` parameter to add a status.)
-      const reviewResult = await addReview.mutateAsync({
-        pullRequestId: pr().id
-        // viewerID: props.viewer.id
-      });
-      const reviewID = reviewResult.addPullRequestReview?.reviewEdge?.node?.id;
-      pendingReviewID = reviewID;
+      pendingReviewID = await fetchPendingReviewID();
 
-      const commentPromise = addReviewComment.mutateAsync({
+      let commentPromise = addReviewComment.mutateAsync({
         body: commentBody,
-        // inReplyTo: replyToID,
-        pullRequestReviewId: reviewID,
-        pullRequestReviewThreadId: threadID
-        // viewerID: props.viewer.id,
-        // path: commentPath,
-        // position
+        pullRequestReviewThreadId: threadID,
+        ...(pendingReviewID ? { pullRequestReviewId: pendingReviewID } : {})
       });
-
       callbacks.didSubmitComment?.();
+      let result = await commentPromise;
 
-      await commentPromise;
-      pendingReviewID = null;
-
-      await submitReview.mutateAsync({
-        event: 'COMMENT',
-        pullRequestReviewId: reviewID
-      });
-    } catch (error) {
-      callbacks.didFailComment?.();
-
-      if (pendingReviewID != null) {
-        try {
-          await deleteReviewMutation.mutateAsync(
-            {
-              pullRequestReviewId: pendingReviewID
-            },
-            {}
-          );
-        } catch (e) {
-          if (QueryError.is(error) && QueryError.is(e)) {
-            error.addErrors(...e.graphQLErrors);
-          } else {
-            reportQueryError('Unable to delete pending review', e);
-          }
-        }
+      if (pendingReviewID) {
+        notifications.addInfo('Reply added to your pending review', {
+          description:
+            'It will be posted when you submit your review on GitHub.',
+          dismissable: true
+        });
+        return;
       }
 
-      reportQueryError('Unable to update comment', error);
-      // TODO: Report error?
+      let review =
+        result.addPullRequestReviewThreadReply?.comment?.pullRequestReview;
+      // Decide from GitHub's answer rather than assuming: in some cases the
+      // reply's review comes back already submitted, and submitting it again
+      // fails ("Could not comment pull request review").
+      if (review && review.state !== 'PENDING') return;
+
+      createdReviewID = review?.id ?? null;
+      await submitReview.mutateAsync({
+        event: 'COMMENT',
+        ...(createdReviewID
+          ? { pullRequestReviewId: createdReviewID }
+          : { pullRequestId: prId() })
+      });
+      createdReviewID = null;
+    } catch (error) {
+      callbacks.didFailComment?.();
+      // Don't leave behind an empty or half-finished draft; it would block
+      // the next reply ("one pending review per pull request"). If the reply
+      // itself failed, GitHub may still have created a review for it, so ask.
+      // (Only when there was no draft before; never touch the viewer's own.)
+      if (pendingReviewID === null && createdReviewID === null) {
+        createdReviewID = await fetchPendingReviewID().catch(() => null);
+      }
+      if (createdReviewID) {
+        try {
+          await deleteReviewMutation.mutateAsync({
+            pullRequestReviewId: createdReviewID
+          });
+        } catch (deleteError) {
+          reportQueryError('Unable to discard the unsent reply', deleteError);
+        }
+      }
+      reportQueryError('Unable to post reply', error);
     } finally {
       setPostingToThreadID(null);
     }
@@ -374,6 +422,20 @@ export default function ReviewsController(props: ReviewsControllerProps) {
       reportQueryError('Unable to update review summary', error);
       // Rethrow keeps us in edit mode.
       throw error;
+    }
+  };
+
+  const deleteComment = async (commentId: string) => {
+    let choice = confirm({
+      message: 'Delete this comment?',
+      detailedMessage: 'This can’t be undone.',
+      buttons: ['Delete', 'Cancel']
+    });
+    if (choice !== 0) return;
+    try {
+      await deletePrReviewCommentMutation.mutateAsync({ id: commentId });
+    } catch (error) {
+      reportQueryError('Unable to delete comment', error);
     }
   };
 
@@ -439,6 +501,7 @@ export default function ReviewsController(props: ReviewsControllerProps) {
             resolveThread={resolveThread}
             unresolveThread={unresolveThread}
             addSingleComment={addSingleComment}
+            deleteComment={deleteComment}
             updateComment={updateComment}
             updateSummary={updateSummary}
             {...props}

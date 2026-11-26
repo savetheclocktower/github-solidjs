@@ -78,7 +78,7 @@ function RecentCommitView(props) {
     var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.nextSibling;
-    _el$.$$click = () => props.openCommit();
+    _el$.addEventListener("click", () => props.openCommit());
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.insert(_el$, solid.createComponent(lib_atom_commands.default, {
@@ -126,7 +126,7 @@ function RecentCommitView(props) {
       },
       get children() {
         var _el$4 = _tmpl$();
-        _el$4.$$click = undoLastCommit;
+        _el$4.addEventListener("click", undoLastCommit);
         return _el$4;
       }
     }), null);
@@ -237,7 +237,6 @@ function RecentCommitsView(props) {
     return _el$6;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.RECENT_COMMIT = RECENT_COMMIT;
 exports.default = RecentCommitsView;

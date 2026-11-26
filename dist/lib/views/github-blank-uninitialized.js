@@ -20,14 +20,13 @@ function GitHubBlankUninitialized(props) {
       _el$9 = _el$8.firstChild,
       _el$0 = _el$9.nextSibling,
       _el$1 = _el$0.firstChild;
-    web.addEventListener(_el$6, "click", props.openBoundPublishDialog, true);
-    web.addEventListener(_el$0, "click", props.openGitTab, true);
+    web.addEventListener(_el$6, "click", props.openBoundPublishDialog);
+    web.addEventListener(_el$0, "click", props.openGitTab);
     web.insert(_el$0, solid.createComponent(lib_atom_octicon, {
       icon: "git-commit"
     }), _el$1);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GitHubBlankUninitialized;

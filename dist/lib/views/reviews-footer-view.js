@@ -19,7 +19,7 @@ function ReviewsFooterView(props) {
       _el$12 = _el$11.nextSibling;
     web.insert(_el$7, () => props.commentsResolved);
     web.insert(_el$1, () => props.totalComments);
-    web.addEventListener(_el$11, "click", props.openReviews, true);
+    web.addEventListener(_el$11, "click", props.openReviews);
     solid.createRenderEffect(_p$ => {
       var _v$ = props.totalComments,
         _v$2 = props.pullRequestURL;
@@ -34,6 +34,5 @@ function ReviewsFooterView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = ReviewsFooterView;

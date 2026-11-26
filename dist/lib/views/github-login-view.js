@@ -82,8 +82,8 @@ function GithubLoginView(rawProps) {
               }
             }), _el$8);
             _el$8.addEventListener("change", handleTokenChange);
-            _el$1.$$click = handleCancelTokenClick;
-            _el$11.$$click = handleSubmitTokenClick;
+            _el$1.addEventListener("click", handleCancelTokenClick);
+            _el$11.addEventListener("click", handleSubmitTokenClick);
             solid.createRenderEffect(() => _el$8.value = token());
             return _el$3;
           }
@@ -97,7 +97,7 @@ function GithubLoginView(rawProps) {
               _el$14 = _el$13.nextSibling,
               _el$15 = _el$14.nextSibling;
             web.insert(_el$12, () => props.children, _el$15);
-            _el$15.$$click = handleLoginClick;
+            _el$15.addEventListener("click", handleLoginClick);
             return _el$12;
           }
         })];
@@ -106,6 +106,5 @@ function GithubLoginView(rawProps) {
     return _el$2;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GithubLoginView;

@@ -81,6 +81,7 @@ const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`
             state
             viewerCanReact
             viewerCanUpdate
+            viewerCanDelete
             path
             position
             createdAt

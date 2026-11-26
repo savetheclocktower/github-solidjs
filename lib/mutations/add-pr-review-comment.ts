@@ -30,6 +30,12 @@ const MUTATION = graphql(
           lastEditedAt
           url
           authorAssociation
+          # The review the reply went into: the viewer's pending review if one
+          # was open, otherwise one GitHub created for it.
+          pullRequestReview {
+            id
+            state
+          }
           ...emojiReactionsController_reactable
         }
       }

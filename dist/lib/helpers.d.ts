@@ -1,9 +1,10 @@
-import { ReactionContent } from '@octokit/graphql-schema';
 import { TextEditor, Workspace } from 'atom';
 import { Accessor, Ref } from 'solid-js';
+import { GraphQLEnum } from './graphql/index';
 import ChangedFileItem from './items/changed-file-item';
 import { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
+type ReactionContent = GraphQLEnum<'ReactionContent'>;
 export declare function wait(ms: number): Promise<unknown>;
 export declare function EMPTY_FUNCTION(): void;
 export declare const LINE_ENDING_REGEX: RegExp;
@@ -138,3 +139,4 @@ export declare function eventHasTargetValue(item: Event): item is Event & {
 export declare function last<T>(items: T[]): T | undefined;
 export declare function isDisposable(item: any): item is Disposable;
 export declare function narrow<A, B extends A>(accessor: Accessor<A>, guard: (v: A) => v is B): B | null;
+export {};

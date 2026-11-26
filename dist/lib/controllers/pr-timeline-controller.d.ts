@@ -374,6 +374,10 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 submittedAt: string | null;
                 comments: {
                     totalCount: number;
+                    nodes: ({
+                        path: string;
+                        bodyHTML: string;
+                    } | null)[] | null;
                 };
             } | {
                 __typename: "PullRequestReviewThread";
@@ -806,6 +810,10 @@ export declare function usePullRequestTimeline(url: () => string): {
                     submittedAt: string | null;
                     comments: {
                         totalCount: number;
+                        nodes: ({
+                            path: string;
+                            bodyHTML: string;
+                        } | null)[] | null;
                     };
                 } | {
                     __typename: "PullRequestReviewThread";
@@ -1203,6 +1211,10 @@ export declare function usePullRequestTimeline(url: () => string): {
             submittedAt: string | null;
             comments: {
                 totalCount: number;
+                nodes: ({
+                    path: string;
+                    bodyHTML: string;
+                } | null)[] | null;
             };
         } | {
             __typename: "PullRequestReviewThread";

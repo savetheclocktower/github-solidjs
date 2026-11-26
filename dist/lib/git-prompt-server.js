@@ -41,8 +41,10 @@ function _interopNamespaceDefault(e) {
 
 var net__namespace = /*#__PURE__*/_interopNamespaceDefault(net);
 
+// `server.address()` returns an object for a TCP server but a plain string
+// (the socket path) for a Unix domain socket, and `in` throws on a string.
 function isNetAddressInfo(item) {
-  return 'port' in item;
+  return typeof item === 'object' && item !== null && 'port' in item;
 }
 class GitPromptServer {
   constructor(gitTempDir) {

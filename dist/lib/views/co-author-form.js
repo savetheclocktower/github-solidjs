@@ -90,14 +90,13 @@ function CoAuthorForm(rawProps) {
     _el$7.addEventListener("change", handleEmailChange);
     var _ref$2 = emailInputRef;
     typeof _ref$2 === "function" ? web.use(_ref$2, _el$7) : emailInputRef = _el$7;
-    _el$9.$$click = handleCancel;
-    _el$0.$$click = handleConfirm;
+    _el$9.addEventListener("click", handleCancel);
+    _el$0.addEventListener("click", handleConfirm);
     solid.createRenderEffect(() => _el$0.disabled = submitDisabled());
     solid.createRenderEffect(() => _el$4.value = name());
     solid.createRenderEffect(() => _el$7.value = email());
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = CoAuthorForm;

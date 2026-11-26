@@ -438,7 +438,7 @@ function CommitView(props) {
         });
       }
     }), _el$14);
-    _el$15.$$click = () => props.toggleCommitPreview();
+    _el$15.addEventListener("click", () => props.toggleCommitPreview());
     var _ref$2 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(COMMIT_PREVIEW_BUTTON));
     typeof _ref$2 === "function" && web.use(_ref$2, _el$15);
     web.insert(_el$15, () => props.commitPreviewActive ? 'Hide All Staged Changes' : 'See All Staged Changes');
@@ -461,7 +461,7 @@ function CommitView(props) {
       },
       didChangeCursorPosition: didMoveCursor
     }), _el$17);
-    _el$17.$$click = toggleCoAuthorInput;
+    _el$17.addEventListener("click", toggleCoAuthorInput);
     var _ref$4 = coAuthorToggleButtonRef;
     typeof _ref$4 === "function" ? web.use(_ref$4, _el$17) : coAuthorToggleButtonRef = _el$17;
     web.className(_el$17, coAuthorToggleButtonClassNames);
@@ -477,7 +477,7 @@ function CommitView(props) {
       },
       showDelay: TOOLTIP_DELAY
     }), _el$18);
-    _el$18.$$click = toggleHardWrap;
+    _el$18.addEventListener("click", toggleHardWrap);
     var _ref$5 = hardWrapToggleButtonRef;
     typeof _ref$5 === "function" ? web.use(_ref$5, _el$18) : hardWrapToggleButtonRef = _el$18;
     web.insert(_el$18, solid.createComponent(HardWrapIcon, {
@@ -494,7 +494,7 @@ function CommitView(props) {
       title: "Toggle hard wrap on commit",
       showDelay: TOOLTIP_DELAY
     }), _el$19);
-    _el$19.$$click = toggleExpandedCommitMessageEditor;
+    _el$19.addEventListener("click", toggleExpandedCommitMessageEditor);
     var _ref$6 = expandToggleButtonRef;
     typeof _ref$6 === "function" ? web.use(_ref$6, _el$19) : expandToggleButtonRef = _el$19;
     web.insert(_el$16, solid.createComponent(lib_atom_tooltip, {
@@ -551,13 +551,13 @@ function CommitView(props) {
       },
       get children() {
         var _el$22 = _tmpl$7();
-        _el$22.$$click = abortMerge;
+        _el$22.addEventListener("click", abortMerge);
         var _ref$0 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON));
         typeof _ref$0 === "function" && web.use(_ref$0, _el$22);
         return _el$22;
       }
     }), _el$23);
-    _el$23.$$click = commit;
+    _el$23.addEventListener("click", commit);
     var _ref$1 = lib_helpers.mergeRefs(el => commitButtonRef = el, lib_focusableGroup.focusStop(COMMIT_BUTTON));
     typeof _ref$1 === "function" && web.use(_ref$1, _el$23);
     web.insert(_el$23, commitButtonText);
@@ -597,7 +597,6 @@ function CommitView(props) {
     return _el$13;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.ABORT_MERGE_BUTTON = ABORT_MERGE_BUTTON;
 exports.COAUTHOR_INPUT = COAUTHOR_INPUT;

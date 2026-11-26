@@ -98,9 +98,9 @@ function CommitView(props) {
       },
       get children() {
         var _el$6 = _tmpl$2();
-        _el$6.$$click = () => props.openCommit({
+        _el$6.addEventListener("click", () => props.openCommit({
           sha: props.commit.sha
-        });
+        }));
         solid.createRenderEffect(_p$ => {
           var _v$3 = props.commit.message,
             _v$4 = props.commit.messageHeadlineHTML;
@@ -131,7 +131,6 @@ function CommitView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.COMMIT_VIEW_COMMIT = COMMIT_VIEW_COMMIT;
 exports.default = CommitView;

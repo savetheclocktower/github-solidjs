@@ -50,7 +50,7 @@ function ErrorView(rawProps) {
       },
       get children() {
         var _el$5 = _tmpl$();
-        web.addEventListener(_el$5, "click", props.retry, true);
+        web.addEventListener(_el$5, "click", props.retry);
         return _el$5;
       }
     }), null);
@@ -60,13 +60,12 @@ function ErrorView(rawProps) {
       },
       get children() {
         var _el$6 = _tmpl$2();
-        web.addEventListener(_el$6, "click", props.logout, true);
+        web.addEventListener(_el$6, "click", props.logout);
         return _el$6;
       }
     }), null);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = ErrorView;

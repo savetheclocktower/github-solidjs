@@ -12,10 +12,9 @@ function GitHubBlankNoRemote(props) {
       _el$3 = _el$2.nextSibling,
       _el$4 = _el$3.nextSibling,
       _el$5 = _el$4.firstChild;
-    _el$5.$$click = event => props.openBoundPublishDialog(event);
+    _el$5.addEventListener("click", event => props.openBoundPublishDialog(event));
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GitHubBlankNoRemote;

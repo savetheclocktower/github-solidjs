@@ -1,7 +1,7 @@
 import remote from '@electron/remote';
 import { TextBuffer, TextEditor } from 'atom';
 import classnames from 'classnames';
-import { createSignal, JSX, mergeProps, Show } from 'solid-js';
+import { createEffect, createSignal, JSX, mergeProps, Show } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
@@ -27,6 +27,7 @@ interface ActionableReviewViewProps {
 
   // Action methods
   contentUpdater(id: string | number, text: string): unknown;
+  contentDeleter?(commentId: string): Promise<void>;
   createMenu?(): Electron.Menu;
   createMenuItem?(
     options: Electron.MenuItemConstructorOptions
@@ -104,7 +105,19 @@ export default function ActionableReviewView(
       menu.append(
         props.createMenuItem({
           label: 'Edit',
-          click: () => setEditing(true)
+          click: () => startEditing()
+        })
+      );
+    }
+    if (
+      props.contentDeleter &&
+      'viewerCanDelete' in content &&
+      content.viewerCanDelete
+    ) {
+      menu.append(
+        props.createMenuItem({
+          label: 'Delete',
+          click: () => props.contentDeleter!(content.id)
         })
       );
     }
@@ -133,8 +146,12 @@ export default function ActionableReviewView(
   const startEditing = () => {
     buffer.setText(props.originalContent.body);
     setEditing(true);
-    refEditor()?.getElement().focus();
   };
+
+  // Focus the editor once it has rendered.
+  createEffect(() => {
+    if (editing()) refEditor()?.getElement().focus();
+  });
 
   const editorClassNames = () =>
     classnames('github-Review-editable', {

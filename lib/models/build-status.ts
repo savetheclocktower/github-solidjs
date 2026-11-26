@@ -1,9 +1,11 @@
 // Commit or pull request build status, unified from those derived from the
 // Checks API and the Status API.
-import { CheckConclusionState } from '@octokit/graphql-schema';
 
+import { GraphQLEnum } from '../graphql/index';
 import { ResolvedCheckRun } from '../views/check-run-view';
 import { ResolvedCheckSuite } from '../views/check-suite-view';
+
+type CheckConclusionState = GraphQLEnum<'CheckConclusionState'>;
 
 // import { CheckRun } from '../views/check-run-view';
 

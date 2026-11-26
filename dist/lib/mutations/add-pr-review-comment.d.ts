@@ -35,6 +35,10 @@ export default function useAddPrReviewCommentMutation(prId: Accessor<string>): i
             lastEditedAt: string | null;
             url: string;
             authorAssociation: "COLLABORATOR" | "CONTRIBUTOR" | "FIRST_TIMER" | "FIRST_TIME_CONTRIBUTOR" | "MANNEQUIN" | "MEMBER" | "NONE" | "OWNER";
+            pullRequestReview: {
+                id: string;
+                state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+            } | null;
             __typename?: "PullRequestReviewComment" | undefined;
             reactionGroups: {
                 content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";

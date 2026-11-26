@@ -359,7 +359,7 @@ describe('Repository', () => {
       const destDir = path.join(parentDir, 'subdir');
 
       const repo = new Repository(destDir);
-      await repo.clone(upstreamPath, destDir);
+      await repo.clone(upstreamPath);
       assert.isTrue(repo.isPresent());
       assert.equal(repo.getWorkingDirectoryPath(), destDir);
     });

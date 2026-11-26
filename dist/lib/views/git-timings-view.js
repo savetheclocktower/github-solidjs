@@ -1055,11 +1055,11 @@ function WaterfallWidget(props) {
       var _el$26 = _el$21.nextSibling,
       _el$27 = _el$26.firstChild,
       _el$28 = _el$27.nextSibling;
-    _el$22.$$click = handleCollapseClick;
+    _el$22.addEventListener("click", handleCollapseClick);
     web.insert(_el$22, () => collapsed() ? '\u25b6' : '\u25bc');
     web.insert(_el$21, () => props.markers.length, _el$23);
     web.insert(_el$21, () => Math.floor(duration()), _el$25);
-    _el$27.$$click = handleExportClick;
+    _el$27.addEventListener("click", handleExportClick);
     web.insert(_el$26, solid.createComponent(lib_atom_octicon, {
       icon: "search"
     }), _el$28);
@@ -1114,7 +1114,7 @@ function GitTimingsViewComponent() {
     var _el$29 = _tmpl$1(),
       _el$30 = _el$29.firstChild,
       _el$31 = _el$30.firstChild;
-    _el$31.$$click = handleImportClick;
+    _el$31.addEventListener("click", handleImportClick);
     web.insert(_el$29, solid.createComponent(solid.For, {
       get each() {
         return groups();
@@ -1178,7 +1178,6 @@ GitTimingsView.emitter = new atom$1.Emitter();
 GitTimingsView.lastMarkerTime = null;
 GitTimingsView.updateTimer = null;
 GitTimingsView.View = GitTimingsViewComponent;
-web.delegateEvents(["click"]);
 
 exports.Marker = Marker;
 exports.default = GitTimingsView;

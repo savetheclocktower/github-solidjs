@@ -181,7 +181,7 @@ function CreatePullRequestTile(props) {
               return _el$31;
             }
           }), _el$42);
-          web.addEventListener(_el$43, "click", props.onCreatePr, true);
+          web.addEventListener(_el$43, "click", props.onCreatePr);
           web.insert(_el$43, createPrMessage);
           solid.createRenderEffect(() => _el$43.disabled = props.pushInProgress);
           return _el$30;
@@ -193,6 +193,5 @@ function CreatePullRequestTile(props) {
 function Divider() {
   return _tmpl$8();
 }
-web.delegateEvents(["click"]);
 
 module.exports = CreatePullRequestTile;

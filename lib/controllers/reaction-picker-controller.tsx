@@ -1,9 +1,11 @@
-import { ReactionContent } from '@octokit/graphql-schema';
 import { Disposable } from 'atom';
 import { Accessor } from 'solid-js';
 
+import { GraphQLEnum } from '../graphql/index';
 import { ActionMethods } from '../types/action-methods';
 import ReactionPickerView from '../views/reaction-picker-view';
+
+type ReactionContent = GraphQLEnum<'ReactionContent'>;
 
 interface ReactionPickerControllerProps {
   addReaction: ActionMethods['addReaction'];

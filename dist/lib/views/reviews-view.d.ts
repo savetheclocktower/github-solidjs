@@ -39,7 +39,8 @@ interface ReviewsViewProps {
     hideThreadID(threadID: string): void;
     resolveThread(thread: RCAReviewThread): Promise<void>;
     unresolveThread(thread: RCAReviewThread): Promise<void>;
-    addSingleComment(commentBody: string, threadID: string, replyToID: string, commentPath: string, position: number, callbacks: Record<string, (...args: unknown[]) => unknown>): Promise<void>;
+    addSingleComment(commentBody: string, threadID: string, replyToID: string, callbacks: Record<string, (...args: unknown[]) => unknown>): Promise<void>;
+    deleteComment(commentId: string): Promise<void>;
     updateComment(commentId: string, commentBody: string): Promise<void>;
     updateSummary(reviewId: string, reviewBody: string): Promise<void>;
 }

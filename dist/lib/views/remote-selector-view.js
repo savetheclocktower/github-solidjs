@@ -32,7 +32,7 @@ function RemoteSelectorView(props) {
           _el$11 = _el$13.nextSibling,
           _el$14 = _el$11.nextSibling;
           _el$14.nextSibling;
-        _el$1.$$click = event => props.selectRemote(event, remote);
+        _el$1.addEventListener("click", event => props.selectRemote(event, remote));
         web.insert(_el$1, () => remote.getName(), _el$10);
         web.insert(_el$1, () => remote.getOwner(), _el$13);
         web.insert(_el$1, () => remote.getRepo(), _el$14);
@@ -42,6 +42,5 @@ function RemoteSelectorView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = RemoteSelectorView;

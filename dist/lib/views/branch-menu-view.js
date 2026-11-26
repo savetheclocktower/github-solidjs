@@ -36,6 +36,7 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('../models/patch/file.js');
 require('./git-timings-view.js');
 require('../atom/octicon.js');
@@ -205,7 +206,7 @@ function BranchMenuView(props) {
     }), _el$6);
     web.insert(_el$6, newBranchEditor, _el$8);
     web.insert(_el$6, selectBranchView, _el$8);
-    _el$8.$$click = createBranch;
+    _el$8.addEventListener("click", createBranch);
     solid.createRenderEffect(_p$ => {
       var _v$3 = iconClassNames(),
         _v$4 = disableControls();
@@ -219,6 +220,5 @@ function BranchMenuView(props) {
     return _el$5;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = BranchMenuView;

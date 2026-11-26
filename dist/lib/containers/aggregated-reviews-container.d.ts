@@ -129,6 +129,7 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                             state: "PENDING" | "SUBMITTED";
                             viewerCanReact: boolean;
                             viewerCanUpdate: boolean;
+                            viewerCanDelete: boolean;
                             path: string;
                             position: number | null;
                             createdAt: string;

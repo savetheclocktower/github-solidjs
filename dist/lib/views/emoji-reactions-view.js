@@ -113,7 +113,7 @@ function EmojiReactionsView(props) {
         return (() => {
           var _el$5 = _tmpl$3(),
             _el$6 = _el$5.firstChild;
-          web.addEventListener(_el$5, "click", toggle, true);
+          web.addEventListener(_el$5, "click", toggle);
           web.className(_el$5, className);
           _el$5.disabled = disabled;
           web.insert(_el$5, () => lib_helpers.reactionTypeToEmoji[group.content], _el$6);
@@ -125,7 +125,6 @@ function EmojiReactionsView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.EMOJI_REACTIONS_VIEW_REACTABLE = EMOJI_REACTIONS_VIEW_REACTABLE;
 exports.default = EmojiReactionsView;

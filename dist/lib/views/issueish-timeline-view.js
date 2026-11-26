@@ -223,7 +223,7 @@ function IssueishTimelineView(props) {
       get children() {
         var _el$2 = _tmpl$(),
           _el$3 = _el$2.firstChild;
-        _el$3.$$click = () => props.loadMore();
+        _el$3.addEventListener("click", () => props.loadMore());
         web.insert(_el$3, solid.createComponent(solid.Show, {
           get when() {
             return props.isLoadingMore;
@@ -242,6 +242,5 @@ function IssueishTimelineView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = IssueishTimelineView;

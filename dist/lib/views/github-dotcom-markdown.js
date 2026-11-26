@@ -131,7 +131,7 @@ function GithubDotcomMarkdown(rawProps) {
   });
   return [(() => {
     var _el$ = _tmpl$();
-    _el$.$$click = handleClick;
+    _el$.addEventListener("click", handleClick);
     var _ref$ = setRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : setRoot = _el$;
     solid.createRenderEffect(() => web.className(_el$, rootClassNames()));
@@ -160,6 +160,5 @@ function GithubDotcomMarkdown(rawProps) {
     }
   })];
 }
-web.delegateEvents(["click"]);
 
 exports.GithubDotcomMarkdown = GithubDotcomMarkdown;

@@ -64,7 +64,7 @@ function IssueishListView(props) {
     return (() => {
       var _el$ = _tmpl$(),
         _el$2 = _el$.firstChild;
-      web.addEventListener(_el$2, "click", props.onMoreClick, true);
+      web.addEventListener(_el$2, "click", props.onMoreClick);
       return _el$;
     })();
   };
@@ -77,7 +77,7 @@ function IssueishListView(props) {
     }
     return (() => {
       var _el$4 = _tmpl$3();
-      _el$4.$$click = openReviews;
+      _el$4.addEventListener("click", openReviews);
       return _el$4;
     })();
   };
@@ -178,6 +178,5 @@ function IssueishListView(props) {
     }
   });
 }
-web.delegateEvents(["click"]);
 
 module.exports = IssueishListView;

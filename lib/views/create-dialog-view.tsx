@@ -1,10 +1,10 @@
-import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { TextBuffer } from 'atom';
 import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
 import { GitError } from '../git-shell-out-strategy';
+import { GraphQLEnum } from '../graphql/index';
 import TabGroup from '../tab-group';
 
 import DialogView from './dialog-view';
@@ -14,6 +14,8 @@ import RepositoryHomeSelectionView, {
   RepositoryHomeSelectionUser
 } from './repository-home-selection-view';
 import { TabbableInput } from './tabbable';
+
+type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
 
 const DIALOG_TEXT = {
   create: {

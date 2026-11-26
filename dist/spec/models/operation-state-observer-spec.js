@@ -35,6 +35,7 @@ require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
+require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/views/git-timings-view.js');
 require('../../web.js');

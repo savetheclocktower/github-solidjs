@@ -1,10 +1,9 @@
-import { StatusState } from '@octokit/graphql-schema';
 import moment from 'moment';
 import { URL } from 'url';
 
 import type { ISSUEISH_LIST_CONTROLLER_RESULTS } from '../controllers/issueish-list-controller';
 
-import type { ResultOf } from '../graphql/index';
+import type { GraphQLEnum, ResultOf } from '../graphql/index';
 import { GHOST_USER } from '../helpers';
 import Console from '../utils/console';
 
@@ -13,6 +12,8 @@ import {
   buildStatusFromCheckResult,
   buildStatusFromStatusContext
 } from './build-status';
+
+type StatusState = GraphQLEnum<'StatusState'>;
 
 const DEBUG = true;
 const CONSOLE = new Console('[Issueish]', { enabled: DEBUG });

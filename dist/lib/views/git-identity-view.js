@@ -49,13 +49,12 @@ function GitIdentityView(props) {
         return props.emailBuffer;
       }
     }), null);
-    web.addEventListener(_el$6, "click", props.close, true);
-    web.addEventListener(_el$7, "click", props.setLocal, true);
-    web.addEventListener(_el$8, "click", props.setGlobal, true);
+    web.addEventListener(_el$6, "click", props.close);
+    web.addEventListener(_el$7, "click", props.setLocal);
+    web.addEventListener(_el$8, "click", props.setGlobal);
     solid.createRenderEffect(() => _el$7.disabled = !props.canWriteLocal);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GitIdentityView;

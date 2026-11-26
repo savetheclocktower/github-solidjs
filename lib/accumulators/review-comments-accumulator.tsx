@@ -51,6 +51,7 @@ export const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = graphql(
             state
             viewerCanReact
             viewerCanUpdate
+            viewerCanDelete
             path
             position
             createdAt

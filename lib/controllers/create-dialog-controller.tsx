@@ -1,4 +1,3 @@
-import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { TextBuffer } from 'atom';
 import { CompositeDisposable } from 'event-kit';
 import path from 'path';
@@ -7,11 +6,14 @@ import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
 import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
+import { GraphQLEnum } from '../graphql/index';
 import { useConfig } from '../hooks/use-config';
 import { useModelValue } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 import CreateDialogView from '../views/create-dialog-view';
 import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
+
+type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
 
 // import CreateDialogView from '../views/create-dialog-view';
 

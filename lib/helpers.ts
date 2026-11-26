@@ -1,4 +1,3 @@
-import { ReactionContent } from '@octokit/graphql-schema';
 import { TextEditor, Workspace } from 'atom';
 import createDOMPurify from 'dompurify';
 import * as fs from 'fs-extra';
@@ -8,11 +7,14 @@ import * as path from 'path';
 import { Accessor, Ref } from 'solid-js';
 import temp from 'temp';
 
+import { GraphQLEnum } from './graphql/index';
 import ChangedFileItem from './items/changed-file-item';
 import Author, { AbstractAuthor } from './models/author';
 import Repository from './models/repository';
 import { PACKAGE_NAME } from './package-config';
 import { RefCallback } from './utils/types';
+
+type ReactionContent = GraphQLEnum<'ReactionContent'>;
 
 const domPurify = createDOMPurify();
 marked.setOptions({

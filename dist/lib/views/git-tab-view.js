@@ -236,7 +236,7 @@ function GitTabView(rawProps) {
   };
   return (() => {
     var _el$ = _tmpl$7();
-    _el$.$$focusin = event => focusGroup?.noteFocus(event.target);
+    _el$.addEventListener("focusin", event => focusGroup?.noteFocus(event.target));
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
     web.insert(_el$, solid.createComponent(lib_controllers_gitTabHeaderController, {
@@ -354,7 +354,7 @@ function GitTabView(rawProps) {
                 return _el$23;
               })() : _tmpl$9();
             })());
-            _el$22.$$click = initializeRepo;
+            _el$22.addEventListener("click", initializeRepo);
             web.insert(_el$22, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
             solid.createRenderEffect(() => _el$22.disabled = repo().showGitTabInitInProgress());
             return _el$18;
@@ -366,6 +366,5 @@ function GitTabView(rawProps) {
     return _el$;
   })();
 }
-web.delegateEvents(["focusin", "click"]);
 
 module.exports = GitTabView;

@@ -81,7 +81,7 @@ function EditorCommentDecorationsController(props) {
                     var _el$2 = _tmpl$2(),
                       _el$3 = _el$2.firstChild,
                       _el$5 = _el$3.nextSibling;
-                    _el$5.$$click = () => openReviewThread(props.threads[0].threadID);
+                    _el$5.addEventListener("click", () => openReviewThread(props.threads[0].threadID));
                     return _el$2;
                   })()];
                 }
@@ -149,6 +149,5 @@ function EditorCommentDecorationsController(props) {
     })
   });
 }
-web.delegateEvents(["click"]);
 
 module.exports = EditorCommentDecorationsController;

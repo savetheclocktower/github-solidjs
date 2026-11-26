@@ -38,6 +38,7 @@ require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
+require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/views/git-timings-view.js');
 require('../../web.js');

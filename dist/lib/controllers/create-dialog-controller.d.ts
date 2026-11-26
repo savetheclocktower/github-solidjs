@@ -1,6 +1,7 @@
-import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { GitError } from '../git-shell-out-strategy';
+import { GraphQLEnum } from '../graphql/index';
 import type { RepositoryHomeSelectionUser } from '../views/repository-home-selection-view';
+type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
 export type AcceptProps = {
     ownerID: string;
     name: string;
@@ -26,3 +27,4 @@ export type CreateDialogControllerProps = {
     error?: GitError;
 });
 export default function CreateDialogController(props: CreateDialogControllerProps): import("solid-js").JSX.Element;
+export {};

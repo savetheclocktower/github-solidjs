@@ -103,14 +103,14 @@ function ConflictSide(props) {
           _el$3 = _el$2.firstChild,
           _el$4 = _el$3.firstChild,
           _el$6 = _el$3.nextSibling;
-        _el$4.$$click = useSide;
+        _el$4.addEventListener("click", useSide);
         web.insert(_el$3, solid.createComponent(solid.Show, {
           get when() {
             return props.side.isModified() || props.side.isBannerModified();
           },
           get children() {
             var _el$5 = _tmpl$();
-            _el$5.$$click = revert;
+            _el$5.addEventListener("click", revert);
             return _el$5;
           }
         }), null);
@@ -256,6 +256,5 @@ function ConflictController(rawProps) {
     }
   })];
 }
-web.delegateEvents(["click"]);
 
 module.exports = ConflictController;

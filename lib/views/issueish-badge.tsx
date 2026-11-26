@@ -1,9 +1,12 @@
-import { PullRequestState } from '@octokit/graphql-schema';
 import cx from 'classnames';
 import { splitProps } from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
 
 import Octicon from '../atom/octicon';
+
+import { GraphQLEnum } from '../graphql/index';
+
+type PullRequestState = GraphQLEnum<'PullRequestState'>;
 
 export type BadgeType = 'Issue' | 'PullRequest' | 'Unknown';
 export type BadgeState = PullRequestState | 'UNKNOWN';

@@ -160,6 +160,7 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                     state: "PENDING" | "SUBMITTED";
                                     viewerCanReact: boolean;
                                     viewerCanUpdate: boolean;
+                                    viewerCanDelete: boolean;
                                     path: string;
                                     position: number | null;
                                     createdAt: string;

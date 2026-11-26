@@ -40,6 +40,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('../models/patch/file.js');
 require('./git-timings-view.js');
 require('../atom/octicon.js');

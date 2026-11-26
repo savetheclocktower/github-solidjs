@@ -73,13 +73,12 @@ function CommentGutterDecorationController(rawProps) {
         },
         get children() {
           var _el$ = _tmpl$();
-          _el$.$$click = () => openReviewThread(props.threadId);
+          _el$.addEventListener("click", () => openReviewThread(props.threadId));
           return _el$;
         }
       });
     }
   });
 }
-web.delegateEvents(["click"]);
 
 module.exports = CommentGutterDecorationController;

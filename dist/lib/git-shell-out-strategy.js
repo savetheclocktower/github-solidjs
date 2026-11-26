@@ -16,6 +16,7 @@ require('what-the-status');
 require('./async-queue.js');
 require('./git-prompt-server.js');
 require('./git-temp-dir.js');
+require('./git-worker.js');
 require('../helpers.js');
 require('./models/author.js');
 require('./models/patch/file.js');

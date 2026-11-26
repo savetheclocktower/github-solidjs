@@ -117,10 +117,10 @@ function PullRequestReviewView(props) {
       get children() {
         return [' · ', (() => {
           var _el$7 = _tmpl$();
-          _el$7.$$click = event => {
+          _el$7.addEventListener("click", event => {
             event.preventDefault();
             props.openReviews();
-          };
+          });
           web.insert(_el$7, () => lib_helpers.pluralize(commentCount(), 'comment', 'comments'));
           return _el$7;
         })()];
@@ -186,7 +186,6 @@ function PullRequestReviewView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.PULL_REQUEST_REVIEW_VIEW_ITEM = PULL_REQUEST_REVIEW_VIEW_ITEM;
 exports.default = PullRequestReviewView;

@@ -22,8 +22,10 @@ export type PromptCallback = (
   query: CredentialQuery
 ) => Promise<CredentialAnswer>;
 
-function isNetAddressInfo(item: any): item is net.AddressInfo {
-  return 'port' in item;
+// `server.address()` returns an object for a TCP server but a plain string
+// (the socket path) for a Unix domain socket, and `in` throws on a string.
+function isNetAddressInfo(item: unknown): item is net.AddressInfo {
+  return typeof item === 'object' && item !== null && 'port' in item;
 }
 
 export default class GitPromptServer {

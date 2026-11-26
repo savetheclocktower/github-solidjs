@@ -147,6 +147,9 @@ function ReviewCommentView(props) {
     get contentUpdater() {
       return props.updateComment;
     },
+    get contentDeleter() {
+      return props.deleteComment;
+    },
     render: renderComment
   });
 }

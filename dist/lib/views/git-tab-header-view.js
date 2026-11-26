@@ -24,7 +24,7 @@ function GitTabHeaderView(props) {
       _el$3 = _el$2.firstChild,
       _el$4 = _el$2.nextSibling,
       _el$5 = _el$4.nextSibling;
-    web.addEventListener(_el$2, "click", props.handleAvatarClick, true);
+    web.addEventListener(_el$2, "click", props.handleAvatarClick);
     web.addEventListener(_el$4, "change", props.handleWorkDirSelect);
     web.insert(_el$4, solid.createComponent(solid.For, {
       get each() {
@@ -37,7 +37,7 @@ function GitTabHeaderView(props) {
         return _el$6;
       })()
     }));
-    web.addEventListener(_el$5, "click", props.handleLockToggle, true);
+    web.addEventListener(_el$5, "click", props.handleLockToggle);
     web.insert(_el$5, solid.createComponent(lib_atom_octicon, {
       get icon() {
         return lockIcon();
@@ -69,6 +69,5 @@ function GitTabHeaderView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GitTabHeaderView;

@@ -1114,7 +1114,7 @@ function MultiFilePatchView(rawProps) {
                                 _el$25 = _el$24.firstChild,
                                 _el$26 = _el$25.nextSibling,
                                 _el$27 = _el$26.nextSibling;
-                              _el$27.$$click = showDiff;
+                              _el$27.addEventListener("click", showDiff);
                               return _el$24;
                             }
                           });
@@ -1279,6 +1279,5 @@ function MultiFilePatchView(rawProps) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = MultiFilePatchView;

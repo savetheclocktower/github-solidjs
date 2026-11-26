@@ -52,6 +52,7 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                 state: "PENDING" | "SUBMITTED";
                 viewerCanReact: boolean;
                 viewerCanUpdate: boolean;
+                viewerCanDelete: boolean;
                 path: string;
                 position: number | null;
                 createdAt: string;
@@ -121,6 +122,7 @@ export declare function useReviewComments(prId: Accessor<string>, threadId: stri
         state: "PENDING" | "SUBMITTED";
         viewerCanReact: boolean;
         viewerCanUpdate: boolean;
+        viewerCanDelete: boolean;
         path: string;
         position: number | null;
         createdAt: string;

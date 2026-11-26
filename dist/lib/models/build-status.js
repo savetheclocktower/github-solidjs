@@ -1,5 +1,7 @@
 'use strict';
 
+// Commit or pull request build status, unified from those derived from the
+// Checks API and the Status API.
 const DEFAULT = {
   icon: 'unverified',
   classSuffix: 'pending'

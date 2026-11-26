@@ -26,7 +26,7 @@ function FilePatchMetaView(props) {
       get children() {
         var _el$5 = _tmpl$(),
           _el$6 = _el$5.firstChild;
-        web.addEventListener(_el$6, "click", props.action, true);
+        web.addEventListener(_el$6, "click", props.action);
         web.insert(_el$6, () => props.actionText);
         solid.createRenderEffect(() => web.className(_el$6, metaButtonClassNames()));
         return _el$5;
@@ -36,6 +36,5 @@ function FilePatchMetaView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = FilePatchMetaView;

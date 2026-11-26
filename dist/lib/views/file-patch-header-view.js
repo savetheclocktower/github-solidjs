@@ -117,7 +117,7 @@ function FilePatchHeaderView(props) {
       },
       get children() {
         var _el$7 = _tmpl$4();
-        _el$7.$$click = togglePatchCollapse;
+        _el$7.addEventListener("click", togglePatchCollapse);
         web.insert(_el$7, solid.createComponent(lib_atom_octicon, {
           "class": "github-FilePatchView-collapseButtonIcon",
           get icon() {
@@ -225,6 +225,5 @@ function FilePatchHeaderView(props) {
     return _el$6;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = FilePatchHeaderView;

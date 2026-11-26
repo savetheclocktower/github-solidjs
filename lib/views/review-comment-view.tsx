@@ -1,4 +1,3 @@
-import { CommentAuthorAssociation } from '@octokit/graphql-schema';
 import cx from 'classnames';
 import { JSX } from 'solid-js/jsx-runtime';
 
@@ -7,6 +6,7 @@ import Octicon from '../atom/octicon';
 import EmojiReactionsController from '../controllers/emoji-reactions-controller';
 
 import { RCAReviewComment } from '../accumulators/review-threads-accumulator';
+import { GraphQLEnum } from '../graphql/index';
 import { GHOST_USER } from '../helpers';
 import { ActionMethods } from '../types/action-methods';
 
@@ -15,6 +15,8 @@ import ActionableReviewView, {
 } from './actionable-review-view';
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';
 import TimeAgo from './time-ago';
+
+type CommentAuthorAssociation = GraphQLEnum<'CommentAuthorAssociation'>;
 
 interface ReviewCommentViewProps {
   // Model
@@ -33,6 +35,7 @@ interface ReviewCommentViewProps {
   // Action methods
   openIssueish(owner: string, repo: string, number: number): Promise<object>;
   openIssueishLinkInNewTab: ActionMethods['openIssueishLinkInNewTab'];
+  deleteComment(commentId: string): Promise<void>;
   updateComment(commentId: string, commentBody: string): Promise<void>;
 }
 
@@ -109,6 +112,7 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
       originalContent={props.comment}
       isPosting={props.isPosting}
       contentUpdater={props.updateComment}
+      contentDeleter={props.deleteComment}
       render={renderComment}
     />
   );

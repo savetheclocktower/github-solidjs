@@ -47,7 +47,7 @@ function ReactionPickerView(props) {
         });
         emojiButtons.push((() => {
           var _el$ = _tmpl$();
-          web.addEventListener(_el$, "click", toggle, true);
+          web.addEventListener(_el$, "click", toggle);
           web.className(_el$, className);
           web.insert(_el$, () => lib_helpers.reactionTypeToEmoji[content]);
           return _el$;
@@ -67,6 +67,5 @@ function ReactionPickerView(props) {
     return _el$3;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = ReactionPickerView;

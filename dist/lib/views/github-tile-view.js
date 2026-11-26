@@ -13,13 +13,12 @@ function GithubTileView(props) {
   return (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild;
-    _el$.$$click = () => props.didClick();
+    _el$.addEventListener("click", () => props.didClick());
     web.insert(_el$, solid.createComponent(lib_atom_octicon, {
       icon: "mark-github"
     }), _el$2);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GithubTileView;

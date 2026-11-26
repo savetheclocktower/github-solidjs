@@ -36,6 +36,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('../models/patch/file.js');
 require('./git-timings-view.js');
 require('../atom/octicon.js');
@@ -85,7 +86,7 @@ function CheckoutButton(props) {
   let classNames = index.cx(extraClassNames, 'btn', 'btn-primary', 'checkoutButton', disabledStateClassName);
   return (() => {
     var _el$ = _tmpl$();
-    _el$.$$click = () => props.checkoutOperation.run();
+    _el$.addEventListener("click", () => props.checkoutOperation.run());
     web.className(_el$, classNames);
     web.setAttribute(_el$, "title", buttonTitle ?? undefined);
     web.insert(_el$, buttonText);
@@ -93,6 +94,5 @@ function CheckoutButton(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = CheckoutButton;

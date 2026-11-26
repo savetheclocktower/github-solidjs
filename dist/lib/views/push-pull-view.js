@@ -180,7 +180,7 @@ function PushPullView(rawProps) {
     var _el$ = _tmpl$3();
     var _ref$ = refTileNode;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refTileNode = _el$;
-    _el$.$$click = () => tileState()?.onClick?.();
+    _el$.addEventListener("click", () => tileState()?.onClick?.());
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
         return !!tileState();
@@ -216,6 +216,5 @@ function PushPullView(rawProps) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = PushPullView;

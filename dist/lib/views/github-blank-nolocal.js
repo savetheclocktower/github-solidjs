@@ -14,11 +14,10 @@ function GitHubBlankNoLocal(props) {
       _el$6 = _el$5.firstChild,
       _el$7 = _el$5.nextSibling,
       _el$8 = _el$7.firstChild;
-    web.addEventListener(_el$6, "click", props.openCreateDialog, true);
-    web.addEventListener(_el$8, "click", props.openCloneDialog, true);
+    web.addEventListener(_el$6, "click", props.openCreateDialog);
+    web.addEventListener(_el$8, "click", props.openCloneDialog);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GitHubBlankNoLocal;

@@ -1,13 +1,19 @@
-import { ReactionContent } from '@octokit/graphql-schema';
 import { createEffect, createSignal, on } from 'solid-js';
 
-import { FragmentOf, graphql, readFragment } from '../graphql/index';
+import {
+  FragmentOf,
+  graphql,
+  GraphQLEnum,
+  readFragment
+} from '../graphql/index';
 import useAddReactionMutation from '../mutations/add-reaction';
 import useRemoveReactionMutation from '../mutations/remove-reaction';
 import EmojiReactionsView, {
   EMOJI_REACTIONS_VIEW_REACTABLE
 } from '../views/emoji-reactions-view';
 import { useReportQueryError } from '../views/query-error-view';
+
+type ReactionContent = GraphQLEnum<'ReactionContent'>;
 
 export const EMOJI_REACTIONS_CONTROLLER_REACTABLE = graphql(
   `

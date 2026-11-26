@@ -19,7 +19,7 @@ function ChangedFilesCountView(rawProps) {
       _el$2 = _el$.firstChild,
       _el$4 = _el$2.nextSibling;
       _el$4.nextSibling;
-    _el$.$$click = handleClick;
+    _el$.addEventListener("click", handleClick);
     web.insert(_el$, solid.createComponent(lib_atom_octicon, {
       icon: "git-commit"
     }), _el$2);
@@ -37,6 +37,5 @@ function ChangedFilesCountView(rawProps) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = ChangedFilesCountView;

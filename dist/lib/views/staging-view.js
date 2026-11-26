@@ -755,11 +755,11 @@ function StagingView(rawProps) {
         },
         get children() {
           var _el$7 = _tmpl$2();
-          _el$7.$$click = showActionsMenu;
+          _el$7.addEventListener("click", showActionsMenu);
           return _el$7;
         }
       }), _el$8);
-      _el$8.$$click = stageAll;
+      _el$8.addEventListener("click", stageAll);
       web.insert(_el$9, solid.createComponent(solid.For, {
         get each() {
           return unstagedChanges();
@@ -798,11 +798,11 @@ function StagingView(rawProps) {
             },
             get children() {
               var _el$12 = _tmpl$3();
-              _el$12.$$click = showBulkResolveMenu;
+              _el$12.addEventListener("click", showBulkResolveMenu);
               return _el$12;
             }
           }), _el$13);
-          _el$13.$$click = stageAllMergeConflicts;
+          _el$13.addEventListener("click", stageAllMergeConflicts);
           web.insert(_el$14, solid.createComponent(solid.For, {
             get each() {
               return mergeConflicts();
@@ -843,7 +843,7 @@ function StagingView(rawProps) {
           return _el$0;
         }
       }), _el$15);
-      _el$19.$$click = unstageAll;
+      _el$19.addEventListener("click", unstageAll);
       web.insert(_el$20, solid.createComponent(solid.For, {
         get each() {
           return stagedChanges();
@@ -888,7 +888,6 @@ function StagingView(rawProps) {
     }
   });
 }
-web.delegateEvents(["click"]);
 
 exports.STAGING = STAGING;
 exports.default = StagingView;

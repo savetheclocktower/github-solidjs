@@ -10,6 +10,7 @@ interface ActionableReviewViewProps {
     originalContent: RSAPullRequestReview | RCAReviewComment;
     isPosting?: boolean;
     contentUpdater(id: string | number, text: string): unknown;
+    contentDeleter?(commentId: string): Promise<void>;
     createMenu?(): Electron.Menu;
     createMenuItem?(options: Electron.MenuItemConstructorOptions): Electron.MenuItem;
     render(showActionsMenu: ShowActionsMenuCallback<RCAReviewComment | RSAPullRequestReview>): JSX.Element;

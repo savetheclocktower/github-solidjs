@@ -62,8 +62,7 @@ function Accordion(rawProps) {
         },
         children: item => (() => {
           var _el$2 = _tmpl$2();
-          _el$2.$$click = props.onClickItem;
-          _el$2.$$clickData = item;
+          _el$2.addEventListener("click", e => props.onClickItem(item, e));
           web.insert(_el$2, () => props.children(item));
           return _el$2;
         })()
@@ -91,7 +90,7 @@ function Accordion(rawProps) {
     var _el$3 = _tmpl$3(),
       _el$4 = _el$3.firstChild,
       _el$5 = _el$4.nextSibling;
-    _el$4.$$click = toggle;
+    _el$4.addEventListener("click", toggle);
     web.insert(_el$4, solid.createComponent(Header, headerProps));
     web.insert(_el$5, content);
     solid.createRenderEffect(() => _el$3.open = expanded());
@@ -118,6 +117,5 @@ function Header(props) {
     }
   })];
 }
-web.delegateEvents(["click"]);
 
 module.exports = Accordion;

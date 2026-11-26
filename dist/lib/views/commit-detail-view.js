@@ -37,6 +37,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('../models/patch/file.js');
 require('./git-timings-view.js');
 require('../atom/octicon.js');
@@ -127,7 +128,7 @@ function CommitDetailView(props) {
     const buttonText = props.messageOpen ? 'Show Less' : 'Show More';
     return (() => {
       var _el$3 = _tmpl$3();
-      web.addEventListener(_el$3, "click", props.toggleMessage, true);
+      web.addEventListener(_el$3, "click", props.toggleMessage);
       web.insert(_el$3, buttonText);
       return _el$3;
     })();
@@ -219,6 +220,5 @@ function Authors(props) {
     return _el$11;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = CommitDetailView;

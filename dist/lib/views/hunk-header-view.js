@@ -47,7 +47,7 @@ function HunkHeaderView(props) {
     var _el$ = _tmpl$3(),
       _el$2 = _el$.firstChild,
       _el$3 = _el$2.firstChild;
-    _el$.$$mousedown = didMouseDown;
+    _el$.addEventListener("mousedown", didMouseDown);
     web.insert(_el$2, () => props.hunk.getHeader().trim(), _el$3);
     web.insert(_el$2, () => props.hunk.getSectionHeading().trim(), null);
     web.insert(_el$, solid.createComponent(solid.Show, {
@@ -57,8 +57,8 @@ function HunkHeaderView(props) {
       get children() {
         return [(() => {
           var _el$4 = _tmpl$();
-          _el$4.$$mousedown = stopPropagation;
-          _el$4.$$click = e => props.toggleSelection?.(e);
+          _el$4.addEventListener("mousedown", stopPropagation);
+          _el$4.addEventListener("click", e => props.toggleSelection?.(e));
           web.insert(_el$4, solid.createComponent(lib_atom_keystroke, {
             command: "core:confirm",
             get target() {
@@ -74,8 +74,8 @@ function HunkHeaderView(props) {
           get children() {
             return [(() => {
               var _el$5 = _tmpl$2();
-              _el$5.$$mousedown = stopPropagation;
-              _el$5.$$click = e => props.discardSelection?.(e);
+              _el$5.addEventListener("mousedown", stopPropagation);
+              _el$5.addEventListener("click", e => props.discardSelection?.(e));
               var _ref$ = refDiscardButton;
               typeof _ref$ === "function" ? web.use(_ref$, _el$5) : refDiscardButton = _el$5;
               return _el$5;
@@ -93,6 +93,5 @@ function HunkHeaderView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["mousedown", "click"]);
 
 module.exports = HunkHeaderView;

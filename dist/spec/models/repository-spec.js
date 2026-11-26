@@ -37,6 +37,7 @@ require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
+require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/views/git-timings-view.js');
 require('../../web.js');
@@ -1955,7 +1956,7 @@ describe('Repository', () => {
       const parentDir = await index.fs.realpath(lib_helpers.temp.mkdirSync());
       const destDir = path.join(parentDir, 'subdir');
       const repo = new lib_models_repository(destDir);
-      await repo.clone(upstreamPath, destDir);
+      await repo.clone(upstreamPath);
       spec_helpers.assert.isTrue(repo.isPresent());
       spec_helpers.assert.equal(repo.getWorkingDirectoryPath(), destDir);
     });

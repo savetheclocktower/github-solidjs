@@ -6,10 +6,11 @@ var path = require('path');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_graphql_index = require('../graphql/index.js');
+var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
-var lib_mutations_addPrReview = require('../mutations/add-pr-review.js');
 var lib_mutations_addPrReviewComment = require('../mutations/add-pr-review-comment.js');
 var lib_mutations_deletePrReview = require('../mutations/delete-pr-review.js');
+var lib_mutations_deletePrReviewComment = require('../mutations/delete-pr-review-comment.js');
 var lib_mutations_resolveReviewThread = require('../mutations/resolve-review-thread.js');
 var lib_mutations_submitPrReview = require('../mutations/submit-pr-review.js');
 var lib_mutations_unresolveReviewThread = require('../mutations/unresolve-review-thread.js');
@@ -19,6 +20,7 @@ var lib_views_queryErrorView = require('../views/query-error-view.js');
 var lib_views_reviewsView = require('../views/reviews-view.js');
 var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js');
 require('../../graphql.web.js');
+require('../../console.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
@@ -27,8 +29,6 @@ require('../package-config.js');
 require('../../index3.js');
 require('./emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
-require('../hooks/use-github-client.js');
-require('../../console.js');
 require('../mutations/remove-reaction.js');
 require('../views/emoji-reactions-view.js');
 require('../../web.js');
@@ -63,6 +63,7 @@ require('../models/comment-position.js');
 require('crypto');
 require('whats-my-line');
 require('../models/patch/file.js');
+require('../models/review-state.js');
 require('../views/actionable-review-view.js');
 require('@electron/remote');
 require('../views/checkout-button.js');
@@ -91,6 +92,7 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('../views/git-timings-view.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
@@ -147,6 +149,22 @@ const REVIEWS_CONTROLLER_PULL_REQUEST = lib_graphql_index.graphql(`
       ...prCheckoutController_pullRequest
     }
   `, [lib_controllers_prCheckoutController.PR_CHECKOUT_CONTROLLER_PULL_REQUEST]);
+// The viewer's pending (draft) review on a pull request, if any. GitHub only
+// ever returns the viewer's own pending reviews, and allows at most one.
+const PENDING_REVIEW_QUERY = lib_graphql_index.graphql(`
+  query reviewsControllerPendingReviewQuery($pullRequestId: ID!) {
+    node(id: $pullRequestId) {
+      __typename
+      ... on PullRequest {
+        reviews(states: PENDING, first: 1) {
+          nodes {
+            id
+          }
+        }
+      }
+    }
+  }
+`);
 const ImmutableSet = {
   copy(existing) {
     return new Set(Array.from(existing));
@@ -166,25 +184,28 @@ function ReviewsController(props) {
   const [contextLines, setContextLines] = solid.createSignal(4);
   const [postingToThreadID, setPostingToThreadID] = solid.createSignal(null);
   const {
+    confirm,
+    notifications,
     workspace
   } = lib_atomEnvironment.useAtom();
-  const [scrollToThreadID, setScrollToThreadID] = solid.createSignal(props.initThreadID);
+  const client = lib_hooks_useGithubClient.useGithubClient();
+  const [scrollToThreadID, setScrollToThreadID] = solid.createSignal(solid.untrack(() => props.initThreadID));
   const [summarySectionOpen, setSummarySectionOpen] = solid.createSignal(true);
   const [commentSectionOpen, setCommentSectionOpen] = solid.createSignal(true);
-  const [threadIDsOpen, setThreadIDsOpen] = solid.createSignal(new Set(props.initThreadID ? [props.initThreadID] : []));
+  const [threadIDsOpen, setThreadIDsOpen] = solid.createSignal(new Set(solid.untrack(() => props.initThreadID ? [props.initThreadID] : [])));
   const [highlightedThreadIDs, setHighlightedThreadIDs] = solid.createSignal(new Set());
   const reportQueryError = lib_views_queryErrorView.useReportQueryError();
   const pr = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_PULL_REQUEST, props.pullRequest);
   const repo = () => lib_graphql_index.readFragment(REVIEWS_CONTROLLER_REPOSITORY, props.repository);
   const prId = () => pr().id;
   const deleteReviewMutation = lib_mutations_deletePrReview(prId);
-  const addReview = lib_mutations_addPrReview(prId);
   const addReviewComment = lib_mutations_addPrReviewComment(prId);
   const resolveReviewThread = lib_mutations_resolveReviewThread(prId);
   const submitReview = lib_mutations_submitPrReview(prId);
   const unresolveReviewThread = lib_mutations_unresolveReviewThread(prId);
   const updatePrReviewCommentMutation = lib_mutations_updatePrReviewComment(prId);
   const updatePrReviewSummaryMutation = lib_mutations_updatePrReviewSummary(prId);
+  const deletePrReviewCommentMutation = lib_mutations_deletePrReviewComment(prId);
   const openFile = async (filePath, lineNumber) => {
     await workspace.open(path__namespace.join(props.workdir, filePath), {
       initialLine: lineNumber - 1,
@@ -285,51 +306,85 @@ function ReviewsController(props) {
       reportQueryError('Unable to unresolve the comment thread', err);
     }
   };
-  const addSingleComment = async (commentBody, threadID, replyToID, commentPath, position, callbacks = {}) => {
-    let pendingReviewID = null;
+  /** The ID of the viewer's draft review on this pull request, if any. */
+  const fetchPendingReviewID = async () => {
+    let result = await lib_hooks_useGithubClient.gqlQuery(client(), PENDING_REVIEW_QUERY, {
+      pullRequestId: prId()
+    });
+    let node = result.node;
+    return node?.__typename === 'PullRequest' ? node.reviews?.nodes?.[0]?.id ?? null : null;
+  };
+  /**
+   * Reply to a review thread, as github.com's Reply does:
+   *
+   * - If the viewer has a review in progress, the reply joins it and goes out
+   *   when that review is submitted.
+   * - Otherwise it's posted right away, as a one-comment review.
+   *
+   * GraphQL replies always belong to a pending review, so the second case is
+   * two steps: reply (GitHub creates a pending review for it), then submit.
+   */
+  const addSingleComment = async (commentBody, threadID, _replyToID, callbacks = {}) => {
+    // One reply at a time. Overlapping runs all see "no draft", all post, and
+    // then race to submit (and clean up) the same pending review.
+    if (solid.untrack(postingToThreadID) !== null) return;
+    // The viewer's draft review from before this reply (`undefined` until
+    // checked), and any review created just for this reply.
+    let pendingReviewID;
+    let createdReviewID = null;
     try {
       setPostingToThreadID(threadID);
-      // Starts a review. (A review isn't submitted until one includes the
-      // `event` parameter to add a status.)
-      const reviewResult = await addReview.mutateAsync({
-        pullRequestId: pr().id
-        // viewerID: props.viewer.id
-      });
-      const reviewID = reviewResult.addPullRequestReview?.reviewEdge?.node?.id;
-      pendingReviewID = reviewID;
-      const commentPromise = addReviewComment.mutateAsync({
+      pendingReviewID = await fetchPendingReviewID();
+      let commentPromise = addReviewComment.mutateAsync({
         body: commentBody,
-        // inReplyTo: replyToID,
-        pullRequestReviewId: reviewID,
-        pullRequestReviewThreadId: threadID
-        // viewerID: props.viewer.id,
-        // path: commentPath,
-        // position
+        pullRequestReviewThreadId: threadID,
+        ...(pendingReviewID ? {
+          pullRequestReviewId: pendingReviewID
+        } : {})
       });
       callbacks.didSubmitComment?.();
-      await commentPromise;
-      pendingReviewID = null;
+      let result = await commentPromise;
+      if (pendingReviewID) {
+        notifications.addInfo('Reply added to your pending review', {
+          description: 'It will be posted when you submit your review on GitHub.',
+          dismissable: true
+        });
+        return;
+      }
+      let review = result.addPullRequestReviewThreadReply?.comment?.pullRequestReview;
+      // Decide from GitHub's answer rather than assuming: in some cases the
+      // reply's review comes back already submitted, and submitting it again
+      // fails ("Could not comment pull request review").
+      if (review && review.state !== 'PENDING') return;
+      createdReviewID = review?.id ?? null;
       await submitReview.mutateAsync({
         event: 'COMMENT',
-        pullRequestReviewId: reviewID
+        ...(createdReviewID ? {
+          pullRequestReviewId: createdReviewID
+        } : {
+          pullRequestId: prId()
+        })
       });
+      createdReviewID = null;
     } catch (error) {
       callbacks.didFailComment?.();
-      if (pendingReviewID != null) {
+      // Don't leave behind an empty or half-finished draft; it would block
+      // the next reply ("one pending review per pull request"). If the reply
+      // itself failed, GitHub may still have created a review for it, so ask.
+      // (Only when there was no draft before; never touch the viewer's own.)
+      if (pendingReviewID === null && createdReviewID === null) {
+        createdReviewID = await fetchPendingReviewID().catch(() => null);
+      }
+      if (createdReviewID) {
         try {
           await deleteReviewMutation.mutateAsync({
-            pullRequestReviewId: pendingReviewID
-          }, {});
-        } catch (e) {
-          if (lib_views_queryErrorView.QueryError.is(error) && lib_views_queryErrorView.QueryError.is(e)) {
-            error.addErrors(...e.graphQLErrors);
-          } else {
-            reportQueryError('Unable to delete pending review', e);
-          }
+            pullRequestReviewId: createdReviewID
+          });
+        } catch (deleteError) {
+          reportQueryError('Unable to discard the unsent reply', deleteError);
         }
       }
-      reportQueryError('Unable to update comment', error);
-      // TODO: Report error?
+      reportQueryError('Unable to post reply', error);
     } finally {
       setPostingToThreadID(null);
     }
@@ -356,6 +411,21 @@ function ReviewsController(props) {
       reportQueryError('Unable to update review summary', error);
       // Rethrow keeps us in edit mode.
       throw error;
+    }
+  };
+  const deleteComment = async commentId => {
+    let choice = confirm({
+      message: 'Delete this comment?',
+      detailedMessage: 'This can’t be undone.',
+      buttons: ['Delete', 'Cancel']
+    });
+    if (choice !== 0) return;
+    try {
+      await deletePrReviewCommentMutation.mutateAsync({
+        id: commentId
+      });
+    } catch (error) {
+      reportQueryError('Unable to delete comment', error);
     }
   };
   solid.onMount(() => {
@@ -444,6 +514,7 @@ function ReviewsController(props) {
         resolveThread: resolveThread,
         unresolveThread: unresolveThread,
         addSingleComment: addSingleComment,
+        deleteComment: deleteComment,
         updateComment: updateComment,
         updateSummary: updateSummary
       }, props));

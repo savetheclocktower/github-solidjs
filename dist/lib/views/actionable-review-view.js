@@ -86,7 +86,13 @@ function ActionableReviewView(rawProps) {
     if (content.viewerCanUpdate) {
       menu.append(props.createMenuItem({
         label: 'Edit',
-        click: () => setEditing(true)
+        click: () => startEditing()
+      }));
+    }
+    if (props.contentDeleter && 'viewerCanDelete' in content && content.viewerCanDelete) {
+      menu.append(props.createMenuItem({
+        label: 'Delete',
+        click: () => props.contentDeleter(content.id)
       }));
     }
     menu.append(props.createMenuItem({
@@ -106,6 +112,14 @@ function ActionableReviewView(rawProps) {
   };
   const [refEditor, setRefEditor] = solid.createSignal();
   const buffer = new atom$1.TextBuffer();
+  const startEditing = () => {
+    buffer.setText(props.originalContent.body);
+    setEditing(true);
+  };
+  // Focus the editor once it has rendered.
+  solid.createEffect(() => {
+    if (editing()) refEditor()?.getElement().focus();
+  });
   const editorClassNames = () => index.cx('github-Review-editable', {
     'github-Review-editable--disabled': props.isPosting
   });
@@ -142,8 +156,8 @@ function ActionableReviewView(rawProps) {
       },
       refModel: setRefEditor
     }), _el$2);
-    _el$3.$$click = onCancel;
-    _el$4.$$click = onSubmitUpdate;
+    _el$3.addEventListener("click", onCancel);
+    _el$4.addEventListener("click", onSubmitUpdate);
     solid.createRenderEffect(_p$ => {
       var _v$ = editorClassNames(),
         _v$2 = props.isPosting,
@@ -171,6 +185,5 @@ function ActionableReviewView(rawProps) {
     }
   });
 }
-web.delegateEvents(["click"]);
 
 module.exports = ActionableReviewView;

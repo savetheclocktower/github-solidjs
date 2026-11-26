@@ -27,10 +27,9 @@ function OfflineView(props) {
       "class": "github-Offline-logo",
       icon: "alignment-unalign"
     }), _el$3);
-    _el$6.$$click = retry;
+    _el$6.addEventListener("click", retry);
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = OfflineView;

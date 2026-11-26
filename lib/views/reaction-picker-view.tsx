@@ -1,9 +1,11 @@
-import { ReactionContent } from '@octokit/graphql-schema';
 import cx from 'classnames';
 import { JSX } from 'solid-js/jsx-runtime';
 
+import { GraphQLEnum } from '../graphql/index';
 import { reactionTypeToEmoji } from '../helpers';
 import { ActionMethods } from '../types/action-methods';
+
+type ReactionContent = GraphQLEnum<'ReactionContent'>;
 
 const CONTENT_TYPES: Array<ReactionContent> = Object.keys(
   reactionTypeToEmoji

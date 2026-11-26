@@ -1,5 +1,6 @@
-import { PullRequestState } from '@octokit/graphql-schema';
 import { JSX } from 'solid-js/jsx-runtime';
+import { GraphQLEnum } from '../graphql/index';
+type PullRequestState = GraphQLEnum<'PullRequestState'>;
 export type BadgeType = 'Issue' | 'PullRequest' | 'Unknown';
 export type BadgeState = PullRequestState | 'UNKNOWN';
 interface IssueishBadgeOwnProps {

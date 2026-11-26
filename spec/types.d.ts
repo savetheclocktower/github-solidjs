@@ -25,6 +25,12 @@ declare global {
       reset(): void;
     }
     function useRealClock(): void;
+    function useMockClock(): void;
+    /**
+     * Pulsar's spec helper: attaches `element` to `#jasmine-content`, which is
+     * emptied after each spec.
+     */
+    function attachToDOM(element: Element): void;
   }
 }
 

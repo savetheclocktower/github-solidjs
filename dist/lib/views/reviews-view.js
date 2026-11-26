@@ -10,6 +10,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_models_commentPosition = require('../models/comment-position.js');
+var lib_models_reviewState = require('../models/review-state.js');
 var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
 var lib_helpers = require('../../helpers.js');
@@ -68,6 +69,7 @@ require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
+require('../git-worker.js');
 require('./git-timings-view.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
@@ -134,26 +136,6 @@ var _tmpl$ = /*#__PURE__*/web.template(`<span class="github-Review-authorAssocia
   _tmpl$14 = /*#__PURE__*/web.template(`<div class=github-ReviewSummary>`),
   _tmpl$15 = /*#__PURE__*/web.template(`<header class=github-Review-header><div class=github-Review-header-authorData><span></span><img class=github-ReviewSummary-avatar><a class=github-ReviewSummary-username></a><span class=github-ReviewSummary-type>`),
   _tmpl$16 = /*#__PURE__*/web.template(`<main class=github-ReviewSummary-comment>`);
-const REVIEW_DECISION_MAP = {
-  APPROVED: {
-    icon: 'icon-check',
-    copy: 'approved these changes'
-  },
-  COMMENTED: {
-    icon: 'icon-comment',
-    copy: 'commented'
-  },
-  CHANGES_REQUESTED: {
-    icon: 'icon-alert',
-    copy: 'requested changes'
-  }
-};
-function iconAndCopyForReviewState(state) {
-  return REVIEW_DECISION_MAP[state] ?? {
-    icon: '',
-    copy: ''
-  };
-}
 const authorAssociationText = {
   MEMBER: 'Member',
   OWNER: 'Owner',
@@ -169,6 +151,8 @@ function ReviewsView(props) {
   const threadHolders = new Map();
   const [isRefreshing, setIsRefreshing] = solid.createSignal(false);
   let subs = new eventKit.eventKitExports.CompositeDisposable();
+  // `!= null`: the controller passes `undefined` when nothing is posting.
+  let isPosting = () => props.postingToThreadID != null;
   const renderAuthorAssociation = entity => {
     let text = authorAssociationText[entity.authorAssociation];
     if (!text) return null;
@@ -222,6 +206,7 @@ function ReviewsView(props) {
     }
   };
   const submitReply = (replyEditor, thread, lastComment) => {
+    console.warn('submitReply!', replyEditor, thread, lastComment);
     if (!replyEditor) {
       throw new Error('No reply editor');
     }
@@ -239,23 +224,21 @@ function ReviewsView(props) {
         bypassReadOnly: true
       });
     };
-    return props.addSingleComment(body, thread.id, lastComment.id, lastComment.path, lastComment.line,
-    // lastComment.position,
-    {
+    return props.addSingleComment(body, thread.id, lastComment.id, {
       didSubmitComment,
       didFailComment
     });
   };
   const submitCurrentComment = event => {
-    if (!(event.currentTarget instanceof HTMLElement)) return;
-    let threadID = event.currentTarget.dataset.threadID;
+    // The command comes from the focused editor; find the reply box it's in.
+    let target = event.target instanceof Element ? event.target : null;
+    let reply = target?.closest('.github-Review-reply');
+    let threadID = reply?.dataset.threadId;
     if (!threadID) return null;
-    let {
-      thread,
-      comments
-    } = props.commentThreads.find(each => each.thread.id === threadID);
+    let entry = props.commentThreads.find(each => each.thread.id === threadID);
+    if (!entry) return null;
     let replyEditor = replyEditors.get(threadID);
-    return submitReply(replyEditor, thread, lib_helpers.last(comments));
+    return submitReply(replyEditor, entry.thread, lib_helpers.last(entry.comments));
   };
   const getTranslatedPosition = (rootComment, diffSide) => {
     const translations = props.commentTranslations;
@@ -314,13 +297,12 @@ function ReviewsView(props) {
     thread,
     comments
   }) => {
-    let replyEditor = replyEditors.get(thread.id);
+    let replyEditor = () => replyEditors.get(thread.id);
     let setReplyEditor = editor => {
       replyEditors.set(thread.id, editor);
     };
     let hasComments = comments.length > 0;
     let lastComment = hasComments ? lib_helpers.last(comments) : null;
-    let isPosting = props.postingToThreadID !== null;
     return [(() => {
       var _el$2 = _tmpl$2(),
         _el$3 = _el$2.firstChild;
@@ -335,9 +317,14 @@ function ReviewsView(props) {
             openIssueishLinkInNewTab: openIssueishLinkInNewTab,
             renderEditedLink: renderEditedLink,
             renderAuthorAssociation: renderAuthorAssociation,
-            isPosting: isPosting,
+            get isPosting() {
+              return isPosting();
+            },
             get updateComment() {
               return props.updateComment;
+            },
+            get deleteComment() {
+              return props.deleteComment;
             }
           });
         }
@@ -347,12 +334,14 @@ function ReviewsView(props) {
         lineNumberGutterVisible: false,
         softWrapped: true,
         autoHeight: true,
-        readOnly: isPosting,
+        get readOnly() {
+          return isPosting();
+        },
         refModel: setReplyEditor
       }));
       solid.createRenderEffect(_p$ => {
         var _v$ = index.cx('github-Review-reply', {
-            'github-Review-reply--disabled': isPosting
+            'github-Review-reply--disabled': isPosting()
           }),
           _v$2 = thread.id;
         _v$ !== _p$.e && web.className(_el$3, _p$.e = _v$);
@@ -376,9 +365,9 @@ function ReviewsView(props) {
     }), (() => {
       var _el$6 = _tmpl$4(),
         _el$7 = _el$6.firstChild;
-      _el$7.$$click = () => submitReply(replyEditor, thread, lastComment);
-      _el$7.disabled = isPosting;
+      _el$7.addEventListener("click", () => submitReply(replyEditor(), thread, lastComment));
       web.insert(_el$6, () => renderResolveButton(thread), null);
+      solid.createRenderEffect(() => _el$7.disabled = isPosting());
       return _el$6;
     })()];
   };
@@ -386,13 +375,13 @@ function ReviewsView(props) {
     if (thread.isResolved) {
       return (() => {
         var _el$8 = _tmpl$5();
-        _el$8.$$click = () => resolveOrUnresolveThread(thread);
+        _el$8.addEventListener("click", () => resolveOrUnresolveThread(thread));
         return _el$8;
       })();
     } else {
       return (() => {
         var _el$9 = _tmpl$6();
-        _el$9.$$click = () => resolveOrUnresolveThread(thread);
+        _el$9.addEventListener("click", () => resolveOrUnresolveThread(thread));
         return _el$9;
       })();
     }
@@ -461,7 +450,7 @@ function ReviewsView(props) {
       typeof _ref$ === "function" ? web.use(_ref$, _el$11) : refSetter = _el$11;
       web.setAttribute(_el$11, "id", elementId);
       _el$11.open = isOpen;
-      _el$12.$$click = toggle;
+      _el$12.addEventListener("click", toggle);
       web.insert(_el$12, solid.createComponent(solid.Show, {
         when: dir,
         get children() {
@@ -482,11 +471,11 @@ function ReviewsView(props) {
       }), null);
       var _ref$2 = refJumpToFileButton;
       typeof _ref$2 === "function" ? web.use(_ref$2, _el$18) : refJumpToFileButton = _el$18;
-      _el$18.$$click = openFile;
+      _el$18.addEventListener("click", openFile);
       web.className(_el$18, openFileClasses);
       web.setAttribute(_el$18, "data-path", nativePath);
       web.setAttribute(_el$18, "data-line", lineNumber);
-      _el$19.$$click = openDiff;
+      _el$19.addEventListener("click", openDiff);
       web.className(_el$19, openDiffClasses);
       web.setAttribute(_el$19, "data-path", nativePath);
       web.insert(_el$17, solid.createComponent(solid.Show, {
@@ -573,7 +562,7 @@ function ReviewsView(props) {
         _el$28 = _el$27.nextSibling,
         _el$31 = _el$28.nextSibling,
         _el$32 = _el$24.nextSibling;
-      _el$21.$$click = toggleComments;
+      _el$21.addEventListener("click", toggleComments);
       web.insert(_el$27, () => resolvedThreads().length);
       web.insert(_el$31, () => resolvedThreads().length + unresolvedThreads().length);
       web.insert(_el$20, solid.createComponent(solid.Show, {
@@ -666,7 +655,9 @@ function ReviewsView(props) {
       }
     }), _el$43);
     web.insert(_el$42, solid.createComponent(lib_atom_commands.default, {
-      target: ".github-Review-reply",
+      get target() {
+        return refRoot();
+      },
       get children() {
         return solid.createComponent(lib_atom_commands.Command, {
           get command() {
@@ -676,11 +667,11 @@ function ReviewsView(props) {
         });
       }
     }), _el$43);
-    _el$47.$$click = () => props.openPR();
+    _el$47.addEventListener("click", () => props.openPR());
     web.insert(_el$47, () => props.owner, _el$48);
     web.insert(_el$47, () => props.repo, _el$50);
     web.insert(_el$47, () => props.number, null);
-    _el$51.$$click = refresh;
+    _el$51.addEventListener("click", refresh);
     web.insert(_el$43, solid.createComponent(lib_views_checkoutButton, {
       get checkoutOperation() {
         return props.checkoutOperation;
@@ -701,7 +692,7 @@ function ReviewsView(props) {
             var _el$53 = _tmpl$12(),
               _el$54 = _el$53.firstChild,
               _el$55 = _el$54.nextSibling;
-            _el$54.$$click = toggleSummaries;
+            _el$54.addEventListener("click", toggleSummaries);
             web.insert(_el$55, solid.createComponent(solid.For, {
               get each() {
                 return props.summaries;
@@ -710,7 +701,7 @@ function ReviewsView(props) {
                 let {
                   icon,
                   copy
-                } = iconAndCopyForReviewState(review.state);
+                } = lib_models_reviewState.iconAndCopyForReviewState(review.state);
                 // Filter non-actionable empty summary comments from this
                 // view.
                 if (review.state === 'PENDING' || review.state === 'COMMENTED' && review.bodyHTML === '') {
@@ -794,6 +785,5 @@ function ReviewsView(props) {
     return _el$42;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = ReviewsView;

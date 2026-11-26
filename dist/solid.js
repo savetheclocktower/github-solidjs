@@ -1,5 +1,33 @@
 'use strict';
 
+const sharedConfig = {
+  context: undefined,
+  registry: undefined,
+  effects: undefined,
+  done: false,
+  getContextId() {
+    return getContextId(this.context.count);
+  },
+  getNextContextId() {
+    return getContextId(this.context.count++);
+  }
+};
+function getContextId(count) {
+  const num = String(count),
+    len = num.length - 1;
+  return sharedConfig.context.id + (len ? String.fromCharCode(96 + len) : "") + num;
+}
+function setHydrateContext(context) {
+  sharedConfig.context = context;
+}
+function nextHydrateContext() {
+  return {
+    ...sharedConfig.context,
+    id: sharedConfig.getNextContextId(),
+    count: 0
+  };
+}
+
 const IS_DEV = false;
 const equalFn = (a, b) => a === b;
 const $PROXY = Symbol("solid-proxy");
@@ -103,6 +131,7 @@ function createResource(pSource, pFetcher, pOptions) {
   }
   let pr = null,
     initP = NO_INIT,
+    id = null,
     scheduled = false,
     resolved = "initialValue" in options,
     dynamic = typeof source === "function" && createMemo(source);
@@ -113,6 +142,10 @@ function createResource(pSource, pFetcher, pOptions) {
       equals: false
     }),
     [state, setState] = createSignal(resolved ? "ready" : "unresolved");
+  if (sharedConfig.context) {
+    id = sharedConfig.getNextContextId();
+    if (options.ssrLoadFrom === "initial") initP = options.initialValue;else if (sharedConfig.load && sharedConfig.has(id)) initP = sharedConfig.load(id);
+  }
   function loadEnd(p, v, error, key) {
     if (pr === p) {
       pr = null;
@@ -458,6 +491,19 @@ function runUserEffects(queue) {
     const e = queue[i];
     if (!e.user) runTop(e);else queue[userLength++] = e;
   }
+  if (sharedConfig.context) {
+    if (sharedConfig.count) {
+      sharedConfig.effects || (sharedConfig.effects = []);
+      sharedConfig.effects.push(...queue.slice(0, userLength));
+      return;
+    }
+    setHydrateContext();
+  }
+  if (sharedConfig.effects && (sharedConfig.done || !sharedConfig.count)) {
+    queue = [...sharedConfig.effects, ...queue];
+    userLength += sharedConfig.effects.length;
+    delete sharedConfig.effects;
+  }
   for (i = 0; i < userLength; i++) runTop(queue[i]);
 }
 function lookUpstream(node, ignore) {
@@ -649,7 +695,21 @@ function mapArray(list, mapFn, options = {}) {
     }
   };
 }
+
+let hydrationEnabled = false;
+function enableHydration() {
+  hydrationEnabled = true;
+}
 function createComponent(Comp, props) {
+  if (hydrationEnabled) {
+    if (sharedConfig.context) {
+      const c = sharedConfig.context;
+      setHydrateContext(nextHydrateContext());
+      const r = untrack(() => Comp(props || {}));
+      setHydrateContext(c);
+      return r;
+    }
+  }
   return untrack(() => Comp(props || {}));
 }
 function trueFn() {
@@ -800,9 +860,44 @@ function splitProps(props, ...keys) {
   }
   return [...objects, otherObject];
 }
+function lazy(fn) {
+  let comp;
+  let p;
+  const wrap = props => {
+    const ctx = sharedConfig.context;
+    if (ctx) {
+      const [s, set] = createSignal();
+      sharedConfig.count || (sharedConfig.count = 0);
+      sharedConfig.count++;
+      (p || (p = fn())).then(mod => {
+        !sharedConfig.done && setHydrateContext(ctx);
+        sharedConfig.count--;
+        set(() => mod.default);
+        setHydrateContext();
+      });
+      comp = s;
+    } else if (!comp) {
+      const [s] = createResource(() => (p || (p = fn())).then(mod => mod.default));
+      comp = s;
+    }
+    let Comp;
+    return createMemo(() => (Comp = comp()) ? untrack(() => {
+      if (IS_DEV) ;
+      if (!ctx || sharedConfig.done) return Comp(props);
+      const c = sharedConfig.context;
+      setHydrateContext(ctx);
+      const r = Comp(props);
+      setHydrateContext(c);
+      return r;
+    }) : "");
+  };
+  wrap.preload = () => p || ((p = fn()).then(mod => comp = () => mod.default), p);
+  return wrap;
+}
 let counter = 0;
 function createUniqueId() {
-  return `cl-${counter++}`;
+  const ctx = sharedConfig.context;
+  return ctx ? sharedConfig.getNextContextId() : `cl-${counter++}`;
 }
 
 const narrowedError = name => `Stale read from <${name}>.`;
@@ -882,14 +977,17 @@ exports.createResource = createResource;
 exports.createRoot = createRoot;
 exports.createSignal = createSignal;
 exports.createUniqueId = createUniqueId;
+exports.enableHydration = enableHydration;
 exports.getListener = getListener;
 exports.getOwner = getOwner;
+exports.lazy = lazy;
 exports.mapArray = mapArray;
 exports.mergeProps = mergeProps;
 exports.on = on;
 exports.onCleanup = onCleanup;
 exports.onMount = onMount;
 exports.runWithOwner = runWithOwner;
+exports.sharedConfig = sharedConfig;
 exports.splitProps = splitProps;
 exports.untrack = untrack;
 exports.useContext = useContext;

@@ -58,7 +58,7 @@ function GithubTabHeaderView(props) {
         return _el$5;
       })()
     }));
-    web.addEventListener(_el$4, "click", props.handleLockToggle, true);
+    web.addEventListener(_el$4, "click", props.handleLockToggle);
     web.insert(_el$4, solid.createComponent(lib_atom_octicon, {
       get icon() {
         return lockIcon();
@@ -90,6 +90,5 @@ function GithubTabHeaderView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 module.exports = GithubTabHeaderView;

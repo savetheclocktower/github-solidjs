@@ -1,9 +1,9 @@
-import { StatusState } from '@octokit/graphql-schema';
 import moment from 'moment';
 import { URL } from 'url';
 import type { ISSUEISH_LIST_CONTROLLER_RESULTS } from '../controllers/issueish-list-controller';
-import type { ResultOf } from '../graphql/index';
+import type { GraphQLEnum, ResultOf } from '../graphql/index';
 import { buildStatusFromCheckResult } from './build-status';
+type StatusState = GraphQLEnum<'StatusState'>;
 type IssueishConstructorData = ResultOf<typeof ISSUEISH_LIST_CONTROLLER_RESULTS>;
 type LatestCommit = NonNullable<NonNullable<NonNullable<IssueishConstructorData['commits']['nodes']>[number]>['commit']>;
 /** Whatever `buildStatusFromCheckResult` can summarize. */

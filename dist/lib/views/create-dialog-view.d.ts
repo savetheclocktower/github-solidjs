@@ -1,7 +1,8 @@
-import { RepositoryVisibility } from '@octokit/graphql-schema';
 import { TextBuffer } from 'atom';
 import { GitError } from '../git-shell-out-strategy';
+import { GraphQLEnum } from '../graphql/index';
 import { RepositoryHomeSelectionUser } from './repository-home-selection-view';
+type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
 type CreateDialogViewProps = {
     request: {
         identifier: 'create' | 'publish';

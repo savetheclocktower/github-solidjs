@@ -221,15 +221,19 @@ function delegateEvents(eventNames, document = window.document) {
   }
 }
 function setAttribute(node, name, value) {
+  if (isHydrating(node)) return;
   if (value == null) node.removeAttribute(name);else node.setAttribute(name, value);
 }
 function setAttributeNS(node, namespace, name, value) {
+  if (isHydrating(node)) return;
   if (value == null) node.removeAttributeNS(namespace, name);else node.setAttributeNS(namespace, name, value);
 }
 function setBoolAttribute(node, name, value) {
+  if (isHydrating(node)) return;
   value ? node.setAttribute(name, "") : node.removeAttribute(name);
 }
 function className(node, value) {
+  if (isHydrating(node)) return;
   if (value == null) node.removeAttribute("class");else node.className = value;
 }
 function addEventListener(node, name, handler, delegate) {
@@ -316,6 +320,39 @@ function assign(node, props, isSVG, skipChildren, prevProps = {}, skipRef = fals
     prevProps[prop] = assignProp(node, prop, value, prevProps[prop], isSVG, skipRef, props);
   }
 }
+function hydrate$1(code, element, options = {}) {
+  if (globalThis._$HY.done) return render(code, element, [...element.childNodes], options);
+  solid.sharedConfig.completed = globalThis._$HY.completed;
+  solid.sharedConfig.events = globalThis._$HY.events;
+  solid.sharedConfig.load = id => globalThis._$HY.r[id];
+  solid.sharedConfig.has = id => id in globalThis._$HY.r;
+  solid.sharedConfig.gather = root => gatherHydratable(element, root);
+  solid.sharedConfig.registry = new Map();
+  solid.sharedConfig.context = {
+    id: options.renderId || "",
+    count: 0
+  };
+  try {
+    gatherHydratable(element, options.renderId);
+    return render(code, element, [...element.childNodes], options);
+  } finally {
+    solid.sharedConfig.context = null;
+  }
+}
+function getNextElement(template) {
+  let node,
+    key,
+    hydrating = isHydrating();
+  if (!hydrating || !(node = solid.sharedConfig.registry.get(key = getHydrationKey()))) {
+    return template();
+  }
+  if (solid.sharedConfig.completed) solid.sharedConfig.completed.add(node);
+  solid.sharedConfig.registry.delete(key);
+  return node;
+}
+function isHydrating(node) {
+  return !!solid.sharedConfig.context && !solid.sharedConfig.done && (!node || node.isConnected);
+}
 function toPropertyName(name) {
   return name.toLowerCase().replace(/-([a-z])/g, (_, w) => w.toUpperCase());
 }
@@ -357,7 +394,7 @@ function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
     if (forceProp) {
       prop = prop.slice(5);
       isProp = true;
-    }
+    } else if (isHydrating(node)) return value;
     if (prop === "class" || prop === "className") className(node, value);else if (isCE && !isProp && !isChildProp) node[toPropertyName(prop)] = value;else node[propAlias || prop] = value;
   } else {
     const ns = isSVG && prop.indexOf(":") > -1 && SVGNamespace[prop.split(":")[0]];
@@ -366,6 +403,9 @@ function assignProp(node, prop, value, prev, isSVG, skipRef, props) {
   return value;
 }
 function eventHandler(e) {
+  if (solid.sharedConfig.registry && solid.sharedConfig.events) {
+    if (solid.sharedConfig.events.find(([el, ev]) => ev === e)) return;
+  }
   let node = e.target;
   const key = `$$${e.type}`;
   const oriTarget = e.target;
@@ -393,6 +433,7 @@ function eventHandler(e) {
       return node || document;
     }
   });
+  if (solid.sharedConfig.registry && !solid.sharedConfig.done) solid.sharedConfig.done = _$HY.done = true;
   if (e.composedPath) {
     const path = e.composedPath();
     retarget(path[0]);
@@ -413,12 +454,23 @@ function eventHandler(e) {
   retarget(oriTarget);
 }
 function insertExpression(parent, value, current, marker, unwrapArray) {
+  const hydrating = isHydrating(parent);
+  if (hydrating) {
+    !current && (current = [...parent.childNodes]);
+    let cleaned = [];
+    for (let i = 0; i < current.length; i++) {
+      const node = current[i];
+      if (node.nodeType === 8 && node.data.slice(0, 2) === "!$") node.remove();else cleaned.push(node);
+    }
+    current = cleaned;
+  }
   while (typeof current === "function") current = current();
   if (value === current) return current;
   const t = typeof value,
     multi = marker !== undefined;
   parent = multi && current[0] && current[0].parentNode || parent;
   if (t === "string" || t === "number") {
+    if (hydrating) return current;
     if (t === "number") {
       value = value.toString();
       if (value === current) return current;
@@ -435,6 +487,7 @@ function insertExpression(parent, value, current, marker, unwrapArray) {
       } else current = parent.textContent = value;
     }
   } else if (value == null || t === "boolean") {
+    if (hydrating) return current;
     current = cleanChildren(parent, current, marker);
   } else if (t === "function") {
     solid.createRenderEffect(() => {
@@ -450,6 +503,15 @@ function insertExpression(parent, value, current, marker, unwrapArray) {
       solid.createRenderEffect(() => current = insertExpression(parent, array, current, marker, true));
       return () => current;
     }
+    if (hydrating) {
+      if (!array.length) return current;
+      if (marker === undefined) return current = [...parent.childNodes];
+      let node = array[0];
+      if (node.parentNode !== parent) return current;
+      const nodes = [node];
+      while ((node = node.nextSibling) !== marker) nodes.push(node);
+      return current = nodes;
+    }
     if (array.length === 0) {
       current = cleanChildren(parent, current, marker);
       if (multi) return current;
@@ -463,6 +525,7 @@ function insertExpression(parent, value, current, marker, unwrapArray) {
     }
     current = array;
   } else if (value.nodeType) {
+    if (hydrating && value.parentNode) return current = multi ? [value] : value;
     if (Array.isArray(current)) {
       if (multi) return current = cleanChildren(parent, current, marker, value);
       cleanChildren(parent, current, null, value);
@@ -516,12 +579,27 @@ function cleanChildren(parent, current, marker, replacement) {
   } else parent.insertBefore(node, marker);
   return [node];
 }
+function gatherHydratable(element, root) {
+  const templates = element.querySelectorAll(`*[data-hk]`);
+  for (let i = 0; i < templates.length; i++) {
+    const node = templates[i];
+    const key = node.getAttribute("data-hk");
+    if ((!root || key.startsWith(root)) && !solid.sharedConfig.registry.has(key)) solid.sharedConfig.registry.set(key, node);
+  }
+}
+function getHydrationKey() {
+  return solid.sharedConfig.getNextContextId();
+}
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 function createElement(tagName, isSVG = false, is = undefined) {
   return isSVG ? document.createElementNS(SVG_NAMESPACE, tagName) : document.createElement(tagName, {
     is
   });
 }
+const hydrate = (...args) => {
+  solid.enableHydration();
+  return hydrate$1(...args);
+};
 function Portal(props) {
   const {
       useShadow
@@ -530,7 +608,9 @@ function Portal(props) {
     mount = () => props.mount || document.body,
     owner = solid.getOwner();
   let content;
+  let hydrating = !!solid.sharedConfig.context;
   solid.createEffect(() => {
+    if (hydrating) solid.getOwner().user = hydrating = false;
     content || (content = solid.runWithOwner(owner, () => solid.createMemo(() => props.children)));
     const el = mount();
     if (el instanceof HTMLHeadElement) {
@@ -555,7 +635,7 @@ function Portal(props) {
       solid.onCleanup(() => el.removeChild(container));
     }
   }, undefined, {
-    render: true
+    render: !hydrating
   });
   return marker;
 }
@@ -568,7 +648,7 @@ function createDynamic(component, props) {
         return solid.untrack(() => component(props));
       case "string":
         const isSvg = SVGElements.has(component);
-        const el = createElement(component, isSvg, solid.untrack(() => props.is));
+        const el = solid.sharedConfig.context ? getNextElement() : createElement(component, isSvg, solid.untrack(() => props.is));
         spread(el, props, isSvg);
         return el;
     }
@@ -584,6 +664,7 @@ exports.Portal = Portal;
 exports.addEventListener = addEventListener;
 exports.className = className;
 exports.delegateEvents = delegateEvents;
+exports.hydrate = hydrate;
 exports.insert = insert;
 exports.memo = memo;
 exports.render = render;

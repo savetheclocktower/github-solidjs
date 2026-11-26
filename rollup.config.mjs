@@ -6,6 +6,37 @@ import typescript from '@rollup/plugin-typescript';
 import { globSync } from 'glob';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as fs from 'fs';
+
+// Rollup never deletes outputs whose source is gone, and `dist/` is committed,
+// so remove any built file this build didn't produce. Runs after every write,
+// including each `rollup -w` rebuild.
+function removeStaleOutputs({ dryRun = false } = {}) {
+  return {
+    name: 'remove-stale-outputs',
+    writeBundle(options, bundle) {
+      let outDir = path.resolve(options.dir);
+      let produced = new Set(
+        Object.keys(bundle).map((fileName) => path.join(outDir, fileName))
+      );
+      let walk = (dir) =>
+        fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+          let full = path.join(dir, entry.name);
+          return entry.isDirectory() ? walk(full) : [full];
+        });
+      for (let file of walk(outDir)) {
+        if (!/\.(js|d\.ts|map)$/.test(file) || produced.has(file)) continue;
+        if (dryRun) {
+          this.warn(
+            `would remove stale output: ${path.relative(outDir, file)}`
+          );
+        } else {
+          fs.rmSync(file);
+        }
+      }
+    }
+  };
+}
 
 let specObject = Object.fromEntries(
   globSync('spec/**/*.{ts,tsx}', { ignore: 'spec/**/*.d.ts' }).map((file) => {
@@ -77,7 +108,9 @@ export default {
       extensions: ['.js', '.jsx', '.ts', '.tsx'],
       babelHelpers: 'bundled',
       exclude: 'node_modules/**',
-      presets: ['solid']
-    })
+      presets: [['solid', { delegateEvents: false }]]
+    }),
+
+    removeStaleOutputs()
   ]
 };

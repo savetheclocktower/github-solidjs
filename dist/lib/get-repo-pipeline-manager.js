@@ -22,6 +22,7 @@ require('./async-queue.js');
 require('./git-prompt-server.js');
 require('net');
 require('./git-temp-dir.js');
+require('./git-worker.js');
 require('./models/author.js');
 require('./models/patch/file.js');
 require('./package-config.js');

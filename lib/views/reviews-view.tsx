@@ -1,7 +1,3 @@
-import {
-  CommentAuthorAssociation,
-  PullRequestReviewState
-} from '@octokit/graphql-schema';
 import { Disposable, TextEditor } from 'atom';
 import cx from 'classnames';
 import { CompositeDisposable } from 'event-kit';
@@ -26,6 +22,7 @@ import type { CommentTranslations } from '../models/comment-position';
 import { localLineForComment } from '../models/comment-position';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
+import { iconAndCopyForReviewState } from '../models/review-state';
 
 import EmojiReactionsController from '../controllers/emoji-reactions-controller';
 import { CHECKOUT_STATES } from '../controllers/pr-checkout-controller';
@@ -37,6 +34,7 @@ import {
   RCAReviewComment,
   RCAReviewThread
 } from '../accumulators/review-threads-accumulator';
+import { GraphQLEnum } from '../graphql/index';
 import {
   eventHasElementTarget,
   GHOST_USER,
@@ -55,17 +53,8 @@ import PatchPreviewView from './patch-preview-view';
 import ReviewCommentView from './review-comment-view';
 import TimeAgo from './time-ago';
 
-const REVIEW_DECISION_MAP: Partial<
-  Record<PullRequestReviewState, { icon: string; copy: string }>
-> = {
-  APPROVED: { icon: 'icon-check', copy: 'approved these changes' },
-  COMMENTED: { icon: 'icon-comment', copy: 'commented' },
-  CHANGES_REQUESTED: { icon: 'icon-alert', copy: 'requested changes' }
-};
-
-function iconAndCopyForReviewState(state: PullRequestReviewState) {
-  return REVIEW_DECISION_MAP[state] ?? { icon: '', copy: '' };
-}
+type CommentAuthorAssociation = GraphQLEnum<'CommentAuthorAssociation'>;
+type PullRequestReviewState = GraphQLEnum<'PullRequestReviewState'>;
 
 const authorAssociationText: Record<CommentAuthorAssociation, string | null> = {
   MEMBER: 'Member',
@@ -124,10 +113,9 @@ interface ReviewsViewProps {
     commentBody: string,
     threadID: string,
     replyToID: string,
-    commentPath: string,
-    position: number,
     callbacks: Record<string, (...args: unknown[]) => unknown>
   ): Promise<void>;
+  deleteComment(commentId: string): Promise<void>;
   updateComment(commentId: string, commentBody: string): Promise<void>;
   updateSummary(reviewId: string, reviewBody: string): Promise<void>;
 }
@@ -140,13 +128,8 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
   let subs = new CompositeDisposable();
 
-  // When you leave a single comment on a PR without starting a review,
-  // GitHub still turns it into a review with one comment.
-  const isSingleCommentReview = (review: RSAPullRequestReview) => {
-    return review.state === 'COMMENTED' && review.bodyHTML === '';
-  };
-  const meaningfulReviewCount = () =>
-    props.summaries.filter(isSingleCommentReview).length;
+  // `!= null`: the controller passes `undefined` when nothing is posting.
+  let isPosting = () => props.postingToThreadID != null;
 
   const renderAuthorAssociation = (entity: {
     authorAssociation: CommentAuthorAssociation;
@@ -216,6 +199,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
     thread: RCAReviewThread,
     lastComment: RCAReviewComment | undefined
   ) => {
+    console.warn('submitReply!', replyEditor, thread, lastComment);
     if (!replyEditor) {
       throw new Error('No reply editor');
     }
@@ -230,27 +214,25 @@ export default function ReviewsView(props: ReviewsViewProps) {
       replyEditor.setText(body, { bypassReadOnly: true });
     };
 
-    return props.addSingleComment(
-      body,
-      thread.id,
-      lastComment.id,
-      lastComment.path,
-      lastComment.line!,
-      // lastComment.position,
-      { didSubmitComment, didFailComment }
-    );
+    return props.addSingleComment(body, thread.id, lastComment.id, {
+      didSubmitComment,
+      didFailComment
+    });
   };
 
   const submitCurrentComment = (event: Event) => {
-    if (!(event.currentTarget instanceof HTMLElement)) return;
-    let threadID = event.currentTarget.dataset.threadID;
+    // The command comes from the focused editor; find the reply box it's in.
+    let target = event.target instanceof Element ? event.target : null;
+    let reply = target?.closest<HTMLElement>('.github-Review-reply');
+    let threadID = reply?.dataset.threadId;
     if (!threadID) return null;
 
-    let { thread, comments } = props.commentThreads.find(
+    let entry = props.commentThreads.find(
       (each) => each.thread.id === threadID
-    )!;
+    );
+    if (!entry) return null;
     let replyEditor = replyEditors.get(threadID);
-    return submitReply(replyEditor, thread, last(comments));
+    return submitReply(replyEditor, entry.thread, last(entry.comments));
   };
 
   const getTranslatedPosition = (
@@ -329,14 +311,13 @@ export default function ReviewsView(props: ReviewsViewProps) {
     thread,
     comments
   }: ItemOf<RCAGroupedCommentsByThread>) => {
-    let replyEditor = replyEditors.get(thread.id);
+    let replyEditor = () => replyEditors.get(thread.id);
     let setReplyEditor = (editor: TextEditor) => {
       replyEditors.set(thread.id, editor);
     };
 
     let hasComments = comments.length > 0;
     let lastComment = hasComments ? last(comments)! : null;
-    let isPosting = props.postingToThreadID !== null;
 
     return (
       <>
@@ -350,8 +331,9 @@ export default function ReviewsView(props: ReviewsViewProps) {
                   openIssueishLinkInNewTab={openIssueishLinkInNewTab}
                   renderEditedLink={renderEditedLink}
                   renderAuthorAssociation={renderAuthorAssociation}
-                  isPosting={isPosting}
+                  isPosting={isPosting()}
                   updateComment={props.updateComment}
+                  deleteComment={props.deleteComment}
                 />
               );
             }}
@@ -359,7 +341,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
           <div
             class={cx('github-Review-reply', {
-              'github-Review-reply--disabled': isPosting
+              'github-Review-reply--disabled': isPosting()
             })}
             data-thread-id={thread.id}
           >
@@ -368,7 +350,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
               lineNumberGutterVisible={false}
               softWrapped={true}
               autoHeight={true}
-              readOnly={isPosting}
+              readOnly={isPosting()}
               refModel={setReplyEditor}
             />
           </div>
@@ -383,8 +365,8 @@ export default function ReviewsView(props: ReviewsViewProps) {
           <button
             class="github-Review-replyButton btn btn-primary"
             title="Add your comment"
-            disabled={isPosting}
-            onClick={() => submitReply(replyEditor, thread, lastComment!)}
+            disabled={isPosting()}
+            onClick={() => submitReply(replyEditor(), thread, lastComment!)}
           >
             Comment
           </button>
@@ -652,7 +634,10 @@ export default function ReviewsView(props: ReviewsViewProps) {
           callback={props.lessContext}
         />
       </Commands>
-      <Commands target=".github-Review-reply">
+      {/* Scoped to this view's root, not a `.github-Review-reply` selector:
+          selector-scoped commands are global, so every mounted Reviews view
+          would handle (and post) the same keystroke. */}
+      <Commands target={refRoot()}>
         <Command
           command={commandName('submit-comment')}
           callback={submitCurrentComment}

@@ -52,7 +52,7 @@ function PullRequestCommitView(props) {
       var _c$ = web.memo(() => !!props.onBranch);
       return () => _c$() ? (() => {
         var _el$11 = _tmpl$4();
-        _el$11.$$click = openCommitDetailItem;
+        _el$11.addEventListener("click", openCommitDetailItem);
         web.insert(_el$11, () => index.emojify(messageHeadline()));
         return _el$11;
       })() : (() => {
@@ -68,7 +68,7 @@ function PullRequestCommitView(props) {
       get children() {
         var _el$4 = _tmpl$(),
           _el$5 = _el$4.firstChild;
-        _el$4.$$click = toggleShowMessageBody;
+        _el$4.addEventListener("click", toggleShowMessageBody);
         web.insert(_el$4, () => showMessageBody() ? 'hide' : 'show', _el$5);
         return _el$4;
       }
@@ -102,7 +102,6 @@ function PullRequestCommitView(props) {
     return _el$;
   })();
 }
-web.delegateEvents(["click"]);
 
 exports.PR_COMMIT_VIEW_ITEM = PR_COMMIT_VIEW_ITEM;
 exports.default = PullRequestCommitView;
