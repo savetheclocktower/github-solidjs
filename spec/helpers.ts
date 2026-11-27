@@ -80,9 +80,14 @@ export function assertEqualSets<T = unknown>(a: Set<T>, b: Set<T>) {
   );
 }
 
+/**
+ * Asserts that `promise` rejects. Like chai's `isRejected`, `filter` may be a
+ * pattern for the error's message, text the message must contain, or the
+ * class the error must be an instance of.
+ */
 export async function assertIsRejected(
   promise: Promise<unknown>,
-  filter?: RegExp
+  filter?: RegExp | string | (abstract new (...args: any[]) => unknown)
 ) {
   let didThrow = false;
   let error: any = null;
@@ -93,8 +98,12 @@ export async function assertIsRejected(
     didThrow = true;
   } finally {
     expect(didThrow).toBe(true);
-    if (filter) {
+    if (filter instanceof RegExp) {
       expect(error?.message).toMatch(filter);
+    } else if (typeof filter === 'string') {
+      expect(error?.message).toContain(filter);
+    } else if (filter) {
+      expect(error instanceof filter).toBe(true);
     }
   }
 }
@@ -265,7 +274,30 @@ export const assert = {
   isUndefined(condition: unknown, _msg?: string) {
     expect(condition).toBeUndefined();
   },
-  isRejected(promise: Promise<unknown>, filter?: RegExp, _msg?: string) {
+  isNotOk(condition: unknown, _msg?: string) {
+    expect(condition).toBeFalsy();
+  },
+  /** Chai's legacy `(actual, expected, message)` form. */
+  fail(_actual?: unknown, _expected?: unknown, msg = 'assert.fail()'): never {
+    throw new Error(msg);
+  },
+  /** Asserts that `haystack` has a member deeply equal to `needle`. */
+  deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
+    expect(Array.from(haystack)).toContain(needle);
+  },
+  /** Asserts that `haystack` has `needle` as a member (by `===`). */
+  include<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
+    expect(Array.from(haystack).includes(needle)).toBe(true);
+  },
+  /** Asserts that `haystack` doesn't have `needle` as a member (by `===`). */
+  notInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
+    expect(Array.from(haystack).includes(needle)).toBe(false);
+  },
+  isRejected(
+    promise: Promise<unknown>,
+    filter?: Parameters<typeof assertIsRejected>[1],
+    _msg?: string
+  ) {
     return assertIsRejected(promise, filter);
   },
   throws(fn: () => unknown, filter?: RegExp) {
@@ -528,16 +560,24 @@ export function assertMarkerRanges(
   assert.deepEqual(actualRanges, expectedRanges);
 }
 
-const dedentUntrimmed = dedent.withOptions({ trimWhitespace: false });
+// `dedentJs` hands `dedent` already-cooked strings, so it mustn't unescape
+// `\$` and friends a second time.
+const dedentUntrimmed = dedent.withOptions({
+  trimWhitespace: false,
+  escapeSpecialCharacters: false
+});
 
 /**
  * `dedent` with the original package's `dedent-js` semantics, which its specs
  * were written against: only the first line break and the last one (with its
  * indentation) are removed, so a template ending in a blank line keeps one
- * final newline.
+ * final newline. Escapes like `\t` are also processed, as in `dedent-js`;
+ * `dedent` reads the raw strings, so we hand it the cooked ones as `raw`.
  */
 export function dedentJs(strings: TemplateStringsArray, ...values: unknown[]) {
-  return dedentUntrimmed(strings, ...values)
+  let cooked = Array.from(strings);
+  let template = Object.assign(cooked, { raw: cooked });
+  return dedentUntrimmed(template, ...values)
     .replace(/^\r?\n/, '')
     .replace(/\r?\n[\t ]*$/, '');
 }

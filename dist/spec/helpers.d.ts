@@ -6,7 +6,12 @@ import type Hunk from '../lib/models/patch/hunk';
 import Repository, { RepositoryConstructorOptions } from '../lib/models/repository';
 export declare function assertDeepPropertyVals(actual: any, expected: any): void;
 export declare function assertEqualSets<T = unknown>(a: Set<T>, b: Set<T>): void;
-export declare function assertIsRejected(promise: Promise<unknown>, filter?: RegExp): Promise<void>;
+/**
+ * Asserts that `promise` rejects. Like chai's `isRejected`, `filter` may be a
+ * pattern for the error's message, text the message must contain, or the
+ * class the error must be an instance of.
+ */
+export declare function assertIsRejected(promise: Promise<unknown>, filter?: RegExp | string | (abstract new (...args: any[]) => unknown)): Promise<void>;
 export declare function assertEqualSortedArraysByKey<T extends Record<string, string | number>>(arr1: T[], arr2: T[], key: string): void;
 export declare const FAKE_USER: {
     email: string;
@@ -41,7 +46,16 @@ export declare const assert: {
     isFalse(condition: unknown, _msg?: string): void;
     isNull(condition: unknown, _msg?: string): void;
     isUndefined(condition: unknown, _msg?: string): void;
-    isRejected(promise: Promise<unknown>, filter?: RegExp, _msg?: string): Promise<void>;
+    isNotOk(condition: unknown, _msg?: string): void;
+    /** Chai's legacy `(actual, expected, message)` form. */
+    fail(_actual?: unknown, _expected?: unknown, msg?: string): never;
+    /** Asserts that `haystack` has a member deeply equal to `needle`. */
+    deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
+    /** Asserts that `haystack` has `needle` as a member (by `===`). */
+    include<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
+    /** Asserts that `haystack` doesn't have `needle` as a member (by `===`). */
+    notInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
+    isRejected(promise: Promise<unknown>, filter?: Parameters<typeof assertIsRejected>[1], _msg?: string): Promise<void>;
     throws(fn: () => unknown, filter?: RegExp): void;
     doesNotThrow(fn: () => unknown): void;
     isAbove(value: number, target: number, _msg?: string): void;
@@ -97,7 +111,8 @@ export declare function assertMarkerRanges(markerLayer: MarkerLayer | DisplayMar
  * `dedent` with the original package's `dedent-js` semantics, which its specs
  * were written against: only the first line break and the last one (with its
  * indentation) are removed, so a template ending in a blank line keeps one
- * final newline.
+ * final newline. Escapes like `\t` are also processed, as in `dedent-js`;
+ * `dedent` reads the raw strings, so we hand it the cooked ones as `raw`.
  */
 export declare function dedentJs(strings: TemplateStringsArray, ...values: unknown[]): string;
 export {};

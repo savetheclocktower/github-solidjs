@@ -28,8 +28,8 @@ require('../models/author.js');
 require('../atom/commands.js');
 require('../atom-environment.js');
 require('../atom/panel.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal">Username:`),
   _tmpl$2 = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-DialogLabel--horizontal">Password:`),

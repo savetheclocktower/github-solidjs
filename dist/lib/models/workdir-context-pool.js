@@ -70,7 +70,7 @@ require('./repository-states/destroyed.js');
 require('./repository-states/empty.js');
 require('./repository-states/initializing.js');
 require('./repository-states/present.js');
-require('./discard-history.js');
+require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./workspace-change-observer.js');
 require('./repository-states/too-large.js');
@@ -119,13 +119,12 @@ class WorkdirContextPool {
       const match = await context.getRepository().hasGitHubRemote(host, owner, repo);
       return match ? context : null;
     }));
-    const filtered = matches.filter(Boolean);
+    let filtered = matches.filter(c => c !== null);
     return filtered.length === 1 ? filtered[0] : lib_models_workdirContext.absent({
       ...this.options
     });
   }
   add(directory, options = {}, silenceEmitter = false) {
-    console.log('[WorkdirContextPool] add:', directory, options, silenceEmitter);
     if (this.contexts.has(directory)) {
       return this.getContext(directory);
     }

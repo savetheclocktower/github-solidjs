@@ -1,7 +1,7 @@
 'use strict';
 
 var crypto = require('crypto');
-var whatsMyLine = require('whats-my-line');
+var whatsMyLine = require('@pulsar-edit/whats-my-line');
 var lib_models_patch_file = require('./patch/file.js');
 
 const DEFAULT_TRANSLATION_FUNCTIONS = {

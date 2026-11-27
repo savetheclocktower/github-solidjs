@@ -20,7 +20,7 @@ import Console from '../utils/console';
 // import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
 import LoadingView from '../views/loading-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GithubTabHeaderContainer]', { enabled: DEBUG });
 
 const QUERY = graphql(`
@@ -89,7 +89,7 @@ export default function GithubTabHeaderContainer(
   const tokenIsValid = () => {
     let result = typeof props.token === 'string' && props.token.length > 0;
     if (result) {
-      CONSOLE.log('We have assurance our token is valid:', props.token);
+      CONSOLE.log('We have assurance our token is valid');
     }
     return result;
   };

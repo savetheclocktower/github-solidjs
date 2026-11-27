@@ -1,5 +1,3 @@
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 import { TextBuffer } from 'atom';
 
 import Hunk from '../../../lib/models/patch/hunk';
@@ -485,8 +483,7 @@ describe('Hunk', () => {
         oldStartRow: 0,
         newStartRow: 1,
         oldRowCount: 2,
-        newRowCount: 3,
-        changes: []
+        newRowCount: 3
       });
 
       assert.match(h.toStringIn(new TextBuffer()), /^@@ -0,2 \+1,3 @@/);

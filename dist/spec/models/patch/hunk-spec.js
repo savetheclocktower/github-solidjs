@@ -70,14 +70,12 @@ require('../../../lib/models/repository-states/destroyed.js');
 require('../../../lib/models/repository-states/empty.js');
 require('../../../lib/models/repository-states/initializing.js');
 require('../../../lib/models/repository-states/present.js');
-require('../../../lib/models/discard-history.js');
+require('../../../discard-history.js');
 require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
 
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 describe('Hunk', () => {
   let buffer = new atom.TextBuffer({
     text: '0000\n0001\n0002\n0003\n0004\n0005\n0006\n0007\n0008\n0009\n' + '0010\n0011\n0012\n0013\n0014\n0015\n0016\n0017\n0018\n0019\n'
@@ -258,8 +256,7 @@ describe('Hunk', () => {
         oldStartRow: 0,
         newStartRow: 1,
         oldRowCount: 2,
-        newRowCount: 3,
-        changes: []
+        newRowCount: 3
       });
       spec_helpers.assert.match(h.toStringIn(new atom.TextBuffer()), /^@@ -0,2 \+1,3 @@/);
     });

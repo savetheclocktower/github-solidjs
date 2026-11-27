@@ -1,4 +1,4 @@
-import { JSX, mergeProps, Show } from 'solid-js';
+import { JSX, mergeProps, onCleanup, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import Panel from '../atom/panel';
@@ -37,6 +37,14 @@ export default function DialogView(rawProps: DialogViewProps) {
     },
     rawProps
   );
+
+  // Where focus was before the dialog opened, to return to when it closes.
+  // Read during setup, before anything in the dialog takes focus (its tab
+  // group autofocuses a frame later).
+  let previouslyFocused = document.activeElement as HTMLElement | null;
+  onCleanup(() => {
+    if (previouslyFocused?.isConnected) previouslyFocused.focus();
+  });
 
   return (
     <Panel location="modal">

@@ -11,7 +11,7 @@ var lib_models_author = require('../author.js');
 var lib_models_branch = require('../branch.js');
 var lib_models_branchSet = require('../branch-set.js');
 var lib_models_commit = require('../commit.js');
-var lib_models_discardHistory = require('../discard-history.js');
+var lib_models_discardHistory = require('../../../discard-history.js');
 var lib_models_operationStates = require('../operation-states.js');
 var lib_models_patch_builder = require('../patch/builder.js');
 var lib_models_remote = require('../remote.js');
@@ -71,7 +71,7 @@ class Present extends lib_compositeGitStrategy.State {
     this.cache = new Cache();
     this.commitMessage = '';
     this.commitMessageTemplate = '';
-    this.discardHistory = new lib_models_discardHistory(this.createBlob.bind(this), this.expandBlobToFile.bind(this), this.mergeFile.bind(this),
+    this.discardHistory = new lib_models_discardHistory.DiscardHistory(this.createBlob.bind(this), this.expandBlobToFile.bind(this), this.mergeFile.bind(this),
     // The fact that we're in the `Present` state is proof that this will
     // return a string rather than `null`.
     this.workdir(), {

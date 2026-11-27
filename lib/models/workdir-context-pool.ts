@@ -64,7 +64,7 @@ export default class WorkdirContextPool {
         return match ? context : null;
       })
     );
-    const filtered = matches.filter(Boolean);
+    let filtered = matches.filter((c): c is WorkdirContext => c !== null);
 
     return filtered.length === 1
       ? filtered[0]
@@ -76,12 +76,6 @@ export default class WorkdirContextPool {
     options: WorkdirContextOptions = {},
     silenceEmitter = false
   ) {
-    console.log(
-      '[WorkdirContextPool] add:',
-      directory,
-      options,
-      silenceEmitter
-    );
     if (this.contexts.has(directory)) {
       return this.getContext(directory);
     }

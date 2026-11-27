@@ -69,7 +69,7 @@ require('./repository-states/destroyed.js');
 require('./repository-states/empty.js');
 require('./repository-states/initializing.js');
 require('./repository-states/present.js');
-require('./discard-history.js');
+require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./repository-states/too-large.js');
 

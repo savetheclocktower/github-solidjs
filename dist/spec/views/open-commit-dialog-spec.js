@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index7.js');
+var index = require('../../index6.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_views_openCommitDialog = require('../../lib/views/open-commit-dialog.js');
 var spec_helpers = require('../helpers.js');
@@ -65,8 +65,8 @@ require('../../lib/views/dialog-view.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/panel.js');
 require('../../lib/views/tabbable.js');
-require('../../index6.js');
 require('../../lib/atom/atom-text-editor.js');
+require('../../lib/atom/ui/select.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
@@ -83,7 +83,7 @@ require('../../lib/models/repository-states/destroyed.js');
 require('../../lib/models/repository-states/empty.js');
 require('../../lib/models/repository-states/initializing.js');
 require('../../lib/models/repository-states/present.js');
-require('../../lib/models/discard-history.js');
+require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');

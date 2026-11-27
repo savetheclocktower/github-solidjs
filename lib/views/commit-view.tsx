@@ -1,6 +1,4 @@
-import { Select } from '@thisbeyond/solid-select';
 import {
-  CommandEvent,
   TextBuffer,
   TextEditor,
   TextEditorComponent,
@@ -19,6 +17,7 @@ import {
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
+import Select from '../atom/ui/select';
 import Tooltip from '../atom/tooltip';
 import { useAtom } from '../atom-environment';
 
@@ -35,14 +34,6 @@ import { commandName, configKey } from '../package-config';
 import CoAuthorForm from './co-author-form';
 
 const TOOLTIP_DELAY = 200;
-
-class FakeKeyDownEvent<T = null> extends CustomEvent<T> {
-  keyCode: number;
-  constructor(kCode: number) {
-    super('keydown', {});
-    this.keyCode = kCode;
-  }
-}
 
 // Focus stops within the commit view. Their order is determined by the DOM.
 export const COMMIT_PREVIEW_BUTTON = 'commit-preview-button';
@@ -357,17 +348,51 @@ export default function CommitView(props: CommitViewProps) {
     if (newAuthor) {
       setCoAuthorInput(newAuthor.getFullName());
       setShowCoAuthorForm(true);
-    } else {
-      props.updateSelectedCoAuthors?.(selectedCoAuthors);
+      return;
     }
+
+    // The picker reports its initial value when it mounts; that isn't a
+    // change.
+    let current = props.selectedCoAuthors ?? [];
+    let unchanged =
+      selectedCoAuthors.length === current.length &&
+      selectedCoAuthors.every((author, i) => author.isEqual(current[i]));
+    if (!unchanged) props.updateSelectedCoAuthors?.(selectedCoAuthors);
   };
+
+  // The picker keeps its own selection, starting from `selectedCoAuthors`.
+  // Bumping this remounts it, so that after the new-author form closes it
+  // drops the "Add new author" placeholder and shows the parent's selection.
+  let [pickerVersion, setPickerVersion] = createSignal(0);
+
+  const coAuthorOptions = (inputValue: string) =>
+    matchAuthors(
+      props.mentionableUsers,
+      inputValue,
+      props.selectedCoAuthors ?? []
+    );
+
+  const formatCoAuthor = (author: AbstractAuthor, type: 'option' | 'value') =>
+    type === 'value' ? (
+      <CoAuthorValue author={author} />
+    ) : (
+      <div class="github-CommitView-coAuthorEditor-option">
+        <CoAuthorListItemField fieldName="name" value={author.getFullName()} />
+        <CoAuthorListItemField fieldName="login" value={author.getLogin()} />
+        <CoAuthorListItemField fieldName="email" value={author.getEmail()} />
+      </div>
+    );
 
   const submitNewCoAuthor = (newAuthor: AbstractAuthor) => {
     props.updateSelectedCoAuthors?.(props.selectedCoAuthors ?? [], newAuthor);
     setShowCoAuthorForm(false);
+    setPickerVersion((v) => v + 1);
   };
 
-  const cancelNewCoAuthor = () => setShowCoAuthorForm(false);
+  const cancelNewCoAuthor = () => {
+    setShowCoAuthorForm(false);
+    setPickerVersion((v) => v + 1);
+  };
 
   let refCommitPreviewButton: HTMLButtonElement | undefined;
   let refExpandButton: HTMLButtonElement | undefined;
@@ -382,36 +407,8 @@ export default function CommitView(props: CommitViewProps) {
   let refEditorComponent: TextEditorComponent | undefined;
   let refEditorModel: TextEditor | undefined;
 
-  const excludeCoAuthor = () => {
-    const author: AbstractAuthor | null = null;
-    // TODO
-    // const author = refCoAuthorSelect?.getFocusedOption() ?? null;
-    if (!author || (author as AbstractAuthor).isNew()) {
-      return;
-    }
-
-    let excluded = config.get(configKey('excludedUsers'));
-    if (excluded !== '') {
-      excluded += ', ';
-    }
-    excluded += (author as AbstractAuthor).getEmail();
-    config.set(configKey('excludedUsers'), excluded);
-  };
-
   const hasFocus = () => {
     return refRoot?.contains(document.activeElement);
-  };
-
-  const proxyKeyCode = (keyCode: number) => {
-    return (event: CommandEvent) => {
-      if (!refCoAuthorSelect) return;
-      const fakeEvent = new FakeKeyDownEvent(keyCode);
-      // TODO
-      // refCoAuthorSelect.handleKeyDown(fakeEvent);
-      if (fakeEvent.defaultPrevented) {
-        event.abortKeyBinding();
-      }
-    };
   };
 
   let commitPreviewButtonRef: HTMLButtonElement | undefined;
@@ -448,14 +445,10 @@ export default function CommitView(props: CommitViewProps) {
     cx('github-CommitView-editor', {
       'is-expanded': props.deactivateCommitBox
     });
-  const coAuthorToggleButtonClassNames = cx(
-    'github-CommitView-coAuthorToggle',
-    {
-      focused: showCoAuthorInput()
-    }
-  );
+  const coAuthorToggleButtonClassNames = () =>
+    cx('github-CommitView-coAuthorToggle', { focused: showCoAuthorInput() });
   const remainingCharactersClassNames = () =>
-    cx('github-CommitView-remaining-characters', remainingCharactersClassName);
+    cx('github-CommitView-remaining-characters', remainingCharactersClassName());
 
   const toggleHardWrap = () => {
     const currentSetting = config.get(
@@ -522,56 +515,6 @@ export default function CommitView(props: CommitViewProps) {
           callback={toggleExpandedCommitMessageEditor}
         />
       </Commands>
-      <Commands target=".github-CommitView-coAuthorEditor">
-        <Command
-          command={commandName('selectbox-down')}
-          callback={proxyKeyCode(40)}
-        />
-        <Command
-          command={commandName('selectbox-up')}
-          callback={proxyKeyCode(38)}
-        />
-        <Command
-          command={commandName('selectbox-enter')}
-          callback={proxyKeyCode(13)}
-        />
-        <Command
-          command={commandName('selectbox-tab')}
-          callback={proxyKeyCode(9)}
-        />
-        <Command
-          command={commandName('selectbox-backspace')}
-          callback={proxyKeyCode(8)}
-        />
-        <Command
-          command={commandName('selectbox-pageup')}
-          callback={proxyKeyCode(33)}
-        />
-        <Command
-          command={commandName('selectbox-pagedown')}
-          callback={proxyKeyCode(34)}
-        />
-        <Command
-          command={commandName('selectbox-end')}
-          callback={proxyKeyCode(35)}
-        />
-        <Command
-          command={commandName('selectbox-home')}
-          callback={proxyKeyCode(36)}
-        />
-        <Command
-          command={commandName('selectbox-delete')}
-          callback={proxyKeyCode(46)}
-        />
-        <Command
-          command={commandName('selectbox-escape')}
-          callback={proxyKeyCode(27)}
-        />
-        <Command
-          command={commandName('co-author-exclude')}
-          callback={excludeCoAuthor}
-        />
-      </Commands>
       <Commands target=".github-CommitView-commitPreview">
         <Command
           command={commandName('dive')}
@@ -613,7 +556,7 @@ export default function CommitView(props: CommitViewProps) {
         />
         <button
           ref={coAuthorToggleButtonRef}
-          class={coAuthorToggleButtonClassNames}
+          class={coAuthorToggleButtonClassNames()}
           onClick={toggleCoAuthorInput}
         >
           <CoAuthorToggleIcon focused={showCoAuthorInput()} />
@@ -668,12 +611,20 @@ export default function CommitView(props: CommitViewProps) {
             focus: () => refCoAuthorSelect?.focus()
           })}
         >
-          <Select
-            ref={refCoAuthorSelect}
-            class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
-            placeholder="Co-Authors"
-            options={props.mentionableUsers}
-          />
+          <Show when={pickerVersion() + 1} keyed>
+            {(_version) => (
+              <Select
+                ref={refCoAuthorSelect}
+                multiple
+                initialValue={props.selectedCoAuthors ?? []}
+                options={coAuthorOptions}
+                format={formatCoAuthor}
+                onChange={handleSelectedCoAuthorsChanged}
+                class="github-CommitView-coAuthorEditor input-textarea native-key-bindings"
+                placeholder="Co-Authors"
+              />
+            )}
+          </Show>
         </div>
       </Show>
 

@@ -57,7 +57,7 @@ export default class Present extends State {
     abortMerge(): Promise<void>;
     checkoutSide(side: string, paths: string[]): Promise<void> | Promise<string>;
     mergeFile(oursPath: string, commonBasePath: string, theirsPath: string, resultPath: string): Promise<import("../discard-history").MergeResult>;
-    writeMergeConflictToIndex(filePath: string, commonBaseSha: string, oursSha: string, theirsSha: string): Promise<string>;
+    writeMergeConflictToIndex(filePath: string, commonBaseSha: string | null | undefined, oursSha: string | null | undefined, theirsSha: string | null | undefined): Promise<string>;
     checkout(revision: string, options?: GitMethodOptions['checkout']): Promise<string>;
     checkoutPathsAtRevision(paths: string[], revision?: string): Promise<string | null>;
     undoLastCommit(): Promise<void>;

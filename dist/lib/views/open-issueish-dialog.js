@@ -32,8 +32,8 @@ require('events');
 require('../items/changed-file-item.js');
 require('../items/file-patch-pane-item.js');
 require('../models/author.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class=github-DialogLabel>Issue or pull request URL:`);
 const ISSUEISH_URL_REGEX = /^(?:https?:\/\/)?(github.com)\/([^/]+)\/([^/]+)\/(?:issues|pull)\/(\d+)/;

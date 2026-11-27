@@ -289,6 +289,24 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   let lastScrollLeft: number | null = null;
   let lastSelectionIndex: number | null = null;
 
+  // Once the parent has re-rendered in response to a selection change, forget
+  // the pending mode we were keeping track of. Wait until the current editor
+  // operation is over: one `setSelectedBufferRanges` call reports once per
+  // selection, and the parent re-renders after the first. (React batched the
+  // original's re-render until afterward.) Declared before the initial
+  // selection below, so that its report clears the mode too.
+  createEffect(
+    on(
+      () => props.selectedRows,
+      () => {
+        queueMicrotask(() => {
+          nextSelectionMode = null;
+        });
+      },
+      { defer: true }
+    )
+  );
+
   onMount(() => {
     window.addEventListener('mouseup', didMouseUp);
 
@@ -318,18 +336,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   onCleanup(() => {
     window.removeEventListener('mouseup', didMouseUp);
   });
-
-  // Once the parent has re-rendered in response to a selection change, forget
-  // the pending mode we were keeping track of.
-  createEffect(
-    on(
-      () => props.selectedRows,
-      () => {
-        nextSelectionMode = null;
-      },
-      { defer: true }
-    )
-  );
 
   const handleWillUpdatePatch = () => {
     const editor = refEditor();
@@ -613,10 +619,6 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
           }
 
           newRanges.push([nudged, selectionRange.end]);
-        }
-
-        if (newRanges.length !== 2) {
-          throw new Error('Invalid!');
         }
 
         if (newRanges.length > 0) {
@@ -947,7 +949,7 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   };
 
   const getHunkAfter = (hunk: Hunk) => {
-    let nextRow = hunk.getRange().start.row + 1;
+    let nextRow = hunk.getRange().end.row + 1;
     return props.multiFilePatch.getHunkAt(nextRow);
   };
 

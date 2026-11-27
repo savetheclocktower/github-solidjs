@@ -663,7 +663,6 @@ exports.Dynamic = Dynamic;
 exports.Portal = Portal;
 exports.addEventListener = addEventListener;
 exports.className = className;
-exports.delegateEvents = delegateEvents;
 exports.hydrate = hydrate;
 exports.insert = insert;
 exports.memo = memo;

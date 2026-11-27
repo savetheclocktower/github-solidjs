@@ -17,7 +17,7 @@ export interface GitTabItemViewProps {
     openInitializeDialog: (dirPath: string | undefined) => Promise<void>;
     ensureGitTab: () => Promise<boolean>;
     openFiles: (filePaths: string[], repository?: Repository) => Promise<object[]>;
-    discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
+    discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<unknown>;
     undoLastDiscard: (partialDiscardFilePath?: string | null, repository?: Repository) => Promise<void>;
     refreshResolutionProgress: (fullPath: string) => Promise<void>;
     currentWorkDir: RootControllerProps['currentWorkDir'];

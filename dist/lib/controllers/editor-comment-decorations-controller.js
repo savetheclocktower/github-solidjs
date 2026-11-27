@@ -31,7 +31,7 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>This file has review comments, but its patch is too large to load.`),

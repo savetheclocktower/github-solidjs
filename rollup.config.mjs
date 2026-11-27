@@ -83,16 +83,21 @@ export default {
     'dugite',
     'electron',
     'keytar',
-    'superstring',
+    '@pulsar-edit/superstring',
     'what-the-diff',
     'what-the-status',
-    'whats-my-line'
+    '@pulsar-edit/whats-my-line'
   ],
   plugins: [
     nodeResolve({
       extensions: ['.js', '.jsx', '.json', '.ts', '.tsx'],
       browser: true,
-      preferBuiltins: true
+      preferBuiltins: true,
+      // Solid libraries' JSX sources, so that the babel step below compiles
+      // them without event delegation. Their prebuilt output delegates
+      // `keydown` to `document`, where Pulsar's keymap listener swallows it
+      // first.
+      exportConditions: ['solid']
     }),
 
     json(),
@@ -107,7 +112,17 @@ export default {
     babel({
       extensions: ['.js', '.jsx', '.ts', '.tsx'],
       babelHelpers: 'bundled',
-      exclude: 'node_modules/**',
+      // Skip node_modules, except Solid libraries' JSX sources (see above).
+      exclude: /node_modules\/.*(?<!\.jsx)$/,
+      // We need to disable event delegation because we can't guarantee we'll
+      // be the only copy of Solid in the environment. If there are (e.g.)
+      // three copies, each one registers a listener on `document`, and each
+      // event listener attached under Solid's machinery will be invoked three
+      // times.
+      //
+      // Disabling event delegation makes it so that event listeners are
+      // attached directly on the nodes in question. Event delegation is still
+      // possible — it just needs to be done manually.
       presets: [['solid', { delegateEvents: false }]]
     }),
 

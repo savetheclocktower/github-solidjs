@@ -1,4 +1,3 @@
-import { Select } from '@thisbeyond/solid-select';
 import {
   Component,
   createEffect,
@@ -13,6 +12,7 @@ import { Dynamic } from 'solid-js/web';
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
+import Select from '../atom/ui/select';
 import { useAtom } from '../atom-environment';
 
 import TabGroup from '../tab-group';

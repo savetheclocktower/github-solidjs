@@ -1,9 +1,7 @@
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
-import { TextBuffer } from 'atom';
+import { MarkerLayer, Range, TextBuffer } from 'atom';
 
 import Hunk from '../../../lib/models/patch/hunk';
-import Patch from '../../../lib/models/patch/patch';
+import Patch, { AbstractPatch } from '../../../lib/models/patch/patch';
 import PatchBuffer from '../../../lib/models/patch/patch-buffer';
 import {
   Addition,
@@ -90,10 +88,10 @@ describe('Patch', () => {
         regions: []
       })
     ];
-    let p0 = new Patch({ status: 'modified', hunks, buffer, layers });
+    let p0 = new Patch({ status: 'modified', hunks, marker: markRange(layers.patch, 0, 15) });
     assert.strictEqual(p0.getMaxLineNumberWidth(), 3);
 
-    let p1 = new Patch({ status: 'deleted', hunks: [], buffer, layers });
+    let p1 = new Patch({ status: 'deleted', hunks: [], marker: markRange(layers.patch, 0) });
     assert.strictEqual(p1.getMaxLineNumberWidth(), 0);
   });
 
@@ -116,7 +114,7 @@ describe('Patch', () => {
     assert.deepEqual(dup1.getHunks(), []);
     assert.strictEqual(dup0.getMarker(), marker);
 
-    let hunks = [new Hunk({ regions: [] })];
+    let hunks = [partialHunk({ regions: [] })];
     let dup2 = original.clone({ hunks });
     assert.notStrictEqual(dup2, original);
     assert.strictEqual(dup2.getStatus(), 'modified');
@@ -134,12 +132,12 @@ describe('Patch', () => {
   });
 
   it('clones a nullPatch as a nullPatch', () => {
-    let nullPatch = Patch.createNull();
+    let nullPatch: AbstractPatch = Patch.createNull();
     assert.strictEqual(nullPatch, nullPatch.clone());
   });
 
   it('clones a nullPatch to a real Patch if properties are provided', () => {
-    let nullPatch = Patch.createNull();
+    let nullPatch: AbstractPatch = Patch.createNull();
 
     let dup0 = nullPatch.clone({ status: 'added' });
     assert.notStrictEqual(dup0, nullPatch);
@@ -150,7 +148,7 @@ describe('Patch', () => {
       [0, 0]
     ]);
 
-    let hunks = [new Hunk({ regions: [] })];
+    let hunks = [partialHunk({ regions: [] })];
     let dup1 = nullPatch.clone({ hunks });
     assert.notStrictEqual(dup1, nullPatch);
     assert.isNull(dup1.getStatus());
@@ -477,7 +475,7 @@ describe('Patch', () => {
           .findMarkers(layerName, {})
           .map((marker) => marker.getRange().serialize());
         return obj;
-      }, {});
+      }, {} as Record<string, Array<ReturnType<Range['serialize']>>>);
 
       assert.deepEqual(layerRanges, {
         hunk: [
@@ -632,7 +630,7 @@ describe('Patch', () => {
       let buffer = new TextBuffer({ text: '0000\n0001\n0002\n' });
       let layers = buildLayers(buffer);
       let hunks = [
-        new Hunk({
+        partialHunk({
           oldStartRow: 1,
           oldRowCount: 3,
           newStartRow: 1,
@@ -653,9 +651,13 @@ describe('Patch', () => {
     });
 
     it('returns a nullPatch as a nullPatch', () => {
-      let nullPatch = Patch.createNull();
+      let nullPatch: AbstractPatch = Patch.createNull();
       assert.strictEqual(
-        nullPatch.buildStagePatchForLines(new Set([1, 2, 3])),
+        nullPatch.buildStagePatchForLines(
+          new TextBuffer(),
+          new PatchBuffer(),
+          new Set([1, 2, 3])
+        ),
         nullPatch
       );
     });
@@ -917,7 +919,7 @@ describe('Patch', () => {
           .findMarkers(layerName, {})
           .map((marker) => marker.getRange().serialize());
         return obj;
-      }, {});
+      }, {} as Record<string, Array<ReturnType<Range['serialize']>>>);
 
       assert.deepEqual(layerRanges, {
         hunk: [
@@ -1013,7 +1015,7 @@ describe('Patch', () => {
       let buffer = new TextBuffer({ text: '0000\n0001\n0002\n' });
       let layers = buildLayers(buffer);
       let hunks = [
-        new Hunk({
+        partialHunk({
           oldStartRow: 1,
           oldRowCount: 0,
           newStartRow: 1,
@@ -1063,7 +1065,7 @@ describe('Patch', () => {
       let buffer = new TextBuffer({ text: '0000\n0001\n0002\n' });
       let layers = buildLayers(buffer);
       let hunks = [
-        new Hunk({
+        partialHunk({
           oldStartRow: 1,
           oldRowCount: 0,
           newStartRow: 1,
@@ -1087,7 +1089,7 @@ describe('Patch', () => {
       let buffer = new TextBuffer({ text: '0000\n0001\n0002\n' });
       let layers = buildLayers(buffer);
       let hunks = [
-        new Hunk({
+        partialHunk({
           oldStartRow: 1,
           oldRowCount: 0,
           newStartRow: 1,
@@ -1108,9 +1110,13 @@ describe('Patch', () => {
     });
 
     it('returns a nullPatch as a nullPatch', () => {
-      let nullPatch = Patch.createNull();
+      let nullPatch: AbstractPatch = Patch.createNull();
       assert.strictEqual(
-        nullPatch.buildUnstagePatchForLines(new Set([1, 2, 3])),
+        nullPatch.buildUnstagePatchForLines(
+          new TextBuffer(),
+          new PatchBuffer(),
+          new Set([1, 2, 3])
+        ),
         nullPatch
       );
     });
@@ -1129,7 +1135,7 @@ describe('Patch', () => {
       let buffer = new TextBuffer({ text: '' });
       let layers = buildLayers(buffer);
       let hunks = [
-        new Hunk({
+        partialHunk({
           oldStartRow: 1,
           oldRowCount: 0,
           newStartRow: 1,
@@ -1246,7 +1252,7 @@ describe('Patch', () => {
   });
 
   it('has a stubbed nullPatch counterpart', () => {
-    let nullPatch = Patch.createNull();
+    let nullPatch: AbstractPatch = Patch.createNull();
     assert.isNull(nullPatch.getStatus());
     assert.deepEqual(nullPatch.getMarker().getRange().serialize(), [
       [0, 0],
@@ -1268,14 +1274,14 @@ describe('Patch', () => {
       [0, 0],
       [0, 0]
     ]);
-    assert.strictEqual(nullPatch.toStringIn(), '');
+    assert.strictEqual(nullPatch.toStringIn(new TextBuffer()), '');
     assert.isFalse(nullPatch.isPresent());
     assert.lengthOf(nullPatch.getStartingMarkers(), 0);
     assert.lengthOf(nullPatch.getEndingMarkers(), 0);
   });
 });
 
-function buildBuffer(lines, noNewline = false) {
+function buildBuffer(lines: number, noNewline = false) {
   let buffer = new TextBuffer();
   for (let i = 0; i < lines; i++) {
     let iStr = i.toString(10);
@@ -1293,7 +1299,7 @@ function buildBuffer(lines, noNewline = false) {
   return buffer;
 }
 
-function buildLayers(buffer) {
+function buildLayers(buffer: TextBuffer) {
   return {
     patch: buffer.addMarkerLayer(),
     hunk: buffer.addMarkerLayer(),
@@ -1304,11 +1310,21 @@ function buildLayers(buffer) {
   };
 }
 
-function markRange(buffer, start, end = start) {
+function markRange(buffer: MarkerLayer, start: number, end = start) {
   return buffer.markRange([
     [start, 0],
     [end, Infinity]
   ]);
+}
+
+type HunkOptions = ConstructorParameters<typeof Hunk>[0];
+
+/**
+ * A hunk built from only the fields a test cares about; real callers (the
+ * patch builder) always supply them all.
+ */
+function partialHunk(options: Partial<HunkOptions>) {
+  return new Hunk(options as HunkOptions);
 }
 
 function buildPatchFixture() {

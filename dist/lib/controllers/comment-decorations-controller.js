@@ -35,7 +35,7 @@ require('../../index2.js');
 require('../../marker.js');
 require('../models/comment-position.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 require('./comment-gutter-decoration-controller.js');
 

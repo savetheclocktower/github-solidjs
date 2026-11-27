@@ -44,7 +44,7 @@ require('child_process');
 require('../views/offline-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p hidden>Using token: `);
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderContainer]', {
   enabled: DEBUG
 });
@@ -74,7 +74,7 @@ function GithubTabHeaderContainer(props) {
   const tokenIsValid = () => {
     let result = typeof props.token === 'string' && props.token.length > 0;
     if (result) {
-      CONSOLE.log('We have assurance our token is valid:', props.token);
+      CONSOLE.log('We have assurance our token is valid');
     }
     return result;
   };

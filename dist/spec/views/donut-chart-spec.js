@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index7.js');
+var index = require('../../index6.js');
 var solid = require('../../solid.js');
 var lib_views_donutChart = require('../../lib/views/donut-chart.js');
 var lib_views_statusDonutChart = require('../../lib/views/status-donut-chart.js');
@@ -73,7 +73,7 @@ require('../../lib/models/repository-states/destroyed.js');
 require('../../lib/models/repository-states/empty.js');
 require('../../lib/models/repository-states/initializing.js');
 require('../../lib/models/repository-states/present.js');
-require('../../lib/models/discard-history.js');
+require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');

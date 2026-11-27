@@ -249,7 +249,11 @@ export default class GitShellOutStrategy {
     expandBlobToFile(absFilePath: string, sha: string): Promise<string>;
     getBlobContents(sha: string): Promise<string>;
     mergeFile(oursPath: string, commonBasePath: string, theirsPath: string, resultPath: string): Promise<MergeResult>;
-    writeMergeConflictToIndex(filePath: string, commonBaseSha: string, oursSha: string, theirsSha: string): Promise<string>;
+    /**
+     * Writes a file's conflict stages to the index. A missing SHA (e.g., for a
+     * deleted side) leaves that stage out.
+     */
+    writeMergeConflictToIndex(filePath: string, commonBaseSha: string | null | undefined, oursSha: string | null | undefined, theirsSha: string | null | undefined): Promise<string>;
     getFileMode(filePath: string): Promise<string>;
     destroy(): void;
 }

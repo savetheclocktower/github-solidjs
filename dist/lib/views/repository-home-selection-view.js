@@ -3,8 +3,7 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index$1 = require('../../index3.js');
-var index = require('../../index6.js');
+var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
@@ -43,9 +42,11 @@ require('../atom/octicon.js');
 require('../../index2.js');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
+require('../atom/ui/select.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-RepositoryName><span class=github-RepositoryHome-separator>/`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<img alt=""class=github-RepositoryHome-ownerAvatar>`);
+var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-RepositoryHome-ownerOption><img alt=""class=github-RepositoryHome-ownerAvatar><span class=github-RepositoryHome-ownerName>`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-RepositoryHome-ownerUnwritable>(insufficient permissions)`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-RepositoryHome><span class=github-RepositoryHome-separator>/`);
 const PAGE_DELAY = 500;
 const PAGE_SIZE = 50;
 const REPOSITORY_HOME_SELECTION_VIEW_USER = lib_graphql_index.graphql(`
@@ -97,7 +98,7 @@ function createInfiniteHomeSelectionQuery(id) {
     organizationCursor: null
   });
   const enabled = () => typeof id === 'string' && id.length > 0;
-  return index$1.useInfiniteQuery(() => {
+  return index.useInfiniteQuery(() => {
     return {
       enabled: enabled(),
       queryKey: lib_queries_keys.KEYS.homeSelection(id),
@@ -170,8 +171,38 @@ function RepositoryHomeSelectionView(rawProps) {
       clearInterval(interval);
     }
   };
-  const didChangeOwner = owner => props.didChangeOwnerID(owner.id);
   const currentOwner = () => options().find(o => o.id === props.selectedOwnerID) ?? options()[0];
+  // solid-select keeps its own value, starting from `initialValue`. Remount
+  // it whenever the owner changes other than through the picker itself (e.g.,
+  // once the user's data arrives), but not after a pick, so it keeps focus.
+  let lastPickedID;
+  let [pickerVersion, setPickerVersion] = solid.createSignal(0);
+  solid.createEffect(solid.on(() => currentOwner()?.id, id => {
+    if (id !== lastPickedID) setPickerVersion(v => v + 1);
+  }, {
+    defer: true
+  }));
+  const didChangeOwner = owner => {
+    lastPickedID = owner.id;
+    props.didChangeOwnerID(owner.id);
+  };
+  // The original's `renderOwner`, used for both the options and the chosen
+  // value.
+  const formatOwner = owner => [(() => {
+    var _el$ = _tmpl$(),
+      _el$2 = _el$.firstChild,
+      _el$3 = _el$2.nextSibling;
+    web.insert(_el$3, () => owner.login);
+    solid.createRenderEffect(() => web.setAttribute(_el$2, "src", owner.avatarURL));
+    return _el$;
+  })(), solid.createComponent(solid.Show, {
+    get when() {
+      return owner.disabled && !owner.placeholder;
+    },
+    get children() {
+      return _tmpl$2();
+    }
+  })];
   solid.onMount(() => schedulePageLoad());
   let interval;
   // Once we successfully fetch the first page, schedule subsequent page loads
@@ -183,44 +214,36 @@ function RepositoryHomeSelectionView(rawProps) {
   }));
   solid.onCleanup(() => clearInterval(interval));
   return (() => {
-    var _el$ = _tmpl$(),
-      _el$2 = _el$.firstChild;
-    web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableSelect, {
-      get tabGroup() {
-        return props.tabGroup;
+    var _el$5 = _tmpl$3(),
+      _el$6 = _el$5.firstChild;
+    web.insert(_el$5, solid.createComponent(solid.Show, {
+      get when() {
+        return pickerVersion() + 1;
       },
-      get autofocus() {
-        return props.autofocusOwner;
-      },
-      "class": "github-RepositoryHome-owner",
-      isOptionDisabled: option => option.disabled,
-      get disabled() {
-        return props.isLoading;
-      },
-      optionToValue: option => option,
-      value: currentOwner,
-      onChange: didChangeOwner,
-      get children() {
-        return solid.createComponent(solid.For, {
-          get each() {
-            return options();
-          },
-          children: owner => solid.createComponent(index.Option, {
-            get option() {
-              return owner.login;
-            },
-            get children() {
-              return [(() => {
-                var _el$3 = _tmpl$2();
-                solid.createRenderEffect(() => web.setAttribute(_el$3, "src", owner.avatarURL));
-                return _el$3;
-              })(), web.memo(() => owner.login)];
-            }
-          })
-        });
-      }
-    }), _el$2);
-    web.insert(_el$, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
+      keyed: true,
+      children: _version => solid.createComponent(lib_views_tabbable.TabbableSelect, {
+        get tabGroup() {
+          return props.tabGroup;
+        },
+        get autofocus() {
+          return props.autofocusOwner;
+        },
+        "class": "github-RepositoryHome-owner",
+        get disabled() {
+          return props.isLoading;
+        },
+        get options() {
+          return options();
+        },
+        get initialValue() {
+          return currentOwner();
+        },
+        format: formatOwner,
+        isOptionDisabled: option => option.disabled,
+        onChange: didChangeOwner
+      })
+    }), _el$6);
+    web.insert(_el$5, solid.createComponent(lib_views_tabbable.TabbableTextEditor, {
       get tabGroup() {
         return props.tabGroup;
       },
@@ -232,7 +255,7 @@ function RepositoryHomeSelectionView(rawProps) {
         return props.nameBuffer;
       }
     }), null);
-    return _el$;
+    return _el$5;
   })();
 }
 

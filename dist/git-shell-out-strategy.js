@@ -1803,18 +1803,14 @@ class GitShellOutStrategy {
   } = {}) {
     let output;
     if (filePath) {
-      try {
-        output = (await this.exec(['hash-object', '-w', filePath], {
-          writeOperation: true
-        })).trim();
-      } catch (e) {
-        if (!GitError.is(e)) throw e;
-        if (e.stdErr && e.stdErr.match(/fatal: Cannot open .*: No such file or directory/)) {
-          output = null;
-        } else {
-          throw e;
-        }
+      // A missing file has no blob: callers record it as absent (e.g., a
+      // deleted file in the discard history).
+      if (this.workingDir !== null && !(await index.libExports.pathExists(path__namespace.join(this.workingDir, filePath)))) {
+        return null;
       }
+      output = (await this.exec(['hash-object', '-w', filePath], {
+        writeOperation: true
+      })).trim();
     } else if (stdin) {
       output = (await this.exec(['hash-object', '-w', '--stdin'], {
         stdin,
@@ -1861,6 +1857,10 @@ class GitShellOutStrategy {
       conflict
     };
   }
+  /**
+   * Writes a file's conflict stages to the index. A missing SHA (e.g., for a
+   * deleted side) leaves that stage out.
+   */
   async writeMergeConflictToIndex(filePath, commonBaseSha, oursSha, theirsSha) {
     const gitFilePath = lib_helpers.toGitPathSep(filePath);
     const fileMode = await this.getFileMode(filePath);

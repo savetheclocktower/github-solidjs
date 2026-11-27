@@ -54,8 +54,10 @@ const DIRECT_MATCH_PARTS = ['protocol', 'hostname', 'port', 'hash'];
  *   `{value: ['single']}`;
  * - `atomx-github-solidjs://hostname` will match with `{value: []}`.
  *
- * Protocol, username, password, or hostname may also contain capture
- * expressions: `{p}://hostname`, `foo://me:{password}@hostname`.
+ * Username, password, or hostname may also contain capture expressions:
+ * `foo://{host}`, `foo://me:{password}@hostname`. The protocol may not: WHATWG
+ * `URL` requires a scheme to start with a letter, so the constructor throws on
+ * a pattern like `{p}://hostname`.
  */
 class URIPattern {
   constructor(string = '') {

@@ -1563,7 +1563,7 @@ var C = function Client(e) {
 
 var Q = C;
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[useGithubClient]', {
   enabled: DEBUG
 });
@@ -1585,7 +1585,7 @@ function makeClientWithToken(token) {
       exchanges: [fetchExchange]
     });
   }
-  CONSOLE.warn('Returning TOKENFUL client:', token, performance.now());
+  CONSOLE.warn('Returning TOKENFUL client', performance.now());
   const client = Q({
     url: 'https://api.github.com/graphql',
     fetchOptions: {

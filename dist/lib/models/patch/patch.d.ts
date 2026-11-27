@@ -14,7 +14,7 @@ export interface AbstractPatch {
     getChangedLineCount(): number;
     containsRow(row: number): boolean;
     getMaxLineNumberWidth(): number;
-    clone(options: Partial<PatchConstructorOptions>): AbstractPatch;
+    clone(options?: Partial<PatchConstructorOptions>): AbstractPatch;
     getStartingMarkers(): Marker[];
     getEndingMarkers(): Marker[];
     buildStagePatchForLines(originalBuffer: TextBuffer, nextPatchBuffer: PatchBuffer, rowSet: Set<number>): AbstractPatch;
@@ -63,7 +63,7 @@ export default class Patch implements AbstractPatch {
     status: string | null;
     renderStatus: RenderStatus | null;
     changedLineCount: number;
-    static createNull(): NullPatch;
+    static createNull(): AbstractPatch;
     static createHiddenPatch(marker: Marker, renderStatus: RenderStatus, showFn: () => {
         patch: AbstractPatch;
         patchBuffer: PatchBuffer;
@@ -103,33 +103,5 @@ export declare class HiddenPatch extends Patch implements AbstractPatch {
     getInsertionPoint(): import("atom").Point;
     getRenderStatus(): RenderStatus;
     inspect(opts?: {}): string;
-}
-declare class NullPatch implements AbstractPatch {
-    marker: Marker;
-    constructor();
-    getStatus(): null;
-    getMarker(): Marker;
-    getRange(): Range;
-    getStartRange(): Range;
-    getHunks(): never[];
-    getChangedLineCount(): number;
-    containsRow(): boolean;
-    getMaxLineNumberWidth(): number;
-    show(): void;
-    clone(opts?: Partial<PatchConstructorOptions>): Patch | this;
-    getStartingMarkers(): never[];
-    getEndingMarkers(): never[];
-    buildStagePatchForLines(): this;
-    buildUnstagePatchForLines(): this;
-    getFirstChangeRange(): Range;
-    updateMarkers(): void;
-    toStringIn(): string;
-    inspect(opts?: {}): string;
-    isPresent(): boolean;
-    getRenderStatus(): {
-        toString(): string;
-        isVisible(): true;
-        isExpandable(): false;
-    };
 }
 export {};

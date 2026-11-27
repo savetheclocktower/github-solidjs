@@ -62,7 +62,7 @@ require('../atom/commands.js');
 require('../atom/octicon.js');
 require('../models/comment-position.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 require('../models/review-state.js');
 require('../controllers/pr-checkout-controller.js');

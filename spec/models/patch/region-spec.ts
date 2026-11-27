@@ -1,11 +1,10 @@
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
-import { Marker, TextBuffer } from 'atom';
+import { Marker, Range, TextBuffer } from 'atom';
 
 import {
   Addition,
   Deletion,
   NoNewline,
+  Region,
   Unchanged
 } from '../../../lib/models/patch/region';
 import { assert } from '../../helpers';
@@ -81,6 +80,7 @@ describe('Region', () => {
     it('throws from when() if neither "addition" nor "default" are provided', () => {
       assert.throws(
         () =>
+          // @ts-expect-error -- deliberately incomplete, to test the throw
           addition.when({
             deletion: () => 'wrong: deletion',
             unchanged: () => 'wrong: unchanged',
@@ -146,6 +146,7 @@ describe('Region', () => {
     it('throws from when() if neither "deletion" nor "default" are provided', () => {
       assert.throws(
         () =>
+          // @ts-expect-error -- deliberately incomplete, to test the throw
           deletion.when({
             addition: () => 'wrong: addition',
             unchanged: () => 'wrong: unchanged',
@@ -211,6 +212,7 @@ describe('Region', () => {
     it('throws from when() if neither "unchanged" nor "default" are provided', () => {
       assert.throws(
         () =>
+          // @ts-expect-error -- deliberately incomplete, to test the throw
           unchanged.when({
             addition: () => 'wrong: addition',
             deletion: () => 'wrong: deletion',
@@ -276,6 +278,7 @@ describe('Region', () => {
     it('throws from when() if neither "nonewline" nor "default" are provided', () => {
       assert.throws(
         () =>
+          // @ts-expect-error -- deliberately incomplete, to test the throw
           noNewline.when({
             addition: () => 'wrong: addition',
             deletion: () => 'wrong: deletion',
@@ -303,7 +306,13 @@ describe('Region', () => {
   });
 
   describe('intersectRows()', () => {
-    function assertIntersections(actual, expected) {
+    function assertIntersections(
+      actual: ReturnType<Region['intersectRows']>,
+      expected: Array<{
+        intersection: ReturnType<Range['serialize']>;
+        gap: boolean;
+      }>
+    ) {
       let serialized = actual.map(({ intersection, gap }) => ({
         intersection: intersection.serialize(),
         gap

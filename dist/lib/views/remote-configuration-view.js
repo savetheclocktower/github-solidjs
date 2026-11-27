@@ -5,7 +5,6 @@ var index = require('../../index2.js');
 var lib_views_tabbable = require('./tabbable.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
 require('atom');
 require('../../helpers.js');
@@ -28,6 +27,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 require('../atom/commands.js');
 require('../atom-environment.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<details class="github-RemoteConfiguration-details block"><main><div class="github-RemoteConfiguration-protocol block"><span class=github-RemoteConfiguration-protocolHeading>Protocol:</span><label>HTTPS</label><label>SSH</label></div><div class="github-RemoteConfiguration-sourceRemote block"><label class=input-label>Source remote name:`);
 function RemoteConfigurationView(props) {

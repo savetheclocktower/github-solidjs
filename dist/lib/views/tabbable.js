@@ -1,10 +1,10 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index6.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atom_ui_select = require('../atom/ui/select.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 require('atom');
 require('../../helpers.js');
@@ -117,7 +117,7 @@ function TabbableSummary(props) {
 // TODO: Select element.
 function TabbableSelect(props) {
   return solid.createComponent(TabbableWrapper, solid.mergeProps({
-    component: index.Select
+    component: lib_atom_ui_select
   }, props));
 }
 // function SelectElementWrapper (props) {

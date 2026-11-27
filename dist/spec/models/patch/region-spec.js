@@ -70,14 +70,12 @@ require('../../../lib/models/repository-states/destroyed.js');
 require('../../../lib/models/repository-states/empty.js');
 require('../../../lib/models/repository-states/initializing.js');
 require('../../../lib/models/repository-states/present.js');
-require('../../../lib/models/discard-history.js');
+require('../../../discard-history.js');
 require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
 
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 describe('Region', () => {
   let buffer, marker;
   beforeEach(() => {
@@ -131,7 +129,9 @@ describe('Region', () => {
     // The port throws here; the original returned `undefined`. Every caller
     // in lib/ either handles all region kinds or passes `default`.
     it('throws from when() if neither "addition" nor "default" are provided', () => {
-      spec_helpers.assert.throws(() => addition.when({
+      spec_helpers.assert.throws(() =>
+      // @ts-expect-error -- deliberately incomplete, to test the throw
+      addition.when({
         deletion: () => 'wrong: deletion',
         unchanged: () => 'wrong: unchanged',
         nonewline: () => 'wrong: nonewline'
@@ -180,7 +180,9 @@ describe('Region', () => {
     // The port throws here; the original returned `undefined`. Every caller
     // in lib/ either handles all region kinds or passes `default`.
     it('throws from when() if neither "deletion" nor "default" are provided', () => {
-      spec_helpers.assert.throws(() => deletion.when({
+      spec_helpers.assert.throws(() =>
+      // @ts-expect-error -- deliberately incomplete, to test the throw
+      deletion.when({
         addition: () => 'wrong: addition',
         unchanged: () => 'wrong: unchanged',
         nonewline: () => 'wrong: nonewline'
@@ -229,7 +231,9 @@ describe('Region', () => {
     // The port throws here; the original returned `undefined`. Every caller
     // in lib/ either handles all region kinds or passes `default`.
     it('throws from when() if neither "unchanged" nor "default" are provided', () => {
-      spec_helpers.assert.throws(() => unchanged.when({
+      spec_helpers.assert.throws(() =>
+      // @ts-expect-error -- deliberately incomplete, to test the throw
+      unchanged.when({
         addition: () => 'wrong: addition',
         deletion: () => 'wrong: deletion',
         nonewline: () => 'wrong: nonewline'
@@ -278,7 +282,9 @@ describe('Region', () => {
     // The port throws here; the original returned `undefined`. Every caller
     // in lib/ either handles all region kinds or passes `default`.
     it('throws from when() if neither "nonewline" nor "default" are provided', () => {
-      spec_helpers.assert.throws(() => noNewline.when({
+      spec_helpers.assert.throws(() =>
+      // @ts-expect-error -- deliberately incomplete, to test the throw
+      noNewline.when({
         addition: () => 'wrong: addition',
         deletion: () => 'wrong: deletion',
         unchanged: () => 'wrong: unchanged'

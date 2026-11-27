@@ -192,7 +192,7 @@ export default class State implements AbstractState {
     abortMerge(): Promise<unknown>;
     checkoutSide(_side: string, _paths: string[]): Promise<unknown>;
     mergeFile(_oursPath: string, _commonBasePath: string, _theirsPath: string, _resultPath: string): Promise<unknown>;
-    writeMergeConflictToIndex(_filePath: string, _commonBaseSha: string | null | undefined, _oursSha: string, _theirsSha: string | null | undefined): Promise<unknown>;
+    writeMergeConflictToIndex(_filePath: string, _commonBaseSha: string | null | undefined, _oursSha: string | null | undefined, _theirsSha: string | null | undefined): Promise<unknown>;
     checkout(_revision: string, _options?: {}): Promise<unknown>;
     checkoutPathsAtRevision(_paths: string[], _revision?: string): Promise<unknown>;
     undoLastCommit(): Promise<unknown>;

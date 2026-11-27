@@ -40,7 +40,7 @@ require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../atom-environment.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');

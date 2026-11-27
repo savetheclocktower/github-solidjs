@@ -3,13 +3,14 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index$1 = require('../../index6.js');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atom_ui_select = require('../atom/ui/select.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 var lib_atomEnvironment = require('../atom-environment.js');
+var lib_models_author = require('../models/author.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
@@ -33,28 +34,69 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
-require('../models/author.js');
 
-var _tmpl$2 = /*#__PURE__*/web.template(`<svg viewBox="0 0 12 7"xmlns=http://www.w3.org/2000/svg><title>Add or remove co-authors</title><path d="M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z">`),
+var _tmpl$ = /*#__PURE__*/web.template(`<span>`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<svg viewBox="0 0 12 7"xmlns=http://www.w3.org/2000/svg><title>Add or remove co-authors</title><path d="M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z">`),
   _tmpl$3 = /*#__PURE__*/web.template(`<svg width=16 height=16 viewBox="0 0 16 16"xmlns=http://www.w3.org/2000/svg><path fill-rule=evenodd>`),
   _tmpl$4 = /*#__PURE__*/web.template(`<svg width=16 height=16 viewBox="0 0 16 16"xmlns=http://www.w3.org/2000/svg><g fill-rule=evenodd><path></path><path fill-rule=nonzero>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div>`),
-  _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditorWrapper>`),
-  _tmpl$7 = /*#__PURE__*/web.template(`<button type=button class="btn github-CommitView-button github-CommitView-abortMerge is-secondary">Abort Merge`),
-  _tmpl$8 = /*#__PURE__*/web.template(`<div class=github-CommitView><div class=github-CommitView-buttonWrapper><button class="github-CommitView-commitPreview github-CommitView-button btn"></button></div><div><button></button><button class="github-CommitView-hardwrap hard-wrap-icons"></button><button class="github-CommitView-expandButton icon icon-screen-full"></button></div><footer class=github-CommitView-bar><button class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"></button><div>`);
+  _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditor-option>`),
+  _tmpl$7 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditorWrapper>`),
+  _tmpl$8 = /*#__PURE__*/web.template(`<button type=button class="btn github-CommitView-button github-CommitView-abortMerge is-secondary">Abort Merge`),
+  _tmpl$9 = /*#__PURE__*/web.template(`<div class=github-CommitView><div class=github-CommitView-buttonWrapper><button class="github-CommitView-commitPreview github-CommitView-button btn"></button></div><div><button></button><button class="github-CommitView-hardwrap hard-wrap-icons"></button><button class="github-CommitView-expandButton icon icon-screen-full"></button></div><footer class=github-CommitView-bar><button class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"></button><div>`);
 const TOOLTIP_DELAY = 200;
-class FakeKeyDownEvent extends CustomEvent {
-  constructor(kCode) {
-    super('keydown', {});
-    this.keyCode = kCode;
-  }
-}
 // Focus stops within the commit view. Their order is determined by the DOM.
 const COMMIT_PREVIEW_BUTTON = 'commit-preview-button';
 const COMMIT_EDITOR = 'commit-editor';
 const COAUTHOR_INPUT = 'coauthor-input';
 const ABORT_MERGE_BUTTON = 'abort-merge-button';
 const COMMIT_BUTTON = 'commit-button';
+function CoAuthorListItemField(props) {
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return props.value && props.value.length > 0;
+    },
+    get children() {
+      var _el$ = _tmpl$();
+      web.insert(_el$, () => props.value);
+      solid.createRenderEffect(() => web.className(_el$, `github-CommitView-coAuthorEditor-${props.fieldName}`));
+      return _el$;
+    }
+  });
+}
+function CoAuthorValue(props) {
+  let fullName = props.author.getFullName();
+  return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return (() => {
+        var _el$4 = _tmpl$();
+        web.insert(_el$4, () => props.author.getEmail());
+        return _el$4;
+      })();
+    },
+    get children() {
+      return [solid.createComponent(solid.Match, {
+        get when() {
+          return fullName && fullName.length > 0;
+        },
+        get children() {
+          var _el$2 = _tmpl$();
+          web.insert(_el$2, fullName);
+          return _el$2;
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return props.author.hasLogin();
+        },
+        get children() {
+          var _el$3 = _tmpl$();
+          web.insert(_el$3, () => props.author.getLogin());
+          return _el$3;
+        }
+      })];
+    }
+  });
+}
 function CoAuthorToggleIcon(props) {
   const classNames = index.cx('github-CommitView-coAuthorToggleIcon', {
     focused: props.focused
@@ -218,31 +260,68 @@ function CommitView(props) {
     return props.toggleExpandedCommitMessageEditor(props.messageBuffer.getText());
   };
   const abortMerge = () => props.abortMerge();
+  const matchAuthors = (authors, filterText, selectedAuthors) => {
+    let matchedAuthors = authors.filter(author => {
+      let isAlreadySelected = selectedAuthors && selectedAuthors.find(selected => selected.isEqual(author));
+      let matchesFilter = [author.getLogin(), author.getFullName(), author.getEmail()].some(field => field && field.toLowerCase().includes(filterText.toLowerCase()));
+      return !isAlreadySelected && matchesFilter;
+    });
+    matchedAuthors.push(lib_models_author.default.createNew('Add new author', filterText));
+    return matchedAuthors;
+  };
+  const handleSelectedCoAuthorsChanged = selectedCoAuthors => {
+    let newAuthor = selectedCoAuthors.find(author => author.isNew());
+    if (newAuthor) {
+      setCoAuthorInput(newAuthor.getFullName());
+      setShowCoAuthorForm(true);
+      return;
+    }
+    // The picker reports its initial value when it mounts; that isn't a
+    // change.
+    let current = props.selectedCoAuthors ?? [];
+    let unchanged = selectedCoAuthors.length === current.length && selectedCoAuthors.every((author, i) => author.isEqual(current[i]));
+    if (!unchanged) props.updateSelectedCoAuthors?.(selectedCoAuthors);
+  };
+  // The picker keeps its own selection, starting from `selectedCoAuthors`.
+  // Bumping this remounts it, so that after the new-author form closes it
+  // drops the "Add new author" placeholder and shows the parent's selection.
+  let [pickerVersion, setPickerVersion] = solid.createSignal(0);
+  const coAuthorOptions = inputValue => matchAuthors(props.mentionableUsers, inputValue, props.selectedCoAuthors ?? []);
+  const formatCoAuthor = (author, type) => type === 'value' ? solid.createComponent(CoAuthorValue, {
+    author: author
+  }) : (() => {
+    var _el$13 = _tmpl$6();
+    web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
+      fieldName: "name",
+      get value() {
+        return author.getFullName();
+      }
+    }), null);
+    web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
+      fieldName: "login",
+      get value() {
+        return author.getLogin();
+      }
+    }), null);
+    web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
+      fieldName: "email",
+      get value() {
+        return author.getEmail();
+      }
+    }), null);
+    return _el$13;
+  })();
   const submitNewCoAuthor = newAuthor => {
     props.updateSelectedCoAuthors?.(props.selectedCoAuthors ?? [], newAuthor);
     setShowCoAuthorForm(false);
+    setPickerVersion(v => v + 1);
   };
-  const cancelNewCoAuthor = () => setShowCoAuthorForm(false);
+  const cancelNewCoAuthor = () => {
+    setShowCoAuthorForm(false);
+    setPickerVersion(v => v + 1);
+  };
   let refCoAuthorSelect;
   let refCoAuthorForm;
-  const excludeCoAuthor = () => {
-    // TODO
-    // const author = refCoAuthorSelect?.getFocusedOption() ?? null;
-    {
-      return;
-    }
-  };
-  const proxyKeyCode = keyCode => {
-    return event => {
-      if (!refCoAuthorSelect) return;
-      const fakeEvent = new FakeKeyDownEvent(keyCode);
-      // TODO
-      // refCoAuthorSelect.handleKeyDown(fakeEvent);
-      if (fakeEvent.defaultPrevented) {
-        event.abortKeyBinding();
-      }
-    };
-  };
   let coAuthorToggleButtonRef;
   let hardWrapToggleButtonRef;
   let expandToggleButtonRef;
@@ -266,10 +345,10 @@ function CommitView(props) {
   const commitViewEditorClassNames = () => index.cx('github-CommitView-editor', {
     'is-expanded': props.deactivateCommitBox
   });
-  const coAuthorToggleButtonClassNames = index.cx('github-CommitView-coAuthorToggle', {
+  const coAuthorToggleButtonClassNames = () => index.cx('github-CommitView-coAuthorToggle', {
     focused: showCoAuthorInput()
   });
-  const remainingCharactersClassNames = () => index.cx('github-CommitView-remaining-characters', remainingCharactersClassName);
+  const remainingCharactersClassNames = () => index.cx('github-CommitView-remaining-characters', remainingCharactersClassName());
   const toggleHardWrap = () => {
     const currentSetting = config.get(lib_packageConfig.configKey('automaticCommitMessageWrapping'));
     config.set(lib_packageConfig.configKey('automaticCommitMessageWrapping'), !currentSetting);
@@ -304,19 +383,19 @@ function CommitView(props) {
   };
   const modKey = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
   return (() => {
-    var _el$13 = _tmpl$8(),
-      _el$14 = _el$13.firstChild,
+    var _el$14 = _tmpl$9(),
       _el$15 = _el$14.firstChild,
-      _el$16 = _el$14.nextSibling,
-      _el$17 = _el$16.firstChild,
-      _el$18 = _el$17.nextSibling,
+      _el$16 = _el$15.firstChild,
+      _el$17 = _el$15.nextSibling,
+      _el$18 = _el$17.firstChild,
       _el$19 = _el$18.nextSibling,
-      _el$21 = _el$16.nextSibling,
-      _el$23 = _el$21.firstChild,
-      _el$24 = _el$23.nextSibling;
+      _el$20 = _el$19.nextSibling,
+      _el$22 = _el$17.nextSibling,
+      _el$24 = _el$22.firstChild,
+      _el$25 = _el$24.nextSibling;
     var _ref$ = refRoot;
-    typeof _ref$ === "function" ? web.use(_ref$, _el$13) : refRoot = _el$13;
-    web.insert(_el$13, solid.createComponent(lib_atom_commands.default, {
+    typeof _ref$ === "function" ? web.use(_ref$, _el$14) : refRoot = _el$14;
+    web.insert(_el$14, solid.createComponent(lib_atom_commands.default, {
       target: "atom-workspace",
       get children() {
         return [solid.createComponent(lib_atom_commands.Command, {
@@ -336,96 +415,8 @@ function CommitView(props) {
           callback: toggleExpandedCommitMessageEditor
         })];
       }
-    }), _el$14);
-    web.insert(_el$13, solid.createComponent(lib_atom_commands.default, {
-      target: ".github-CommitView-coAuthorEditor",
-      get children() {
-        return [solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-down');
-          },
-          get callback() {
-            return proxyKeyCode(40);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-up');
-          },
-          get callback() {
-            return proxyKeyCode(38);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-enter');
-          },
-          get callback() {
-            return proxyKeyCode(13);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-tab');
-          },
-          get callback() {
-            return proxyKeyCode(9);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-backspace');
-          },
-          get callback() {
-            return proxyKeyCode(8);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-pageup');
-          },
-          get callback() {
-            return proxyKeyCode(33);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-pagedown');
-          },
-          get callback() {
-            return proxyKeyCode(34);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-end');
-          },
-          get callback() {
-            return proxyKeyCode(35);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-home');
-          },
-          get callback() {
-            return proxyKeyCode(36);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-delete');
-          },
-          get callback() {
-            return proxyKeyCode(46);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('selectbox-escape');
-          },
-          get callback() {
-            return proxyKeyCode(27);
-          }
-        }), solid.createComponent(lib_atom_commands.Command, {
-          get command() {
-            return lib_packageConfig.commandName('co-author-exclude');
-          },
-          callback: excludeCoAuthor
-        })];
-      }
-    }), _el$14);
-    web.insert(_el$13, solid.createComponent(lib_atom_commands.default, {
+    }), _el$15);
+    web.insert(_el$14, solid.createComponent(lib_atom_commands.default, {
       target: ".github-CommitView-commitPreview",
       get children() {
         return solid.createComponent(lib_atom_commands.Command, {
@@ -437,12 +428,12 @@ function CommitView(props) {
           }
         });
       }
-    }), _el$14);
-    _el$15.addEventListener("click", () => props.toggleCommitPreview());
+    }), _el$15);
+    _el$16.addEventListener("click", () => props.toggleCommitPreview());
     var _ref$2 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(COMMIT_PREVIEW_BUTTON));
-    typeof _ref$2 === "function" && web.use(_ref$2, _el$15);
-    web.insert(_el$15, () => props.commitPreviewActive ? 'Hide All Staged Changes' : 'See All Staged Changes');
-    web.insert(_el$16, solid.createComponent(lib_atom_atomTextEditor.default, {
+    typeof _ref$2 === "function" && web.use(_ref$2, _el$16);
+    web.insert(_el$16, () => props.commitPreviewActive ? 'Hide All Staged Changes' : 'See All Staged Changes');
+    web.insert(_el$17, solid.createComponent(lib_atom_atomTextEditor.default, {
       ref(r$) {
         var _ref$3 = lib_helpers.mergeRefs(setRefEditorElement, lib_focusableGroup.focusStop(COMMIT_EDITOR, {
           focus: focusEditor
@@ -460,27 +451,26 @@ function CommitView(props) {
         return props.messageBuffer;
       },
       didChangeCursorPosition: didMoveCursor
-    }), _el$17);
-    _el$17.addEventListener("click", toggleCoAuthorInput);
+    }), _el$18);
+    _el$18.addEventListener("click", toggleCoAuthorInput);
     var _ref$4 = coAuthorToggleButtonRef;
-    typeof _ref$4 === "function" ? web.use(_ref$4, _el$17) : coAuthorToggleButtonRef = _el$17;
-    web.className(_el$17, coAuthorToggleButtonClassNames);
-    web.insert(_el$17, solid.createComponent(CoAuthorToggleIcon, {
+    typeof _ref$4 === "function" ? web.use(_ref$4, _el$18) : coAuthorToggleButtonRef = _el$18;
+    web.insert(_el$18, solid.createComponent(CoAuthorToggleIcon, {
       get focused() {
         return showCoAuthorInput();
       }
     }));
-    web.insert(_el$16, solid.createComponent(lib_atom_tooltip, {
+    web.insert(_el$17, solid.createComponent(lib_atom_tooltip, {
       target: coAuthorToggleButtonRef,
       get title() {
         return `${showCoAuthorInput() ? 'Remove' : 'Add'} co-authors`;
       },
       showDelay: TOOLTIP_DELAY
-    }), _el$18);
-    _el$18.addEventListener("click", toggleHardWrap);
+    }), _el$19);
+    _el$19.addEventListener("click", toggleHardWrap);
     var _ref$5 = hardWrapToggleButtonRef;
-    typeof _ref$5 === "function" ? web.use(_ref$5, _el$18) : hardWrapToggleButtonRef = _el$18;
-    web.insert(_el$18, solid.createComponent(HardWrapIcon, {
+    typeof _ref$5 === "function" ? web.use(_ref$5, _el$19) : hardWrapToggleButtonRef = _el$19;
+    web.insert(_el$19, solid.createComponent(HardWrapIcon, {
       get hardWrap() {
         return autoWrap();
       },
@@ -488,22 +478,22 @@ function CommitView(props) {
         return isSingleLineMessage() || props.deactivateCommitBox;
       }
     }));
-    web.insert(_el$16, solid.createComponent(lib_atom_tooltip, {
+    web.insert(_el$17, solid.createComponent(lib_atom_tooltip, {
       target: hardWrapToggleButtonRef,
       "class": "github-CommitView-hardwrap-tooltip",
       title: "Toggle hard wrap on commit",
       showDelay: TOOLTIP_DELAY
-    }), _el$19);
-    _el$19.addEventListener("click", toggleExpandedCommitMessageEditor);
+    }), _el$20);
+    _el$20.addEventListener("click", toggleExpandedCommitMessageEditor);
     var _ref$6 = expandToggleButtonRef;
-    typeof _ref$6 === "function" ? web.use(_ref$6, _el$19) : expandToggleButtonRef = _el$19;
-    web.insert(_el$16, solid.createComponent(lib_atom_tooltip, {
+    typeof _ref$6 === "function" ? web.use(_ref$6, _el$20) : expandToggleButtonRef = _el$20;
+    web.insert(_el$17, solid.createComponent(lib_atom_tooltip, {
       target: expandToggleButtonRef,
       "class": "github-CommitView-expandButton-tooltip",
       title: "Expand commit message editor",
       showDelay: TOOLTIP_DELAY
     }), null);
-    web.insert(_el$13, solid.createComponent(solid.Show, {
+    web.insert(_el$14, solid.createComponent(solid.Show, {
       get when() {
         return showCoAuthorForm();
       },
@@ -520,48 +510,58 @@ function CommitView(props) {
           }
         });
       }
-    }), _el$21);
-    web.insert(_el$13, solid.createComponent(solid.Show, {
+    }), _el$22);
+    web.insert(_el$14, solid.createComponent(solid.Show, {
       get when() {
         return showCoAuthorInput();
       },
       get children() {
-        var _el$20 = _tmpl$6();
+        var _el$21 = _tmpl$7();
         var _ref$8 = lib_focusableGroup.focusStop(COAUTHOR_INPUT, {
           focus: () => refCoAuthorSelect?.focus()
         });
-        typeof _ref$8 === "function" && web.use(_ref$8, _el$20);
-        web.insert(_el$20, solid.createComponent(index$1.Select, {
-          ref(r$) {
-            var _ref$9 = refCoAuthorSelect;
-            typeof _ref$9 === "function" ? _ref$9(r$) : refCoAuthorSelect = r$;
+        typeof _ref$8 === "function" && web.use(_ref$8, _el$21);
+        web.insert(_el$21, solid.createComponent(solid.Show, {
+          get when() {
+            return pickerVersion() + 1;
           },
-          "class": "github-CommitView-coAuthorEditor input-textarea native-key-bindings",
-          placeholder: "Co-Authors",
-          get options() {
-            return props.mentionableUsers;
-          }
+          keyed: true,
+          children: _version => solid.createComponent(lib_atom_ui_select, {
+            ref(r$) {
+              var _ref$1 = refCoAuthorSelect;
+              typeof _ref$1 === "function" ? _ref$1(r$) : refCoAuthorSelect = r$;
+            },
+            multiple: true,
+            get initialValue() {
+              return props.selectedCoAuthors ?? [];
+            },
+            options: coAuthorOptions,
+            format: formatCoAuthor,
+            onChange: handleSelectedCoAuthorsChanged,
+            "class": "github-CommitView-coAuthorEditor input-textarea native-key-bindings",
+            placeholder: "Co-Authors"
+          })
         }));
-        return _el$20;
+        return _el$21;
       }
-    }), _el$21);
-    web.insert(_el$21, solid.createComponent(solid.Show, {
+    }), _el$22);
+    web.insert(_el$22, solid.createComponent(solid.Show, {
       get when() {
         return props.isMerging;
       },
       get children() {
-        var _el$22 = _tmpl$7();
-        _el$22.addEventListener("click", abortMerge);
-        var _ref$0 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON));
-        typeof _ref$0 === "function" && web.use(_ref$0, _el$22);
-        return _el$22;
+        var _el$23 = _tmpl$8();
+        _el$23.addEventListener("click", abortMerge);
+        var _ref$9 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON));
+        typeof _ref$9 === "function" && web.use(_ref$9, _el$23);
+        return _el$23;
       }
-    }), _el$23);
-    _el$23.addEventListener("click", commit);
-    var _ref$1 = lib_helpers.mergeRefs(el => commitButtonRef = el, lib_focusableGroup.focusStop(COMMIT_BUTTON));
-    typeof _ref$1 === "function" && web.use(_ref$1, _el$23);
-    web.insert(_el$23, commitButtonText);
-    web.insert(_el$21, solid.createComponent(solid.Show, {
+    }), _el$24);
+    _el$24.addEventListener("click", commit);
+    var _ref$0 = lib_helpers.mergeRefs(el => commitButtonRef = el, lib_focusableGroup.focusStop(COMMIT_BUTTON));
+    typeof _ref$0 === "function" && web.use(_ref$0, _el$24);
+    web.insert(_el$24, commitButtonText);
+    web.insert(_el$22, solid.createComponent(solid.Show, {
       get when() {
         return commitIsEnabledIfNotAmending();
       },
@@ -573,28 +573,31 @@ function CommitView(props) {
           showDelay: TOOLTIP_DELAY
         });
       }
-    }), _el$24);
-    web.insert(_el$24, remainingCharactersLabel);
+    }), _el$25);
+    web.insert(_el$25, remainingCharactersLabel);
     solid.createRenderEffect(_p$ => {
       var _v$3 = key(),
         _v$4 = !props.stagedChangesExist,
         _v$5 = commitViewEditorClassNames(),
-        _v$6 = !commitIsEnabledIfNotAmending(),
-        _v$7 = remainingCharactersClassNames();
-      _v$3 !== _p$.e && web.setAttribute(_el$13, "data-key", _p$.e = _v$3);
-      _v$4 !== _p$.t && (_el$15.disabled = _p$.t = _v$4);
-      _v$5 !== _p$.a && web.className(_el$16, _p$.a = _v$5);
-      _v$6 !== _p$.o && (_el$23.disabled = _p$.o = _v$6);
-      _v$7 !== _p$.i && web.className(_el$24, _p$.i = _v$7);
+        _v$6 = coAuthorToggleButtonClassNames(),
+        _v$7 = !commitIsEnabledIfNotAmending(),
+        _v$8 = remainingCharactersClassNames();
+      _v$3 !== _p$.e && web.setAttribute(_el$14, "data-key", _p$.e = _v$3);
+      _v$4 !== _p$.t && (_el$16.disabled = _p$.t = _v$4);
+      _v$5 !== _p$.a && web.className(_el$17, _p$.a = _v$5);
+      _v$6 !== _p$.o && web.className(_el$18, _p$.o = _v$6);
+      _v$7 !== _p$.i && (_el$24.disabled = _p$.i = _v$7);
+      _v$8 !== _p$.n && web.className(_el$25, _p$.n = _v$8);
       return _p$;
     }, {
       e: undefined,
       t: undefined,
       a: undefined,
       o: undefined,
-      i: undefined
+      i: undefined,
+      n: undefined
     });
-    return _el$13;
+    return _el$14;
   })();
 }
 

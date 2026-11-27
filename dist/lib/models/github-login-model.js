@@ -115,7 +115,7 @@ class GithubLoginModel {
         }
       }
     }
-    CONSOLE.log(`Returning SUCCESSFUL password?!?`, password);
+    CONSOLE.log(`Returning SUCCESSFUL password`);
     return password;
   }
   async setToken(account, token) {

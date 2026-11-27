@@ -26,8 +26,8 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<header class=github-DialogPrompt>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<span class="inline-block loading loading-spinner-small">`),
@@ -39,6 +39,13 @@ function DialogView(rawProps) {
     acceptEnabled: true,
     acceptText: 'Accept'
   }, rawProps);
+  // Where focus was before the dialog opened, to return to when it closes.
+  // Read during setup, before anything in the dialog takes focus (its tab
+  // group autofocuses a frame later).
+  let previouslyFocused = document.activeElement;
+  solid.onCleanup(() => {
+    if (previouslyFocused?.isConnected) previouslyFocused.focus();
+  });
   return solid.createComponent(lib_atom_panel, {
     location: "modal",
     get children() {

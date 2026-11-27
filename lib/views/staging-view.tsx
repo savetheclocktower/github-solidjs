@@ -39,7 +39,7 @@ import MergeConflictListItemView from './merge-conflict-list-item-view';
 
 const { Menu, MenuItem } = remote;
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[StagingView]', { enabled: DEBUG });
 
 const IS_WINDOWS = process.platform === 'win32';
@@ -209,7 +209,7 @@ export default function StagingView(rawProps: StagingViewProps) {
         // Detect when the selection changes because of action by the user,
         // rather than implicitly when the repo itself changes.
         if (isRepoSame && hasSelectionsPresent && selectionChanged) {
-          debouncedDidChangeSelectedItems?.();
+          debouncedDidChangeSelectedItems()();
         }
 
         let headItem = cSelection?.getHeadItem();
@@ -476,8 +476,7 @@ export default function StagingView(rawProps: StagingViewProps) {
     menu.popup({ window: remote.getCurrentWindow() });
   };
 
-  // TODO
-  let hasFocus = () => true;
+  let hasFocus = () => !!refRoot?.contains(document.activeElement);
 
   const didSelectSingleItem = async (
     selectedItem: SimpleMergeConflictItem | SimpleFilePatch,
@@ -556,12 +555,9 @@ export default function StagingView(rawProps: StagingViewProps) {
     }
 
     if (activate) {
-      let itemRoot = changedFileItem.getElement();
-      let focusRoot = itemRoot.querySelector('[tabIndex]');
-      // TODO
-      // focusRoot?.focus();
+      // Waits for the diff to render, if it hasn't yet.
+      changedFileItem.focus();
     } else {
-      // TODO: Fix.
       workspace.paneForItem(changedFileItem)?.activateItem(changedFileItem);
     }
   };
@@ -579,7 +575,7 @@ export default function StagingView(rawProps: StagingViewProps) {
         pending: true
       });
     } else {
-      notifications.addInfo('File has been deleted');
+      notifications.addInfo('File has been deleted.');
       return null;
     }
   };
@@ -598,7 +594,7 @@ export default function StagingView(rawProps: StagingViewProps) {
     event: MouseEvent,
     item: SimpleMergeConflictItem | SimpleFilePatch
   ) => {
-    if (event.ctrlKey && IS_WINDOWS) return; // Open context menu instead.
+    if (event.ctrlKey && !IS_WINDOWS) return; // Open context menu instead.
     if (event.button !== 0) return;
 
     setMouseSelectionInProgress(true);

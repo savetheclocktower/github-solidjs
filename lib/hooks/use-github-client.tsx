@@ -22,7 +22,7 @@ import { Token } from '../models/github-login-model';
 import Console from '../utils/console';
 import { QueryError, UnknownQueryError } from '../views/query-error-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[useGithubClient]', { enabled: DEBUG });
 
 type GraphQLClient = Client;
@@ -51,7 +51,7 @@ function makeClientWithToken(token: string | null) {
       exchanges: [fetchExchange]
     });
   }
-  CONSOLE.warn('Returning TOKENFUL client:', token, performance.now());
+  CONSOLE.warn('Returning TOKENFUL client', performance.now());
   const client = createClient({
     url: 'https://api.github.com/graphql',
     fetchOptions: {

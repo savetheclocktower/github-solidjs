@@ -3,7 +3,7 @@ import { Diff } from 'what-the-diff';
 import {
   diffPositionToFilePosition,
   translateLinesGivenDiff
-} from 'whats-my-line';
+} from '@pulsar-edit/whats-my-line';
 
 import File from './patch/file';
 import FilePatch from './patch/file-patch';

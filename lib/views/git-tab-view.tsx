@@ -84,7 +84,7 @@ interface GitTabViewProps {
     filePaths: string[],
     stageStatus: 'staged' | 'unstaged'
   ): Promise<void>;
-  discardWorkDirChangesForPaths(filePaths: string[]): Promise<void>;
+  discardWorkDirChangesForPaths(filePaths: string[]): Promise<unknown>;
   openFiles(filePaths: string[], repository: Repository): Promise<object[]>;
   changeWorkingDirectory(newWorkDir: string): Promise<void>;
   contextLocked: boolean;

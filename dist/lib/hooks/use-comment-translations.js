@@ -4,7 +4,7 @@ var solid = require('../../solid.js');
 var lib_models_commentPosition = require('../models/comment-position.js');
 var lib_helpers = require('../../helpers.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 require('atom');
 require('../../index.js');

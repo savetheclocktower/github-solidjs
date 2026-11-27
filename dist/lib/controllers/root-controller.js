@@ -3,7 +3,6 @@
 var web = require('../../web.js');
 var index = require('../../index.js');
 var index$1 = require('../../index4.js');
-var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_paneItemHost = require('../atom/pane-item-host.js');
@@ -12,7 +11,6 @@ var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_containers_commentDecorationsContainer = require('../containers/comment-decorations-container.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
@@ -36,6 +34,7 @@ var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
+var lib_controllers_discardActions = require('./discard-actions.js');
 var lib_controllers_dialogsController = require('./dialogs-controller.js');
 var lib_controllers_repositoryConflictController = require('./repository-conflict-controller.js');
 var lib_controllers_statusBarTileController = require('./status-bar-tile-controller.js');
@@ -45,6 +44,7 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('path');
 require('../../event-kit.js');
 require('../models/conflicts/banner.js');
 require('../models/conflicts/marker-tools.js');
@@ -67,7 +67,7 @@ require('../../index2.js');
 require('../../marker.js');
 require('../models/comment-position.js');
 require('crypto');
-require('whats-my-line');
+require('@pulsar-edit/whats-my-line');
 require('../models/patch/file.js');
 require('./comment-gutter-decoration-controller.js');
 require('../graphql/index.js');
@@ -106,21 +106,25 @@ require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
 require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
+require('os');
+require('events');
+require('../models/author.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
+require('../containers/changed-file-container.js');
+require('./changed-file-controller.js');
+require('./multi-file-patch-controller.js');
+require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('dugite');
-require('os');
 require('what-the-status');
 require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
-require('events');
-require('../atom/uri-pattern.js');
-require('url');
-require('../items/file-patch-pane-item.js');
-require('../atom/base-pane-item.js');
-require('../models/author.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -128,9 +132,6 @@ require('../models/operation-states.js');
 require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
-require('../containers/changed-file-container.js');
-require('./changed-file-controller.js');
-require('./multi-file-patch-controller.js');
 require('../views/multi-file-patch-view.js');
 require('../hooks/use-config.js');
 require('../views/file-patch-header-view.js');
@@ -148,7 +149,7 @@ require('../containers/commit-preview-container.js');
 require('./commit-preview-controller.js');
 require('../focusable-group.js');
 require('../views/commit-view.js');
-require('../../index6.js');
+require('../atom/ui/select.js');
 require('../views/co-author-form.js');
 require('../views/recent-commits-view.js');
 require('../views/time-ago.js');
@@ -216,7 +217,7 @@ require('../models/repository-states/destroyed.js');
 require('../models/repository-states/empty.js');
 require('../models/repository-states/initializing.js');
 require('../models/repository-states/present.js');
-require('../models/discard-history.js');
+require('../../discard-history.js');
 require('../models/discard-history-stores.js');
 require('../models/workspace-change-observer.js');
 require('../models/event-logger.js');
@@ -231,6 +232,7 @@ require('../views/issueish-badge.js');
 require('../views/timeline-items/issue-comment-view.js');
 require('../periodic-refresher.js');
 require('../views/pr-detail-view.js');
+require('../../tabs.js');
 require('./pr-checkout-controller.js');
 require('../models/enableable-operation.js');
 require('./pr-timeline-controller.js');
@@ -286,25 +288,6 @@ require('../views/branch-view.js');
 require('../views/changed-files-count-view.js');
 require('../views/github-tile-view.js');
 require('../views/push-pull-view.js');
-
-function _interopNamespaceDefault(e) {
-    var n = Object.create(null);
-    if (e) {
-        Object.keys(e).forEach(function (k) {
-            if (k !== 'default') {
-                var d = Object.getOwnPropertyDescriptor(e, k);
-                Object.defineProperty(n, k, d.get ? d : {
-                    enumerable: true,
-                    get: function () { return e[k]; }
-                });
-            }
-        });
-    }
-    n.default = e;
-    return Object.freeze(n);
-}
-
-var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`);
 const DEBUG = true;
@@ -569,167 +552,17 @@ function RootController(props) {
   const viewStagedChangesForCurrentFile = () => {
     return viewChangesForCurrentFile('staged');
   };
-  const openFiles = (filePaths, repository = props.repository) => {
-    const workdirPath = repository.getWorkingDirectoryPath();
-    if (!workdirPath) throw new Error('No workdir');
-    const promises = filePaths.map(filePath => {
-      const absolutePath = path__namespace.join(workdirPath, filePath);
-      return workspace.open(absolutePath, {
-        pending: filePaths.length === 1
-      });
-    });
-    return Promise.all(promises);
-  };
-  const getUnsavedFiles = (filePaths, workdirPath) => {
-    const isModifiedByPath = new Map();
-    workspace.getTextEditors().forEach(editor => {
-      isModifiedByPath.set(editor.getPath(), editor.isModified());
-    });
-    return filePaths.filter(filePath => {
-      const absFilePath = path__namespace.join(workdirPath, filePath);
-      return isModifiedByPath.get(absFilePath);
-    });
-  };
-  const ensureNoUnsavedFiles = (filePaths, message, workdirPath) => {
-    if (!workdirPath) return true;
-    const unsavedFiles = getUnsavedFiles(filePaths, workdirPath).map(filePath => `\`${filePath}\``).join('<br>');
-    if (unsavedFiles.length) {
-      notifications.addError(message, {
-        description: `You have unsaved changes in:<br>${unsavedFiles}.`,
-        dismissable: true
-      });
-      return false;
-    } else {
-      return true;
-    }
-  };
-  const discardWorkDirChangesForPaths = async filePaths => {
-    const repo = props.repository;
-    await repo.storeBeforeAndAfterBlobs(filePaths, () => ensureNoUnsavedFiles(filePaths, 'Cannot discard changes in selected files.', repo.getWorkingDirectoryPath()), () => repo.discardWorkDirChangesForPaths(filePaths));
-  };
-  const discardLines = async (multiFilePatch, lines, repository = props.repository) => {
-    // For now we only support discarding rows for `MultiFilePatch`es that
-    // contain a single file patch.
-    //
-    // The only way to access this method from the UI is to be in a
-    // `ChangedFileItem`, which has only a single file patch.
-    if (multiFilePatch.getFilePatches().length !== 1) {
-      return Promise.resolve(null);
-    }
-    const filePath = multiFilePatch.getFilePatches()[0].getPath();
-    if (!filePath) {
-      throw new Error('Invalid file path');
-    }
-    const destructiveAction = async () => {
-      const discardFilePatch = multiFilePatch.getUnstagePatchForLines(lines);
-      await repository.applyPatchToWorkdir(discardFilePatch);
-    };
-    return await repository.storeBeforeAndAfterBlobs([filePath], () => ensureNoUnsavedFiles([filePath], 'Cannot discard lines.', repository.getWorkingDirectoryPath()), destructiveAction, filePath);
-  };
-  const getFilePathsForLastDiscard = (partialDiscardFilePath = null) => {
-    if (partialDiscardFilePath) {
-      const lastSnapshot = props.repository.getLastHistorySnapshots(partialDiscardFilePath);
-      if (!lastSnapshot) return [];
-      return [lastSnapshot.filePath];
-    } else {
-      const lastSnapshots = props.repository.getLastHistorySnapshots(null);
-      return lastSnapshots.map(snapshot => snapshot.filePath);
-    }
-  };
-  const undoLastDiscard = async (partialDiscardFilePath = null, repository = props.repository) => {
-    const filePaths = getFilePathsForLastDiscard(partialDiscardFilePath);
-    try {
-      const workdir = repository.getWorkingDirectoryPath();
-      const results = await repository.restoreLastDiscardInTempFiles(() => ensureNoUnsavedFiles(filePaths, 'Cannot undo last discard.', workdir), partialDiscardFilePath);
-      if (results.length === 0) return;
-      await proceedOrPromptBasedOnResults(results, partialDiscardFilePath);
-    } catch (e) {
-      if (!lib_compositeGitStrategy.GitError.is(e)) {
-        console.error(e);
-        return;
-      }
-      if (e.stdErr.match(/fatal: Not a valid object name/)) {
-        cleanUpHistoryForFilePaths(filePaths, partialDiscardFilePath);
-      } else {
-        console.error(e);
-      }
-    }
-  };
-  const proceedOrPromptBasedOnResults = async (results, partialDiscardFilePath = null) => {
-    const conflicts = results.filter(({
-      conflict
-    }) => conflict);
-    if (conflicts.length === 0) {
-      await proceedWithLastDiscardUndo(results, partialDiscardFilePath);
-    } else {
-      await promptAboutConflicts(results, conflicts, partialDiscardFilePath);
-    }
-  };
-  const promptAboutConflicts = async (results, conflicts, partialDiscardFilePath = null) => {
-    const conflictedFiles = conflicts.map(({
-      filePath
-    }) => `\t${filePath}`).join('\n');
-    const choice = confirm({
-      message: 'Undoing will result in conflicts...',
-      detailedMessage: `for the following files:\n${conflictedFiles}\n` + 'Would you like to apply the changes with merge conflict markers, ' + 'or open the text with merge conflict markers in a new file?',
-      buttons: ['Merge with conflict markers', 'Open in new file', 'Cancel']
-    });
-    // @ts-ignore Update @pulsar-edit/types
-    if (choice === 0) {
-      await proceedWithLastDiscardUndo(results, partialDiscardFilePath);
-      // @ts-ignore Update @pulsar-edit/types
-    } else if (choice === 1) {
-      await openConflictsInNewEditors(conflicts.map(({
-        resultPath
-      }) => resultPath));
-    }
-  };
-  const cleanUpHistoryForFilePaths = (filePaths, partialDiscardFilePath = null) => {
-    props.repository.clearDiscardHistory(partialDiscardFilePath);
-    const filePathsStr = filePaths.map(filePath => `\`${filePath}\``).join('<br>');
-    notifications.addError('Discard history has expired.', {
-      description: `Cannot undo discard for<br>${filePathsStr}<br>Stale discard history has been deleted.`,
-      dismissable: true
-    });
-  };
-  const proceedWithLastDiscardUndo = async (results, partialDiscardFilePath = null) => {
-    const repo = props.repository;
-    const promises = results.map(async result => {
-      const {
-        filePath,
-        resultPath,
-        deleted,
-        conflict,
-        theirsSha,
-        commonBaseSha,
-        currentSha
-      } = result;
-      const workdirPath = repo.getWorkingDirectoryPath();
-      if (!workdirPath) {
-        return Promise.reject(new Error('Could not get workdir path'));
-      }
-      const absFilePath = path__namespace.join(workdirPath, filePath);
-      if (deleted && resultPath === null) {
-        await index.libExports.remove(absFilePath);
-      } else {
-        await index.libExports.copy(resultPath, absFilePath);
-      }
-      if (!currentSha) {
-        throw new Error('Missing currentSha');
-      }
-      if (conflict) {
-        await repo.writeMergeConflictToIndex(filePath, commonBaseSha, currentSha, theirsSha);
-      }
-    });
-    await Promise.all(promises);
-    await repo.popDiscardHistory(partialDiscardFilePath);
-  };
-  const openConflictsInNewEditors = async resultPaths => {
-    const editorPromises = resultPaths.map(resultPath => {
-      return workspace.open(resultPath);
-    });
-    return await Promise.all(editorPromises);
-  };
+  const {
+    openFiles,
+    discardWorkDirChangesForPaths,
+    discardLines,
+    undoLastDiscard
+  } = lib_controllers_discardActions.createDiscardActions({
+    repository: () => props.repository,
+    workspace,
+    notifications,
+    confirm
+  });
   /**
    * Asynchronously count the conflict markers present in the file specified by
    * the full path.

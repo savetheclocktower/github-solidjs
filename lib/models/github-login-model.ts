@@ -168,7 +168,7 @@ export default class GithubLoginModel {
       }
     }
 
-    CONSOLE.log(`Returning SUCCESSFUL password?!?`, password);
+    CONSOLE.log(`Returning SUCCESSFUL password`);
     return password;
   }
 

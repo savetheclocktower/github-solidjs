@@ -30,7 +30,7 @@ export interface GitTabItemViewProps {
     filePaths: string[],
     repository?: Repository
   ) => Promise<object[]>;
-  discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<void>;
+  discardWorkDirChangesForPaths: (filePaths: string[]) => Promise<unknown>;
   undoLastDiscard: (
     partialDiscardFilePath?: string | null,
     repository?: Repository

@@ -29,8 +29,8 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class=github-DialogLabel>Initialize git repository in directory`);
 function InitDialog(props) {

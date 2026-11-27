@@ -401,7 +401,7 @@ export default class State implements AbstractState {
   writeMergeConflictToIndex(
     _filePath: string,
     _commonBaseSha: string | null | undefined,
-    _oursSha: string,
+    _oursSha: string | null | undefined,
     _theirsSha: string | null | undefined
   ) {
     return unsupportedOperationPromise(this, 'writeMergeConflictToIndex');

@@ -22,7 +22,7 @@ export interface AbstractPatch {
   getChangedLineCount(): number;
   containsRow(row: number): boolean;
   getMaxLineNumberWidth(): number;
-  clone(options: Partial<PatchConstructorOptions>): AbstractPatch;
+  clone(options?: Partial<PatchConstructorOptions>): AbstractPatch;
   getStartingMarkers(): Marker[];
   getEndingMarkers(): Marker[];
   buildStagePatchForLines(
@@ -123,7 +123,7 @@ export default class Patch implements AbstractPatch {
 
   changedLineCount: number;
 
-  static createNull() {
+  static createNull(): AbstractPatch {
     return new NullPatch();
   }
 

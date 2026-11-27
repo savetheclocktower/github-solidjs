@@ -1,5 +1,5 @@
 import { Diff } from 'what-the-diff';
-import { diffPositionToFilePosition, translateLinesGivenDiff } from 'whats-my-line';
+import { diffPositionToFilePosition, translateLinesGivenDiff } from '@pulsar-edit/whats-my-line';
 import FilePatch from './patch/file-patch';
 /** Where one file's review comments land. */
 export interface CommentTranslationBundle {

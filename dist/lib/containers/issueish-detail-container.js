@@ -67,6 +67,7 @@ require('./issueish-tooltip-container.js');
 require('../items/user-mention-tooltip-item.js');
 require('../periodic-refresher.js');
 require('../views/pr-detail-view.js');
+require('../../tabs.js');
 require('../controllers/pr-checkout-controller.js');
 require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');

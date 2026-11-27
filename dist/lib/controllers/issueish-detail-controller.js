@@ -67,6 +67,7 @@ require('../containers/issueish-tooltip-container.js');
 require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../periodic-refresher.js');
+require('../../tabs.js');
 require('./pr-timeline-controller.js');
 require('../views/timeline-items/commit-comment-thread-view.js');
 require('../views/timeline-items/commit-comment-view.js');

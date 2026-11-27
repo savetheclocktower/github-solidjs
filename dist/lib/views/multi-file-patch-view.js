@@ -167,6 +167,19 @@ function MultiFilePatchView(rawProps) {
   let lastScrollTop = null;
   let lastScrollLeft = null;
   let lastSelectionIndex = null;
+  // Once the parent has re-rendered in response to a selection change, forget
+  // the pending mode we were keeping track of. Wait until the current editor
+  // operation is over: one `setSelectedBufferRanges` call reports once per
+  // selection, and the parent re-renders after the first. (React batched the
+  // original's re-render until afterward.) Declared before the initial
+  // selection below, so that its report clears the mode too.
+  solid.createEffect(solid.on(() => props.selectedRows, () => {
+    queueMicrotask(() => {
+      nextSelectionMode = null;
+    });
+  }, {
+    defer: true
+  }));
   solid.onMount(() => {
     window.addEventListener('mouseup', didMouseUp);
     const editor = refEditor();
@@ -189,13 +202,6 @@ function MultiFilePatchView(rawProps) {
   solid.onCleanup(() => {
     window.removeEventListener('mouseup', didMouseUp);
   });
-  // Once the parent has re-rendered in response to a selection change, forget
-  // the pending mode we were keeping track of.
-  solid.createEffect(solid.on(() => props.selectedRows, () => {
-    nextSelectionMode = null;
-  }, {
-    defer: true
-  }));
   const handleWillUpdatePatch = () => {
     const editor = refEditor();
     if (!editor) return;
@@ -400,9 +406,6 @@ function MultiFilePatchView(rawProps) {
             nudged = [range.end.row + 1, 0];
           }
           newRanges.push([nudged, selectionRange.end]);
-        }
-        if (newRanges.length !== 2) {
-          throw new Error('Invalid!');
         }
         if (newRanges.length > 0) {
           selection.setBufferRange(newRanges[0]);
@@ -649,7 +652,7 @@ function MultiFilePatchView(rawProps) {
     return props.multiFilePatch.getHunkAt(prevRow);
   };
   const getHunkAfter = hunk => {
-    let nextRow = hunk.getRange().start.row + 1;
+    let nextRow = hunk.getRange().end.row + 1;
     return props.multiFilePatch.getHunkAt(nextRow);
   };
   const isChangeRow = bufferRow => {

@@ -65,7 +65,7 @@ require('./remote-set.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
-require('./discard-history.js');
+require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./workspace-change-observer.js');
 require('./event-logger.js');

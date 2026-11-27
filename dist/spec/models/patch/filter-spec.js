@@ -71,14 +71,12 @@ require('../../../lib/models/repository-states/destroyed.js');
 require('../../../lib/models/repository-states/empty.js');
 require('../../../lib/models/repository-states/initializing.js');
 require('../../../lib/models/repository-states/present.js');
-require('../../../lib/models/discard-history.js');
+require('../../../discard-history.js');
 require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
 
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 describe('patch filter', () => {
   it('passes through small patches as-is', () => {
     let original = new PatchBuilder().addSmallPatch('path-a.txt').addSmallPatch('path-b.txt').toString();

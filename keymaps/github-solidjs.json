@@ -101,24 +101,6 @@
     "enter": "core:confirm"
   },
 
-  "body .github-TabbableWrapper": {
-    "down": "github-solidjs:selectbox-down",
-    "up": "github-solidjs:selectbox-up",
-    "enter": "github-solidjs:selectbox-enter",
-    "tab": "github-solidjs:selectbox-tab",
-    "backspace": "github-solidjs:selectbox-backspace",
-    "pageup": "github-solidjs:selectbox-pageup",
-    "pagedown": "github-solidjs:selectbox-pagedown",
-    "end": "github-solidjs:selectbox-end",
-    "home": "github-solidjs:selectbox-home",
-    "delete": "github-solidjs:selectbox-delete",
-    "escape": "github-solidjs:selectbox-escape"
-  },
-
-  "body .github-CommitView-coAuthorEditor": {
-    "shift-backspace": "github-solidjs:co-author-exclude"
-  },
-
   ".github-Reviews": {
     "cmdorctrl-=": "github-solidjs:more-context",
     "cmdorctrl--": "github-solidjs:less-context"

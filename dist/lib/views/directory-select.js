@@ -5,7 +5,6 @@ var remote = require('@electron/remote');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_views_tabbable = require('./tabbable.js');
-require('../../index6.js');
 require('../atom/atom-text-editor.js');
 require('atom');
 require('../../helpers.js');
@@ -28,6 +27,7 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../atom/commands.js');
+require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-Dialog-row>`);
 const {

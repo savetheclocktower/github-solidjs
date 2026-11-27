@@ -1,7 +1,7 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index7.js');
+var index = require('../../index6.js');
 var lib_views_actionableReviewView = require('../../lib/views/actionable-review-view.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
@@ -76,7 +76,7 @@ require('../../lib/models/repository-states/destroyed.js');
 require('../../lib/models/repository-states/empty.js');
 require('../../lib/models/repository-states/initializing.js');
 require('../../lib/models/repository-states/present.js');
-require('../../lib/models/discard-history.js');
+require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');

@@ -1,5 +1,3 @@
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 import { filter, MAX_PATCH_CHARS } from '../../../lib/models/patch/filter';
 import { assert } from '../../helpers';
 
@@ -30,11 +28,9 @@ describe('patch filter', () => {
 });
 
 class PatchBuilder {
-  constructor() {
-    this.text = '';
-  }
+  text = '';
 
-  addSmallPatch(fileName) {
+  addSmallPatch(fileName: string) {
     this.text += `diff --git a/${fileName} b/${fileName}\n`;
     this.text += '+aaaa\n';
     this.text += '+bbbb\n';
@@ -44,7 +40,7 @@ class PatchBuilder {
     return this;
   }
 
-  addLargePatch(fileName) {
+  addLargePatch(fileName: string) {
     this.text += `diff --git a/${fileName} b/${fileName}\n`;
     let line = '+yyyy\n';
     let totalSize = 0;

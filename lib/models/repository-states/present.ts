@@ -423,9 +423,9 @@ export default class Present extends State {
 
   writeMergeConflictToIndex(
     filePath: string,
-    commonBaseSha: string,
-    oursSha: string,
-    theirsSha: string
+    commonBaseSha: string | null | undefined,
+    oursSha: string | null | undefined,
+    theirsSha: string | null | undefined
   ) {
     return this.invalidate(
       () => [

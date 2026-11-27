@@ -48,7 +48,7 @@ const {
   Menu,
   MenuItem
 } = remote;
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[StagingView]', {
   enabled: DEBUG
 });
@@ -98,6 +98,7 @@ function StagingView(rawProps) {
   });
   let [selection, setSelection] = solid.createSignal(initialSelection);
   let [mouseSelectionInProgress, setMouseSelectionInProgress] = solid.createSignal(false);
+  let refRoot;
   const didChangeSelectedItems = (openNew = false) => {
     let sel = selection();
     if (!sel) return;
@@ -126,7 +127,7 @@ function StagingView(rawProps) {
     // Detect when the selection changes because of action by the user,
     // rather than implicitly when the repo itself changes.
     if (isRepoSame && hasSelectionsPresent && selectionChanged) {
-      debouncedDidChangeSelectedItems?.();
+      debouncedDidChangeSelectedItems()();
     }
     let headItem = cSelection?.getHeadItem();
     if (headItem) {
@@ -279,7 +280,9 @@ function StagingView(rawProps) {
       window: remote.getCurrentWindow()
     });
   };
+  let hasFocus = () => !!refRoot?.contains(document.activeElement);
   const didSelectSingleItem = async (selectedItem, openNew = false) => {
+    if (!hasFocus()) return;
     let sel = selection();
     if (!sel) return;
     if (sel.getActiveListKey() === 'conflicts') {
@@ -335,12 +338,9 @@ function StagingView(rawProps) {
       throw new Error(`Expected a ChangedFileItem for URI: ${uri}`);
     }
     if (activate) {
-      let itemRoot = changedFileItem.getElement();
-      itemRoot.querySelector('[tabIndex]');
-      // TODO
-      // focusRoot?.focus();
+      // Waits for the diff to render, if it hasn't yet.
+      changedFileItem.focus();
     } else {
-      // TODO: Fix.
       workspace.paneForItem(changedFileItem)?.activateItem(changedFileItem);
     }
   };
@@ -356,7 +356,7 @@ function StagingView(rawProps) {
         pending: true
       });
     } else {
-      notifications.addInfo('File has been deleted');
+      notifications.addInfo('File has been deleted.');
       return null;
     }
   };
@@ -367,7 +367,7 @@ function StagingView(rawProps) {
     return props.attemptFileStageOperation([item.filePath], listKey);
   };
   const mousedownOnItem = (event, item) => {
-    if (event.ctrlKey && IS_WINDOWS) return; // Open context menu instead.
+    if (event.ctrlKey && !IS_WINDOWS) return; // Open context menu instead.
     if (event.button !== 0) return;
     setMouseSelectionInProgress(true);
     let isAdditionOrSubtraction = event.metaKey || IS_WINDOWS && event.ctrlKey;
@@ -632,7 +632,7 @@ function StagingView(rawProps) {
         _el$18 = _el$17.nextSibling,
         _el$19 = _el$18.nextSibling,
         _el$20 = _el$16.nextSibling;
-      var _ref$ = lib_helpers.mergeRefs(el => el, stagingFocusStop);
+      var _ref$ = lib_helpers.mergeRefs(el => refRoot = el, stagingFocusStop);
       typeof _ref$ === "function" && web.use(_ref$, _el$2);
       web.insert(_el$2, solid.createComponent(lib_atom_commands.default, {
         target: ".github-StagingView",

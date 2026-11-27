@@ -70,14 +70,12 @@ require('../../../lib/models/repository-states/destroyed.js');
 require('../../../lib/models/repository-states/empty.js');
 require('../../../lib/models/repository-states/initializing.js');
 require('../../../lib/models/repository-states/present.js');
-require('../../../lib/models/discard-history.js');
+require('../../../discard-history.js');
 require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
 
-// @ts-nocheck -- Ported mechanically from the original package's JS spec;
-// not yet typed. See the spec-porting notes (TODO: type this file).
 describe('Patch', () => {
   it('has some standard accessors', () => {
     let buffer = new atom.TextBuffer({
@@ -145,15 +143,13 @@ describe('Patch', () => {
     let p0 = new lib_models_patch_patch.default({
       status: 'modified',
       hunks,
-      buffer,
-      layers
+      marker: markRange(layers.patch, 0, 15)
     });
     spec_helpers.assert.strictEqual(p0.getMaxLineNumberWidth(), 3);
     let p1 = new lib_models_patch_patch.default({
       status: 'deleted',
       hunks: [],
-      buffer,
-      layers
+      marker: markRange(layers.patch, 0)
     });
     spec_helpers.assert.strictEqual(p1.getMaxLineNumberWidth(), 0);
   });
@@ -180,7 +176,7 @@ describe('Patch', () => {
     spec_helpers.assert.strictEqual(dup1.getStatus(), 'added');
     spec_helpers.assert.deepEqual(dup1.getHunks(), []);
     spec_helpers.assert.strictEqual(dup0.getMarker(), marker);
-    let hunks = [new lib_models_patch_hunk({
+    let hunks = [partialHunk({
       regions: []
     })];
     let dup2 = original.clone({
@@ -216,7 +212,7 @@ describe('Patch', () => {
     spec_helpers.assert.strictEqual(dup0.getStatus(), 'added');
     spec_helpers.assert.deepEqual(dup0.getHunks(), []);
     spec_helpers.assert.deepEqual(dup0.getMarker().getRange().serialize(), [[0, 0], [0, 0]]);
-    let hunks = [new lib_models_patch_hunk({
+    let hunks = [partialHunk({
       regions: []
     })];
     let dup1 = nullPatch.clone({
@@ -487,7 +483,7 @@ describe('Patch', () => {
         text: '0000\n0001\n0002\n'
       });
       let layers = buildLayers(buffer);
-      let hunks = [new lib_models_patch_hunk({
+      let hunks = [partialHunk({
         oldStartRow: 1,
         oldRowCount: 3,
         newStartRow: 1,
@@ -506,7 +502,7 @@ describe('Patch', () => {
     });
     it('returns a nullPatch as a nullPatch', () => {
       let nullPatch = lib_models_patch_patch.default.createNull();
-      spec_helpers.assert.strictEqual(nullPatch.buildStagePatchForLines(new Set([1, 2, 3])), nullPatch);
+      spec_helpers.assert.strictEqual(nullPatch.buildStagePatchForLines(new atom.TextBuffer(), new lib_models_patch_patchBuffer(), new Set([1, 2, 3])), nullPatch);
     });
   });
   describe('unstage patch generation', () => {
@@ -670,7 +666,7 @@ describe('Patch', () => {
         text: '0000\n0001\n0002\n'
       });
       let layers = buildLayers(buffer);
-      let hunks = [new lib_models_patch_hunk({
+      let hunks = [partialHunk({
         oldStartRow: 1,
         oldRowCount: 0,
         newStartRow: 1,
@@ -707,7 +703,7 @@ describe('Patch', () => {
         text: '0000\n0001\n0002\n'
       });
       let layers = buildLayers(buffer);
-      let hunks = [new lib_models_patch_hunk({
+      let hunks = [partialHunk({
         oldStartRow: 1,
         oldRowCount: 0,
         newStartRow: 1,
@@ -729,7 +725,7 @@ describe('Patch', () => {
         text: '0000\n0001\n0002\n'
       });
       let layers = buildLayers(buffer);
-      let hunks = [new lib_models_patch_hunk({
+      let hunks = [partialHunk({
         oldStartRow: 1,
         oldRowCount: 0,
         newStartRow: 1,
@@ -748,7 +744,7 @@ describe('Patch', () => {
     });
     it('returns a nullPatch as a nullPatch', () => {
       let nullPatch = lib_models_patch_patch.default.createNull();
-      spec_helpers.assert.strictEqual(nullPatch.buildUnstagePatchForLines(new Set([1, 2, 3])), nullPatch);
+      spec_helpers.assert.strictEqual(nullPatch.buildUnstagePatchForLines(new atom.TextBuffer(), new lib_models_patch_patchBuffer(), new Set([1, 2, 3])), nullPatch);
     });
   });
   describe('getFirstChangeRange', () => {
@@ -763,7 +759,7 @@ describe('Patch', () => {
         text: ''
       });
       let layers = buildLayers(buffer);
-      let hunks = [new lib_models_patch_hunk({
+      let hunks = [partialHunk({
         oldStartRow: 1,
         oldRowCount: 0,
         newStartRow: 1,
@@ -855,7 +851,7 @@ describe('Patch', () => {
     spec_helpers.assert.isFalse(nullPatch.containsRow(0));
     spec_helpers.assert.strictEqual(nullPatch.getMaxLineNumberWidth(), 0);
     spec_helpers.assert.deepEqual(nullPatch.getFirstChangeRange().serialize(), [[0, 0], [0, 0]]);
-    spec_helpers.assert.strictEqual(nullPatch.toStringIn(), '');
+    spec_helpers.assert.strictEqual(nullPatch.toStringIn(new atom.TextBuffer()), '');
     spec_helpers.assert.isFalse(nullPatch.isPresent());
     spec_helpers.assert.lengthOf(nullPatch.getStartingMarkers(), 0);
     spec_helpers.assert.lengthOf(nullPatch.getEndingMarkers(), 0);
@@ -890,6 +886,13 @@ function buildLayers(buffer) {
 }
 function markRange(buffer, start, end = start) {
   return buffer.markRange([[start, 0], [end, Infinity]]);
+}
+/**
+ * A hunk built from only the fields a test cares about; real callers (the
+ * patch builder) always supply them all.
+ */
+function partialHunk(options) {
+  return new lib_models_patch_hunk(options);
 }
 function buildPatchFixture() {
   let buffer = buildBuffer(26, true);

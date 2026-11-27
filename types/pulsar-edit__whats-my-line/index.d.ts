@@ -9,7 +9,7 @@ type DiffInput = string | import('what-the-diff').Diff;
  * This module contains two utility methods to help translate between diff row
  * numbering and buffer numbering.
  */
-declare module 'whats-my-line' {
+declare module '@pulsar-edit/whats-my-line' {
   type TranslatedLineSpec = {
     newPosition: number;
     invalidated: boolean;

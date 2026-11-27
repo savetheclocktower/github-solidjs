@@ -38,7 +38,7 @@ export default class WorkdirContextPool {
      *
      * Returns a null context if zero or more than one contexts match.
      */
-    getMatchingContext(host: string, owner: string, repo: string): Promise<WorkdirContext | null>;
+    getMatchingContext(host: string, owner: string, repo: string): Promise<WorkdirContext>;
     add(directory: string, options?: WorkdirContextOptions, silenceEmitter?: boolean): WorkdirContext;
     replace(directory: string, options?: WorkdirContextOptions, silenceEmitter?: boolean): void;
     remove(directory: string, silenceEmitter?: boolean): void;

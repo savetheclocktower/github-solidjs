@@ -4,6 +4,7 @@ import cx from 'classnames';
 import { onCleanup, Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
+import { TabList } from '../atom/ui/tabs';
 
 import EnableableOperation from '../models/enableable-operation';
 import { Endpoint } from '../models/endpoint';
@@ -248,7 +249,7 @@ export default function PullRequestDetailView(
             props.onTabSelected(SubTab[details.value as keyof typeof SubTab]);
           }}
         >
-          <Tabs.List class="github-tablist">
+          <TabList class="github-tablist">
             <Tabs.Trigger class="github-tab" value={SubTab[SubTab.OVERVIEW]}>
               <Octicon icon="info" class="github-tab-icon" />
               Overview
@@ -273,7 +274,7 @@ export default function PullRequestDetailView(
               Files
               <span class="github-tab-count">{pr().changedFiles}</span>
             </Tabs.Trigger>
-          </Tabs.List>
+          </TabList>
 
           {/* 'Reviews' tab to be added in the future. */}
 

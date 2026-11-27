@@ -4,16 +4,16 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { Option } from '@thisbeyond/solid-select';
 import { TextBuffer } from 'atom';
 import {
   createEffect,
   createMemo,
-  For,
+  createSignal,
   mergeProps,
   on,
   onCleanup,
-  onMount
+  onMount,
+  Show
 } from 'solid-js';
 
 import { graphql, ResultOf, VariablesOf } from '../graphql/index';
@@ -211,10 +211,48 @@ export default function RepositoryHomeSelectionView(
     }
   };
 
-  const didChangeOwner = (owner: OwnerOption) =>
-    props.didChangeOwnerID(owner.id);
   const currentOwner = () =>
     options().find((o) => o.id === props.selectedOwnerID) ?? options()[0];
+
+  // solid-select keeps its own value, starting from `initialValue`. Remount
+  // it whenever the owner changes other than through the picker itself (e.g.,
+  // once the user's data arrives), but not after a pick, so it keeps focus.
+  let lastPickedID: string | undefined;
+  let [pickerVersion, setPickerVersion] = createSignal(0);
+  createEffect(
+    on(
+      () => currentOwner()?.id,
+      (id) => {
+        if (id !== lastPickedID) setPickerVersion((v) => v + 1);
+      },
+      { defer: true }
+    )
+  );
+
+  const didChangeOwner = (owner: OwnerOption) => {
+    lastPickedID = owner.id;
+    props.didChangeOwnerID(owner.id);
+  };
+
+  // The original's `renderOwner`, used for both the options and the chosen
+  // value.
+  const formatOwner = (owner: OwnerOption) => (
+    <>
+      <div class="github-RepositoryHome-ownerOption">
+        <img
+          alt=""
+          src={owner.avatarURL}
+          class="github-RepositoryHome-ownerAvatar"
+        />
+        <span class="github-RepositoryHome-ownerName">{owner.login}</span>
+      </div>
+      <Show when={owner.disabled && !owner.placeholder}>
+        <div class="github-RepositoryHome-ownerUnwritable">
+          (insufficient permissions)
+        </div>
+      </Show>
+    </>
+  );
 
   onMount(() => schedulePageLoad());
 
@@ -235,30 +273,22 @@ export default function RepositoryHomeSelectionView(
   onCleanup(() => clearInterval(interval));
 
   return (
-    <div class="github-RepositoryName">
-      <TabbableSelect
-        tabGroup={props.tabGroup}
-        autofocus={props.autofocusOwner}
-        class="github-RepositoryHome-owner"
-        isOptionDisabled={(option: OwnerOption) => option.disabled}
-        disabled={props.isLoading}
-        optionToValue={(option: OwnerOption) => option}
-        value={currentOwner}
-        onChange={didChangeOwner}
-      >
-        <For each={options()}>
-          {(owner) => (
-            <Option option={owner.login}>
-              <img
-                alt=""
-                src={owner.avatarURL}
-                class="github-RepositoryHome-ownerAvatar"
-              />
-              {owner.login}
-            </Option>
-          )}
-        </For>
-      </TabbableSelect>
+    <div class="github-RepositoryHome">
+      <Show when={pickerVersion() + 1} keyed>
+        {(_version) => (
+          <TabbableSelect
+            tabGroup={props.tabGroup}
+            autofocus={props.autofocusOwner}
+            class="github-RepositoryHome-owner"
+            disabled={props.isLoading}
+            options={options()}
+            initialValue={currentOwner()}
+            format={formatOwner}
+            isOptionDisabled={(option: OwnerOption) => option.disabled}
+            onChange={didChangeOwner}
+          />
+        )}
+      </Show>
       <span class="github-RepositoryHome-separator">/</span>
       <TabbableTextEditor
         tabGroup={props.tabGroup}
