@@ -12,6 +12,7 @@ var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_containers_commentDecorationsContainer = require('../containers/comment-decorations-container.js');
 var lib_helpers = require('../../helpers.js');
+var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
 var lib_items_changedFileItemView = require('../items/changed-file-item-view.js');
@@ -35,6 +36,7 @@ var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
 var lib_controllers_discardActions = require('./discard-actions.js');
+var lib_controllers_tabTracker = require('./tab-tracker.js');
 var lib_controllers_dialogsController = require('./dialogs-controller.js');
 var lib_controllers_repositoryConflictController = require('./repository-conflict-controller.js');
 var lib_controllers_statusBarTileController = require('./status-bar-tile-controller.js');
@@ -73,14 +75,6 @@ require('./comment-gutter-decoration-controller.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-comment-translations.js');
-require('../hooks/use-github-client.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('../views/offline-view.js');
-require('../atom/octicon.js');
 require('../queries/keys.js');
 require('../containers/aggregated-reviews-container.js');
 require('../accumulators/review-comments-accumulator.js');
@@ -91,6 +85,13 @@ require('../views/emoji-reactions-view.js');
 require('../atom/tooltip.js');
 require('./reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('../views/offline-view.js');
+require('../atom/octicon.js');
 require('../accumulators/accumulator.js');
 require('../utils/timer.js');
 require('../accumulators/review-summaries-accumulator.js');
@@ -277,6 +278,7 @@ require('../views/tabbable.js');
 require('../views/directory-select.js');
 require('../views/remote-configuration-view.js');
 require('../views/repository-home-selection-view.js');
+require('../mutations/create-repository.js');
 require('../views/clone-dialog.js');
 require('../views/credential-dialog.js');
 require('../views/init-dialog.js');
@@ -307,11 +309,11 @@ function RootController(props) {
     workspace
   } = lib_atomEnvironment.useAtom();
   // const [dialogRequest, setDialogRequest] = createSignal<AbstractDialogRequest>(DialogRequests.null);
-  const gitTabTracker = new TabTracker('git', {
+  const gitTabTracker = new lib_controllers_tabTracker.TabTracker('git', {
     uri: lib_items_gitTabItem.buildURI(),
     getWorkspace: () => workspace
   });
-  const githubTabTracker = new TabTracker('github', {
+  const githubTabTracker = new lib_controllers_tabTracker.TabTracker('github', {
     uri: lib_items_githubTabItem.buildURI(),
     getWorkspace: () => workspace
   });
@@ -319,7 +321,7 @@ function RootController(props) {
   // published and has no GitHub remote yet. Refetched whenever it updates.
   const fetchPublishData = async repository => {
     return await index$1.pProps({
-      isPublishable: repository.isPublishable,
+      isPublishable: repository.isPublishable(),
       remotes: repository.getRemotes()
     });
   };
@@ -364,12 +366,19 @@ function RootController(props) {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.init({
       dirPath: dirPath
     });
-    dialogRequest.onProgressingAccept(async chosenPath => {
-      await props.initialize(chosenPath, dialogRequest.signal);
-      closeDialog();
+    // Resolves with the path that was initialized, or null if cancelled.
+    return new Promise(resolve => {
+      dialogRequest.onProgressingAccept(async chosenPath => {
+        await props.initialize(chosenPath, dialogRequest.signal);
+        closeDialog();
+        resolve(chosenPath);
+      });
+      dialogRequest.onCancel(() => {
+        closeDialog();
+        resolve(null);
+      });
+      setCurrentDialogRequest(dialogRequest);
     });
-    dialogRequest.onCancel(closeDialog);
-    setCurrentDialogRequest(dialogRequest);
   };
   const openCloneDialog = (opts = {}) => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.clone(opts);
@@ -402,7 +411,7 @@ function RootController(props) {
     const repo = props.repository;
     dialogRequest.onProgressingAccept(async url => {
       const workdir = repo.getWorkingDirectoryPath() ?? '';
-      await lib_views_openIssueishDialog.useOpenIssueishItem(url, workdir);
+      await lib_views_openIssueishDialog.openIssueishItem(url, workdir, workspace);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -412,19 +421,28 @@ function RootController(props) {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.commit();
     const repository = props.repository;
     dialogRequest.onProgressingAccept(async ref => {
-      await lib_views_openCommitDialog.useOpenCommitDetailItem(ref, repository);
+      await lib_views_openCommitDialog.openCommitDetailItem(ref, repository, workspace);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
     setCurrentDialogRequest(dialogRequest);
   };
+  // A client for github.com, authenticated as the logged-in user. (The
+  // create and publish dialogs only accept once the user has logged in.)
+  const dotcomClient = async () => {
+    const token = await props.loginModel.getToken(lib_models_endpoint.getEndpoint('github.com').getLoginAccount());
+    if (typeof token !== 'string') {
+      throw new Error('You need to log in to GitHub first.');
+    }
+    return lib_hooks_useGithubClient.createGithubClient(token);
+  };
   const openCreateDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.create();
     const clone = props.clone;
     dialogRequest.onProgressingAccept(async result => {
-      lib_models_endpoint.getEndpoint('github.com');
       await lib_views_createDialog.createRepository(result, {
-        clone
+        clone,
+        client: await dotcomClient()
       });
       closeDialog();
     });
@@ -438,11 +456,9 @@ function RootController(props) {
       localDir: workdir
     });
     dialogRequest.onProgressingAccept(async result => {
-      lib_models_endpoint.getEndpoint('github.com');
-      // const relayEnvironment =
-      //   RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
       await lib_views_createDialog.publishRepository(result, {
-        repository
+        repository,
+        client: await dotcomClient()
       });
       closeDialog();
     });
@@ -499,7 +515,7 @@ function RootController(props) {
     const absFilePath = await index.libExports.realpath(editorPath);
     const repoPath = props.repository.getWorkingDirectoryPath();
     if (repoPath === null) {
-      // const [projectPath] = project.relativizePath(editorPath);
+      const [projectPath] = project.relativizePath(editorPath);
       const notification = notifications.addInfo("Hmm, there's nothing to compare this file to", {
         description: 'You can create a Git repository to track changes to the files in your project.',
         dismissable: true,
@@ -508,15 +524,13 @@ function RootController(props) {
           text: 'Create a repository now',
           onDidClick: async () => {
             notification.dismiss();
-            // TODO: This runs in the scope of `GitTabView`, I think? Meaning
-            // it should also live there.
-            // const createdPath = await initializeRepo(projectPath);
-            // // If the user confirmed repository creation for this project
-            // // path, retry the operation that got them here in the first
-            // // place.
-            // if (createdPath === projectPath) {
-            //   viewChangesForCurrentFile(stagingStatus);
-            // }
+            // Offer to initialize the file's project. If the user does,
+            // retry what got them here. (The original called an
+            // `initializeRepo` it never defined.)
+            const createdPath = await openInitializeDialog(projectPath ?? undefined);
+            if (createdPath !== null && createdPath === projectPath) {
+              await viewChangesForCurrentFile(stagingStatus);
+            }
           }
         }]
       });
@@ -537,11 +551,12 @@ function RootController(props) {
         activatePane: true,
         activateItem: true
       });
-      // TODO: Jump to the diff line matching the editor's cursor. The
-      // original package called `getFilePatchLoadedPromise()` and
-      // `goToDiffLine()` here, but neither was ever defined.
-      // const lineNum = editor.getCursorBufferPosition().row + 1;
-      if (item instanceof lib_items_changedFileItem) item.focus();
+      // Go to the diff line matching the editor's cursor. (The original
+      // called a `goToDiffLine` that no item defined.)
+      if (item instanceof lib_items_changedFileItem) {
+        item.goToDiffLine(editor.getCursorBufferPosition().row + 1);
+        item.focus();
+      }
     } else {
       throw new Error(`${absFilePath} does not belong to repo ${repoPath}`);
     }
@@ -585,7 +600,7 @@ function RootController(props) {
       const uris = [lib_items_gitTabItem.buildURI()
       // GithubTabItem.buildURI()
       ];
-      const docks = new Set(uris.map(uri => workspace.paneContainerForURI(uri)).filter(container => isDock(container)));
+      const docks = new Set(uris.map(uri => workspace.paneContainerForURI(uri)).filter(container => lib_controllers_tabTracker.isDock(container)));
       for (const dock of docks) dock.show();
     }
   };
@@ -926,121 +941,6 @@ function RootController(props) {
     web.use(_node => setRendered(true), _el$);
     return _el$;
   })()];
-}
-class TabTracker {
-  constructor(name, {
-    getWorkspace,
-    uri
-  }) {
-    lib_helpers.autobind(this, 'toggle', 'toggleFocus', 'ensureVisible');
-    this.name = name;
-    this.getWorkspace = getWorkspace;
-    this.uri = uri;
-  }
-  async toggle() {
-    const focusToRestore = document.activeElement;
-    let shouldRestoreFocus = false;
-    // “Rendered” means the dock item is being rendered, whether or not the
-    // dock is visible or the item is visible within its dock.
-    //
-    // “Visible” means the item is active and the dock item is active within
-    // its dock.
-    const wasRendered = this.isRendered();
-    const wasVisible = this.isVisible();
-    if (!wasRendered || !wasVisible) {
-      // Not rendered, or rendered but not an active item in a visible dock.
-      await this.reveal();
-      shouldRestoreFocus = true;
-    } else {
-      // Rendered and an active item within a visible dock.
-      this.hide();
-      shouldRestoreFocus = false;
-    }
-    if (shouldRestoreFocus) {
-      process.nextTick(() => {
-        if (focusToRestore instanceof HTMLElement) {
-          focusToRestore.focus();
-        }
-      });
-    }
-  }
-  async toggleFocus() {
-    const hadFocus = this.hasFocus();
-    await this.ensureVisible();
-    if (hadFocus) {
-      let workspaceOrCenter = this.getWorkspace();
-      if (workspaceOrCenter.getCenter) {
-        workspaceOrCenter = workspaceOrCenter.getCenter();
-      }
-      workspaceOrCenter.getActivePane().activate();
-    } else {
-      this.focus();
-    }
-  }
-  async ensureVisible() {
-    if (!this.isVisible()) {
-      await this.reveal();
-      return true;
-    }
-    return false;
-  }
-  ensureRendered() {
-    return this.getWorkspace().open(this.uri, {
-      searchAllPanes: true,
-      activateItem: false,
-      activatePane: false
-    });
-  }
-  reveal() {
-    return this.getWorkspace().open(this.uri, {
-      searchAllPanes: true,
-      activateItem: true,
-      activatePane: true
-    });
-  }
-  hide() {
-    return this.getWorkspace().hide(this.uri);
-  }
-  focus() {
-    this.getComponent().restoreFocus();
-  }
-  getItem() {
-    const pane = this.getWorkspace().paneForURI(this.uri);
-    if (!pane) {
-      return null;
-    }
-    const paneItem = pane.itemForURI(this.uri);
-    if (!paneItem) {
-      return null;
-    }
-    return paneItem;
-  }
-  /** The tracked item, if it exists. Both dock items are `BasePaneItem`s. */
-  getComponent() {
-    return this.getItem();
-  }
-  getDOMElement() {
-    const paneItem = this.getItem();
-    if (!paneItem) return null;
-    return paneItem.getElement?.() ?? null;
-  }
-  isRendered() {
-    return !!this.getWorkspace().paneForURI(this.uri);
-  }
-  isVisible() {
-    const workspace = this.getWorkspace();
-    return workspace.getPaneContainers().filter(c => c === workspace.getCenter() || isDock(c) && c.isVisible()).some(container => container.getPanes().some(pane => {
-      const item = pane.getActiveItem();
-      return item && item.getURI?.() === this.uri;
-    }));
-  }
-  hasFocus() {
-    const root = this.getDOMElement();
-    return root?.contains(document.activeElement) ?? false;
-  }
-}
-function isDock(item) {
-  return typeof item.show === 'function';
 }
 
 module.exports = RootController;

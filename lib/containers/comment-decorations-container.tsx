@@ -52,6 +52,23 @@ export interface CommentDecorationsContainerData {
 export default function CommentDecorationsContainer(
   props: CommentDecorationsContainerProps
 ) {
+  // Declared before the resource below, which may load right away.
+  const fetchRepositoryData = async (
+    repo: Repository
+  ): Promise<CommentDecorationsContainerData> => {
+    const workingDirectoryPath = repo.getWorkingDirectoryPath();
+    if (workingDirectoryPath === null) {
+      throw new Error('Expected a working directory for a present repository');
+    }
+    let result = await pProps({
+      branches: repo.getBranches(),
+      remotes: repo.getRemotes(),
+      currentRemote: repo.getCurrentGitHubRemote(),
+      workingDirectoryPath
+    });
+    return result;
+  };
+
   // 1. Local repository data, refetched whenever the repository updates, once
   //    it's present.
   const repoLoaded = useModelValue(
@@ -83,22 +100,6 @@ export default function CommentDecorationsContainer(
   const usableToken = () => {
     const t = token();
     return typeof t === 'string' ? t : null; // UNAUTHENTICATED, INSUFFICIENT, Error → null
-  };
-
-  const fetchRepositoryData = async (
-    repo: Repository
-  ): Promise<CommentDecorationsContainerData> => {
-    const workingDirectoryPath = repo.getWorkingDirectoryPath();
-    if (workingDirectoryPath === null) {
-      throw new Error('Expected a working directory for a present repository');
-    }
-    let result = await pProps({
-      branches: repo.getBranches(),
-      remotes: repo.getRemotes(),
-      currentRemote: repo.getCurrentGitHubRemote(),
-      workingDirectoryPath
-    });
-    return result;
   };
 
   const fetchToken = async (

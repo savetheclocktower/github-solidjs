@@ -1,7 +1,6 @@
-import { TextBuffer } from 'atom';
+import { TextBuffer, Workspace } from 'atom';
 import { mergeProps, onMount } from 'solid-js';
 
-import { useAtom } from '../atom-environment';
 
 import Repository from '../models/repository';
 
@@ -14,11 +13,12 @@ import TabGroup from '../tab-group';
 import DialogView from './dialog-view';
 import { TabbableTextEditor } from './tabbable';
 
-export async function useOpenCommitDetailItem(
+/** Opens the commit `ref` names in a detail item, if there is one. */
+export async function openCommitDetailItem(
   ref: string,
-  repository: Repository
+  repository: Repository,
+  workspace: Workspace
 ) {
-  const { workspace } = useAtom();
   try {
     await repository.getCommit(ref);
   } catch (error) {

@@ -24,7 +24,7 @@ export interface GitTabItemViewProps {
   resolutionProgress: ResolutionProgress;
   changeWorkingDirectory: RootControllerProps['changeWorkingDirectory'];
   setContextLock: RootControllerProps['setContextLock'];
-  openInitializeDialog: (dirPath: string | undefined) => Promise<void>;
+  openInitializeDialog: (dirPath: string | undefined) => Promise<unknown>;
   ensureGitTab: () => Promise<boolean>;
   openFiles: (
     filePaths: string[],

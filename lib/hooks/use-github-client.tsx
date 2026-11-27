@@ -66,6 +66,15 @@ function makeClientWithToken(token: string | null) {
   return client;
 }
 
+/**
+ * Makes a client for the github.com API that authenticates with `token`. For
+ * code outside a component (e.g., a dialog's accept handler); components use
+ * the client from `GithubClientContext`.
+ */
+export function createGithubClient(token: string) {
+  return makeClientWithToken(token);
+}
+
 interface GithubClientProviderProps {
   /** Null while there's no usable token; queries that need one stay disabled. */
   token: string | null;
@@ -106,12 +115,7 @@ export function GithubClientProvider(props: GithubClientProviderProps) {
   const [token, setToken] = createSignal<string | null>(null);
 
   createEffect(() => {
-    CONSOLE.log(
-      'Token changed to',
-      props.token,
-      'hence making new client',
-      performance.now()
-    );
+    CONSOLE.log('Token changed, hence making new client', performance.now());
     let newClient = makeClientWithToken(props.token);
     setClient(() => newClient);
     setToken(() => props.token);

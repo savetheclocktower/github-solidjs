@@ -109,12 +109,26 @@ export default function CreateDialogContainer(
   };
   const [token] = useModelResource(() => props.loginModel, fetchToken);
 
+  // As in the original: the dialog shows while loading, and when there's no
+  // usable token, it shows (with an error) rather than staying invisible.
   return (
-    <Switch>
+    <Switch
+      fallback={
+        <CreateDialogController user={null} isLoading={true} {...props} />
+      }
+    >
       <Match when={typeof token() === 'string'}>
         <GithubClientProvider token={token() as string}>
           <CreateDialogContainerWithValidToken {...props} />
         </GithubClientProvider>
+      </Match>
+      <Match when={token() !== undefined}>
+        <CreateDialogController
+          user={null}
+          error={new GitError('You need to log in to GitHub first.', {})}
+          isLoading={false}
+          {...props}
+        />
       </Match>
     </Switch>
   );
@@ -128,7 +142,11 @@ function CreateDialogContainerWithValidToken(
   const $query = useCreateDialogContainerQuery();
 
   return (
-    <Switch>
+    <Switch
+      fallback={
+        <CreateDialogController user={null} isLoading={true} {...props} />
+      }
+    >
       <Match when={$query.isError}>
         <CreateDialogController
           user={null}

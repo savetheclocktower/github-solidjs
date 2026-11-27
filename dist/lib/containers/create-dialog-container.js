@@ -4,6 +4,7 @@ var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_controllers_createDialogController = require('../controllers/create-dialog-controller.js');
+var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
@@ -45,13 +46,37 @@ require('../atom/ui/select.js');
 require('../views/directory-select.js');
 require('@electron/remote');
 require('../views/remote-configuration-view.js');
-require('../../graphql.web.js');
+require('child_process');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('../git-temp-dir.js');
+require('../git-worker.js');
+require('../models/patch/file.js');
+require('../views/git-timings-view.js');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
 require('../../console.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/repository-states/cache/keys.js');
+require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
-require('child_process');
 require('../views/offline-view.js');
 
 const DOTCOM = lib_models_endpoint.getEndpoint('github.com');
@@ -106,9 +131,17 @@ function CreateDialogContainer(props) {
     return loginModel.getToken(DOTCOM.getLoginAccount());
   };
   const [token] = lib_hooks_useModelValue.useModelResource(() => props.loginModel, fetchToken);
+  // As in the original: the dialog shows while loading, and when there's no
+  // usable token, it shows (with an error) rather than staying invisible.
   return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return solid.createComponent(lib_controllers_createDialogController, solid.mergeProps({
+        user: null,
+        isLoading: true
+      }, props));
+    },
     get children() {
-      return solid.createComponent(solid.Match, {
+      return [solid.createComponent(solid.Match, {
         get when() {
           return typeof token() === 'string';
         },
@@ -122,13 +155,30 @@ function CreateDialogContainer(props) {
             }
           });
         }
-      });
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return token() !== undefined;
+        },
+        get children() {
+          return solid.createComponent(lib_controllers_createDialogController, solid.mergeProps({
+            user: null,
+            error: new lib_compositeGitStrategy.GitError('You need to log in to GitHub first.', {}),
+            isLoading: false
+          }, props));
+        }
+      })];
     }
   });
 }
 function CreateDialogContainerWithValidToken(props) {
   const $query = useCreateDialogContainerQuery();
   return solid.createComponent(solid.Switch, {
+    get fallback() {
+      return solid.createComponent(lib_controllers_createDialogController, solid.mergeProps({
+        user: null,
+        isLoading: true
+      }, props));
+    },
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {

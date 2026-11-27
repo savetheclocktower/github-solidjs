@@ -24,7 +24,7 @@ type CreateDialogViewProps = {
     accept(): unknown;
 } & ({
     user: null;
-    error: GitError;
+    error?: GitError;
 } | {
     user: RepositoryHomeSelectionUser;
     error?: GitError;

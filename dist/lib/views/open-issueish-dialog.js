@@ -5,7 +5,6 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var web = require('../../web.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
-var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 var lib_tabGroup = require('../tab-group.js');
@@ -17,6 +16,7 @@ require('../atom/uri-pattern.js');
 require('url');
 require('../package-config.js');
 require('../atom/commands.js');
+require('../atom-environment.js');
 require('../atom/panel.js');
 require('../../helpers.js');
 require('../../index.js');
@@ -37,10 +37,8 @@ require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class=github-DialogLabel>Issue or pull request URL:`);
 const ISSUEISH_URL_REGEX = /^(?:https?:\/\/)?(github.com)\/([^/]+)\/([^/]+)\/(?:issues|pull)\/(\d+)/;
-async function useOpenIssueishItem(issueishURL, workdir) {
-  const {
-    workspace
-  } = lib_atomEnvironment.useAtom();
+/** Opens the issue or pull request at `issueishURL` in a detail item. */
+async function openIssueishItem(issueishURL, workdir, workspace) {
   const matches = ISSUEISH_URL_REGEX.exec(issueishURL);
   if (!matches) {
     throw new Error('Not a valid issue or pull request URL');
@@ -105,4 +103,4 @@ function OpenIssueishDialog(rawProps) {
 }
 
 exports.default = OpenIssueishDialog;
-exports.useOpenIssueishItem = useOpenIssueishItem;
+exports.openIssueishItem = openIssueishItem;

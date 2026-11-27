@@ -1,7 +1,7 @@
 import { TextEditor } from 'atom';
 import { Emitter } from 'event-kit';
 import pProps from 'p-props';
-import { createSignal, Match, onCleanup, Switch } from 'solid-js';
+import { createEffect, createSignal, Match, on, onCleanup, Switch } from 'solid-js';
 
 import { BuildFilePatchOptions } from '../models/patch/builder';
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -74,6 +74,17 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
   };
 
   const [data] = useModelResource(() => props.repository, fetchData);
+
+  // Tell the item about each patch as it loads (e.g., so that it knows
+  // whether it's empty, and can go to a requested diff line).
+  createEffect(
+    on(
+      () => data()?.multiFilePatch,
+      (multiFilePatch) => {
+        if (multiFilePatch) props.onDidLoadPatch?.(multiFilePatch);
+      }
+    )
+  );
 
   // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
   // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs

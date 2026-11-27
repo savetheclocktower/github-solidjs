@@ -37,7 +37,7 @@ export type CreateDialogControllerProps = {
   isLoading: boolean;
   inProgress: boolean;
 } & (
-  | { user: null; error: GitError }
+  | { user: null; error?: GitError }
   | { user: RepositoryHomeSelectionUser; error?: GitError }
 );
 

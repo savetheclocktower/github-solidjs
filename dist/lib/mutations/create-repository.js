@@ -1,10 +1,9 @@
 'use strict';
 
-var index = require('../../index3.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
-require('../../solid.js');
 require('../../graphql.web.js');
+require('../../solid.js');
 require('../../console.js');
 require('../views/query-error-view.js');
 require('../../web.js');
@@ -47,15 +46,27 @@ const MUTATION = lib_graphql_index.graphql(`
     }
   }
 `);
-async function useCreateRepositoryMutation() {
-  const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useMutation(() => ({
-    async mutationFn(input) {
-      return await lib_hooks_useGithubClient.gqlMutation(client(), MUTATION, {
-        input
-      });
+/**
+ * Creates a repository on GitHub, owned by the user or organization
+ * `ownerID`. Returns its clone URLs.
+ */
+async function createRepositoryMutation(client, {
+  name,
+  ownerID,
+  visibility
+}) {
+  const result = await lib_hooks_useGithubClient.gqlMutation(client, MUTATION, {
+    input: {
+      name,
+      ownerId: ownerID,
+      visibility
     }
-  }));
+  });
+  const repository = result.createRepository?.repository;
+  if (!repository) {
+    throw new Error('GitHub did not return the new repository');
+  }
+  return repository;
 }
 
-module.exports = useCreateRepositoryMutation;
+module.exports = createRepositoryMutation;

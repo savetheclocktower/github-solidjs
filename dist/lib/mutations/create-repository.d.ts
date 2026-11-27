@@ -1,19 +1,15 @@
-export default function useCreateRepositoryMutation(): Promise<import("@tanstack/solid-query").UseMutationResult<{
-    createRepository: {
-        repository: {
-            sshUrl: string;
-            url: string;
-        } | null;
-    } | null;
-}, Error, {
-    visibility: "INTERNAL" | "PRIVATE" | "PUBLIC";
-    template?: boolean | null | undefined;
-    teamId?: string | null | undefined;
-    ownerId?: string | null | undefined;
+import { Client } from '@urql/core';
+import { GraphQLEnum } from '../graphql/index';
+export type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
+/**
+ * Creates a repository on GitHub, owned by the user or organization
+ * `ownerID`. Returns its clone URLs.
+ */
+export default function createRepositoryMutation(client: Client, { name, ownerID, visibility }: {
     name: string;
-    homepageUrl?: string | null | undefined;
-    hasWikiEnabled?: boolean | null | undefined;
-    hasIssuesEnabled?: boolean | null | undefined;
-    description?: string | null | undefined;
-    clientMutationId?: string | null | undefined;
-}, unknown>>;
+    ownerID: string;
+    visibility: RepositoryVisibility;
+}): Promise<{
+    sshUrl: string;
+    url: string;
+}>;

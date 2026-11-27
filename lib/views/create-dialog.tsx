@@ -1,3 +1,4 @@
+import { Client } from '@urql/core';
 import fs from 'fs-extra';
 
 import GithubLoginModel from '../models/github-login-model';
@@ -12,6 +13,9 @@ import {
 import CreateDialogContainer from '../containers/create-dialog-container';
 
 import { GitError } from '../git-shell-out-strategy';
+import createRepositoryMutation, {
+  RepositoryVisibility
+} from '../mutations/create-repository';
 
 export async function createRepository(
   {
@@ -23,20 +27,25 @@ export async function createRepository(
     sourceRemoteName
   }: CreateDialogParams,
   {
-    clone
+    clone,
+    client
   }: {
     clone: (
       remoteUrl: string,
       projectPath: string,
       sourceRemoteName?: string
     ) => Promise<void>;
+    client: Client;
   }
 ) {
   await fs.ensureDir(localPath, 0o755);
-  // TODO: Mutation
-  // const result = await createRepositoryMutation(relayEnvironment, {name, ownerID, visibility});
-  // const sourceURL = result.createRepository.repository[protocol === 'ssh' ? 'sshUrl' : 'url'];
-  // await clone(sourceURL, localPath, sourceRemoteName);
+  const repository = await createRepositoryMutation(client, {
+    name,
+    ownerID,
+    visibility: visibility as RepositoryVisibility
+  });
+  const sourceURL = protocol === 'ssh' ? repository.sshUrl : repository.url;
+  await clone(sourceURL, localPath, sourceRemoteName);
 }
 
 export async function publishRepository(
@@ -47,7 +56,7 @@ export async function publishRepository(
     protocol,
     sourceRemoteName
   }: PublishDialogParams,
-  { repository }: { repository: Repository }
+  { repository, client }: { repository: Repository; client: Client }
 ) {
   let defaultBranchName, wasEmpty;
   if (repository.isEmpty()) {
@@ -73,20 +82,16 @@ export async function publishRepository(
     );
   }
 
-  // TODO
-
-  // const result = await createRepositoryMutation(relayEnvironment, {
-  //   name,
-  //   ownerID,
-  //   visibility
-  // });
-  // const sourceURL =
-  //   result.createRepository.repository[protocol === 'ssh' ? 'sshUrl' : 'url'];
-  // const remote = await repository.addRemote(sourceRemoteName, sourceURL);
-  //
-  // if (!wasEmpty) {
-  //   await repository.push(defaultBranchName, { remote, setUpstream: true });
-  // }
+  const created = await createRepositoryMutation(client, {
+    name,
+    ownerID,
+    visibility: visibility as RepositoryVisibility
+  });
+  const sourceURL = protocol === 'ssh' ? created.sshUrl : created.url;
+  const remote = await repository.addRemote(sourceRemoteName, sourceURL);
+  if (!wasEmpty) {
+    await repository.push(defaultBranchName, { remote, setUpstream: true });
+  }
 }
 
 interface CreateDialogProps {

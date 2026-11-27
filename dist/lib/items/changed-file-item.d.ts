@@ -1,3 +1,4 @@
+import { TextEditor } from 'atom';
 import { SerializedPaneItem } from '../atom/base-pane-item';
 import MultiFilePatch from '../models/patch/multi-file-patch';
 import FilePatchPaneItem from './file-patch-pane-item';
@@ -28,4 +29,13 @@ export default class ChangedFileItem extends FilePatchPaneItem {
     isEmpty(): boolean;
     /** Called by the view whenever a new version of the patch has loaded. */
     didLoadPatch(multiFilePatch: MultiFilePatch): void;
+    didEmbedTextEditor(editor: TextEditor): void;
+    private pendingDiffLine;
+    /**
+     * Puts the diff's cursor on the changed or context line nearest
+     * `lineNumber` (1-based) of the file, once the diff has loaded and
+     * rendered.
+     */
+    goToDiffLine(lineNumber: number): void;
+    private applyPendingDiffLine;
 }

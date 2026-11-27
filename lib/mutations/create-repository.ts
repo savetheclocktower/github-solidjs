@@ -1,7 +1,7 @@
-import { useMutation } from '@tanstack/solid-query';
+import { Client } from '@urql/core';
 
-import { graphql, ResultOf, VariablesOf } from '../graphql/index';
-import { gqlMutation, useGithubClient } from '../hooks/use-github-client';
+import { graphql, GraphQLEnum, ResultOf, VariablesOf } from '../graphql/index';
+import { gqlMutation } from '../hooks/use-github-client';
 
 const MUTATION = graphql(`
   mutation createRepositoryMutation($input: CreateRepositoryInput!) {
@@ -15,19 +15,30 @@ const MUTATION = graphql(`
 `);
 
 type MutationParams = VariablesOf<typeof MUTATION>;
-/** The mutation's `input`. The hook wraps it for you. */
-type MutationInput = MutationParams['input'];
 type MutationResult = ResultOf<typeof MUTATION>;
 
-export default async function useCreateRepositoryMutation() {
-  const client = useGithubClient();
-  return useMutation(() => ({
-    async mutationFn(input: MutationInput) {
-      return await gqlMutation<MutationResult, MutationParams>(
-        client(),
-        MUTATION,
-        { input }
-      );
-    }
-  }));
+export type RepositoryVisibility = GraphQLEnum<'RepositoryVisibility'>;
+
+/**
+ * Creates a repository on GitHub, owned by the user or organization
+ * `ownerID`. Returns its clone URLs.
+ */
+export default async function createRepositoryMutation(
+  client: Client,
+  {
+    name,
+    ownerID,
+    visibility
+  }: { name: string; ownerID: string; visibility: RepositoryVisibility }
+) {
+  const result = await gqlMutation<MutationResult, MutationParams>(
+    client,
+    MUTATION,
+    { input: { name, ownerId: ownerID, visibility } }
+  );
+  const repository = result.createRepository?.repository;
+  if (!repository) {
+    throw new Error('GitHub did not return the new repository');
+  }
+  return repository;
 }

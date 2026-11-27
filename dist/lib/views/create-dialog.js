@@ -4,6 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var index = require('../../index.js');
 var lib_containers_createDialogContainer = require('../containers/create-dialog-container.js');
+var lib_mutations_createRepository = require('../mutations/create-repository.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 require('fs');
@@ -56,6 +57,31 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('./offline-view.js');
 require('../queries/keys.js');
+require('../../git-shell-out-strategy.js');
+require('dugite');
+require('what-the-diff');
+require('what-the-status');
+require('../async-queue.js');
+require('../git-prompt-server.js');
+require('net');
+require('../git-temp-dir.js');
+require('../git-worker.js');
+require('../models/patch/file.js');
+require('./git-timings-view.js');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/repository-states/cache/keys.js');
 
 async function createRepository({
   ownerID,
@@ -65,13 +91,17 @@ async function createRepository({
   protocol,
   sourceRemoteName
 }, {
-  clone
+  clone,
+  client
 }) {
   await index.fs.ensureDir(localPath, 0o755);
-  // TODO: Mutation
-  // const result = await createRepositoryMutation(relayEnvironment, {name, ownerID, visibility});
-  // const sourceURL = result.createRepository.repository[protocol === 'ssh' ? 'sshUrl' : 'url'];
-  // await clone(sourceURL, localPath, sourceRemoteName);
+  const repository = await lib_mutations_createRepository(client, {
+    name,
+    ownerID,
+    visibility: visibility
+  });
+  const sourceURL = protocol === 'ssh' ? repository.sshUrl : repository.url;
+  await clone(sourceURL, localPath, sourceRemoteName);
 }
 async function publishRepository({
   ownerID,
@@ -80,13 +110,16 @@ async function publishRepository({
   protocol,
   sourceRemoteName
 }, {
-  repository
+  repository,
+  client
 }) {
-  let defaultBranchName;
+  let defaultBranchName, wasEmpty;
   if (repository.isEmpty()) {
+    wasEmpty = true;
     await repository.init();
     defaultBranchName = 'master';
   } else {
+    wasEmpty = false;
     const branchSet = await repository.getBranches();
     const branchNames = new Set(branchSet.getNames());
     if (branchNames.has('master')) {
@@ -101,19 +134,19 @@ async function publishRepository({
   if (!defaultBranchName) {
     throw new Error('Unable to determine the desired default branch from the repository');
   }
-  // TODO
-  // const result = await createRepositoryMutation(relayEnvironment, {
-  //   name,
-  //   ownerID,
-  //   visibility
-  // });
-  // const sourceURL =
-  //   result.createRepository.repository[protocol === 'ssh' ? 'sshUrl' : 'url'];
-  // const remote = await repository.addRemote(sourceRemoteName, sourceURL);
-  //
-  // if (!wasEmpty) {
-  //   await repository.push(defaultBranchName, { remote, setUpstream: true });
-  // }
+  const created = await lib_mutations_createRepository(client, {
+    name,
+    ownerID,
+    visibility: visibility
+  });
+  const sourceURL = protocol === 'ssh' ? created.sshUrl : created.url;
+  const remote = await repository.addRemote(sourceRemoteName, sourceURL);
+  if (!wasEmpty) {
+    await repository.push(defaultBranchName, {
+      remote,
+      setUpstream: true
+    });
+  }
 }
 function CreateDialog(props) {
   return solid.createComponent(lib_containers_createDialogContainer, props);

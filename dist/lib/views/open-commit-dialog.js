@@ -5,7 +5,6 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var web = require('../../web.js');
 var atom = require('atom');
 var solid = require('../../solid.js');
-var lib_atomEnvironment = require('../atom-environment.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_commitDetailItem = require('../items/commit-detail-item.js');
@@ -62,15 +61,14 @@ require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
 require('../atom/commands.js');
+require('../atom-environment.js');
 require('../atom/panel.js');
 require('../atom/atom-text-editor.js');
 require('../atom/ui/select.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<label class="github-DialogLabel github-CommitRef">Commit sha or ref:`);
-async function useOpenCommitDetailItem(ref, repository) {
-  const {
-    workspace
-  } = lib_atomEnvironment.useAtom();
+/** Opens the commit `ref` names in a detail item, if there is one. */
+async function openCommitDetailItem(ref, repository, workspace) {
   try {
     await repository.getCommit(ref);
   } catch (error) {
@@ -130,4 +128,4 @@ function OpenCommitDialog(rawProps) {
 }
 
 exports.default = OpenCommitDialog;
-exports.useOpenCommitDetailItem = useOpenCommitDetailItem;
+exports.openCommitDetailItem = openCommitDetailItem;

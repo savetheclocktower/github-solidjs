@@ -55,7 +55,7 @@ type CreateDialogViewProps = {
   didChangeProtocol(newProtocol: 'https' | 'ssh'): unknown;
   accept(): unknown;
 } & (
-  | { user: null; error: GitError }
+  | { user: null; error?: GitError }
   | { user: RepositoryHomeSelectionUser; error?: GitError }
 );
 

@@ -1,4 +1,3 @@
-import { Dock, Workspace, WorkspaceCenter } from 'atom';
 import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
@@ -31,10 +30,10 @@ import CommentDecorationsContainer from '../containers/comment-decorations-conta
 import ActionPipelineManager from '../action-pipeline';
 import { CredentialAnswer, PromptCallback } from '../git-prompt-server';
 import {
-  autobind,
   destroyEmptyFilePatchPaneItems as baseDestroyEmptyFilePatchPaneItems,
   destroyFilePatchPaneItems as baseDestroyFilePatchPaneItems
 } from '../helpers';
+import { createGithubClient } from '../hooks/use-github-client';
 import { useModelValue } from '../hooks/use-model-value';
 import ChangedFileItem from '../items/changed-file-item';
 import ChangedFileItemView from '../items/changed-file-item-view';
@@ -56,10 +55,11 @@ import Switchboard from '../switchboard';
 import Console from '../utils/console';
 import { createRepository, publishRepository } from '../views/create-dialog';
 import GitTimingsView from '../views/git-timings-view';
-import { useOpenCommitDetailItem } from '../views/open-commit-dialog';
-import { useOpenIssueishItem } from '../views/open-issueish-dialog';
+import { openCommitDetailItem } from '../views/open-commit-dialog';
+import { openIssueishItem } from '../views/open-issueish-dialog';
 
 import { createDiscardActions } from './discard-actions';
+import { isDock, TabTracker } from './tab-tracker';
 import DialogsController, {
   AbstractDialogRequest,
   DialogRequests
@@ -131,7 +131,7 @@ export default function RootController(props: RootControllerProps) {
   // published and has no GitHub remote yet. Refetched whenever it updates.
   const fetchPublishData = async (repository: Repository) => {
     return await pProps({
-      isPublishable: repository.isPublishable,
+      isPublishable: repository.isPublishable(),
       remotes: repository.getRemotes()
     });
   };
@@ -195,13 +195,20 @@ export default function RootController(props: RootControllerProps) {
     }
 
     const dialogRequest = DialogRequests.init({ dirPath: dirPath! });
-    dialogRequest.onProgressingAccept(async (chosenPath) => {
-      await props.initialize(chosenPath, dialogRequest.signal);
-      closeDialog();
-    });
-    dialogRequest.onCancel(closeDialog);
+    // Resolves with the path that was initialized, or null if cancelled.
+    return new Promise<string | null>((resolve) => {
+      dialogRequest.onProgressingAccept(async (chosenPath) => {
+        await props.initialize(chosenPath, dialogRequest.signal);
+        closeDialog();
+        resolve(chosenPath);
+      });
+      dialogRequest.onCancel(() => {
+        closeDialog();
+        resolve(null);
+      });
 
-    setCurrentDialogRequest(dialogRequest);
+      setCurrentDialogRequest(dialogRequest);
+    });
   };
 
   const openCloneDialog = (opts = {}) => {
@@ -247,7 +254,7 @@ export default function RootController(props: RootControllerProps) {
     const repo = props.repository;
     dialogRequest.onProgressingAccept(async (url: string) => {
       const workdir = repo.getWorkingDirectoryPath() ?? '';
-      await useOpenIssueishItem(url, workdir);
+      await openIssueishItem(url, workdir, workspace);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -259,7 +266,7 @@ export default function RootController(props: RootControllerProps) {
     const dialogRequest = DialogRequests.commit();
     const repository = props.repository;
     dialogRequest.onProgressingAccept(async (ref: string) => {
-      await useOpenCommitDetailItem(ref, repository);
+      await openCommitDetailItem(ref, repository, workspace);
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -267,12 +274,23 @@ export default function RootController(props: RootControllerProps) {
     setCurrentDialogRequest(dialogRequest);
   };
 
+  // A client for github.com, authenticated as the logged-in user. (The
+  // create and publish dialogs only accept once the user has logged in.)
+  const dotcomClient = async () => {
+    const token = await props.loginModel.getToken(
+      getEndpoint('github.com').getLoginAccount()
+    );
+    if (typeof token !== 'string') {
+      throw new Error('You need to log in to GitHub first.');
+    }
+    return createGithubClient(token);
+  };
+
   const openCreateDialog = () => {
     const dialogRequest = DialogRequests.create();
     const clone = props.clone;
     dialogRequest.onProgressingAccept(async (result) => {
-      const dotcom = getEndpoint('github.com');
-      await createRepository(result, { clone });
+      await createRepository(result, { clone, client: await dotcomClient() });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -287,11 +305,10 @@ export default function RootController(props: RootControllerProps) {
       localDir: workdir
     });
     dialogRequest.onProgressingAccept(async (result) => {
-      const dotcom = getEndpoint('github.com');
-      // const relayEnvironment =
-      //   RelayNetworkLayerManager.getEnvironmentForHost(dotcom);
-
-      await publishRepository(result, { repository });
+      await publishRepository(result, {
+        repository,
+        client: await dotcomClient()
+      });
       closeDialog();
     });
     dialogRequest.onCancel(closeDialog);
@@ -367,7 +384,7 @@ export default function RootController(props: RootControllerProps) {
     const repoPath = props.repository.getWorkingDirectoryPath();
 
     if (repoPath === null) {
-      // const [projectPath] = project.relativizePath(editorPath);
+      const [projectPath] = project.relativizePath(editorPath);
       const notification = notifications.addInfo(
         "Hmm, there's nothing to compare this file to",
         {
@@ -380,15 +397,15 @@ export default function RootController(props: RootControllerProps) {
               text: 'Create a repository now',
               onDidClick: async () => {
                 notification.dismiss();
-                // TODO: This runs in the scope of `GitTabView`, I think? Meaning
-                // it should also live there.
-                // const createdPath = await initializeRepo(projectPath);
-                // // If the user confirmed repository creation for this project
-                // // path, retry the operation that got them here in the first
-                // // place.
-                // if (createdPath === projectPath) {
-                //   viewChangesForCurrentFile(stagingStatus);
-                // }
+                // Offer to initialize the file's project. If the user does,
+                // retry what got them here. (The original called an
+                // `initializeRepo` it never defined.)
+                const createdPath = await openInitializeDialog(
+                  projectPath ?? undefined
+                );
+                if (createdPath !== null && createdPath === projectPath) {
+                  await viewChangesForCurrentFile(stagingStatus);
+                }
               }
             }
           ]
@@ -413,11 +430,12 @@ export default function RootController(props: RootControllerProps) {
         ChangedFileItem.buildURI(filePath, repoPath, stagingStatus),
         { pending: true, activatePane: true, activateItem: true }
       );
-      // TODO: Jump to the diff line matching the editor's cursor. The
-      // original package called `getFilePatchLoadedPromise()` and
-      // `goToDiffLine()` here, but neither was ever defined.
-      // const lineNum = editor.getCursorBufferPosition().row + 1;
-      if (item instanceof ChangedFileItem) item.focus();
+      // Go to the diff line matching the editor's cursor. (The original
+      // called a `goToDiffLine` that no item defined.)
+      if (item instanceof ChangedFileItem) {
+        item.goToDiffLine(editor.getCursorBufferPosition().row + 1);
+        item.focus();
+      }
     } else {
       throw new Error(`${absFilePath} does not belong to repo ${repoPath}`);
     }
@@ -779,152 +797,4 @@ export default function RootController(props: RootControllerProps) {
       <span ref={(_node) => setRendered(true)} />
     </>
   );
-}
-
-class TabTracker {
-  getWorkspace: () => Workspace;
-  uri: string;
-  name: string;
-
-  constructor(
-    name: string,
-    { getWorkspace, uri }: { getWorkspace: () => Workspace; uri: string }
-  ) {
-    autobind(this, 'toggle', 'toggleFocus', 'ensureVisible');
-
-    this.name = name;
-    this.getWorkspace = getWorkspace;
-    this.uri = uri;
-  }
-
-  async toggle() {
-    const focusToRestore = document.activeElement;
-    let shouldRestoreFocus = false;
-
-    // “Rendered” means the dock item is being rendered, whether or not the
-    // dock is visible or the item is visible within its dock.
-    //
-    // “Visible” means the item is active and the dock item is active within
-    // its dock.
-    const wasRendered = this.isRendered();
-    const wasVisible = this.isVisible();
-
-    if (!wasRendered || !wasVisible) {
-      // Not rendered, or rendered but not an active item in a visible dock.
-      await this.reveal();
-      shouldRestoreFocus = true;
-    } else {
-      // Rendered and an active item within a visible dock.
-      this.hide();
-      shouldRestoreFocus = false;
-    }
-
-    if (shouldRestoreFocus) {
-      process.nextTick(() => {
-        if (focusToRestore instanceof HTMLElement) {
-          focusToRestore.focus();
-        }
-      });
-    }
-  }
-
-  async toggleFocus() {
-    const hadFocus = this.hasFocus();
-    await this.ensureVisible();
-
-    if (hadFocus) {
-      let workspaceOrCenter: Workspace | WorkspaceCenter = this.getWorkspace();
-      if (workspaceOrCenter.getCenter) {
-        workspaceOrCenter = workspaceOrCenter.getCenter();
-      }
-      workspaceOrCenter.getActivePane().activate();
-    } else {
-      this.focus();
-    }
-  }
-
-  async ensureVisible() {
-    if (!this.isVisible()) {
-      await this.reveal();
-      return true;
-    }
-    return false;
-  }
-
-  ensureRendered() {
-    return this.getWorkspace().open(this.uri, {
-      searchAllPanes: true,
-      activateItem: false,
-      activatePane: false
-    });
-  }
-
-  reveal() {
-    return this.getWorkspace().open(this.uri, {
-      searchAllPanes: true,
-      activateItem: true,
-      activatePane: true
-    });
-  }
-
-  hide() {
-    return this.getWorkspace().hide(this.uri);
-  }
-
-  focus() {
-    this.getComponent().restoreFocus();
-  }
-
-  getItem() {
-    const pane = this.getWorkspace().paneForURI(this.uri);
-    if (!pane) {
-      return null;
-    }
-
-    const paneItem = pane.itemForURI(this.uri);
-    if (!paneItem) {
-      return null;
-    }
-
-    return paneItem;
-  }
-
-  /** The tracked item, if it exists. Both dock items are `BasePaneItem`s. */
-  getComponent() {
-    return this.getItem() as any;
-  }
-
-  getDOMElement() {
-    const paneItem = this.getItem();
-    if (!paneItem) return null;
-    return (paneItem as any).getElement?.() ?? null;
-  }
-
-  isRendered() {
-    return !!this.getWorkspace().paneForURI(this.uri);
-  }
-
-  isVisible() {
-    const workspace = this.getWorkspace();
-    return workspace
-      .getPaneContainers()
-      .filter(
-        (c) => c === workspace.getCenter() || (isDock(c) && c.isVisible())
-      )
-      .some((container) =>
-        container.getPanes().some((pane) => {
-          const item = pane.getActiveItem();
-          return item && (item as any).getURI?.() === this.uri;
-        })
-      );
-  }
-
-  hasFocus() {
-    const root = this.getDOMElement();
-    return root?.contains(document.activeElement) ?? false;
-  }
-}
-
-function isDock(item: any): item is Dock {
-  return typeof item.show === 'function';
 }

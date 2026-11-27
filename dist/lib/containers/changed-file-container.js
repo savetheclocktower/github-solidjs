@@ -106,6 +106,11 @@ function ChangedFileContainer(props) {
     });
   };
   const [data] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchData);
+  // Tell the item about each patch as it loads (e.g., so that it knows
+  // whether it's empty, and can go to a requested diff line).
+  solid.createEffect(solid.on(() => data()?.multiFilePatch, multiFilePatch => {
+    if (multiFilePatch) props.onDidLoadPatch?.(multiFilePatch);
+  }));
   // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
   // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs
   // both when the patch is replaced and when this component unmounts.

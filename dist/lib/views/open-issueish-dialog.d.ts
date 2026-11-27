@@ -1,5 +1,7 @@
+import { Workspace } from 'atom';
 import { GitError } from '../git-shell-out-strategy';
-export declare function useOpenIssueishItem(issueishURL: string, workdir: string): Promise<import("atom").PaneItem>;
+/** Opens the issue or pull request at `issueishURL` in a detail item. */
+export declare function openIssueishItem(issueishURL: string, workdir: string, workspace: Workspace): Promise<import("atom").PaneItem>;
 interface OpenIssueishDialogProps {
     request: {
         getParams(): unknown;

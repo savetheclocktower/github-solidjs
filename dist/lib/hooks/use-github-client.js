@@ -1599,6 +1599,14 @@ function makeClientWithToken(token) {
   });
   return client;
 }
+/**
+ * Makes a client for the github.com API that authenticates with `token`. For
+ * code outside a component (e.g., a dialog's accept handler); components use
+ * the client from `GithubClientContext`.
+ */
+function createGithubClient(token) {
+  return makeClientWithToken(token);
+}
 function unwrapResult(result) {
   if (result.error) throw lib_views_queryErrorView.QueryError.fromCombinedError(result.error);
   if (!result.data) throw new lib_views_queryErrorView.UnknownQueryError('No data in response');
@@ -1619,7 +1627,7 @@ function GithubClientProvider(props) {
   const [client, setClient] = solid.createSignal(makeClientWithToken(null));
   const [token, setToken] = solid.createSignal(null);
   solid.createEffect(() => {
-    CONSOLE.log('Token changed to', props.token, 'hence making new client', performance.now());
+    CONSOLE.log('Token changed, hence making new client', performance.now());
     let newClient = makeClientWithToken(props.token);
     setClient(() => newClient);
     setToken(() => props.token);
@@ -1656,6 +1664,7 @@ function useGithubClient() {
 
 exports.GithubClientContext = GithubClientContext;
 exports.GithubClientProvider = GithubClientProvider;
+exports.createGithubClient = createGithubClient;
 exports.gqlMutation = gqlMutation;
 exports.gqlQuery = gqlQuery;
 exports.useGithubClient = useGithubClient;

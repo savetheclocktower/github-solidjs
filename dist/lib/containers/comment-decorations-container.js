@@ -80,6 +80,20 @@ require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
 
 function CommentDecorationsContainer(props) {
+  // Declared before the resource below, which may load right away.
+  const fetchRepositoryData = async repo => {
+    const workingDirectoryPath = repo.getWorkingDirectoryPath();
+    if (workingDirectoryPath === null) {
+      throw new Error('Expected a working directory for a present repository');
+    }
+    let result = await index$1.pProps({
+      branches: repo.getBranches(),
+      remotes: repo.getRemotes(),
+      currentRemote: repo.getCurrentGitHubRemote(),
+      workingDirectoryPath
+    });
+    return result;
+  };
   // 1. Local repository data, refetched whenever the repository updates, once
   //    it's present.
   const repoLoaded = lib_hooks_useModelValue.useModelValue(() => props.localRepository, repo => repo.isPresent(), (repo, cb) => repo.onDidChangeState(cb));
@@ -101,19 +115,6 @@ function CommentDecorationsContainer(props) {
   const usableToken = () => {
     const t = token();
     return typeof t === 'string' ? t : null; // UNAUTHENTICATED, INSUFFICIENT, Error → null
-  };
-  const fetchRepositoryData = async repo => {
-    const workingDirectoryPath = repo.getWorkingDirectoryPath();
-    if (workingDirectoryPath === null) {
-      throw new Error('Expected a working directory for a present repository');
-    }
-    let result = await index$1.pProps({
-      branches: repo.getBranches(),
-      remotes: repo.getRemotes(),
-      currentRemote: repo.getCurrentGitHubRemote(),
-      workingDirectoryPath
-    });
-    return result;
   };
   const fetchToken = async (loginModel, repoData) => {
     if (!repoData.currentRemote.isGithubRepo()) return null;

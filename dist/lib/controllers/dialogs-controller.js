@@ -87,6 +87,7 @@ require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('../views/offline-view.js');
 require('../queries/keys.js');
+require('../mutations/create-repository.js');
 require('../items/commit-detail-item.js');
 require('../items/issueish-detail-item.js');
 

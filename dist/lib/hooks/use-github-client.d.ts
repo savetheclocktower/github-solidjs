@@ -7,6 +7,12 @@ type GithubClientContextValue = {
     token: Accessor<string | null>;
 };
 export declare const GithubClientContext: import("solid-js").Context<GithubClientContextValue>;
+/**
+ * Makes a client for the github.com API that authenticates with `token`. For
+ * code outside a component (e.g., a dialog's accept handler); components use
+ * the client from `GithubClientContext`.
+ */
+export declare function createGithubClient(token: string): Client;
 interface GithubClientProviderProps {
     /** Null while there's no usable token; queries that need one stay disabled. */
     token: string | null;

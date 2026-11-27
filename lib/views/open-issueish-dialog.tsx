@@ -1,7 +1,6 @@
-import { TextBuffer } from 'atom';
+import { TextBuffer, Workspace } from 'atom';
 import { mergeProps } from 'solid-js';
 
-import { useAtom } from '../atom-environment';
 
 import { GitError } from '../git-shell-out-strategy';
 import { useModelValue } from '../hooks/use-model-value';
@@ -14,11 +13,12 @@ import { TabbableTextEditor } from './tabbable';
 const ISSUEISH_URL_REGEX =
   /^(?:https?:\/\/)?(github.com)\/([^/]+)\/([^/]+)\/(?:issues|pull)\/(\d+)/;
 
-export async function useOpenIssueishItem(
+/** Opens the issue or pull request at `issueishURL` in a detail item. */
+export async function openIssueishItem(
   issueishURL: string,
-  workdir: string
+  workdir: string,
+  workspace: Workspace
 ) {
-  const { workspace } = useAtom();
   const matches = ISSUEISH_URL_REGEX.exec(issueishURL);
   if (!matches) {
     throw new Error('Not a valid issue or pull request URL');
