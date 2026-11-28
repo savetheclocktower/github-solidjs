@@ -72,9 +72,6 @@ function MarkerLayer(props) {
   const {
     editor
   } = editorContextValue;
-  solid.createEffect(() => {
-    console.log('In MarkerLayer with handleLayer value:', props.handleLayer);
-  });
   return solid.createComponent(BareMarkerLayer, solid.mergeProps({
     editor: editor
   }, props));

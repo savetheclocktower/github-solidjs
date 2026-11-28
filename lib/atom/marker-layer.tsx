@@ -1,12 +1,5 @@
 import type { DisplayMarkerLayer, MarkerLayer, TextEditor } from 'atom';
-import {
-  createContext,
-  createEffect,
-  JSX,
-  onCleanup,
-  untrack,
-  useContext
-} from 'solid-js';
+import { createContext, JSX, onCleanup, untrack, useContext } from 'solid-js';
 
 import { RefCallback } from '../utils/types';
 
@@ -113,9 +106,6 @@ function MarkerLayer(props: MarkerLayerProps) {
     );
   }
   const { editor } = editorContextValue;
-  createEffect(() => {
-    console.log('In MarkerLayer with handleLayer value:', props.handleLayer);
-  });
   return <BareMarkerLayer editor={editor} {...props} />;
 }
 

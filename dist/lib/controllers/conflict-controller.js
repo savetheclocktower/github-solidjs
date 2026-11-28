@@ -4,6 +4,7 @@ var web = require('../../web.js');
 var remote = require('@electron/remote');
 var solid = require('../../solid.js');
 var lib_atom_decoration = require('../atom/decoration.js');
+var lib_atom_menuContext = require('../atom/menu-context.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
 var lib_helpers = require('../../helpers.js');
@@ -33,10 +34,6 @@ require('../../marker.js');
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn btn-sm inline-block">Revert`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div><span class=github-ResolutionControls><button class="btn btn-sm inline-block">Use me</button></span><span class=github-SideDescription>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div>`);
-const {
-  Menu,
-  MenuItem
-} = remote;
 function ConflictSide(props) {
   let source = () => props.side?.getSource() ?? null;
   const useSide = () => {
@@ -141,38 +138,39 @@ function ConflictController(rawProps) {
     if (side.isModified()) side.revert();
     if (side.isBannerModified()) side.revertBanner();
   };
+  const menuFactory = lib_atom_menuContext.useMenuFactory();
   const showResolveMenu = event => {
     event.preventDefault();
-    const menu = new Menu();
-    menu.append(new MenuItem({
+    const menu = menuFactory.createMenu();
+    menu.append(menuFactory.createMenuItem({
       label: 'Resolve as Ours',
       click: () => resolveAsSequence([lib_models_conflicts_source.OURS])
     }));
     if (props.conflict.getSide(lib_models_conflicts_source.BASE)) {
-      menu.append(new MenuItem({
+      menu.append(menuFactory.createMenuItem({
         label: 'Resolve as Base',
         click: () => resolveAsSequence([lib_models_conflicts_source.BASE])
       }));
     }
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       label: 'Resolve as Theirs',
       click: () => resolveAsSequence([lib_models_conflicts_source.THEIRS])
     }));
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       type: 'separator'
     }));
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       label: 'Resolve as Ours Then Theirs',
       click: () => resolveAsSequence([lib_models_conflicts_source.OURS, lib_models_conflicts_source.THEIRS])
     }));
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       label: 'Resolve as Theirs Then Ours',
       click: () => resolveAsSequence([lib_models_conflicts_source.THEIRS, lib_models_conflicts_source.OURS])
     }));
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       type: 'separator'
     }));
-    menu.append(new MenuItem({
+    menu.append(menuFactory.createMenuItem({
       label: 'Dismiss',
       click: props.dismiss
     }));
@@ -217,6 +215,16 @@ function ConflictController(rawProps) {
             showResolveMenu: showResolveMenu
           });
         }
+      }), null);
+      web.insert(_el$7, solid.createComponent(lib_atom_decoration, {
+        get editor() {
+          return props.editor;
+        },
+        get decorable() {
+          return props.conflict.getSeparator().getMarker();
+        },
+        type: "line",
+        "class": "github-ConflictSeparator"
       }), null);
       web.insert(_el$7, solid.createComponent(ConflictSide, {
         get side() {

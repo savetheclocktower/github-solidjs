@@ -44,7 +44,7 @@ function CheckRunView(props: CheckRunViewProps) {
           class={`github-PrStatuses--${sb().classSuffix}`}
         />
       </span>
-      <a href={checkRun().permalink} class="github-PrStatuses--list-item-name">
+      <a href={checkRun().permalink} class="github-PrStatuses-list-item-name">
         {checkRun().name}
       </a>
       <div class="github-PrStatuses-list-item-context">

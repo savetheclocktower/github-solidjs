@@ -2,8 +2,8 @@
 
 var web = require('../../web.js');
 var index = require('../../index2.js');
-var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
 var solid = require('../../solid.js');
+var lib_controllers_prCheckoutController = require('../controllers/pr-checkout-controller.js');
 require('../../_commonjsHelpers.js');
 require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
@@ -61,38 +61,46 @@ require('../../graphql.web.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button type=button>`);
 function CheckoutButton(props) {
-  let buttonText = 'Checkout';
-  let buttonTitle = null;
-  let extraClassNames = props.class ?? '';
-  let disabledStateClassName = '';
-  if (!props.checkoutOperation.isEnabled()) {
-    buttonTitle = props.checkoutOperation.getMessage();
-    const reason = props.checkoutOperation.why();
-    if (reason === lib_controllers_prCheckoutController.CHECKOUT_STATES.HIDDEN) {
-      return null;
-    }
-    // @ts-ignore TODO
-    buttonText = reason.when({
-      current: 'Checked out',
-      default: 'Checkout'
-    });
-    // @ts-ignore TODO
-    disabledStateClassName = `${props.classNamePrefix}${reason.when({
+  // Everything follows the operation, which changes as a checkout proceeds.
+  const reason = () => props.checkoutOperation.isEnabled() ? null : props.checkoutOperation.why();
+  const buttonText = () => reason()?.when({
+    current: 'Checked out',
+    default: 'Checkout'
+  }) ?? 'Checkout';
+  const stateClassName = () => {
+    let r = reason();
+    if (!r) return '';
+    return `${props.classNamePrefix}${r.when({
       disabled: 'disabled',
       busy: 'busy',
-      current: 'current'
+      current: 'current',
+      default: ''
     })}`;
-  }
-  let classNames = index.cx(extraClassNames, 'btn', 'btn-primary', 'checkoutButton', disabledStateClassName);
-  return (() => {
-    var _el$ = _tmpl$();
-    _el$.addEventListener("click", () => props.checkoutOperation.run());
-    web.className(_el$, classNames);
-    web.setAttribute(_el$, "title", buttonTitle ?? undefined);
-    web.insert(_el$, buttonText);
-    solid.createRenderEffect(() => _el$.disabled = !props.checkoutOperation.isEnabled());
-    return _el$;
-  })();
+  };
+  return solid.createComponent(solid.Show, {
+    get when() {
+      return reason() !== lib_controllers_prCheckoutController.CHECKOUT_STATES.HIDDEN;
+    },
+    get children() {
+      var _el$ = _tmpl$();
+      _el$.addEventListener("click", () => props.checkoutOperation.run());
+      web.insert(_el$, buttonText);
+      solid.createRenderEffect(_p$ => {
+        var _v$ = index.cx(props.class, 'btn', 'btn-primary', 'checkoutButton', stateClassName()),
+          _v$2 = !!reason(),
+          _v$3 = reason() ? props.checkoutOperation.getMessage() : undefined;
+        _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
+        _v$2 !== _p$.t && (_el$.disabled = _p$.t = _v$2);
+        _v$3 !== _p$.a && web.setAttribute(_el$, "title", _p$.a = _v$3);
+        return _p$;
+      }, {
+        e: undefined,
+        t: undefined,
+        a: undefined
+      });
+      return _el$;
+    }
+  });
 }
 
 module.exports = CheckoutButton;

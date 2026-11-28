@@ -1,7 +1,5 @@
 'use strict';
 
-Object.defineProperty(exports, '__esModule', { value: true });
-
 var web = require('../../web.js');
 var remote = require('@electron/remote');
 var atom$1 = require('atom');
@@ -9,6 +7,7 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
+var lib_atom_menuContext = require('../atom/menu-context.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
@@ -32,26 +31,15 @@ require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><footer class=github-Review-editable-footer><button class="github-Review-editableCancelButton btn btn-sm"title="Cancel editing comment">Cancel</button><button class="github-Review-updateCommentButton btn btn-sm btn-primary"title="Update comment">Update comment`);
 const {
-  Menu,
-  MenuItem,
   getCurrentWindow
 } = remote;
-/**
- * Where review views get their actions menus: Electron's, unless something
- * above provides another (specs do, to see and use the menu). A view's own
- * `createMenu`/`createMenuItem` props take precedence.
- */
-const ActionsMenuContext = solid.createContext({
-  createMenu: () => new Menu(),
-  createMenuItem: options => new MenuItem(options)
-});
 function ActionableReviewView(rawProps) {
   const {
     commands,
     confirm,
     notifications
   } = lib_atomEnvironment.useAtom();
-  const menuFactory = solid.useContext(ActionsMenuContext);
+  const menuFactory = lib_atom_menuContext.useMenuFactory();
   const props = solid.mergeProps({
     createMenu: () => menuFactory.createMenu(),
     createMenuItem: options => menuFactory.createMenuItem(options)
@@ -202,5 +190,4 @@ function ActionableReviewView(rawProps) {
   });
 }
 
-exports.ActionsMenuContext = ActionsMenuContext;
-exports.default = ActionableReviewView;
+module.exports = ActionableReviewView;

@@ -144,7 +144,7 @@ function PushPullView(rawProps) {
   });
   const isAhead = () => props.aheadCount > 0;
   const isBehind = () => props.behindCount > 0;
-  const isUnpublished = () => props.currentRemote.isPresent();
+  const isUnpublished = () => !props.currentRemote.isPresent();
   const isDetached = () => props.currentBranch.isDetached();
   const isFetching = () => props.isFetching;
   const isPulling = () => props.isPulling;
@@ -162,6 +162,8 @@ function PushPullView(rawProps) {
       return states.ahead;
     } else if (isBehind() && !isAhead() && !isUnpublished()) {
       return states.behind;
+    } else if (isBehind() && isAhead() && !isUnpublished()) {
+      return states.aheadBehind;
     } else if (!isBehind() && !isAhead() && !isUnpublished() && !isDetached()) {
       return states.published;
     } else if (isUnpublished() && !isDetached() && hasOrigin()) {
@@ -180,7 +182,7 @@ function PushPullView(rawProps) {
     var _el$ = _tmpl$3();
     var _ref$ = refTileNode;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refTileNode = _el$;
-    _el$.addEventListener("click", () => tileState()?.onClick?.());
+    _el$.addEventListener("click", event => tileState()?.onClick?.(event));
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
         return !!tileState();

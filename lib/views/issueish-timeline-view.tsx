@@ -58,7 +58,6 @@ export default function IssueishTimelineView(props: IssueishTimelineViewProps) {
         result.push({ type: node.__typename, key: edge.cursor, nodes: [node] });
       }
     }
-    console.log('[???] GROUPS:', result);
     return result;
   });
 

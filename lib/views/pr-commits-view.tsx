@@ -3,7 +3,7 @@ import {
   QueryKey,
   useInfiniteQuery
 } from '@tanstack/solid-query';
-import { createMemo, For } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 
 import { graphql, ResultOf, VariablesOf } from '../graphql/index';
 import { PAGE_SIZE } from '../helpers';
@@ -136,6 +136,16 @@ export default function PullRequestCommitsView(
           )}
         </For>
       </div>
+      <Show when={$query.hasNextPage}>
+        <button
+          type="button"
+          class="github-PrCommitsView-load-more-button btn"
+          onClick={() => void $query.fetchNextPage()}
+          disabled={$query.isFetchingNextPage}
+        >
+          Load more
+        </button>
+      </Show>
     </>
   );
 }

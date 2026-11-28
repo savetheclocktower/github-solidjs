@@ -113,7 +113,7 @@ function PullRequestCheckoutController(props) {
     if (props.isLoading) {
       return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'Loading');
     }
-    if (props.isPresent) {
+    if (!props.isPresent) {
       return checkoutOp.disable(CHECKOUT_STATES.DISABLED, 'No repository found');
     }
     if (props.isMerging) {

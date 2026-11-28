@@ -1,59 +1,52 @@
 import classnames from 'classnames';
+import { Show } from 'solid-js';
 
 import EnableableOperation from '../models/enableable-operation';
 
 import { CHECKOUT_STATES as CheckoutStates } from '../controllers/pr-checkout-controller';
 
-// checkoutOp: EnableOperationPropType
-// classNamePrefix: string
-// classNames?: string[]
 interface CheckoutButtonProps {
   checkoutOperation: EnableableOperation;
   classNamePrefix: string;
   class?: string;
 }
 export default function CheckoutButton(props: CheckoutButtonProps) {
-  let buttonText = 'Checkout';
-  let buttonTitle = null;
-
-  let extraClassNames = props.class ?? '';
-  let disabledStateClassName = '';
-
-  if (!props.checkoutOperation.isEnabled()) {
-    buttonTitle = props.checkoutOperation.getMessage();
-    const reason = props.checkoutOperation.why();
-    if (reason === CheckoutStates.HIDDEN) {
-      return null;
-    }
-
-    // @ts-ignore TODO
-    buttonText = reason.when({ current: 'Checked out', default: 'Checkout' });
-
-    // @ts-ignore TODO
-    disabledStateClassName = `${props.classNamePrefix}${reason.when({
+  // Everything follows the operation, which changes as a checkout proceeds.
+  const reason = () =>
+    props.checkoutOperation.isEnabled()
+      ? null
+      : (props.checkoutOperation.why() as (typeof CheckoutStates)['CURRENT']);
+  const buttonText = () =>
+    reason()?.when({ current: 'Checked out', default: 'Checkout' }) ??
+    'Checkout';
+  const stateClassName = () => {
+    let r = reason();
+    if (!r) return '';
+    return `${props.classNamePrefix}${r.when({
       disabled: 'disabled',
       busy: 'busy',
-      current: 'current'
+      current: 'current',
+      default: ''
     })}`;
-  }
-
-  let classNames = classnames(
-    extraClassNames,
-    'btn',
-    'btn-primary',
-    'checkoutButton',
-    disabledStateClassName
-  );
+  };
 
   return (
-    <button
-      type="button"
-      class={classNames}
-      disabled={!props.checkoutOperation.isEnabled()}
-      title={buttonTitle ?? undefined}
-      onClick={() => props.checkoutOperation.run()}
-    >
-      {buttonText}
-    </button>
+    <Show when={reason() !== CheckoutStates.HIDDEN}>
+      <button
+        type="button"
+        class={classnames(
+          props.class,
+          'btn',
+          'btn-primary',
+          'checkoutButton',
+          stateClassName()
+        )}
+        disabled={!!reason()}
+        title={reason() ? props.checkoutOperation.getMessage() : undefined}
+        onClick={() => props.checkoutOperation.run()}
+      >
+        {buttonText()}
+      </button>
+    </Show>
   );
 }

@@ -86,6 +86,7 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../atom/menu-context.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../queries/keys.js');
@@ -720,7 +721,7 @@ function ReviewsView(props) {
                 const author = review.author || lib_helpers.GHOST_USER;
                 return (() => {
                   var _el$56 = _tmpl$14();
-                  web.insert(_el$56, solid.createComponent(lib_views_actionableReviewView.default, {
+                  web.insert(_el$56, solid.createComponent(lib_views_actionableReviewView, {
                     originalContent: review,
                     get contentUpdater() {
                       return props.updateSummary;

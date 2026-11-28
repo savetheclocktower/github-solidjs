@@ -2772,7 +2772,8 @@ function Keystroke(props) {
     let generalBindings = keymaps.findKeyBindings({
       command
     });
-    let newKeybinding = specificBindings[0] ?? generalBindings[0];
+    // With a target, only its own bindings apply.
+    let newKeybinding = target ? specificBindings[0] : generalBindings[0];
     return newKeybinding?.keystrokes ?? null;
   });
   return solid.createComponent(solid.Show, {

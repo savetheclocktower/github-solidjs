@@ -9,23 +9,6 @@ import { ActionMethods } from '../types/action-methods';
 
 import CheckRunView, { CheckRun } from './check-run-view';
 
-// import BuildStatus from '../models/build-status';
-
-// RELAY
-// checkSuite: {
-//   app?: {
-//     name: string
-//   },
-//   status: 'QUEUED' | 'IN_PROGRESS' | 'COMPLETED' | 'REQUESTED'
-//   conclusion: 'ACTION_REQUIRED' | 'TIMED_OUT' | 'CANCELLED' | 'FAILURE', 'SUCCESS' | 'NEUTRAL'
-// },
-// checkRuns: Array<{
-//   id: string
-// }>
-
-// ACTIONS
-// switchToIssueish: function
-
 export const CHECK_SUITE_VIEW_CHECK_SUITE = graphql(`
   fragment checkSuiteView_checkSuite on CheckSuite {
     app {
@@ -64,29 +47,16 @@ export default function CheckSuiteView(props: CheckSuiteViewProps) {
             <strong>{checkSuite().app!.name}</strong>
           </span>
         </Show>
-        <For each={props.checkRuns}>
-          {(run) => {
-            return (
-              <CheckRunView
-                checkRun={run}
-                switchToIssueish={props.switchToIssueish}
-              />
-            );
-          }}
-        </For>
       </li>
+      {/* Each run is its own list item after the suite's. */}
+      <For each={props.checkRuns}>
+        {(run) => (
+          <CheckRunView
+            checkRun={run}
+            switchToIssueish={props.switchToIssueish}
+          />
+        )}
+      </For>
     </>
   );
 }
-
-// TODO: Wire it up to the graphql query below:
-
-// graphql`
-//     fragment checkSuiteView_checkSuite on CheckSuite {
-//       app {
-//         name
-//       }
-//       status
-//       conclusion
-//     }
-//   `,

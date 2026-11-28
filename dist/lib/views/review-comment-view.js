@@ -49,6 +49,7 @@ require('./reaction-picker-view.js');
 require('@electron/remote');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
+require('../atom/menu-context.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
 require('../queries/keys.js');
@@ -137,7 +138,7 @@ function ReviewCommentView(props) {
       return _el$3;
     })();
   };
-  return solid.createComponent(lib_views_actionableReviewView.default, {
+  return solid.createComponent(lib_views_actionableReviewView, {
     get originalContent() {
       return props.comment;
     },

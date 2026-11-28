@@ -181,9 +181,13 @@ const PR_DETAIL_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
   `, [lib_views_prCommitsView.PR_COMMITS_VIEW_PULL_REQUEST, lib_views_prStatusesView.PR_STATUSES_VIEW_PULL_REQUEST, lib_controllers_emojiReactionsController.EMOJI_REACTIONS_CONTROLLER_REACTABLE]);
 function PullRequestDetailView(props) {
   const reportQueryError = lib_views_queryErrorView.useReportQueryError();
-  const refresh = () => props.refresh().catch(err => {
-    reportQueryError('Unable to refresh pull request details', err);
-  });
+  // Ignore a refresh requested while one is still running.
+  const refresh = () => {
+    if (props.isRefreshing) return Promise.resolve();
+    return props.refresh().catch(err => {
+      reportQueryError('Unable to refresh pull request details', err);
+    });
+  };
   const repo = () => lib_graphql_index.readFragment(PR_DETAIL_VIEW_REPOSITORY, props.repository);
   const pr = () => lib_graphql_index.readFragment(PR_DETAIL_VIEW_PULL_REQUEST, props.pullRequest);
   const author = () => pr().author || lib_helpers.GHOST_USER;

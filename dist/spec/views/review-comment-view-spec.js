@@ -51,6 +51,7 @@ require('../../lib/views/actionable-review-view.js');
 require('@electron/remote');
 require('../../lib/atom/atom-text-editor.js');
 require('../../lib/atom/commands.js');
+require('../../lib/atom/menu-context.js');
 require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');

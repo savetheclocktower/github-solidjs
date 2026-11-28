@@ -146,23 +146,21 @@ function StatusBarTileController(rawProps) {
   };
   const [branchView, setBranchView] = solid.createSignal();
   const [data] = lib_hooks_useModelValue.useModelResource(() => repoLoaded() ? props.repository : null, fetchData);
-  solid.createEffect(() => {
-    console.log('[StatusBarTileController] Changed data to', data());
-  });
-  const os = solid.createMemo(() => {
-    const operationStates = props.repository.getOperationStates();
+  // Operation state changes emit the repository's `did-update`.
+  const os = lib_hooks_useModelValue.useModelValue(currentRepository, repo => {
+    let states = repo.getOperationStates();
     return {
-      pushInProgress: operationStates.isPushInProgress(),
-      pullInProgress: operationStates.isPullInProgress(),
-      fetchInProgress: operationStates.isFetchInProgress()
+      pushInProgress: states.isPushInProgress(),
+      pullInProgress: states.isPullInProgress(),
+      fetchInProgress: states.isFetchInProgress()
     };
-  });
-  return solid.createComponent(solid.Show, {
+  }, (repo, onChange) => repo.onDidUpdate(onChange));
+  return [solid.createComponent(solid.Show, {
     get when() {
       return web.memo(() => !!repoLoaded())() && data();
     },
     get children() {
-      return [solid.createComponent(solid.Show, {
+      return solid.createComponent(solid.Show, {
         get when() {
           return props.repository.showStatusBarTiles();
         },
@@ -226,16 +224,16 @@ function StatusBarTileController(rawProps) {
             }
           }), solid.createComponent(lib_views_pushPullView, {
             get isSyncing() {
-              return os().fetchInProgress || os().pullInProgress || os().pushInProgress;
+              return !!(os()?.fetchInProgress || os()?.pullInProgress || os()?.pushInProgress);
             },
             get isFetching() {
-              return os().fetchInProgress;
+              return os()?.fetchInProgress;
             },
             get isPulling() {
-              return os().pullInProgress;
+              return os()?.pullInProgress;
             },
             get isPushing() {
-              return os().pushInProgress;
+              return os()?.pushInProgress;
             },
             get push() {
               return pushRepoHandler(data());
@@ -263,23 +261,23 @@ function StatusBarTileController(rawProps) {
             }
           })];
         }
-      }), solid.createComponent(lib_views_githubTileView, {
-        get didClick() {
-          return props.toggleGithubTab;
-        }
-      }), solid.createComponent(lib_views_changedFilesCountView, {
-        get didClick() {
-          return props.toggleGitTab;
-        },
-        get changedFilesCount() {
-          return data().changedFilesCount ?? 0;
-        },
-        get mergeConflictsPresent() {
-          return data().mergeConflictsPresent ?? false;
-        }
-      })];
+      });
     }
-  });
+  }), solid.createComponent(lib_views_githubTileView, {
+    get didClick() {
+      return props.toggleGithubTab;
+    }
+  }), solid.createComponent(lib_views_changedFilesCountView, {
+    get didClick() {
+      return props.toggleGitTab;
+    },
+    get changedFilesCount() {
+      return data()?.changedFilesCount ?? 0;
+    },
+    get mergeConflictsPresent() {
+      return data()?.mergeConflictsPresent ?? false;
+    }
+  })];
 }
 
 module.exports = StatusBarTileController;

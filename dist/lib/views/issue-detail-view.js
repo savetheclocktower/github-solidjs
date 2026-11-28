@@ -102,9 +102,13 @@ function IssueDetailView(props) {
   const issue = () => lib_graphql_index.readFragment(ISSUE_DETAIL_VIEW_ISSUE, props.issue);
   const author = () => issue().author ?? lib_helpers.GHOST_USER;
   const issueRef = () => `${repo().owner.login}/${repo().name}#${issue().number}`;
-  const refresh = () => props.refresh().catch(err => {
-    reportQueryError('Unable to refresh issue details', err);
-  });
+  // Ignore a refresh requested while one is still running.
+  const refresh = () => {
+    if (props.isRefreshing) return Promise.resolve();
+    return props.refresh().catch(err => {
+      reportQueryError('Unable to refresh issue details', err);
+    });
+  };
   // Auto-refresh is disabled until timeline pagination is handled, so this is
   // only used for manual refreshes. Don't call `start()`.
   const refresher = new lib_periodicRefresher(IssueDetailView, {

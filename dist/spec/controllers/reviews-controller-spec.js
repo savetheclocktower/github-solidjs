@@ -4,11 +4,13 @@ var index = require('../../index5.js');
 var path = require('path');
 var index$1 = require('../../index3.js');
 var lib_controllers_reviewsController = require('../../lib/controllers/reviews-controller.js');
-var lib_views_actionableReviewView = require('../../lib/views/actionable-review-view.js');
+var lib_atom_menuContext = require('../../lib/atom/menu-context.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_items_issueishDetailItem = require('../../lib/items/issueish-detail-item.js');
+var lib_models_branch = require('../../lib/models/branch.js');
 var lib_models_branchSet = require('../../lib/models/branch-set.js');
 var lib_models_endpoint = require('../../lib/models/endpoint.js');
+var lib_models_remote = require('../../lib/models/remote.js');
 var lib_models_remoteSet = require('../../lib/models/remote-set.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
 var lib_packageConfig = require('../../lib/package-config.js');
@@ -97,8 +99,7 @@ require('../../lib/models/patch/multi-file-patch.js');
 require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/operation-states.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/models/branch.js');
-require('../../lib/models/remote.js');
+require('../../lib/views/actionable-review-view.js');
 require('../../lib/views/checkout-button.js');
 require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/items/issueish-tooltip-item.js');
@@ -152,7 +153,7 @@ require('../utils.js');
 // success and each failure.
 //
 // Editing starts from the "…" actions menu; specs provide a fake one through
-// `ActionsMenuContext` and choose its items. The original's edit cases also
+// `MenuContext` and choose its items. The original's edit cases also
 // checked a metric, which was removed with telemetry.
 describe('ReviewsController', () => {
   let localRepository;
@@ -219,6 +220,7 @@ describe('ReviewsController', () => {
     },
     createMenuItem: options => options
   };
+  let checkedOutUpstream = lib_models_branch.default.createRemoteTracking('remotes/origin/feature', 'origin', 'refs/heads/feature');
   function build(overrides = {}) {
     menus = [];
     let d = data();
@@ -241,8 +243,9 @@ describe('ReviewsController', () => {
       isPresent: true,
       isMerging: false,
       isRebasing: false,
-      branches: new lib_models_branchSet(),
-      remotes: new lib_models_remoteSet(),
+      // Checked out: the current branch tracks the pull request's head.
+      branches: new lib_models_branchSet([new lib_models_branch.default('feature', checkedOutUpstream, checkedOutUpstream, true)]),
+      remotes: new lib_models_remoteSet([new lib_models_remote.default('origin', 'git@github.com:atom/github.git')]),
       multiFilePatch: patch(),
       // Diff positions map to the same file lines, as for an unchanged file.
       commentTranslations: new Map([['file0', {
@@ -260,7 +263,7 @@ describe('ReviewsController', () => {
     let result = spec_render.renderWithPulsar(() => solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
       token: "good-token",
       get children() {
-        return solid.createComponent(lib_views_actionableReviewView.ActionsMenuContext.Provider, {
+        return solid.createComponent(lib_atom_menuContext.MenuContext.Provider, {
           value: fakeMenus,
           get children() {
             return solid.createComponent(lib_controllers_reviewsController.default, props);

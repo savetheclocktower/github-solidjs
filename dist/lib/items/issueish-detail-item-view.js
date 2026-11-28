@@ -157,6 +157,7 @@ require('../views/pr-status-context-view.js');
 require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/reviews-footer-view.js');
+require('../hooks/use-github-login.js');
 require('../containers/aggregated-reviews-container.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');

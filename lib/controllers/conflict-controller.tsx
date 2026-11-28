@@ -4,6 +4,7 @@ import { TextEditor } from 'atom';
 import { createSignal, mergeProps, Show } from 'solid-js';
 
 import Decoration from '../atom/decoration';
+import { useMenuFactory } from '../atom/menu-context';
 import Octicon from '../atom/octicon';
 
 import Conflict from '../models/conflicts/conflict';
@@ -12,8 +13,6 @@ import { BASE, OURS, THEIRS } from '../models/conflicts/source';
 import { Source } from '../models/conflicts/source';
 
 import { EMPTY_FUNCTION } from '../helpers';
-
-const { Menu, MenuItem } = remote;
 
 interface ConflictSideProps {
   side: Side;
@@ -123,13 +122,15 @@ export default function ConflictController(rawProps: ConflictControllerProps) {
     if (side.isBannerModified()) side.revertBanner();
   };
 
+  const menuFactory = useMenuFactory();
+
   const showResolveMenu = (event: Event) => {
     event.preventDefault();
 
-    const menu = new Menu();
+    const menu = menuFactory.createMenu();
 
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Resolve as Ours',
         click: () => resolveAsSequence([OURS])
       })
@@ -137,7 +138,7 @@ export default function ConflictController(rawProps: ConflictControllerProps) {
 
     if (props.conflict.getSide(BASE)) {
       menu.append(
-        new MenuItem({
+        menuFactory.createMenuItem({
           label: 'Resolve as Base',
           click: () => resolveAsSequence([BASE])
         })
@@ -145,31 +146,31 @@ export default function ConflictController(rawProps: ConflictControllerProps) {
     }
 
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Resolve as Theirs',
         click: () => resolveAsSequence([THEIRS])
       })
     );
 
-    menu.append(new MenuItem({ type: 'separator' }));
+    menu.append(menuFactory.createMenuItem({ type: 'separator' }));
 
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Resolve as Ours Then Theirs',
         click: () => resolveAsSequence([OURS, THEIRS])
       })
     );
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Resolve as Theirs Then Ours',
         click: () => resolveAsSequence([THEIRS, OURS])
       })
     );
 
-    menu.append(new MenuItem({ type: 'separator' }));
+    menu.append(menuFactory.createMenuItem({ type: 'separator' }));
 
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Dismiss',
         click: props.dismiss
       })
@@ -206,6 +207,12 @@ export default function ConflictController(rawProps: ConflictControllerProps) {
               showResolveMenu={showResolveMenu}
             />
           </Show>
+          <Decoration
+            editor={props.editor}
+            decorable={props.conflict.getSeparator().getMarker()}
+            type="line"
+            class="github-ConflictSeparator"
+          />
           <ConflictSide
             side={theirs()!}
             editor={props.editor}

@@ -51,7 +51,7 @@ require('../items/issueish-detail-item.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-title>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<a class=github-PrStatuses-list-item-details-link>Details`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<li class="github-PrStatuses-list-item github-PrStatuses-list-item--checkRun"><span class=github-PrStatuses-list-item-icon></span><a class=github-PrStatuses--list-item-name></a><div class=github-PrStatuses-list-item-context>`);
+  _tmpl$3 = /*#__PURE__*/web.template(`<li class="github-PrStatuses-list-item github-PrStatuses-list-item--checkRun"><span class=github-PrStatuses-list-item-icon></span><a class=github-PrStatuses-list-item-name></a><div class=github-PrStatuses-list-item-context>`);
 const CHECK_RUN_VIEW_CHECK_RUN = lib_graphql_index.graphql(`
   fragment checkRunView_checkRun on CheckRun {
     name

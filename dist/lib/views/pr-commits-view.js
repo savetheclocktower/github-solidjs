@@ -43,7 +43,8 @@ require('../../index2.js');
 require('../../moment.js');
 require('../emoji.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-PrCommitsView-commitWrapper>`);
+var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-PrCommitsView-commitWrapper>`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<button type=button class="github-PrCommitsView-load-more-button btn">Load more`);
 const PR_COMMITS_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`
     fragment prCommitsView_pullRequest on PullRequest {
       url
@@ -122,7 +123,7 @@ function PullRequestCommitsView(props) {
     }
     return results;
   });
-  return (() => {
+  return [(() => {
     var _el$ = _tmpl$();
     web.insert(_el$, solid.createComponent(solid.For, {
       get each() {
@@ -139,7 +140,17 @@ function PullRequestCommitsView(props) {
       })
     }));
     return _el$;
-  })();
+  })(), solid.createComponent(solid.Show, {
+    get when() {
+      return $query.hasNextPage;
+    },
+    get children() {
+      var _el$2 = _tmpl$2();
+      _el$2.addEventListener("click", () => void $query.fetchNextPage());
+      solid.createRenderEffect(() => _el$2.disabled = $query.isFetchingNextPage);
+      return _el$2;
+    }
+  })];
 }
 
 exports.PR_COMMITS_VIEW_PULL_REQUEST = PR_COMMITS_VIEW_PULL_REQUEST;

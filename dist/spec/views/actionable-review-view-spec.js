@@ -31,6 +31,7 @@ require('../../event-kit.js');
 require('../../lib/models/author.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom-environment.js');
+require('../../lib/atom/menu-context.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
@@ -112,7 +113,7 @@ describe('ActionableReviewView', () => {
     ...overrides
   });
   /** Renders the view with a button that opens its actions menu. */
-  let renderView = (content, extra = {}) => spec_render.renderWithPulsar(() => solid.createComponent(lib_views_actionableReviewView.default, {
+  let renderView = (content, extra = {}) => spec_render.renderWithPulsar(() => solid.createComponent(lib_views_actionableReviewView, {
     originalContent: content,
     contentUpdater: contentUpdater,
     get contentDeleter() {

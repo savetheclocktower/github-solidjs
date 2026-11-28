@@ -6,7 +6,6 @@ import {
   createMemo,
   createResource,
   Match,
-  Resource,
   Show,
   Switch
 } from 'solid-js';
@@ -32,10 +31,10 @@ import {
   gqlQuery,
   useGithubClientWithToken
 } from '../hooks/use-github-client';
+import { useGithubLogin } from '../hooks/use-github-login';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import { KEYS } from '../queries/keys';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
-import Console from '../utils/console';
 import { RefCallback } from '../utils/types';
 import ErrorView from '../views/error-view';
 import GithubLoginView from '../views/github-login-view';
@@ -50,9 +49,6 @@ import {
   type AggregatedReviews,
   useAggregatedReviews
 } from './aggregated-reviews-container';
-
-const DEBUG = true;
-const CONSOLE = new Console('[IssueishDetailContainer]', { enabled: DEBUG });
 
 const QUERY = graphql(
   `
@@ -129,14 +125,14 @@ interface IssueishDetailContainerProps {
 }
 
 function useIssueishDetailContainerQueryWithRefresh(
-  token: Resource<Token>,
+  token: Accessor<Token | null>,
   params: Accessor<{
     owner: string;
     repo: string;
     issueishNumber: number;
   }>
 ) {
-  const client = useGithubClientWithToken(token);
+  const client = useGithubClientWithToken(() => token() ?? UNAUTHENTICATED);
   const queryClient = useQueryClient();
   const enabled = () => typeof token() === 'string';
 
@@ -203,19 +199,17 @@ const NO_REVIEWS: AggregatedReviews = {
 export default function IssueishDetailContainer(
   props: IssueishDetailContainerProps
 ) {
-  CONSOLE.log('Props:', { ...props });
-  const fetchToken = async () => {
-    let result = await pProps({
-      token: props.loginModel.getToken(props.endpoint.getLoginAccount())
-    });
-    return result.token;
-  };
-  const [token] = createResource<Token>(fetchToken);
+  // Re-reads the token whenever the login model changes (e.g. on login).
+  const [token, { refetch: refetchToken }] = useGithubLogin(
+    () => props.loginModel,
+    (loginModel) => loginModel.getToken(props.endpoint.getLoginAccount())
+  );
 
   let tokenIsValid = () => typeof token() === 'string';
 
-  const fetchRepoData = async (): Promise<RepoData> => {
-    const repository = props.repository;
+  const fetchRepoData = async (
+    repository: LocalRepository
+  ): Promise<RepoData> => {
     let result = await pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
@@ -227,8 +221,9 @@ export default function IssueishDetailContainer(
     });
     return result;
   };
+  // Keyed on the repository too, since switching issueishes can change it.
   const [repoData, { refetch: refetchRepoData }] = createResource(
-    tokenIsValid,
+    () => tokenIsValid() && props.repository,
     fetchRepoData
   );
 
@@ -255,8 +250,6 @@ export default function IssueishDetailContainer(
   const handleLogout = () => {
     props.loginModel.removeToken(props.endpoint.getLoginAccount());
   };
-
-  const handleTokenRetry = () => props.loginModel.didUpdate();
 
   const pullRequest = () => {
     let issueish = $query.data?.repository?.issueish;
@@ -332,7 +325,7 @@ export default function IssueishDetailContainer(
             error={token() as Error}
             login={handleLogin}
             logout={handleLogout}
-            retry={handleTokenRetry}
+            retry={refetchToken}
           />
         </>
       </Match>
@@ -370,7 +363,7 @@ export default function IssueishDetailContainer(
               />
             </Match>
             <Match when={issue()}>
-              <Show when={repoData()}>
+              <Show when={repoData()} fallback={<LoadingView />}>
                 {(data) => (
                   <Show when={$query.data}>
                     {(queryResult) =>
@@ -380,11 +373,14 @@ export default function IssueishDetailContainer(
                 )}
               </Show>
             </Match>
+            <Match when={$query.data && !issue() && !pullRequest()}>
+              <div>Issue/PR #{props.issueishNumber} not found</div>
+            </Match>
             <Match when={pullRequest()}>
               {(pr) => {
                 const reviews = useAggregatedReviews(pr);
                 return (
-                  <Show when={repoData()}>
+                  <Show when={repoData()} fallback={<LoadingView />}>
                     {(data) => (
                       <Show when={$query.data}>
                         {(queryResult) =>

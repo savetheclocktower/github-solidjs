@@ -32,7 +32,6 @@ function buildGutterOptions(props: Partial<GutterOptions>) {
     throw new Error('Invalid gutter options!');
   }
   if (!('priority' in result) || !('type' in result)) {
-    console.log('[Gutter] RESULT:', result);
     throw new Error('Missing required properties!');
   }
   return result as GutterOptions;

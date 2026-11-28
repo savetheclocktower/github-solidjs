@@ -5,11 +5,13 @@ import { ComponentProps } from 'solid-js';
 import { createStore } from 'solid-js/store';
 
 import ReviewsController from '../../lib/controllers/reviews-controller';
-import { ActionsMenuContext } from '../../lib/views/actionable-review-view';
+import { MenuContext } from '../../lib/atom/menu-context';
 import { GithubClientProvider } from '../../lib/hooks/use-github-client';
 import IssueishDetailItem from '../../lib/items/issueish-detail-item';
+import Branch from '../../lib/models/branch';
 import BranchSet from '../../lib/models/branch-set';
 import { getEndpoint } from '../../lib/models/endpoint';
+import Remote from '../../lib/models/remote';
 import RemoteSet from '../../lib/models/remote-set';
 import Repository from '../../lib/models/repository';
 import WorkdirContextPool from '../../lib/models/workdir-context-pool';
@@ -35,7 +37,7 @@ type Props = ComponentProps<typeof ReviewsController>;
 // success and each failure.
 //
 // Editing starts from the "…" actions menu; specs provide a fake one through
-// `ActionsMenuContext` and choose its items. The original's edit cases also
+// `MenuContext` and choose its items. The original's edit cases also
 // checked a metric, which was removed with telemetry.
 
 describe('ReviewsController', () => {
@@ -92,6 +94,8 @@ describe('ReviewsController', () => {
     createMenuItem: (options: MenuItem) => options as unknown as Electron.MenuItem
   };
 
+  let checkedOutUpstream = Branch.createRemoteTracking('remotes/origin/feature', 'origin', 'refs/heads/feature');
+
   function build(overrides: Partial<Props> = {}) {
     menus = [];
     let d = data();
@@ -109,8 +113,9 @@ describe('ReviewsController', () => {
       isPresent: true,
       isMerging: false,
       isRebasing: false,
-      branches: new BranchSet(),
-      remotes: new RemoteSet(),
+      // Checked out: the current branch tracks the pull request's head.
+      branches: new BranchSet([new Branch('feature', checkedOutUpstream, checkedOutUpstream, true)] as never),
+      remotes: new RemoteSet([new Remote('origin', 'git@github.com:atom/github.git')]),
       multiFilePatch: patch(),
       // Diff positions map to the same file lines, as for an unchanged file.
       commentTranslations: new Map([
@@ -126,9 +131,9 @@ describe('ReviewsController', () => {
     } as Props);
     let result = renderWithPulsar(() => (
       <GithubClientProvider token="good-token">
-        <ActionsMenuContext.Provider value={fakeMenus}>
+        <MenuContext.Provider value={fakeMenus}>
           <ReviewsController {...props} />
-        </ActionsMenuContext.Provider>
+        </MenuContext.Provider>
       </GithubClientProvider>
     ));
     let find = <T extends HTMLElement = HTMLElement>(selector: string) => result.container.querySelector<T>(selector);

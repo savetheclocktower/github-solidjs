@@ -17,7 +17,8 @@ export default function Keystroke(props: KeystrokeProps) {
     let specificBindings = keymaps.findKeyBindings({ command, target });
     let generalBindings = keymaps.findKeyBindings({ command });
 
-    let newKeybinding = specificBindings[0] ?? generalBindings[0];
+    // With a target, only its own bindings apply.
+    let newKeybinding = target ? specificBindings[0] : generalBindings[0];
     return newKeybinding?.keystrokes ?? null;
   });
 

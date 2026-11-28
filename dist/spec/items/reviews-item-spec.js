@@ -117,6 +117,7 @@ require('../../lib/controllers/pr-checkout-controller.js');
 require('../../lib/models/enableable-operation.js');
 require('../../lib/models/pull-request-checkout.js');
 require('../../lib/views/actionable-review-view.js');
+require('../../lib/atom/menu-context.js');
 require('../../lib/views/checkout-button.js');
 require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/items/issueish-tooltip-item.js');

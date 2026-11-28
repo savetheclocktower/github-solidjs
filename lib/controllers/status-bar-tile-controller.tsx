@@ -1,11 +1,5 @@
 import pProps from 'p-props';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  mergeProps,
-  Show
-} from 'solid-js';
+import { createSignal, mergeProps, Show } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 import Tooltip from '../atom/tooltip';
@@ -163,86 +157,97 @@ export default function StatusBarTileController(
     fetchData
   );
 
-  createEffect(() => {
-    console.log('[StatusBarTileController] Changed data to', data());
-  });
-
-  const os = createMemo(() => {
-    const operationStates = props.repository.getOperationStates();
-    return {
-      pushInProgress: operationStates.isPushInProgress(),
-      pullInProgress: operationStates.isPullInProgress(),
-      fetchInProgress: operationStates.isFetchInProgress()
-    };
-  });
+  // Operation state changes emit the repository's `did-update`.
+  const os = useModelValue(
+    currentRepository,
+    (repo) => {
+      let states = repo.getOperationStates();
+      return {
+        pushInProgress: states.isPushInProgress(),
+        pullInProgress: states.isPullInProgress(),
+        fetchInProgress: states.isFetchInProgress()
+      };
+    },
+    (repo, onChange) => repo.onDidUpdate(onChange)
+  );
 
   return (
-    <Show when={repoLoaded() && data()}>
-      <Show when={props.repository.showStatusBarTiles()}>
-        <Commands target="atom-workspace">
-          <Command
-            command={commandName('fetch')}
-            callback={fetchRepoHandler(data()!)}
-          />
-          <Command
-            command={commandName('pull')}
-            callback={pullRepoHandler(data()!)}
-          />
-          <Command
-            command={commandName('push')}
-            callback={() =>
-              pushRepoHandler(data()!)({
-                force: false,
-                setUpstream: !data()!.currentRemote?.isPresent()
-              })
-            }
-          />
-          <Command
-            command={commandName('force-push')}
-            callback={() =>
-              pushRepoHandler(data()!)({
-                force: true,
-                setUpstream: !data()!.currentRemote?.isPresent()
-              })
-            }
-          />
-        </Commands>
+    <>
+      <Show when={repoLoaded() && data()}>
+        <Show when={props.repository.showStatusBarTiles()}>
+          <Commands target="atom-workspace">
+            <Command
+              command={commandName('fetch')}
+              callback={fetchRepoHandler(data()!)}
+            />
+            <Command
+              command={commandName('pull')}
+              callback={pullRepoHandler(data()!)}
+            />
+            <Command
+              command={commandName('push')}
+              callback={() =>
+                pushRepoHandler(data()!)({
+                  force: false,
+                  setUpstream: !data()!.currentRemote?.isPresent()
+                })
+              }
+            />
+            <Command
+              command={commandName('force-push')}
+              callback={() =>
+                pushRepoHandler(data()!)({
+                  force: true,
+                  setUpstream: !data()!.currentRemote?.isPresent()
+                })
+              }
+            />
+          </Commands>
 
-        <BranchView ref={setBranchView} currentBranch={data()!.currentBranch} />
-        <Tooltip
-          target={branchView()}
-          trigger="click"
-          class="github-StatusBarTileController-tooltipMenu"
-        >
-          <BranchMenuView
-            checkout={checkout}
-            branches={data()!.branches}
+          <BranchView
+            ref={setBranchView}
             currentBranch={data()!.currentBranch}
           />
-        </Tooltip>
-        <PushPullView
-          isSyncing={
-            os().fetchInProgress || os().pullInProgress || os().pushInProgress
-          }
-          isFetching={os().fetchInProgress}
-          isPulling={os().pullInProgress}
-          isPushing={os().pushInProgress}
-          push={pushRepoHandler(data()!)}
-          pull={pullRepoHandler(data()!)}
-          fetch={fetchRepoHandler(data()!)}
-          currentBranch={data()!.currentBranch}
-          currentRemote={data()!.currentRemote!}
-          behindCount={data()!.behindCount}
-          aheadCount={data()!.aheadCount}
-          originExists={data()!.originExists}
-        />
+          <Tooltip
+            target={branchView()}
+            trigger="click"
+            class="github-StatusBarTileController-tooltipMenu"
+          >
+            <BranchMenuView
+              checkout={checkout}
+              branches={data()!.branches}
+              currentBranch={data()!.currentBranch}
+            />
+          </Tooltip>
+          <PushPullView
+            isSyncing={
+              !!(
+                os()?.fetchInProgress ||
+                os()?.pullInProgress ||
+                os()?.pushInProgress
+              )
+            }
+            isFetching={os()?.fetchInProgress}
+            isPulling={os()?.pullInProgress}
+            isPushing={os()?.pushInProgress}
+            push={pushRepoHandler(data()!)}
+            pull={pullRepoHandler(data()!)}
+            fetch={fetchRepoHandler(data()!)}
+            currentBranch={data()!.currentBranch}
+            currentRemote={data()!.currentRemote!}
+            behindCount={data()!.behindCount}
+            aheadCount={data()!.aheadCount}
+            originExists={data()!.originExists}
+          />
+        </Show>
       </Show>
+      {/* Shown even outside a repository, as in the original. */}
       <GithubTileView didClick={props.toggleGithubTab} />
       <ChangedFilesCountView
         didClick={props.toggleGitTab}
-        changedFilesCount={data()!.changedFilesCount ?? 0}
-        mergeConflictsPresent={data()!.mergeConflictsPresent ?? false}
+        changedFilesCount={data()?.changedFilesCount ?? 0}
+        mergeConflictsPresent={data()?.mergeConflictsPresent ?? false}
       />
-    </Show>
+    </>
   );
 }

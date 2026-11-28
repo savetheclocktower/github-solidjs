@@ -9,7 +9,6 @@ require('../../_commonjsHelpers.js');
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="github-StatusBarTile inline-block">GitHub`);
 /** The status bar button that toggles the GitHub tab. */
 function GithubTileView(props) {
-  console.log('[???] Aha!');
   return (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild;

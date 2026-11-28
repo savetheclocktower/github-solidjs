@@ -87,6 +87,7 @@ require('../../lib/views/emoji-reactions-view.js');
 require('../../lib/controllers/reaction-picker-controller.js');
 require('../../lib/views/reaction-picker-view.js');
 require('../../lib/views/actionable-review-view.js');
+require('../../lib/atom/menu-context.js');
 require('../../lib/views/checkout-button.js');
 require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/items/issueish-tooltip-item.js');

@@ -311,7 +311,11 @@ export default function Decoration(props: DecorationProps) {
     decorateMethod: decorateMethodFromContext
   } = decorable ?? {};
 
-  let layer = () => markerLayer ?? layerRef;
+  // A layer passed as `decorable` wins over one from context.
+  let layer = () =>
+    isDisplayMarkerLayer(props.decorable)
+      ? props.decorable
+      : (markerLayer ?? layerRef);
   let editor = untrack(() => editorFromContext ?? props.editor);
 
   let marker = () => {
@@ -347,6 +351,11 @@ export default function Decoration(props: DecorationProps) {
       decorateMethod={decorateMethod()}
     />
   );
+}
+
+function isDisplayMarkerLayer(decorable: any): decorable is DisplayMarkerLayer {
+  if (!decorable) return false;
+  return decorable.constructor.name === 'DisplayMarkerLayer';
 }
 
 function isDisplayMarker(decorable: any): decorable is DisplayMarker {

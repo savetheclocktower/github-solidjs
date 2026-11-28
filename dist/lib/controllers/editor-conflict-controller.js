@@ -41,6 +41,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../../marker.js');
+require('../atom/menu-context.js');
 require('../atom/octicon.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`);
@@ -188,7 +189,9 @@ function EditorConflictController(props) {
       });
     }
   };
-  updateMarkerCount();
+  // Recount whenever the set changes (e.g. a dismissal or a reload).
+  // Resolutions don't change the set, so they recount themselves.
+  solid.createEffect(solid.on(conflicts, () => updateMarkerCount()));
   return (() => {
     var _el$ = _tmpl$();
     web.insert(_el$, solid.createComponent(solid.Show, {
@@ -197,7 +200,9 @@ function EditorConflictController(props) {
       },
       get children() {
         return solid.createComponent(lib_atom_commands.default, {
-          target: "atom-text-editor",
+          get target() {
+            return atom.views.getView(props.editor);
+          },
           get children() {
             return [solid.createComponent(lib_atom_commands.Command, {
               get command() {

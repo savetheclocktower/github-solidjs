@@ -52,20 +52,6 @@ require('../items/issueish-detail-item.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-PrStatuses-list-item-context><strong>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<li class=github-PrStatuses-list-item><span class=github-PrStatuses-list-item-icon>`);
-// import BuildStatus from '../models/build-status';
-// RELAY
-// checkSuite: {
-//   app?: {
-//     name: string
-//   },
-//   status: 'QUEUED' | 'IN_PROGRESS' | 'COMPLETED' | 'REQUESTED'
-//   conclusion: 'ACTION_REQUIRED' | 'TIMED_OUT' | 'CANCELLED' | 'FAILURE', 'SUCCESS' | 'NEUTRAL'
-// },
-// checkRuns: Array<{
-//   id: string
-// }>
-// ACTIONS
-// switchToIssueish: function
 const CHECK_SUITE_VIEW_CHECK_SUITE = lib_graphql_index.graphql(`
   fragment checkSuiteView_checkSuite on CheckSuite {
     app {
@@ -78,7 +64,7 @@ const CHECK_SUITE_VIEW_CHECK_SUITE = lib_graphql_index.graphql(`
 function CheckSuiteView(props) {
   const checkSuite = () => lib_graphql_index.readFragment(CHECK_SUITE_VIEW_CHECK_SUITE, props.checkSuite);
   const sb = () => lib_models_buildStatus.buildStatusFromCheckResult(checkSuite());
-  return (() => {
+  return [(() => {
     var _el$ = _tmpl$2(),
       _el$2 = _el$.firstChild;
     web.insert(_el$2, solid.createComponent(lib_atom_octicon, {
@@ -100,32 +86,19 @@ function CheckSuiteView(props) {
         return _el$3;
       }
     }), null);
-    web.insert(_el$, solid.createComponent(solid.For, {
-      get each() {
-        return props.checkRuns;
-      },
-      children: run => {
-        return solid.createComponent(lib_views_checkRunView.default, {
-          checkRun: run,
-          get switchToIssueish() {
-            return props.switchToIssueish;
-          }
-        });
-      }
-    }), null);
     return _el$;
-  })();
+  })(), solid.createComponent(solid.For, {
+    get each() {
+      return props.checkRuns;
+    },
+    children: run => solid.createComponent(lib_views_checkRunView.default, {
+      checkRun: run,
+      get switchToIssueish() {
+        return props.switchToIssueish;
+      }
+    })
+  })];
 }
-// TODO: Wire it up to the graphql query below:
-// graphql`
-//     fragment checkSuiteView_checkSuite on CheckSuite {
-//       app {
-//         name
-//       }
-//       status
-//       conclusion
-//     }
-//   `,
 
 exports.CHECK_SUITE_VIEW_CHECK_SUITE = CHECK_SUITE_VIEW_CHECK_SUITE;
 exports.default = CheckSuiteView;

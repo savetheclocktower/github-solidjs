@@ -132,10 +132,13 @@ export default function PullRequestDetailView(
 ) {
   const reportQueryError = useReportQueryError();
 
-  const refresh = () =>
-    props.refresh().catch((err) => {
+  // Ignore a refresh requested while one is still running.
+  const refresh = () => {
+    if (props.isRefreshing) return Promise.resolve();
+    return props.refresh().catch((err) => {
       reportQueryError('Unable to refresh pull request details', err);
     });
+  };
 
   const repo = () => readFragment(PR_DETAIL_VIEW_REPOSITORY, props.repository);
   const pr = () => readFragment(PR_DETAIL_VIEW_PULL_REQUEST, props.pullRequest);

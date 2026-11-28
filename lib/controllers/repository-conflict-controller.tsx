@@ -2,7 +2,6 @@ import { CompositeDisposable } from 'event-kit';
 import pProps from 'p-props';
 import path from 'path';
 import {
-  createResource,
   createSignal,
   For,
   Match,
@@ -18,6 +17,7 @@ import ResolutionProgress from '../models/conflicts/resolution-progress';
 import Repository from '../models/repository';
 
 import { EMPTY_FUNCTION } from '../helpers';
+import { useModelResource } from '../hooks/use-model-value';
 import { configKey } from '../package-config';
 
 import EditorConflictController from './editor-conflict-controller';
@@ -53,17 +53,16 @@ export default function RepositoryConflictController(
     rawProps
   );
 
-  const [key, setKey] = createSignal<number>(0);
+  const [enabled, setEnabled] = createSignal(false);
   const [openEditors, setOpenEditors] = createSignal(
     workspace.getTextEditors()
   );
 
   let subs = new CompositeDisposable();
 
-  const forceUpdate = () => setKey((prev) => prev + 1);
-
-  const fetchData = async (): Promise<RepositoryConflictControllerData> => {
-    let repo = props.repository;
+  const fetchData = async (
+    repo: Repository
+  ): Promise<RepositoryConflictControllerData> => {
     return await pProps({
       workingDirectoryPath: repo.getWorkingDirectoryPath() ?? undefined,
       mergeConflictPaths: repo.getMergeConflicts().then((conflicts) => {
@@ -73,7 +72,8 @@ export default function RepositoryConflictController(
     });
   };
 
-  let [data] = createResource(fetchData);
+  // Refetched whenever the repository updates (e.g. a merge starts).
+  let [data] = useModelResource(() => props.repository, fetchData);
 
   onMount(() => {
     let updateState = () => setOpenEditors(workspace.getTextEditors());
@@ -81,8 +81,8 @@ export default function RepositoryConflictController(
     subs.add(
       workspace.observeTextEditors(updateState),
       workspace.onDidDestroyPaneItem(updateState),
-      config.observe(configKey('graphicalConflictResolution'), () =>
-        forceUpdate()
+      config.observe(configKey('graphicalConflictResolution'), (value) =>
+        setEnabled(!!value)
       )
     );
   });
@@ -95,7 +95,7 @@ export default function RepositoryConflictController(
     if (
       repoData.mergeConflictPaths.length === 0 ||
       openEditors().length === 0 ||
-      !config.get(configKey('graphicalConflictResolution'))
+      !enabled()
     ) {
       return [];
     }
@@ -120,7 +120,7 @@ export default function RepositoryConflictController(
     repoData() ? getConflictingEditors(repoData()) : [];
 
   return (
-    <div data-key={key()}>
+    <div>
       <Switch fallback={null}>
         <Match when={!!repoData()}>
           <For each={conflictingEditors()}>

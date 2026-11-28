@@ -169,7 +169,7 @@ export default function IssueishDetailController(
   };
 
   const openReviews = async () => {
-    if (typename() !== 'PullRequest' || !props.workdirPath) {
+    if (typename() !== 'PullRequest') {
       throw new Error('Cannot open review');
     }
 

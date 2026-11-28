@@ -66,6 +66,7 @@ require('../models/patch/file.js');
 require('../models/review-state.js');
 require('../views/actionable-review-view.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');

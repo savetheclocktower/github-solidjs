@@ -13,7 +13,7 @@ type TileState = {
   iconAnimation?: string;
   secondaryIcon?: string;
   secondaryText?: string;
-  onClick?(): unknown;
+  onClick?(event: MouseEvent): unknown;
 };
 
 function getIconClass(icon: string | undefined, animation?: string) {
@@ -167,7 +167,7 @@ export default function PushPullView(rawProps: PushPullViewProps) {
 
   const isAhead = () => props.aheadCount > 0;
   const isBehind = () => props.behindCount > 0;
-  const isUnpublished = () => props.currentRemote.isPresent();
+  const isUnpublished = () => !props.currentRemote.isPresent();
   const isDetached = () => props.currentBranch.isDetached();
   const isFetching = () => props.isFetching;
   const isPulling = () => props.isPulling;
@@ -186,6 +186,8 @@ export default function PushPullView(rawProps: PushPullViewProps) {
       return states.ahead;
     } else if (isBehind() && !isAhead() && !isUnpublished()) {
       return states.behind;
+    } else if (isBehind() && isAhead() && !isUnpublished()) {
+      return states.aheadBehind;
     } else if (!isBehind() && !isAhead() && !isUnpublished() && !isDetached()) {
       return states.published;
     } else if (isUnpublished() && !isDetached() && hasOrigin()) {
@@ -205,7 +207,7 @@ export default function PushPullView(rawProps: PushPullViewProps) {
 
   return (
     <div
-      onClick={() => tileState()?.onClick?.()}
+      onClick={(event) => tileState()?.onClick?.(event)}
       ref={refTileNode}
       class={classNames()}
     >

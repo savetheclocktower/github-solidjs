@@ -1,7 +1,15 @@
 import { TextEditor } from 'atom';
 import compareSets from 'compare-sets';
 import { CompositeDisposable } from 'event-kit';
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import {
+  createEffect,
+  createSignal,
+  For,
+  on,
+  onCleanup,
+  onMount,
+  Show
+} from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
 
@@ -220,12 +228,15 @@ export default function EditorConflictController(
     }
   };
 
-  updateMarkerCount();
+  // Recount whenever the set changes (e.g. a dismissal or a reload).
+  // Resolutions don't change the set, so they recount themselves.
+  createEffect(on(conflicts, () => updateMarkerCount()));
 
   return (
     <div>
       <Show when={conflicts().size > 0}>
-        <Commands target="atom-text-editor">
+        {/* Only this editor; each conflicted editor has its own controller. */}
+        <Commands target={atom.views.getView(props.editor)}>
           <Command
             command={commandName('resolve-as-ours')}
             callback={getResolverUsing([OURS])}

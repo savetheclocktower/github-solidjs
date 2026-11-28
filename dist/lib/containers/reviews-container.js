@@ -97,6 +97,7 @@ require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
 require('../views/actionable-review-view.js');
+require('../atom/menu-context.js');
 require('../views/checkout-button.js');
 require('../views/github-dotcom-markdown.js');
 require('../items/issueish-tooltip-item.js');

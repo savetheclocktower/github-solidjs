@@ -10,9 +10,9 @@ var lib_controllers_issueishDetailController = require('../controllers/issueish-
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
+var lib_hooks_useGithubLogin = require('../hooks/use-github-login.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
-var lib_utils_console = require('../../console.js');
 var lib_views_errorView = require('../views/error-view.js');
 var lib_views_githubLoginView = require('../views/github-login-view.js');
 var lib_views_loadingView = require('../views/loading-view.js');
@@ -88,6 +88,7 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
+require('../../console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -147,11 +148,8 @@ require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`);
-const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[IssueishDetailContainer]', {
-  enabled: DEBUG
-});
+var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`);
 const QUERY = lib_graphql_index.graphql(`
     query issueishDetailContainerQuery(
       $repoOwner: String!
@@ -187,7 +185,7 @@ const QUERY = lib_graphql_index.graphql(`
     }
   `, [lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST, lib_controllers_issueishDetailController.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY]);
 function useIssueishDetailContainerQueryWithRefresh(token, params) {
-  const client = lib_hooks_useGithubClient.useGithubClientWithToken(token);
+  const client = lib_hooks_useGithubClient.useGithubClientWithToken(() => token() ?? lib_shared_keytarStrategy.UNAUTHENTICATED);
   const queryClient = index.useQueryClient();
   const enabled = () => typeof token() === 'string';
   const variables = () => {
@@ -249,19 +247,12 @@ const NO_REVIEWS = {
   refetch: () => Promise.resolve()
 };
 function IssueishDetailContainer(props) {
-  CONSOLE.log('Props:', {
-    ...props
-  });
-  const fetchToken = async () => {
-    let result = await index$1.pProps({
-      token: props.loginModel.getToken(props.endpoint.getLoginAccount())
-    });
-    return result.token;
-  };
-  const [token] = solid.createResource(fetchToken);
+  // Re-reads the token whenever the login model changes (e.g. on login).
+  const [token, {
+    refetch: refetchToken
+  }] = lib_hooks_useGithubLogin.useGithubLogin(() => props.loginModel, loginModel => loginModel.getToken(props.endpoint.getLoginAccount()));
   let tokenIsValid = () => typeof token() === 'string';
-  const fetchRepoData = async () => {
-    const repository = props.repository;
+  const fetchRepoData = async repository => {
     let result = await index$1.pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
@@ -273,9 +264,10 @@ function IssueishDetailContainer(props) {
     });
     return result;
   };
+  // Keyed on the repository too, since switching issueishes can change it.
   const [repoData, {
     refetch: refetchRepoData
-  }] = solid.createResource(tokenIsValid, fetchRepoData);
+  }] = solid.createResource(() => tokenIsValid() && props.repository, fetchRepoData);
   const queryVariables = () => ({
     owner: props.owner,
     repo: props.repo,
@@ -295,7 +287,6 @@ function IssueishDetailContainer(props) {
   const handleLogout = () => {
     props.loginModel.removeToken(props.endpoint.getLoginAccount());
   };
-  const handleTokenRetry = () => props.loginModel.didUpdate();
   const pullRequest = () => {
     let issueish = $query.data?.repository?.issueish;
     if (!issueish) return null;
@@ -411,7 +402,7 @@ function IssueishDetailContainer(props) {
             },
             login: handleLogin,
             logout: handleLogout,
-            retry: handleTokenRetry
+            retry: refetchToken
           });
         }
       }), solid.createComponent(solid.Match, {
@@ -487,6 +478,9 @@ function IssueishDetailContainer(props) {
                         get when() {
                           return repoData();
                         },
+                        get fallback() {
+                          return solid.createComponent(lib_views_loadingView, {});
+                        },
                         children: data => solid.createComponent(solid.Show, {
                           get when() {
                             return $query.data;
@@ -497,6 +491,18 @@ function IssueishDetailContainer(props) {
                     }
                   }), solid.createComponent(solid.Match, {
                     get when() {
+                      return web.memo(() => !!($query.data && !issue()))() && !pullRequest();
+                    },
+                    get children() {
+                      var _el$2 = _tmpl$2(),
+                        _el$3 = _el$2.firstChild,
+                        _el$5 = _el$3.nextSibling;
+                        _el$5.nextSibling;
+                      web.insert(_el$2, () => props.issueishNumber, _el$5);
+                      return _el$2;
+                    }
+                  }), solid.createComponent(solid.Match, {
+                    get when() {
                       return pullRequest();
                     },
                     children: pr => {
@@ -504,6 +510,9 @@ function IssueishDetailContainer(props) {
                       return solid.createComponent(solid.Show, {
                         get when() {
                           return repoData();
+                        },
+                        get fallback() {
+                          return solid.createComponent(lib_views_loadingView, {});
                         },
                         children: data => solid.createComponent(solid.Show, {
                           get when() {

@@ -4,7 +4,6 @@ import { assert } from '../helpers';
 describe('Endpoint', () => {
   describe('on dotcom', () => {
     let dotcom: Endpoint;
-    console.log('ON DOTCOM!');
 
     beforeEach(() => {
       dotcom = getEndpoint('github.com');

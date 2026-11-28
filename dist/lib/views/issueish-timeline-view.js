@@ -86,7 +86,6 @@ function IssueishTimelineView(props) {
         });
       }
     }
-    console.log('[???] GROUPS:', result);
     return result;
   });
   return (() => {

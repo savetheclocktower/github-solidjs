@@ -79,7 +79,6 @@ require('../utils.js');
 describe('Endpoint', () => {
   describe('on dotcom', () => {
     let dotcom;
-    console.log('ON DOTCOM!');
     beforeEach(() => {
       dotcom = lib_models_endpoint.getEndpoint('github.com');
     });

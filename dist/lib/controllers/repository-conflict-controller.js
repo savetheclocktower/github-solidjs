@@ -8,6 +8,7 @@ var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_conflicts_resolutionProgress = require('../models/conflicts/resolution-progress.js');
 var lib_helpers = require('../../helpers.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_packageConfig = require('../package-config.js');
 var lib_controllers_editorConflictController = require('./editor-conflict-controller.js');
 require('atom');
@@ -44,6 +45,7 @@ require('../atom/decoration.js');
 require('../../index2.js');
 require('../atom/atom-text-editor.js');
 require('../../marker.js');
+require('../atom/menu-context.js');
 require('../atom/octicon.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`);
@@ -61,12 +63,10 @@ function RepositoryConflictController(rawProps) {
     refreshResolutionProgress: lib_helpers.EMPTY_FUNCTION,
     resolutionProgress: new lib_models_conflicts_resolutionProgress()
   }, rawProps);
-  const [key, setKey] = solid.createSignal(0);
+  const [enabled, setEnabled] = solid.createSignal(false);
   const [openEditors, setOpenEditors] = solid.createSignal(workspace.getTextEditors());
   let subs = new eventKit.eventKitExports.CompositeDisposable();
-  const forceUpdate = () => setKey(prev => prev + 1);
-  const fetchData = async () => {
-    let repo = props.repository;
+  const fetchData = async repo => {
     return await index.pProps({
       workingDirectoryPath: repo.getWorkingDirectoryPath() ?? undefined,
       mergeConflictPaths: repo.getMergeConflicts().then(conflicts => {
@@ -75,14 +75,15 @@ function RepositoryConflictController(rawProps) {
       isRebasing: repo.isRebasing()
     });
   };
-  let [data] = solid.createResource(fetchData);
+  // Refetched whenever the repository updates (e.g. a merge starts).
+  let [data] = lib_hooks_useModelValue.useModelResource(() => props.repository, fetchData);
   solid.onMount(() => {
     let updateState = () => setOpenEditors(workspace.getTextEditors());
-    subs.add(workspace.observeTextEditors(updateState), workspace.onDidDestroyPaneItem(updateState), config.observe(lib_packageConfig.configKey('graphicalConflictResolution'), () => forceUpdate()));
+    subs.add(workspace.observeTextEditors(updateState), workspace.onDidDestroyPaneItem(updateState), config.observe(lib_packageConfig.configKey('graphicalConflictResolution'), value => setEnabled(!!value)));
   });
   solid.onCleanup(() => subs.dispose());
   const getConflictingEditors = repoData => {
-    if (repoData.mergeConflictPaths.length === 0 || openEditors().length === 0 || !config.get(lib_packageConfig.configKey('graphicalConflictResolution'))) {
+    if (repoData.mergeConflictPaths.length === 0 || openEditors().length === 0 || !enabled()) {
       return [];
     }
     const commonBasePath = props.repository.getWorkingDirectoryPath();
@@ -126,7 +127,6 @@ function RepositoryConflictController(rawProps) {
         });
       }
     }));
-    solid.createRenderEffect(() => web.setAttribute(_el$, "data-key", key()));
     return _el$;
   })();
 }

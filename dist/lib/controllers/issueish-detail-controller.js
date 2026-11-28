@@ -213,7 +213,7 @@ function IssueishDetailController(props) {
     });
   };
   const openReviews = async () => {
-    if (typename() !== 'PullRequest' || !props.workdirPath) {
+    if (typename() !== 'PullRequest') {
       throw new Error('Cannot open review');
     }
     const uri = lib_items_reviewsItem.buildURI({
