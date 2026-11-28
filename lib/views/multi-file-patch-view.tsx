@@ -278,6 +278,25 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
   let refRoot: HTMLDivElement | undefined;
   const [refEditor, setRefEditor] = createSignal<TextEditor | undefined>();
 
+  // Bumped whenever any file patch collapses or expands. Each file header's
+  // marker reads it, so that every header moves back to its file's start.
+  //
+  // Collapsing a file leaves its (now empty) header marker at the same point
+  // as the headers of any collapsed files after it. Expanding it re-inserts
+  // its text right there, and every one of those empty markers grows to
+  // cover it; no marker direction is right for all of them. The patch
+  // buffer's own markers do end up in the right places, so headers follow
+  // `getStartRange()`. (The original re-rendered every header on any change.)
+  const [layoutChanged, noteLayoutChanged] = createSignal(undefined, {
+    equals: false
+  });
+  createEffect(() => {
+    for (let filePatch of props.multiFilePatch.getFilePatches()) {
+      let sub = filePatch.onDidChangeRenderStatus(() => noteLayoutChanged());
+      onCleanup(() => sub.dispose());
+    }
+  });
+
   let mouseSelectionInProgress = false;
   let lastMouseMoveLine: number | null = null;
   let nextSelectionMode: MultiFilePatchViewProps['selectionMode'] | null = null;
@@ -1212,9 +1231,13 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                   <>
                     <Show when={position()} keyed>
                       {(pos) => (
+                        // A new range on each layout change, so `Marker` moves
+                        // back to it (see `layoutChanged`).
                         <Marker
                           invalidate="never"
-                          bufferRange={filePatch.getStartRange()}
+                          bufferRange={
+                            (layoutChanged(), filePatch.getStartRange())
+                          }
                         >
                           <Decoration
                             type="block"
@@ -1345,7 +1368,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                         {(pos) => (
                           <Marker
                             invalidate="never"
-                            bufferRange={filePatch.getStartRange()}
+                            bufferRange={
+                              (layoutChanged(), filePatch.getStartRange())
+                            }
                           >
                             <Decoration
                               type="block"
@@ -1377,7 +1402,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                         {(pos) => (
                           <Marker
                             invalidate="never"
-                            bufferRange={filePatch.getStartRange()}
+                            bufferRange={
+                              (layoutChanged(), filePatch.getStartRange())
+                            }
                           >
                             <Decoration
                               type="block"
@@ -1397,7 +1424,9 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
 
                     {/* HUNK HEADERS (hunk-specific actions) */}
                     <MarkerLayer>
-                      <For each={filePatch.getHunks()}>
+                      {/* Re-read when the file collapses or expands: a large
+                          diff only gets its hunks once it's loaded. */}
+                      <For each={(renderStatus(), filePatch.getHunks())}>
                         {(hunk, index) => {
                           let containsSelection = () =>
                             props.selectionMode === 'line' &&
@@ -1419,7 +1448,10 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
                                   'Hunks'
                                 );
 
+                          // Re-read on layout changes, like the file headers'
+                          // (see `layoutChanged`): hunks outlive a collapse.
                           let startRange = () => {
+                            layoutChanged();
                             let startPoint = hunk.getRange().start;
                             return new Range(startPoint, startPoint);
                           };

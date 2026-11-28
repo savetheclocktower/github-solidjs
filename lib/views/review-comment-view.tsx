@@ -93,7 +93,7 @@ export default function ReviewCommentView(props: ReviewCommentViewProps) {
           <Octicon
             icon="ellipses"
             class="github-Review-actionsMenu"
-            onClick={(event) => showActionsMenu(event, comment, comment.author)}
+            onClick={(event) => showActionsMenu(event, comment, author)}
           />
         </header>
         <div class="github-Review-text">

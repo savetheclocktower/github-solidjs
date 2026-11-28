@@ -2,12 +2,14 @@ import remote from '@electron/remote';
 import { TextBuffer, TextEditor } from 'atom';
 import classnames from 'classnames';
 import {
+  createContext,
   createEffect,
   createSignal,
   JSX,
   mergeProps,
   onCleanup,
-  Show
+  Show,
+  useContext
 } from 'solid-js';
 
 import AtomTextEditor from '../atom/atom-text-editor';
@@ -22,6 +24,22 @@ import { commandName } from '../package-config';
 const { Menu, MenuItem, getCurrentWindow } = remote;
 
 const FUNC_EMPTY = () => {};
+
+/** Makes the "…" actions menu. */
+export interface ActionsMenuFactory {
+  createMenu(): Electron.Menu;
+  createMenuItem(options: Electron.MenuItemConstructorOptions): Electron.MenuItem;
+}
+
+/**
+ * Where review views get their actions menus: Electron's, unless something
+ * above provides another (specs do, to see and use the menu). A view's own
+ * `createMenu`/`createMenuItem` props take precedence.
+ */
+export const ActionsMenuContext = createContext<ActionsMenuFactory>({
+  createMenu: () => new Menu(),
+  createMenuItem: (options) => new MenuItem(options)
+});
 
 export type ShowActionsMenuCallback<
   T extends { author?: unknown } = { author?: unknown } & unknown
@@ -52,11 +70,12 @@ export default function ActionableReviewView(
   rawProps: ActionableReviewViewProps
 ) {
   const { commands, confirm, notifications } = useAtom();
+  const menuFactory = useContext(ActionsMenuContext);
   const props = mergeProps(
     {
-      createMenu: () => new Menu(),
+      createMenu: () => menuFactory.createMenu(),
       createMenuItem: (options: Electron.MenuItemConstructorOptions) =>
-        new MenuItem(options)
+        menuFactory.createMenuItem(options)
     },
     rawProps
   );

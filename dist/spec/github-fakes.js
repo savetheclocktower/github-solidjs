@@ -43,6 +43,50 @@ function fakeClient(pages) {
     query
   };
 }
+/**
+ * Replaces `window.fetch` (which urql uses) with a fake GitHub GraphQL API.
+ * Each request is answered by the handler for its operation name, with the
+ * JSON body the handler returns (`{data}` or `{errors}`). Operations without
+ * a handler never answer, so whatever asked stays loading. Requests are
+ * recorded in order. Handlers may be added or replaced later.
+ */
+function fakeGithub(handlers = {}, options = {}) {
+  let requests = [];
+  let restRequests = [];
+  let fetch = spyOn(window, 'fetch').andCallFake(async (url, init) => {
+    let href = String(url instanceof Request ? url.url : url);
+    if (!href.endsWith('/graphql')) {
+      restRequests.push(href);
+      return options.rest ? options.rest(href, init) : new Promise(() => {});
+    }
+    let body = JSON.parse(String(init?.body ?? '{}'));
+    let name = body.operationName ?? /(?:query|mutation)\s+(\w+)/.exec(String(body.query ?? ''))?.[1] ?? '';
+    requests.push({
+      name,
+      variables: body.variables ?? {},
+      headers: new Headers(init?.headers)
+    });
+    let handler = handlers[name];
+    if (!handler) return new Promise(() => {});
+    let result = await handler(body.variables ?? {});
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+  });
+  return {
+    fetch,
+    handlers,
+    requests,
+    /** URLs of the non-GraphQL requests received. */
+    restRequests,
+    /** Requests for the operation `name`. */
+    requestsFor: name => requests.filter(r => r.name === name)
+  };
+}
 
 exports.buildUser = buildUser;
 exports.fakeClient = fakeClient;
+exports.fakeGithub = fakeGithub;

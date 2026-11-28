@@ -1,4 +1,3 @@
-import { Disposable } from 'atom';
 import * as path from 'path';
 import { createEffect, createSignal, on, onMount, untrack } from 'solid-js';
 
@@ -90,7 +89,7 @@ export interface ReviewsControllerProps {
   pullRequest: FragmentOf<typeof REVIEWS_CONTROLLER_PULL_REQUEST>;
   summaries: RSAPullRequestReview[];
   commentThreads: RCAGroupedCommentsByThread;
-  refetch(): Disposable | void;
+  refetch(): Promise<unknown>;
 
   // Package models
   workdirContextPool: WorkdirContextPool;

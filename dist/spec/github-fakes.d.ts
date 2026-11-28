@@ -20,3 +20,28 @@ export declare function buildUser(orgs: Org[], { id, login, avatarUrl, hasNextPa
 export declare function fakeClient(pages: Map<string | null, RepositoryHomeSelectionUser>): import("@urql/core").Client & {
     query: jasmine.Spy;
 };
+/** A GraphQL request the fake GitHub received. */
+export interface FakeGithubRequest {
+    name: string;
+    variables: Record<string, unknown>;
+    headers: Headers;
+}
+/**
+ * Replaces `window.fetch` (which urql uses) with a fake GitHub GraphQL API.
+ * Each request is answered by the handler for its operation name, with the
+ * JSON body the handler returns (`{data}` or `{errors}`). Operations without
+ * a handler never answer, so whatever asked stays loading. Requests are
+ * recorded in order. Handlers may be added or replaced later.
+ */
+export declare function fakeGithub(handlers?: Record<string, (variables: any) => object | Promise<object>>, options?: {
+    /** Answers requests that aren't GraphQL (e.g., the REST API's diffs). */
+    rest?(url: string, init?: RequestInit): Response | Promise<Response>;
+}): {
+    fetch: jasmine.Spy;
+    handlers: Record<string, (variables: any) => object | Promise<object>>;
+    requests: FakeGithubRequest[];
+    /** URLs of the non-GraphQL requests received. */
+    restRequests: string[];
+    /** Requests for the operation `name`. */
+    requestsFor: (name: string) => FakeGithubRequest[];
+};

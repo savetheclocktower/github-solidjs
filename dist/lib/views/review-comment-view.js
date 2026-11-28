@@ -107,7 +107,7 @@ function ReviewCommentView(props) {
       web.insert(_el$4, solid.createComponent(lib_atom_octicon, {
         icon: "ellipses",
         "class": "github-Review-actionsMenu",
-        onClick: event => showActionsMenu(event, comment, comment.author)
+        onClick: event => showActionsMenu(event, comment, author)
       }), null);
       web.insert(_el$9, solid.createComponent(lib_views_githubDotcomMarkdown.GithubDotcomMarkdown, {
         get html() {
@@ -137,7 +137,7 @@ function ReviewCommentView(props) {
       return _el$3;
     })();
   };
-  return solid.createComponent(lib_views_actionableReviewView, {
+  return solid.createComponent(lib_views_actionableReviewView.default, {
     get originalContent() {
       return props.comment;
     },

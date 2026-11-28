@@ -1,6 +1,5 @@
-import { Disposable, TextEditor } from 'atom';
+import { TextEditor } from 'atom';
 import cx from 'classnames';
-import { CompositeDisposable } from 'event-kit';
 import * as path from 'path';
 import {
   createEffect,
@@ -38,7 +37,6 @@ import { GraphQLEnum } from '../graphql/index';
 import {
   eventHasElementTarget,
   GHOST_USER,
-  isDisposable,
   last,
   toNativePathSep
 } from '../helpers';
@@ -74,7 +72,8 @@ interface ReviewsViewProps {
   pullRequest: ReviewsControllerProps['pullRequest'];
   summaries: RSAPullRequestReview[];
   commentThreads: RCAGroupedCommentsByThread;
-  refetch(done: () => unknown): Disposable | void;
+  /** Fetches everything again; settles when it's done. */
+  refetch(): Promise<unknown>;
 
   // Package models
   multiFilePatch: MultiFilePatch;
@@ -126,7 +125,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
   const [isRefreshing, setIsRefreshing] = createSignal<boolean>(false);
 
-  let subs = new CompositeDisposable();
 
   // `!= null`: the controller passes `undefined` when nothing is posting.
   let isPosting = () => props.postingToThreadID != null;
@@ -199,7 +197,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
     thread: RCAReviewThread,
     lastComment: RCAReviewComment | undefined
   ) => {
-    console.warn('submitReply!', replyEditor, thread, lastComment);
     if (!replyEditor) {
       throw new Error('No reply editor');
     }
@@ -250,7 +247,10 @@ export default function ReviewsView(props: ReviewsViewProps) {
       diffSide,
       translations?.get(path.normalize(rootComment.path)),
       {
+        // `why()` is only defined for a disabled operation; an enabled
+        // checkout means the pull request isn't checked out.
         applyLocalChanges:
+          !props.checkoutOperation.isEnabled() &&
           props.checkoutOperation.why() === CHECKOUT_STATES.CURRENT
       }
     );
@@ -285,17 +285,13 @@ export default function ReviewsView(props: ReviewsViewProps) {
     )
   );
 
-  const refresh = () => {
+  const refresh = async () => {
     if (isRefreshing()) return;
     setIsRefreshing(true);
-    let sub: Disposable | undefined;
-    let result = props.refetch(() => {
-      if (sub) subs.remove(sub);
+    try {
+      await props.refetch();
+    } finally {
       setIsRefreshing(false);
-    });
-    if (isDisposable(result)) {
-      sub = result as Disposable;
-      subs.add(sub);
     }
   };
 
@@ -448,13 +444,15 @@ export default function ReviewsView(props: ReviewsViewProps) {
     const openFileClasses = cx('icon-code', ...navButtonClasses);
     const openDiffClasses = cx('icon-diff', ...navButtonClasses);
 
-    const isOpen = props.threadIDsOpen.has(thread.id);
-    const isHighlighted = props.highlightedThreadIDs.has(thread.id);
+    // Accessors, so that opening or highlighting a thread updates just that
+    // thread instead of rebuilding them all.
+    const isOpen = () => props.threadIDsOpen.has(thread.id);
+    const isHighlighted = () => props.highlightedThreadIDs.has(thread.id);
     const toggle = (event: Event) => {
       event.preventDefault();
       event.stopPropagation();
 
-      if (isOpen) {
+      if (isOpen()) {
         props.hideThreadID(thread.id);
       } else {
         props.showThreadID(thread.id);
@@ -470,10 +468,10 @@ export default function ReviewsView(props: ReviewsViewProps) {
         ref={refSetter}
         class={cx('github-Review', {
           resolved: thread.isResolved,
-          'github-Review--highlight': isHighlighted
+          'github-Review--highlight': isHighlighted()
         })}
         id={elementId}
-        open={isOpen}
+        open={isOpen()}
       >
         <summary class="github-Review-reference" onClick={toggle}>
           <Show when={dir}>
@@ -583,7 +581,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
         <Show when={unresolvedThreads().length > 0}>
           <main class="github-Reviews-container">
-            {unresolvedThreads().map(renderReviewCommentThread)}
+            <For each={unresolvedThreads()}>{renderReviewCommentThread}</For>
           </main>
         </Show>
 
@@ -593,7 +591,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
               <span class="github-Reviews-title">Resolved</span>
             </summary>
             <main class="github-Reviews-container">
-              {resolvedThreads().map(renderReviewCommentThread)}
+              <For each={resolvedThreads()}>{renderReviewCommentThread}</For>
             </main>
           </details>
         </Show>
@@ -726,11 +724,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
                                     icon="ellipses"
                                     class="github-Review-actionsMenu"
                                     onClick={(event: MouseEvent) =>
-                                      showActionsMenu(
-                                        event,
-                                        review,
-                                        review.author
-                                      )
+                                      showActionsMenu(event, review, author)
                                     }
                                   />
                                 </header>

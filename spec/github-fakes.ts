@@ -51,3 +51,55 @@ export function fakeClient(pages: Map<string | null, RepositoryHomeSelectionUser
     }));
   return { query } as unknown as import('@urql/core').Client & { query: jasmine.Spy };
 }
+
+/** A GraphQL request the fake GitHub received. */
+export interface FakeGithubRequest {
+  name: string;
+  variables: Record<string, unknown>;
+  headers: Headers;
+}
+
+/**
+ * Replaces `window.fetch` (which urql uses) with a fake GitHub GraphQL API.
+ * Each request is answered by the handler for its operation name, with the
+ * JSON body the handler returns (`{data}` or `{errors}`). Operations without
+ * a handler never answer, so whatever asked stays loading. Requests are
+ * recorded in order. Handlers may be added or replaced later.
+ */
+export function fakeGithub(
+  handlers: Record<string, (variables: any) => object | Promise<object>> = {},
+  options: {
+    /** Answers requests that aren't GraphQL (e.g., the REST API's diffs). */
+    rest?(url: string, init?: RequestInit): Response | Promise<Response>;
+  } = {}
+) {
+  let requests: FakeGithubRequest[] = [];
+  let restRequests: string[] = [];
+  let fetch = spyOn(window, 'fetch').andCallFake((async (url: unknown, init?: RequestInit) => {
+    let href = String(url instanceof Request ? url.url : url);
+    if (!href.endsWith('/graphql')) {
+      restRequests.push(href);
+      return options.rest ? options.rest(href, init) : new Promise(() => {});
+    }
+    let body = JSON.parse(String(init?.body ?? '{}'));
+    let name: string =
+      body.operationName ?? /(?:query|mutation)\s+(\w+)/.exec(String(body.query ?? ''))?.[1] ?? '';
+    requests.push({ name, variables: body.variables ?? {}, headers: new Headers(init?.headers) });
+    let handler = handlers[name];
+    if (!handler) return new Promise(() => {});
+    let result = await handler(body.variables ?? {});
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }) as never);
+  return {
+    fetch,
+    handlers,
+    requests,
+    /** URLs of the non-GraphQL requests received. */
+    restRequests,
+    /** Requests for the operation `name`. */
+    requestsFor: (name: string) => requests.filter((r) => r.name === name)
+  };
+}

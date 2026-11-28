@@ -1,4 +1,3 @@
-import { Disposable } from 'atom';
 import type { CommentTranslations } from '../models/comment-position';
 import EnableableOperation from '../models/enableable-operation';
 import MultiFilePatch from '../models/patch/multi-file-patch';
@@ -10,7 +9,8 @@ interface ReviewsViewProps {
     pullRequest: ReviewsControllerProps['pullRequest'];
     summaries: RSAPullRequestReview[];
     commentThreads: RCAGroupedCommentsByThread;
-    refetch(done: () => unknown): Disposable | void;
+    /** Fetches everything again; settles when it's done. */
+    refetch(): Promise<unknown>;
     multiFilePatch: MultiFilePatch;
     contextLines: number;
     checkoutOperation: EnableableOperation;

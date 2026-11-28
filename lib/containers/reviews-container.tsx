@@ -189,7 +189,7 @@ export default function ReviewsContainer(props: ReviewsContainerProps) {
       </Match>
       <Match when={!tokenIsValid()}>
         <p>
-          Your token is longer valid for unknown reasons. Please re-authenticate
+          Your token is no longer valid for unknown reasons. Please re-authenticate
           and generate a new one.
         </p>
       </Match>
@@ -322,7 +322,10 @@ function ReviewsContainerWithValidToken(
                       repository={data()!.repository!}
                       pullRequest={pullRequest()}
                       viewer={data()!.viewer}
-                      refetch={refetchData}
+                      // The reviews too, not just this query.
+                      refetch={() =>
+                        Promise.allSettled([$query.refetch(), reviews.refetch()])
+                      }
                       {...repoData()!}
                     />
                   );

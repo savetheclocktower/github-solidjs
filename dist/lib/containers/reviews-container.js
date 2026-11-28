@@ -122,7 +122,7 @@ require('../accumulators/review-threads-accumulator.js');
 require('../models/patch/filter.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token is longer valid for unknown reasons. Please re-authenticate and generate a new one.`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<p>Your token is no longer valid for unknown reasons. Please re-authenticate and generate a new one.`),
   _tmpl$3 = /*#__PURE__*/web.template(`<p>GitHub rejected the token while fetching the diff. Please re-authenticate.`);
 const QUERY = lib_graphql_index.graphql(`
     query reviewsContainerQuery(
@@ -418,7 +418,7 @@ function ReviewsContainerWithValidToken(props) {
                     get viewer() {
                       return data().viewer;
                     },
-                    refetch: refetchData
+                    refetch: () => Promise.allSettled([$query.refetch(), reviews.refetch()])
                   }, repoData));
                 }
               })];

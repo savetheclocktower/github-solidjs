@@ -365,6 +365,104 @@ describe('MultiFilePatchView', () => {
         spec_helpers.assert.isTrue(fp1.getRenderStatus().isVisible());
         spec_helpers.assert.isFalse(collapse.argsForCall.some(([fp]) => fp === fp0));
       });
+      // A large diff starts out with no hunks (its patch is a placeholder);
+      // loading it brings the real ones, which need hunk headers too.
+      it('draws hunk headers for a large diff once it is loaded', async () => {
+        let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('small'));
+          fp.addHunk(h => h.unchanged('0000').added('0001').unchanged('0002'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('large'));
+          fp.renderStatus(lib_models_patch_patch.DEFERRED);
+          fp.addHunk(h => h.oldRow(1).unchanged('0003').added('0004').unchanged('0005'));
+          fp.addHunk(h => h.oldRow(20).unchanged('0006').deleted('0007').unchanged('0008'));
+        }).build().multiFilePatch;
+        let large = multiFilePatch.getFilePatches()[1];
+        let view = renderMFPV({
+          multiFilePatch,
+          itemType: 'CommitDetailItem'
+        });
+        await view.ready();
+        spec_helpers.assert.lengthOf(large.getHunks(), 0);
+        let showDiff = view.inBlocks('.github-FilePatchView-showDiffButton')[0];
+        showDiff.click();
+        spec_helpers.assert.lengthOf(large.getHunks(), 2);
+        let hunkHeaderRows = () => view.editor().getDecorations({
+          type: 'block'
+        }).filter(d => !!d.getProperties().item.querySelector('.github-HunkHeaderView')).map(d => d.getMarker().getHeadBufferPosition().row);
+        let largeStarts = large.getHunks().map(h => h.getRange().start.row);
+        await spec_helpers.waitForCondition(() => largeStarts.every(row => hunkHeaderRows().includes(row)), `hunk headers at ${JSON.stringify(largeStarts)}`);
+      });
+      // Collapsing a file leaves its empty header marker at the same point as
+      // the headers of collapsed files after it; expanding re-inserts its
+      // text right there, and each of those markers grows to cover it. Pulsar
+      // draws a block decoration at its marker's head, so each header must be
+      // put back at its own file's start.
+      it('keeps every file header at its file after collapsing and expanding one', async () => {
+        let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+          fp.setOldFile(f => f.path('0'));
+          fp.addHunk(h => h.unchanged('0000').added('0001').unchanged('0002'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('1'));
+          fp.addHunk(h => h.unchanged('0003').added('0004'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('2'));
+          fp.addHunk(h => h.unchanged('0005').added('0006'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('3'));
+          fp.addHunk(h => h.unchanged('0007').added('0008'));
+        }).addFilePatch(fp => {
+          fp.setOldFile(f => f.path('4'));
+          fp.addHunk(h => h.unchanged('0009').added('0010').unchanged('0011'));
+        }).build().multiFilePatch;
+        let filePatches = multiFilePatch.getFilePatches();
+        // Like a commit whose middle files are large diffs, collapsed.
+        for (let fp of filePatches.slice(1, 4)) multiFilePatch.collapseFilePatch(fp);
+        let view = renderMFPV({
+          multiFilePatch,
+          itemType: 'CommitDetailItem'
+        });
+        await view.ready();
+        let paths = ['0', '1', '2', '3', '4'];
+        /** For each file: [where its header is drawn, where the file starts]. */
+        let placements = () => paths.map((p, i) => [view.headerDecoration(p).getMarker().getHeadBufferPosition().row, filePatches[i].getStartRange().start.row]);
+        let allPlaced = () => placements().every(([header, start]) => header === start);
+        spec_helpers.assert.isTrue(allPlaced(), JSON.stringify(placements()));
+        let toggle = () => view.header('0').querySelector('.github-FilePatchView-collapseButton').click();
+        toggle();
+        spec_helpers.assert.isFalse(filePatches[0].getRenderStatus().isVisible());
+        await spec_helpers.waitForCondition(() => paths.every(p => !!view.headerDecoration(p)), 'the headers');
+        spec_helpers.assert.isTrue(allPlaced(), JSON.stringify(placements()));
+        toggle();
+        spec_helpers.assert.isTrue(filePatches[0].getRenderStatus().isVisible());
+        await spec_helpers.waitForCondition(() => paths.every(p => !!view.headerDecoration(p)), 'the headers');
+        spec_helpers.assert.deepEqual(placements().map(([header]) => header), placements().map(([, start]) => start));
+        // Hunk headers, too: each one is drawn where its hunk starts.
+        let hunkHeaderRows = () => view.editor().getDecorations({
+          type: 'block'
+        }).filter(d => !!d.getProperties().item.querySelector('.github-HunkHeaderView')).map(d => d.getMarker().getHeadBufferPosition().row).sort((a, b) => a - b);
+        let hunkStartRows = () => filePatches.filter(fp => fp.getRenderStatus().isVisible()).flatMap(fp => fp.getHunks().map(h => h.getRange().start.row)).sort((a, b) => a - b);
+        spec_helpers.assert.deepEqual(hunkHeaderRows(), hunkStartRows());
+        // And the collapsed files' placeholders, at their files' starts.
+        let placeholderRows = () => view.editor().getDecorations({
+          type: 'block'
+        }).filter(d => !!d.getProperties().item.querySelector('.github-FilePatchView-message')).map(d => d.getMarker().getHeadBufferPosition().row).sort((a, b) => a - b);
+        let collapsedStartRows = () => filePatches.filter(fp => !fp.getRenderStatus().isVisible()).map(fp => fp.getStartRange().start.row).sort((a, b) => a - b);
+        spec_helpers.assert.lengthOf(placeholderRows(), 3);
+        spec_helpers.assert.deepEqual(placeholderRows(), collapsedStartRows());
+        // Now the last file, which starts where the collapsed files'
+        // placeholders are: they must stay above its text.
+        let toggleLast = () => view.header('4').querySelector('.github-FilePatchView-collapseButton').click();
+        toggleLast();
+        spec_helpers.assert.isFalse(filePatches[4].getRenderStatus().isVisible());
+        await spec_helpers.waitForCondition(() => !!view.header('4'), 'the last header');
+        toggleLast();
+        spec_helpers.assert.isTrue(filePatches[4].getRenderStatus().isVisible());
+        await spec_helpers.waitForCondition(() => paths.every(p => !!view.headerDecoration(p)), 'the headers');
+        spec_helpers.assert.deepEqual(placements().map(([header]) => header), placements().map(([, start]) => start));
+        spec_helpers.assert.deepEqual(hunkHeaderRows(), hunkStartRows());
+        spec_helpers.assert.deepEqual(placeholderRows(), collapsedStartRows());
+      });
     });
   });
   describe('refs', () => {

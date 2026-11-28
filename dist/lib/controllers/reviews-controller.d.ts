@@ -1,4 +1,3 @@
-import { Disposable } from 'atom';
 import BranchSet from '../models/branch-set';
 import type { CommentTranslations } from '../models/comment-position';
 import { Endpoint } from '../models/endpoint';
@@ -59,7 +58,7 @@ export interface ReviewsControllerProps {
     pullRequest: FragmentOf<typeof REVIEWS_CONTROLLER_PULL_REQUEST>;
     summaries: RSAPullRequestReview[];
     commentThreads: RCAGroupedCommentsByThread;
-    refetch(): Disposable | void;
+    refetch(): Promise<unknown>;
     workdirContextPool: WorkdirContextPool;
     localRepository: Repository;
     isAbsent: boolean;

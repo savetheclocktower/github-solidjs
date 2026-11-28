@@ -1,5 +1,7 @@
 'use strict';
 
+Object.defineProperty(exports, '__esModule', { value: true });
+
 var web = require('../../web.js');
 var remote = require('@electron/remote');
 var atom$1 = require('atom');
@@ -34,15 +36,25 @@ const {
   MenuItem,
   getCurrentWindow
 } = remote;
+/**
+ * Where review views get their actions menus: Electron's, unless something
+ * above provides another (specs do, to see and use the menu). A view's own
+ * `createMenu`/`createMenuItem` props take precedence.
+ */
+const ActionsMenuContext = solid.createContext({
+  createMenu: () => new Menu(),
+  createMenuItem: options => new MenuItem(options)
+});
 function ActionableReviewView(rawProps) {
   const {
     commands,
     confirm,
     notifications
   } = lib_atomEnvironment.useAtom();
+  const menuFactory = solid.useContext(ActionsMenuContext);
   const props = solid.mergeProps({
-    createMenu: () => new Menu(),
-    createMenuItem: options => new MenuItem(options)
+    createMenu: () => menuFactory.createMenu(),
+    createMenuItem: options => menuFactory.createMenuItem(options)
   }, rawProps);
   let [editing, setEditing] = solid.createSignal(false);
   const onCancel = () => {
@@ -190,4 +202,5 @@ function ActionableReviewView(rawProps) {
   });
 }
 
-module.exports = ActionableReviewView;
+exports.ActionsMenuContext = ActionsMenuContext;
+exports.default = ActionableReviewView;

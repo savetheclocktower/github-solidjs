@@ -112,7 +112,7 @@ describe('ActionableReviewView', () => {
     ...overrides
   });
   /** Renders the view with a button that opens its actions menu. */
-  let renderView = (content, extra = {}) => spec_render.renderWithPulsar(() => solid.createComponent(lib_views_actionableReviewView, {
+  let renderView = (content, extra = {}) => spec_render.renderWithPulsar(() => solid.createComponent(lib_views_actionableReviewView.default, {
     originalContent: content,
     contentUpdater: contentUpdater,
     get contentDeleter() {

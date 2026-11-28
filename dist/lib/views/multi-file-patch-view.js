@@ -158,6 +158,24 @@ function MultiFilePatchView(rawProps) {
   // The root `div` of this component.
   let refRoot;
   const [refEditor, setRefEditor] = solid.createSignal();
+  // Bumped whenever any file patch collapses or expands. Each file header's
+  // marker reads it, so that every header moves back to its file's start.
+  //
+  // Collapsing a file leaves its (now empty) header marker at the same point
+  // as the headers of any collapsed files after it. Expanding it re-inserts
+  // its text right there, and every one of those empty markers grows to
+  // cover it; no marker direction is right for all of them. The patch
+  // buffer's own markers do end up in the right places, so headers follow
+  // `getStartRange()`. (The original re-rendered every header on any change.)
+  const [layoutChanged, noteLayoutChanged] = solid.createSignal(undefined, {
+    equals: false
+  });
+  solid.createEffect(() => {
+    for (let filePatch of props.multiFilePatch.getFilePatches()) {
+      let sub = filePatch.onDidChangeRenderStatus(() => noteLayoutChanged());
+      solid.onCleanup(() => sub.dispose());
+    }
+  });
   let mouseSelectionInProgress = false;
   let lastMouseMoveLine = null;
   let nextSelectionMode = null;
@@ -925,10 +943,12 @@ function MultiFilePatchView(rawProps) {
                     return position();
                   },
                   keyed: true,
-                  children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
+                  children: pos => // A new range on each layout change, so `Marker` moves
+                  // back to it (see `layoutChanged`).
+                  solid.createComponent(lib_atom_markerLayer.Marker, {
                     invalidate: "never",
                     get bufferRange() {
-                      return filePatch.getStartRange();
+                      return layoutChanged(), filePatch.getStartRange();
                     },
                     get children() {
                       return solid.createComponent(lib_atom_decoration, {
@@ -1102,7 +1122,7 @@ function MultiFilePatchView(rawProps) {
                       children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
                         invalidate: "never",
                         get bufferRange() {
-                          return filePatch.getStartRange();
+                          return layoutChanged(), filePatch.getStartRange();
                         },
                         get children() {
                           return solid.createComponent(lib_atom_decoration, {
@@ -1138,7 +1158,7 @@ function MultiFilePatchView(rawProps) {
                       children: pos => solid.createComponent(lib_atom_markerLayer.Marker, {
                         invalidate: "never",
                         get bufferRange() {
-                          return filePatch.getStartRange();
+                          return layoutChanged(), filePatch.getStartRange();
                         },
                         get children() {
                           return solid.createComponent(lib_atom_decoration, {
@@ -1160,13 +1180,16 @@ function MultiFilePatchView(rawProps) {
                   get children() {
                     return solid.createComponent(solid.For, {
                       get each() {
-                        return filePatch.getHunks();
+                        return renderStatus(), filePatch.getHunks();
                       },
                       children: (hunk, index) => {
                         let containsSelection = () => props.selectionMode === 'line' && selectedHunks().has(hunk);
                         let isSelected = () => props.selectionMode === 'hunk' && selectedHunks().has(hunk);
                         let buttonSuffix = () => containsSelection() ? lib_helpers.pluralizeWord(props.selectedRows.size, 'Selected Line', 'Selected Lines') : lib_helpers.pluralizeWord(selectedHunks().size || 1, 'Hunk', 'Hunks');
+                        // Re-read on layout changes, like the file headers'
+                        // (see `layoutChanged`): hunks outlive a collapse.
                         let startRange = () => {
+                          layoutChanged();
                           let startPoint = hunk.getRange().start;
                           return new atom$1.Range(startPoint, startPoint);
                         };
