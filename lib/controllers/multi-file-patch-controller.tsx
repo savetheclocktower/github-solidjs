@@ -1,6 +1,6 @@
 import { PointCompatible } from 'atom';
 import path from 'path';
-import { createSignal } from 'solid-js';
+import { createEffect, createSignal, on } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
 
@@ -78,8 +78,27 @@ export default function MultiFilePatchController(
 
   let lastPatchString: string | null = null;
 
-  let resolvePatchChangePromise;
-  let patchChangePromise = new Promise((r) => (resolvePatchChangePromise = r));
+  let resolvePatchChangePromise = () => {};
+  let patchChangePromise = new Promise<void>(
+    (r) => (resolvePatchChangePromise = r)
+  );
+
+  // A staging operation stays "in progress" until a different patch arrives,
+  // so that a second one can't act on a stale patch.
+  createEffect(
+    on(
+      () => props.multiFilePatch,
+      (mfp) => {
+        if (lastPatchString !== null && lastPatchString !== mfp.toString()) {
+          resolvePatchChangePromise();
+          patchChangePromise = new Promise<void>(
+            (r) => (resolvePatchChangePromise = r)
+          );
+        }
+      },
+      { defer: true }
+    )
+  );
 
   const undoLastDiscard = (filePatch: FilePatch) => {
     return props.undoLastDiscard?.(filePatch.getPath()!, props.repository);

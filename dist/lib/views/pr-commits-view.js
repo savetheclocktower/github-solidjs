@@ -7,7 +7,7 @@ var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_views_prCommitView = require('./pr-commit-view.js');
 require('../../graphql.web.js');
@@ -41,7 +41,7 @@ require('./offline-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../emoji.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-PrCommitsView-commitWrapper>`);
 const PR_COMMITS_VIEW_PULL_REQUEST = lib_graphql_index.graphql(`

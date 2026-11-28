@@ -2,7 +2,7 @@
 
 var index = require('../../index3.js');
 var lib_graphql_index = require('../graphql/index.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 require('../../solid.js');
 require('../../graphql.web.js');
 require('../../console.js');

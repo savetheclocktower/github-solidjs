@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_atom_octicon = require('../../lib/atom/octicon.js');
 var spec_helpers = require('../helpers.js');

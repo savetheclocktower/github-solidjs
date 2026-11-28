@@ -7,7 +7,7 @@ import { eventHasTargetValue } from '../helpers';
 import Console from '../utils/console';
 import GithubTabHeaderView from '../views/github-tab-header-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GithubTabHeaderController]', { enabled: DEBUG });
 
 interface GithubTabHeaderControllerProps {
@@ -85,7 +85,7 @@ export default function GithubTabHeaderController(
 
   const handleWorkDirChange = async (event: Event) => {
     if (!eventHasTargetValue(event)) return;
-    if (!changingWorkDir()) return;
+    if (changingWorkDir() !== null) return;
 
     let nextWorkDir = event.target.value;
     try {

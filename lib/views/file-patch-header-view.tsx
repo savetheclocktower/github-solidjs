@@ -63,8 +63,7 @@ function DisplayPath(props: DisplayPathProps) {
     <>
       <Show when={hasTwoPaths()}>
         <span>
-          <Path filePath={props.relPath} />
-          <span>→</span>
+          <Path filePath={props.relPath} /> <span>→</span>{' '}
           <Path filePath={props.newPath!} />
         </span>
       </Show>
@@ -123,7 +122,7 @@ export default function FilePatchHeaderView(props: FilePatchHeaderViewProps) {
       <Show when={!isCommitOrIssueishDetailItem()}>
         <ButtonGroup>
           {/* "Undo Discard" button */}
-          <Show when={hasUnstagedChangedFileItem()}>
+          <Show when={hasUnstagedChangedFileItem() && props.hasUndoHistory}>
             <Button icon="history" onClick={props.undoLastDiscard}>
               Undo Discard
             </Button>

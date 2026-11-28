@@ -26,7 +26,7 @@ function GitTabHeaderController(props) {
   }));
   const fetchCommitter = async getCommitter => {
     let newCommitter = await getCommitter();
-    setCommitter(newCommitter);
+    setCommitter(newCommitter ?? lib_models_author.NULL_AUTHOR);
   };
   // Whenever the `getCommitter` function prop changes, it should trigger a new
   // retrieval of the committer for storing locally.
@@ -53,7 +53,7 @@ function GitTabHeaderController(props) {
     let {
       target
     } = event;
-    if (!target || !(target instanceof HTMLInputElement)) return;
+    if (!target || !(target instanceof HTMLSelectElement)) return;
     const nextWorkDir = target?.value;
     try {
       setChangingWorkDir(nextWorkDir);
@@ -62,20 +62,13 @@ function GitTabHeaderController(props) {
       setChangingWorkDir(null);
     }
   };
-  const resetWorkDirs = _event => setCurrentWorkDirs([]);
+  const resetWorkDirs = _event => fetchCurrentWorkDirs(props.getCurrentWorkDirs);
   const getWorkDir = () => {
     return changingWorkDir() ?? props.currentWorkDir ?? null;
   };
   const getLocked = () => {
     return changingLock() ?? props.contextLocked;
   };
-  const updateCommitter = async () => {
-    let committer = (await props.getCommitter()) ?? lib_models_author.NULL_AUTHOR;
-    setCommitter(committer);
-  };
-  solid.onMount(() => {
-    updateCommitter();
-  });
   return solid.createComponent(lib_views_gitTabHeaderView, {
     get committer() {
       return committer();

@@ -62,7 +62,9 @@ class BasePaneItem {
   /** Called by the view once its text editor exists. */
   didEmbedTextEditor(editor) {
     this.embeddedEditor = editor;
-    this.emitter.emit('did-change-embedded-text-editor', editor);
+    if (editor.isAlive()) {
+      this.emitter.emit('did-change-embedded-text-editor', editor);
+    }
   }
   /** Public API for other packages that want the view's text editor. */
   observeEmbeddedTextEditor(callback) {

@@ -51,14 +51,9 @@ export default function RecentCommitsController(
     sha: string;
     preserveFocus?: boolean;
   }) => {
-    console.log('[RecentCommitsController] openCommit:', sha);
     const workdir = props.repository.getWorkingDirectoryPath();
-    if (!workdir) {
-      console.error(`[RecentCommitsController] No workdir!`);
-      return;
-    }
+    if (!workdir) return;
     const uri = CommitDetailItem.buildURI(workdir, sha);
-    console.log('[RecentCommitsController] Opening URI:', uri);
     const item = await workspace.open(uri, { pending: true });
     if (preserveFocus && item instanceof CommitDetailItem) {
       item.preventFocus();
@@ -99,6 +94,10 @@ export default function RecentCommitsController(
       openCommit={openCommit}
       selectNextCommit={selectNextCommit}
       selectPreviousCommit={selectPreviousCommit}
+      onFocusEntered={() => {
+        // As the original did: entering the list selects the first commit.
+        if (selectedCommitIndex() === -1) setSelectedCommitIndex(0);
+      }}
       selectedCommitSha={selectedCommitSha()}
     />
   );

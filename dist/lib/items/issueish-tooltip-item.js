@@ -5,7 +5,7 @@ var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_containers_issueishTooltipContainer = require('../containers/issueish-tooltip-container.js');
 var lib_graphql_index = require('../graphql/index.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');

@@ -1,7 +1,7 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var lib_views_actionableReviewView = require('../../lib/views/actionable-review-view.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');

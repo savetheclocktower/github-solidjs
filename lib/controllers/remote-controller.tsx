@@ -14,7 +14,7 @@ import LoadingView from '../views/loading-view';
 
 import IssueishSearchesController from './issueish-searches-controller';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[RemoteController]', { enabled: DEBUG });
 
 type RemoteControllerProps = Omit<

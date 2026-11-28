@@ -56,15 +56,17 @@ function TimeAgo(rawProps) {
     }, 60000);
   });
   solid.onCleanup(() => clearInterval(timer));
-  let display = () => getTimeDisplay(props.time, moment.moment(), props.displayStyle);
+  let display = () => {
+    key(); // Recompute when the timer ticks.
+    return getTimeDisplay(props.time, moment.moment(), props.displayStyle);
+  };
   let classNames = () => index.cx('timeago', props.class);
   return solid.createComponent(web.Dynamic, {
-    key: key,
     get component() {
       return props.type;
     },
     get title() {
-      return props.time;
+      return props.title;
     },
     get ["class"]() {
       return classNames();

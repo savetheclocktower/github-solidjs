@@ -619,8 +619,13 @@ export function eventHasTargetValue(
   item: Event
 ): item is Event & { target: EventTarget & { value: string } } {
   if (!eventHasElementTarget(item)) return false;
-  if (!(item.target instanceof HTMLInputElement)) return false;
-  return true;
+  // Anything with a string `value`: inputs, but also selects and textareas.
+  let { target } = item;
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLSelectElement ||
+    target instanceof HTMLTextAreaElement
+  );
 }
 
 export function last<T>(items: T[]): T | undefined {

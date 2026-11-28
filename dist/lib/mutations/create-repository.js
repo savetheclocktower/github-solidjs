@@ -1,7 +1,7 @@
 'use strict';
 
 var lib_graphql_index = require('../graphql/index.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 require('../../graphql.web.js');
 require('../../solid.js');
 require('../../console.js');

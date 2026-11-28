@@ -13,7 +13,7 @@ import { GithubClientProvider } from '../hooks/use-github-client';
 import Console from '../utils/console';
 import GitHubTabView from '../views/github-tab-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GitHubTabController]', { enabled: DEBUG });
 
 interface GitHubTabControllerProps {

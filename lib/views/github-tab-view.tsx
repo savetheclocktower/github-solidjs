@@ -23,9 +23,10 @@ import GitHubBlankNoRemote from './github-blank-noremote';
 import GitHubBlankUninitialized from './github-blank-uninitialized';
 import GithubLoginView from './github-login-view';
 import LoadingView from './loading-view';
+import QueryErrorView from './query-error-view';
 import RemoteSelectorView from './remote-selector-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GitHubTabView]', { enabled: DEBUG });
 
 interface GitHubTabViewProps {
@@ -122,8 +123,12 @@ export default function GitHubTabView(props: GitHubTabViewProps) {
             </GithubLoginView>
           </Match>
           <Match when={props.token instanceof Error}>
-            {/* TODO */}
-            Error!
+            <QueryErrorView
+              error={props.token as Error}
+              login={props.handleLogin}
+              retry={props.handleTokenRetry}
+              logout={props.handleLogout}
+            />
           </Match>
           <Match when={props.isLoading}>
             <LoadingView />

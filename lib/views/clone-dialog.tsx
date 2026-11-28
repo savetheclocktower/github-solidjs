@@ -15,7 +15,7 @@ import { TabbableTextEditor } from './tabbable';
 interface CloneDialogProps {
   request: {
     getParams(): Record<string, string>;
-    accept(source: TextBuffer, destination: TextBuffer): unknown;
+    accept(sourceURL: string, destinationPath: string): unknown;
     cancel(): unknown;
   };
   inProgress?: boolean;
@@ -27,7 +27,8 @@ export default function CloneDialog(props: CloneDialogProps) {
   let params = untrack(() => props.request.getParams());
   let sourceUrlBuffer = new TextBuffer({ text: params.sourceURL });
   let destinationPathBuffer = new TextBuffer({
-    text: params.destPath ?? config.get('core.projectHome')
+    // `||`: an empty destination also means the project home.
+    text: params.destPath || config.get('core.projectHome')
   });
 
   const sourceUrlText = useModelValue(
@@ -78,7 +79,7 @@ export default function CloneDialog(props: CloneDialogProps) {
     if (newSourceURL === '' || newDestinationPath === '') {
       return;
     }
-    return await props.request.accept(sourceUrlBuffer, destinationPathBuffer);
+    return await props.request.accept(newSourceURL, newDestinationPath);
   };
 
   onMount(() => tabGroup.autofocus());

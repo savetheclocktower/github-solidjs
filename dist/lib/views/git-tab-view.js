@@ -46,7 +46,7 @@ require('../atom/octicon.js');
 require('../items/commit-detail-item.js');
 require('./recent-commits-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../emoji.js');
 require('./time-ago.js');
 require('@electron/remote');
 require('../models/composite-list-selection.js');
@@ -56,15 +56,12 @@ require('../items/git-tab-item-context.js');
 require('./file-patch-list-item-view.js');
 require('./merge-conflict-list-item-view.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<p>git identity view`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<p>too large`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git too-many-changes"><div class="github-Git-LargeIcon icon icon-diff"></div><h1>Too many changes</h1><div class=initialize-repo-description>The repository at <strong></strong> has too many changed files to display in <!>. Ensure that you have set up an appropriate <code>.gitignore</code> file.`),
-  _tmpl$4 = /*#__PURE__*/web.template(`<p>in home directory`),
-  _tmpl$5 = /*#__PURE__*/web.template(`<div class="github-Git unsupported-directory"><div class="github-Git-LargeIcon icon icon-alert"></div><h1>Unsupported directory</h1><div class=initialize-repo-description> does not support managing Git repositories in your home or root directories.`),
-  _tmpl$6 = /*#__PURE__*/web.template(`<div class="github-Git no-repository"><div class="github-Git-LargeIcon icon icon-repo"></div><h1>Create Repository</h1><div class=initialize-repo-description></div><button class="btn btn-primary">`),
-  _tmpl$7 = /*#__PURE__*/web.template(`<div tabindex=-1>`),
-  _tmpl$8 = /*#__PURE__*/web.template(`<span>Initialize <strong></strong> with a Git repository`),
-  _tmpl$9 = /*#__PURE__*/web.template(`<span>Initialize a new project directory with a Git repository`);
+var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-Git too-many-changes"><div class="github-Git-LargeIcon icon icon-diff"></div><h1>Too many changes</h1><div class=initialize-repo-description>The repository at <strong></strong> has too many changed files to display in <!>. Ensure that you have set up an appropriate <code>.gitignore</code> file.`),
+  _tmpl$2 = /*#__PURE__*/web.template(`<div class="github-Git unsupported-directory"><div class="github-Git-LargeIcon icon icon-alert"></div><h1>Unsupported directory</h1><div class=initialize-repo-description> does not support managing Git repositories in your home or root directories.`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git no-repository"><div class="github-Git-LargeIcon icon icon-repo"></div><h1>Create Repository</h1><div class=initialize-repo-description></div><button class="btn btn-primary">`),
+  _tmpl$4 = /*#__PURE__*/web.template(`<div tabindex=-1>`),
+  _tmpl$5 = /*#__PURE__*/web.template(`<span>Initialize <strong></strong> with a Git repository`),
+  _tmpl$6 = /*#__PURE__*/web.template(`<span>Initialize a new project directory with a Git repository`);
 function GitTabView(rawProps) {
   const {
     commands,
@@ -235,7 +232,7 @@ function GitTabView(rawProps) {
     })];
   };
   return (() => {
-    var _el$ = _tmpl$7();
+    var _el$ = _tmpl$4();
     _el$.addEventListener("focusin", event => focusGroup?.noteFocus(event.target));
     var _ref$ = refRoot;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : refRoot = _el$;
@@ -278,7 +275,7 @@ function GitTabView(rawProps) {
             return props.editingIdentity;
           },
           get children() {
-            return [_tmpl$(), solid.createComponent(lib_views_gitIdentityView, {
+            return solid.createComponent(lib_views_gitIdentityView, {
               get usernameBuffer() {
                 return props.usernameBuffer;
               },
@@ -297,67 +294,63 @@ function GitTabView(rawProps) {
               get close() {
                 return props.closeIdentityEditor;
               }
-            })];
+            });
           }
         }), solid.createComponent(solid.Match, {
           get when() {
             return repo().isTooLarge();
           },
           get children() {
-            return [_tmpl$2(), (() => {
-              var _el$4 = _tmpl$3(),
-                _el$5 = _el$4.firstChild,
-                _el$6 = _el$5.nextSibling,
-                _el$7 = _el$6.nextSibling,
-                _el$8 = _el$7.firstChild,
-                _el$9 = _el$8.nextSibling,
-                _el$0 = _el$9.nextSibling,
-                _el$11 = _el$0.nextSibling;
-                _el$11.nextSibling;
-              web.insert(_el$9, () => props.workingDirectoryPath);
-              web.insert(_el$7, () => atom.branding.name, _el$11);
-              return _el$4;
-            })()];
+            var _el$2 = _tmpl$(),
+              _el$3 = _el$2.firstChild,
+              _el$4 = _el$3.nextSibling,
+              _el$5 = _el$4.nextSibling,
+              _el$6 = _el$5.firstChild,
+              _el$7 = _el$6.nextSibling,
+              _el$8 = _el$7.nextSibling,
+              _el$1 = _el$8.nextSibling;
+              _el$1.nextSibling;
+            web.insert(_el$7, () => props.workingDirectoryPath);
+            web.insert(_el$5, () => atom.branding.name, _el$1);
+            return _el$2;
           }
         }), solid.createComponent(solid.Match, {
           get when() {
             return web.memo(() => !!repo().hasDirectory())() && !hasValidWorkdir();
           },
           get children() {
-            return [_tmpl$4(), (() => {
-              var _el$13 = _tmpl$5(),
-                _el$14 = _el$13.firstChild,
-                _el$15 = _el$14.nextSibling,
-                _el$16 = _el$15.nextSibling,
-                _el$17 = _el$16.firstChild;
-              web.insert(_el$16, () => atom.branding.name, _el$17);
-              return _el$13;
-            })()];
+            var _el$10 = _tmpl$2(),
+              _el$11 = _el$10.firstChild,
+              _el$12 = _el$11.nextSibling,
+              _el$13 = _el$12.nextSibling,
+              _el$14 = _el$13.firstChild;
+            web.insert(_el$13, () => atom.branding.name, _el$14);
+            return _el$10;
           }
         }), solid.createComponent(solid.Match, {
           get when() {
             return repo().showGitTabInit();
           },
           get children() {
-            var _el$18 = _tmpl$6(),
-              _el$19 = _el$18.firstChild,
-              _el$20 = _el$19.nextSibling,
-              _el$21 = _el$20.nextSibling,
-              _el$22 = _el$21.nextSibling;
-            web.insert(_el$21, (() => {
+            var _el$15 = _tmpl$3(),
+              _el$16 = _el$15.firstChild,
+              _el$17 = _el$16.nextSibling,
+              _el$18 = _el$17.nextSibling,
+              _el$19 = _el$18.nextSibling;
+            web.insert(_el$18, (() => {
               var _c$ = web.memo(() => !!repo().hasDirectory());
               return () => _c$() ? (() => {
-                var _el$23 = _tmpl$8(),
-                  _el$24 = _el$23.firstChild,
-                  _el$25 = _el$24.nextSibling;
-                web.insert(_el$25, () => props.workingDirectoryPath);
-                return _el$23;
-              })() : _tmpl$9();
+                var _el$20 = _tmpl$5(),
+                  _el$21 = _el$20.firstChild,
+                  _el$22 = _el$21.nextSibling;
+                web.insert(_el$22, () => props.workingDirectoryPath);
+                return _el$20;
+              })() : _tmpl$6();
             })());
-            _el$22.addEventListener("click", initializeRepo);
-            web.insert(_el$22, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
-            solid.createRenderEffect(() => _el$22.disabled = repo().showGitTabInitInProgress());
-            return _el$18;
+            _el$19.addEventListener("click", initializeRepo);
+            web.insert(_el$19, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
+            solid.createRenderEffect(() => _el$19.disabled = repo().showGitTabInitInProgress());
+            return _el$15;
           }
         })];
       }

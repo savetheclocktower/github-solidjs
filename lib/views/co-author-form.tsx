@@ -44,13 +44,13 @@ export default function CoAuthorForm(rawProps: CoAuthorFormProps) {
     requestAnimationFrame(() => nameInputRef?.focus());
   };
 
-  const handleNameChange: JSX.ChangeEventHandler<HTMLInputElement, Event> = (
+  const handleNameChange: JSX.InputEventHandler<HTMLInputElement, InputEvent> = (
     event
   ) => {
     setName(event.currentTarget?.value);
   };
 
-  const handleEmailChange: JSX.ChangeEventHandler<HTMLInputElement, Event> = (
+  const handleEmailChange: JSX.InputEventHandler<HTMLInputElement, InputEvent> = (
     event
   ) => {
     setEmail(event.target.value);
@@ -61,7 +61,7 @@ export default function CoAuthorForm(rawProps: CoAuthorFormProps) {
   };
 
   const handleConfirm = () => {
-    if (!isInputValid) return;
+    if (!isInputValid()) return;
     props.onSubmit(new Author(email(), name() ?? ''));
   };
 
@@ -94,7 +94,7 @@ export default function CoAuthorForm(rawProps: CoAuthorFormProps) {
           ref={nameInputRef}
           class="input-text github-CoAuthorForm-name"
           value={name()}
-          onChange={handleNameChange}
+          onInput={handleNameChange}
           tabIndex="1"
         />
       </label>
@@ -106,7 +106,7 @@ export default function CoAuthorForm(rawProps: CoAuthorFormProps) {
           ref={emailInputRef}
           class="input-text github-CoAuthorForm-email"
           value={email()}
-          onChange={handleEmailChange}
+          onInput={handleEmailChange}
           tabIndex="2"
         />
       </label>

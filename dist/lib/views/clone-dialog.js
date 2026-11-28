@@ -63,7 +63,8 @@ function CloneDialog(props) {
     text: params.sourceURL
   });
   let destinationPathBuffer = new atom.TextBuffer({
-    text: params.destPath ?? config.get('core.projectHome')
+    // `||`: an empty destination also means the project home.
+    text: params.destPath || config.get('core.projectHome')
   });
   const sourceUrlText = lib_hooks_useModelValue.useModelValue(() => sourceUrlBuffer, b => b.getText(), (b, onChange) => b.onDidChange(onChange));
   const sourceUrlHasText = lib_hooks_useModelValue.useModelValue(() => sourceUrlBuffer, buffer => !buffer.isEmpty(), (buffer, cb) => buffer.onDidChange(cb));
@@ -90,7 +91,7 @@ function CloneDialog(props) {
     if (newSourceURL === '' || newDestinationPath === '') {
       return;
     }
-    return await props.request.accept(sourceUrlBuffer, destinationPathBuffer);
+    return await props.request.accept(newSourceURL, newDestinationPath);
   };
   solid.onMount(() => tabGroup.autofocus());
   return solid.createComponent(lib_views_dialogView, {

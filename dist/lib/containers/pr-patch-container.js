@@ -6,7 +6,7 @@ var whatTheDiff = require('what-the-diff');
 var lib_models_patch_builder = require('../models/patch/builder.js');
 var lib_models_patch_filter = require('../models/patch/filter.js');
 var lib_helpers = require('../../helpers.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 require('../../console.js');
 require('../models/patch/file.js');
 require('../models/patch/file-patch.js');

@@ -3,7 +3,7 @@
 var web = require('../../web.js');
 var index = require('../../index2.js');
 var solid = require('../../solid.js');
-var lib_atom_keystroke = require('../atom/keystroke.js');
+var lib_atom_keystroke = require('../../keystroke.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
@@ -59,7 +59,7 @@ function HunkHeaderView(props) {
           var _el$4 = _tmpl$();
           _el$4.addEventListener("mousedown", stopPropagation);
           _el$4.addEventListener("click", e => props.toggleSelection?.(e));
-          web.insert(_el$4, solid.createComponent(lib_atom_keystroke, {
+          web.insert(_el$4, solid.createComponent(lib_atom_keystroke.Keystroke, {
             command: "core:confirm",
             get target() {
               return props.refTarget;

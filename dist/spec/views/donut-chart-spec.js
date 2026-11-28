@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_views_donutChart = require('../../lib/views/donut-chart.js');
 var lib_views_statusDonutChart = require('../../lib/views/status-donut-chart.js');

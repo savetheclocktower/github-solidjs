@@ -49,7 +49,7 @@ require('../../lib/atom/button.js');
 require('../../lib/atom/octicon.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/views/hunk-header-view.js');
-require('../../lib/atom/keystroke.js');
+require('../../keystroke.js');
 require('../../lib/atom/tooltip.js');
 require('../../lib/models/patch/builder.js');
 require('../../lib/models/patch/file-patch.js');
@@ -95,7 +95,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
-require('../../index6.js');
+require('../../index5.js');
 
 /** The patch most specs use: one file, two hunks. */
 function buildDefaultPatch() {
@@ -215,6 +215,7 @@ function decoratedScreenRows(editor, match) {
   return [...rows].sort((a, b) => a - b);
 }
 describe('MultiFilePatchView', () => {
+  spec_helpers.sizeDiffViews();
   beforeEach(async () => {
     repository = await spec_helpers.buildRepository(await spec_helpers.cloneRepository());
   });

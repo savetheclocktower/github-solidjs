@@ -1,0 +1,72 @@
+import { TextEditorElement } from 'atom';
+import { fireEvent } from '@solidjs/testing-library';
+import path from 'path';
+
+import InitDialog from '../../lib/views/init-dialog';
+
+import { assert } from '../helpers';
+import { renderWithPulsar } from '../render';
+
+// Port changes: the request is a plain stub (as in the other dialog specs),
+// and the dialog's state is read from its rendered editor and buttons. The
+// dialog renders into the workspace's modal panel, so query `document`.
+
+describe('InitDialog', () => {
+  function request(params: Record<string, string> = { dirPath: __dirname }) {
+    return {
+      getParams: () => params,
+      accept: jasmine.createSpy('accept'),
+      cancel: jasmine.createSpy('cancel')
+    };
+  }
+
+  let editor = () => document.querySelector<TextEditorElement>('.github-Dialog atom-text-editor')!.getModel();
+  let acceptButton = () => document.querySelector<HTMLButtonElement>('.github-Dialog-acceptButton')!;
+  let cancelButton = () => document.querySelector<HTMLButtonElement>('.github-Dialog-cancelButton')!;
+
+  it('defaults the destination directory to the dirPath parameter', () => {
+    renderWithPulsar(() => <InitDialog request={request({ dirPath: path.join('/home/me/src') })} />);
+    assert.strictEqual(editor().getText(), path.join('/home/me/src'));
+  });
+
+  it('disables the initialize button when the project path is empty', () => {
+    renderWithPulsar(() => <InitDialog request={request()} />);
+
+    assert.isFalse(acceptButton().disabled);
+    editor().setText('');
+    assert.isTrue(acceptButton().disabled);
+    editor().setText('/some/path');
+    assert.isFalse(acceptButton().disabled);
+  });
+
+  it('calls the request accept method with the chosen path', () => {
+    let req = request();
+    renderWithPulsar(() => <InitDialog request={req} />);
+    editor().setText('/some/path');
+
+    fireEvent.click(acceptButton());
+
+    assert.isTrue(req.accept.wasCalled);
+    assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path']);
+  });
+
+  it('no-ops the accept callback with a blank chosen path', () => {
+    let req = request({});
+    renderWithPulsar(() => <InitDialog request={req} />);
+    editor().setText('');
+
+    // The button is disabled, so accept the way the keyboard would.
+    atom.commands.dispatch(document.querySelector('.github-Dialog')!, 'core:confirm');
+
+    assert.isFalse(req.accept.wasCalled);
+  });
+
+  it('calls the request cancel callback', () => {
+    let req = request();
+    renderWithPulsar(() => <InitDialog request={req} />);
+
+    fireEvent.click(cancelButton());
+
+    assert.isTrue(req.cancel.wasCalled);
+  });
+});

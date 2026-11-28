@@ -170,7 +170,7 @@ function StagingView(rawProps) {
       mergeConflicts: cConflicts
     });
     setSelection(prev => {
-      return prev?.updateLists([['unstaged', nextLists.unstagedChanges], ['staged', nextLists.stagedChanges], ['conflicts', nextLists.mergeConflicts]]);
+      return prev?.updateLists([['unstaged', nextLists.unstagedChanges], ['conflicts', nextLists.mergeConflicts], ['staged', nextLists.stagedChanges]]);
     });
   }));
   // createEffect(() => {
@@ -767,7 +767,7 @@ function StagingView(rawProps) {
         children: filePatch => solid.createComponent(lib_views_filePatchListItemView, {
           registerItemElement: registerItemElement,
           filePatch: filePatch,
-          onDoubleClick: event => dblclickOnItem(event, filePatch),
+          onDblClick: event => dblclickOnItem(event, filePatch),
           onContextMenu: event => contextMenuOnItem(event, filePatch),
           onMouseDown: event => mousedownOnItem(event, filePatch),
           onMouseMove: event => mousemoveOnItem(event, filePatch),
@@ -815,7 +815,7 @@ function StagingView(rawProps) {
                   return props.resolutionProgress.getRemaining(fullPath);
                 },
                 registerItemElement: registerItemElement,
-                onDoubleClick: event => dblclickOnItem(event, mergeConflict),
+                onDblClick: event => dblclickOnItem(event, mergeConflict),
                 onContextMenu: event => contextMenuOnItem(event, mergeConflict),
                 onMouseDown: event => mousedownOnItem(event, mergeConflict),
                 onMouseMove: event => mousemoveOnItem(event, mergeConflict),
@@ -851,7 +851,7 @@ function StagingView(rawProps) {
         children: filePatch => solid.createComponent(lib_views_filePatchListItemView, {
           filePatch: filePatch,
           registerItemElement: registerItemElement,
-          onDoubleClick: event => dblclickOnItem(event, filePatch),
+          onDblClick: event => dblclickOnItem(event, filePatch),
           onContextMenu: event => contextMenuOnItem(event, filePatch),
           onMouseDown: event => mousedownOnItem(event, filePatch),
           onMouseMove: event => mousemoveOnItem(event, filePatch),

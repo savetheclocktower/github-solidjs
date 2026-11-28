@@ -3,7 +3,7 @@
 var index = require('../../index3.js');
 var lib_controllers_emojiReactionsController = require('../controllers/emoji-reactions-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 require('../../solid.js');
 require('./add-reaction.js');

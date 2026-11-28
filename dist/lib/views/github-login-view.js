@@ -81,7 +81,7 @@ function GithubLoginView(rawProps) {
                 return _tmpl$2();
               }
             }), _el$8);
-            _el$8.addEventListener("change", handleTokenChange);
+            _el$8.addEventListener("input", handleTokenChange);
             _el$1.addEventListener("click", handleCancelTokenClick);
             _el$11.addEventListener("click", handleSubmitTokenClick);
             solid.createRenderEffect(() => _el$8.value = token());

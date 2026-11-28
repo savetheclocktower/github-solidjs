@@ -47,7 +47,7 @@ function CoAuthorForm(rawProps) {
     props.onCancel();
   };
   const handleConfirm = () => {
-    if (!isInputValid) return;
+    if (!isInputValid()) return;
     props.onSubmit(new lib_models_author.default(email(), name() ?? ''));
   };
   let nameInputRef = undefined;
@@ -84,10 +84,10 @@ function CoAuthorForm(rawProps) {
         })];
       }
     }), _el$2);
-    _el$4.addEventListener("change", handleNameChange);
+    _el$4.addEventListener("input", handleNameChange);
     var _ref$ = nameInputRef;
     typeof _ref$ === "function" ? web.use(_ref$, _el$4) : nameInputRef = _el$4;
-    _el$7.addEventListener("change", handleEmailChange);
+    _el$7.addEventListener("input", handleEmailChange);
     var _ref$2 = emailInputRef;
     typeof _ref$2 === "function" ? web.use(_ref$2, _el$7) : emailInputRef = _el$7;
     _el$9.addEventListener("click", handleCancel);

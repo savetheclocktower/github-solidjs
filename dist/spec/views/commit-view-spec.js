@@ -50,7 +50,7 @@ require('../../lib/hooks/use-config.js');
 require('../../lib/hooks/use-model-value.js');
 require('../../lib/views/co-author-form.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../lib/emoji.js');
 require('../../lib/views/time-ago.js');
 require('@electron/remote');
 require('../../lib/models/composite-list-selection.js');
@@ -98,7 +98,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
-require('../../index6.js');
+require('../../index5.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class=spec-RecentCommits>recent commits`);
 /** Stands in for the recent commits list, the stop after the commit view. */

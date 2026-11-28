@@ -1,6 +1,6 @@
 'use strict';
 
-var index$1 = require('../index6.js');
+var index$1 = require('../index5.js');
 var index = require('../index3.js');
 var lib_atomEnvironment = require('../lib/atom-environment.js');
 var solid = require('../solid.js');

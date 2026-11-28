@@ -82,9 +82,9 @@ export default function GitTabController(props: GitTabControllerProps) {
 
     try {
       if (stageStatus === 'staged') {
-        unstageFiles(filePaths);
+        await unstageFiles(filePaths);
       } else {
-        stageFiles(filePaths);
+        await stageFiles(filePaths);
       }
     } finally {
       setStagingOperationInProgress(false);

@@ -1,9 +1,8 @@
-import { TextBuffer } from 'atom';
 import { GitError } from '../git-shell-out-strategy';
 interface CloneDialogProps {
     request: {
         getParams(): Record<string, string>;
-        accept(source: TextBuffer, destination: TextBuffer): unknown;
+        accept(sourceURL: string, destinationPath: string): unknown;
         cancel(): unknown;
     };
     inProgress?: boolean;

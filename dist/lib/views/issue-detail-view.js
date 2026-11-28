@@ -17,7 +17,7 @@ var lib_views_queryErrorView = require('./query-error-view.js');
 require('../../_commonjsHelpers.js');
 require('../mutations/add-reaction.js');
 require('../../index3.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../graphql.web.js');
 require('../../console.js');
 require('../mutations/remove-reaction.js');

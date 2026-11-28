@@ -45,7 +45,7 @@ require('../atom/commands.js');
 require('../atom-environment.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');

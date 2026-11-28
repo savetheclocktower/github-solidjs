@@ -15,7 +15,7 @@ export default function CommitDetailController(
 ) {
   const isCollapsible = () => props.commit.isBodyLong();
   const [open, setOpen] = createSignal(!props.commit.isBodyLong());
-  const toggleMessage = () => setOpen(!open);
+  const toggleMessage = () => setOpen((open) => !open);
 
   return (
     <CommitDetailView

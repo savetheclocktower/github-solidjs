@@ -3,12 +3,12 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
-var index$1 = require('../../index2.js');
+var index = require('../../index2.js');
 var moment = require('../../moment.js');
-var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atomEnvironment = require('../atom-environment.js');
+var lib_emoji = require('../emoji.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_packageConfig = require('../package-config.js');
@@ -38,9 +38,6 @@ var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn github-RecentCommit-u
   _tmpl$4 = /*#__PURE__*/web.template(`<div class=github-RecentCommits-message>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<ul class=github-RecentCommits-list>`),
   _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-RecentCommits tabindex=-1>`);
-const {
-  emojify
-} = index.Emoji;
 /** The focus stop for the recent commits list. */
 const RECENT_COMMIT = 'recent-commit';
 function RecentCommitView(props) {
@@ -55,7 +52,7 @@ function RecentCommitView(props) {
     }
     return props.isSelected;
   }, false);
-  let classNames = () => index$1.cx('github-RecentCommit', {
+  let classNames = () => index.cx('github-RecentCommit', {
     'most-recent': props.isMostRecent,
     'is-selected': props.isSelected
   });
@@ -119,7 +116,7 @@ function RecentCommitView(props) {
         return _el$5;
       })()
     }));
-    web.insert(_el$3, () => emojify(props.commit.getMessageSubject()));
+    web.insert(_el$3, () => lib_emoji.emojify(props.commit.getMessageSubject()));
     web.insert(_el$, solid.createComponent(solid.Show, {
       get when() {
         return props.isMostRecent;
@@ -143,7 +140,7 @@ function RecentCommitView(props) {
     }), null);
     solid.createRenderEffect(_p$ => {
       var _v$ = classNames(),
-        _v$2 = emojify(props.commit.getFullMessage());
+        _v$2 = lib_emoji.emojify(props.commit.getFullMessage());
       _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
       _v$2 !== _p$.t && web.setAttribute(_el$3, "title", _p$.t = _v$2);
       return _p$;
@@ -163,7 +160,6 @@ function RecentCommitsView(props) {
     });
   };
   const openCommit = commit => {
-    console.log('[RecentCommitsView] openCommit:', commit.getSha());
     props.openCommit({
       sha: commit.getSha(),
       preserveFocus: true
@@ -171,7 +167,12 @@ function RecentCommitsView(props) {
   };
   return (() => {
     var _el$6 = _tmpl$6();
-    var _ref$2 = lib_helpers.mergeRefs(el => refRoot = el, lib_focusableGroup.focusStop(RECENT_COMMIT));
+    var _ref$2 = lib_helpers.mergeRefs(el => refRoot = el, lib_focusableGroup.focusStop(RECENT_COMMIT, {
+      focus: element => {
+        element.focus();
+        props.onFocusEntered?.();
+      }
+    }));
     typeof _ref$2 === "function" && web.use(_ref$2, _el$6);
     web.insert(_el$6, solid.createComponent(lib_atom_commands.default, {
       target: refRoot,

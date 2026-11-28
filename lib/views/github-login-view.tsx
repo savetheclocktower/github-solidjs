@@ -87,7 +87,7 @@ export default function GithubLoginView(rawProps: GithubLoginViewProps) {
               class="input-text native-key-bindings"
               placeholder="Enter your token..."
               value={token()}
-              onChange={handleTokenChange}
+              onInput={handleTokenChange}
             />
             <ul>
               <li>

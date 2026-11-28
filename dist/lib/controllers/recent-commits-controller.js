@@ -15,8 +15,8 @@ require('../../web.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../../moment.js');
-require('../../index5.js');
 require('../atom/commands.js');
+require('../emoji.js');
 require('../../helpers.js');
 require('atom');
 require('../../index.js');
@@ -59,14 +59,9 @@ function RecentCommitsController(props) {
     sha,
     preserveFocus
   }) => {
-    console.log('[RecentCommitsController] openCommit:', sha);
     const workdir = props.repository.getWorkingDirectoryPath();
-    if (!workdir) {
-      console.error(`[RecentCommitsController] No workdir!`);
-      return;
-    }
+    if (!workdir) return;
     const uri = lib_items_commitDetailItem.buildURI(workdir, sha);
-    console.log('[RecentCommitsController] Opening URI:', uri);
     const item = await workspace.open(uri, {
       pending: true
     });
@@ -109,6 +104,10 @@ function RecentCommitsController(props) {
     openCommit: openCommit,
     selectNextCommit: selectNextCommit,
     selectPreviousCommit: selectPreviousCommit,
+    onFocusEntered: () => {
+      // As the original did: entering the list selects the first commit.
+      if (selectedCommitIndex() === -1) setSelectedCommitIndex(0);
+    },
     get selectedCommitSha() {
       return selectedCommitSha();
     }

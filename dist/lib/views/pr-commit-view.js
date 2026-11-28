@@ -4,7 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var moment = require('../../moment.js');
-var index = require('../../index5.js');
+var lib_emoji = require('../emoji.js');
 var solid = require('../../solid.js');
 var lib_graphql_index = require('../graphql/index.js');
 require('../../_commonjsHelpers.js');
@@ -53,11 +53,11 @@ function PullRequestCommitView(props) {
       return () => _c$() ? (() => {
         var _el$11 = _tmpl$4();
         _el$11.addEventListener("click", openCommitDetailItem);
-        web.insert(_el$11, () => index.emojify(messageHeadline()));
+        web.insert(_el$11, () => lib_emoji.emojify(messageHeadline()));
         return _el$11;
       })() : (() => {
         var _el$12 = _tmpl$5();
-        web.insert(_el$12, () => index.emojify(messageHeadline()));
+        web.insert(_el$12, () => lib_emoji.emojify(messageHeadline()));
         return _el$12;
       })();
     })(), null);
@@ -81,7 +81,7 @@ function PullRequestCommitView(props) {
       },
       get children() {
         var _el$0 = _tmpl$2();
-        web.insert(_el$0, () => index.emojify(props.item.messageBody));
+        web.insert(_el$0, () => lib_emoji.emojify(props.item.messageBody));
         return _el$0;
       }
     }), null);

@@ -1,5 +1,5 @@
 import path from 'path';
-import { createEffect, For } from 'solid-js';
+import { For } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -30,10 +30,6 @@ export default function GitTabHeaderView(props: GitTabHeaderViewProps) {
   let email = () => props.committer.getEmail();
   let avatarUrl = () => props.committer.getAvatarUrl();
   let name = () => props.committer.getFullName();
-
-  createEffect(() => {
-    console.log('[GitTabHeaderView] workdirs:', Array.from(props.workdirs));
-  });
 
   return (
     <header class="github-Project">

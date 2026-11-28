@@ -256,7 +256,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
 
       <Switch fallback={normalView()}>
         <Match when={props.editingIdentity}>
-          <p>git identity view</p>
           <GitIdentityView
             usernameBuffer={props.usernameBuffer}
             emailBuffer={props.emailBuffer}
@@ -268,7 +267,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
         </Match>
 
         <Match when={repo().isTooLarge()}>
-          <p>too large</p>
           <div class="github-Git too-many-changes">
             <div class="github-Git-LargeIcon icon icon-diff" />
             <h1>Too many changes</h1>
@@ -282,7 +280,6 @@ export default function GitTabView(rawProps: GitTabViewProps) {
         </Match>
 
         <Match when={repo().hasDirectory() && !hasValidWorkdir()}>
-          <p>in home directory</p>
           <div class="github-Git unsupported-directory">
             <div class="github-Git-LargeIcon icon icon-alert" />
             <h1>Unsupported directory</h1>

@@ -36,7 +36,7 @@ require('../models/author.js');
 require('../items/issueish-tooltip-item.js');
 require('../../index3.js');
 require('../containers/issueish-tooltip-container.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');

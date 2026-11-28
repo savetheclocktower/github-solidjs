@@ -2,7 +2,6 @@ import {
   CompositeDisposable,
   Disposable,
   Grammar,
-  PaneItem,
   TextBuffer,
   TextEditor
 } from 'atom';
@@ -24,7 +23,7 @@ import { configKey } from '../package-config';
 import Console from '../utils/console';
 import CommitView from '../views/commit-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[CommitController]', { enabled: DEBUG });
 
 export const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';
@@ -102,9 +101,11 @@ export default function CommitController(props: CommitControllerProps) {
   const subs = new CompositeDisposable();
   const { commands, config, grammars, tooltips, workspace } = useAtom();
 
-  const [_key, setKey] = createSignal(0);
-
-  const forceUpdate = () => setKey((prev) => prev + 1);
+  // Pulsar doesn't tell us reactively which editors are open, so note when
+  // that might have changed. (Read by `isCommitMessageEditorExpanded`.)
+  const [editorsChanged, noteEditorsChanged] = createSignal(undefined, {
+    equals: false
+  });
 
   // Initial buffer value will be seeded by the effect just below.
   const commitMessageBuffer = new TextBuffer({ text: '' });
@@ -128,15 +129,6 @@ export default function CommitController(props: CommitControllerProps) {
     setCommitMessage(commitMessageBuffer.getText(), { suppressUpdate: true });
   };
 
-  const setGrammarOnEditor = (grammar: Grammar, editor: TextEditor) => {
-    const buffer = editor.getBuffer();
-    // @ts-ignore Undocumented API
-    buffer.setLanguageMode(
-      // @ts-ignore Undocumented API
-      grammars.languageModeForGrammarAndBuffer(grammar, editor)
-    );
-  };
-
   // const previewWatcher = watchWorkspaceItem(
   //   workspace,
   //   CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()),
@@ -155,18 +147,19 @@ export default function CommitController(props: CommitControllerProps) {
     subs.add(
       // eslint-disable-next-line solid/reactivity -- runs at event time
       workspace.onDidAddTextEditor(({ textEditor }) => {
-        CONSOLE.warn('Text editor added?', textEditor, textEditor?.getPath?.());
+        noteEditorsChanged();
         if (
           props.repository.isPresent() &&
           textEditor.getPath() === getCommitMessagePath()
         ) {
           const grammar = grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
-          if (grammar) setGrammarOnEditor(grammar, textEditor);
+          if (grammar) textEditor.setGrammar(grammar);
         }
       }),
       // eslint-disable-next-line solid/reactivity -- runs at event time
       workspace.onDidDestroyPaneItem(async ({ item }) => {
         if (!itemHasPath(item)) return;
+        noteEditorsChanged();
         if (
           props.repository.isPresent() &&
           item.getPath?.() === getCommitMessagePath() &&
@@ -233,27 +226,28 @@ export default function CommitController(props: CommitControllerProps) {
   };
 
   const getCommitMessageEditors = () => {
-    if (repo().isPresent()) return [];
+    if (!repo().isPresent()) return [];
     return workspace
       .getTextEditors()
-      .filter((editor) => editor.getPath(), getCommitMessagePath());
+      .filter((editor) => editor.getPath() === getCommitMessagePath());
   };
 
   const toggleExpandedCommitMessageEditor = async (messageFromBox: string) => {
     if (isCommitMessageEditorExpanded()) {
       if (commitMessageEditorIsInForeground()) {
         await closeAllOpenCommitMessageEditors();
-        forceUpdate();
+        noteEditorsChanged();
       } else {
         activateCommitMessageEditor();
       }
     } else {
       await openCommitMessageEditor(messageFromBox);
-      forceUpdate();
+      noteEditorsChanged();
     }
   };
 
   const isCommitMessageEditorExpanded = () => {
+    editorsChanged();
     return getCommitMessageEditors().length > 0;
   };
 
@@ -268,37 +262,43 @@ export default function CommitController(props: CommitControllerProps) {
   };
 
   const activateCommitMessageEditor = () => {
-    const panes = workspace.getPanes();
-    let editor: PaneItem | null = null;
-    panes.find((pane) => {
-      editor =
-        pane
-          .getItems()
-          .find(
-            (item) =>
-              itemHasPath(item) && item.getPath() === getCommitMessagePath()
-          ) ?? null;
-    });
-    return !!editor;
+    for (let pane of workspace.getPanes()) {
+      let editor = pane
+        .getItems()
+        .find(
+          (item) =>
+            itemHasPath(item) && item.getPath() === getCommitMessagePath()
+        );
+      if (editor) {
+        pane.activate();
+        pane.activateItem(editor);
+        return;
+      }
+    }
   };
 
-  const closeAllOpenCommitMessageEditors = () => {
-    const messagePath = getCommitMessagePath();
-    return Promise.all(
-      workspace.getPanes().map((pane) => {
-        return Promise.all(
-          pane.getItems().map(async (item) => {
-            if (itemHasPath(item) && item.getPath() === messagePath) {
-              const destroyed = await pane.destroyItem(item);
-              if (!destroyed) {
-                pane.activateItem(item);
-              }
-            }
-          })
-        );
-      })
-    );
+  // Pulsar prompts to save only when closing the last editor for a buffer,
+  // and a closed editor lets go of its buffer a moment after it's destroyed.
+  // So close all but one, wait for the buffer to notice, then close the last
+  // so that Pulsar can prompt for any unsaved changes.
+  const closeAllOpenCommitMessageEditors = async () => {
+    let editors = getCommitMessageEditors();
+    let last = editors.pop();
+    if (!last) return;
+
+    for (let editor of editors) {
+      let pane = workspace.paneForItem(editor);
+      if (pane && !(await pane.destroyItem(editor))) pane.activateItem(editor);
+    }
+
+    await untilSoleEditor(last.getBuffer());
+
+    let pane = workspace.paneForItem(last);
+    if (pane && !(await pane.destroyItem(last))) pane.activateItem(last);
   };
+
+
+
 
   let grammarSubscription: Disposable | undefined;
 
@@ -369,6 +369,18 @@ export default function CommitController(props: CommitControllerProps) {
 }
 
 // CommitController.focus = { ...CommitView.focus };
+
+/**
+ * Resolves once `buffer` has at most one editor, or after about a second.
+ * (`hasMultipleEditors` is undocumented; it compares the buffer's refcount.)
+ */
+async function untilSoleEditor(buffer: TextBuffer) {
+  // @ts-ignore Undocumented API
+  let shared = () => buffer.hasMultipleEditors() as boolean;
+  for (let i = 0; i < 100 && shared(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
 
 function itemHasPath(item: any): item is { getPath(): string } {
   return item && 'getPath' in item && typeof item.getPath === 'function';

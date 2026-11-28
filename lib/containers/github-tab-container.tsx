@@ -31,7 +31,7 @@ import type { GithubTabItemViewProps } from '../items/github-tab-item-view';
 // import { PasswordOutcome } from '../shared/keytar-strategy';
 import Console from '../utils/console';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GithubTabContainer]', { enabled: DEBUG });
 
 type GithubTabContainerProps = GithubTabItemViewProps;
@@ -101,6 +101,14 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
   const isPresent = useModelValue(
     () => props.repository,
     (repo) => repo.isPresent(),
+    (repo, onChange) => repo.onDidChangeState(onChange)
+  );
+
+  // A loading repository's data resolves right away (as empty), so check the
+  // repository itself too.
+  const repoIsLoading = useModelValue(
+    () => props.repository,
+    (repo) => repo.isLoading(),
     (repo, onChange) => repo.onDidChangeState(onChange)
   );
 
@@ -188,7 +196,7 @@ export default function GithubTabContainer(props: GithubTabContainerProps) {
 
   return (
     <Switch>
-      <Match when={!repoData()}>
+      <Match when={!repoData() || repoIsLoading()}>
         <GitHubTabController
           {...props}
           {...DEFAULT_DERIVED_DATA}

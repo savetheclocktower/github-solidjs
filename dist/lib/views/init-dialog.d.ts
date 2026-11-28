@@ -1,4 +1,4 @@
-import { GitError } from 'dugite';
+import { GitError } from '../git-shell-out-strategy';
 interface InitDialogProps {
     request: {
         getParams(): Record<string, string>;

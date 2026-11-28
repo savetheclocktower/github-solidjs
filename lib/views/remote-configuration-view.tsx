@@ -60,7 +60,7 @@ export default function RemoteConfigurationView(
               class="input-radio"
               type="radio"
               name="protocol"
-              value="https"
+              value="ssh"
               checked={props.currentProtocol === 'ssh'}
               onChange={handleProtocolChange}
             />

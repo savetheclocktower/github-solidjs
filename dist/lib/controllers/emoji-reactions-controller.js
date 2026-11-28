@@ -10,7 +10,7 @@ var lib_views_emojiReactionsView = require('../views/emoji-reactions-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('../../graphql.web.js');
 require('../../index3.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('../../web.js');
 require('../../index2.js');

@@ -237,6 +237,53 @@ export function buildRepositoryWithPipeline(
   return buildRepository(workingDirPath, { pipelineManager });
 }
 
+function includes<T>(haystack: Iterable<T> | string, needle: T | string) {
+  // `Array.from` would split a string into characters.
+  if (typeof haystack === 'string') return haystack.includes(needle as string);
+  return Array.from(haystack).includes(needle as T);
+}
+
+/**
+ * Gives each spec in the enclosing `describe` up to `ms` milliseconds,
+ * instead of Pulsar's default 5s, for its promise to settle. For specs that
+ * run several real git operations.
+ */
+export function useSpecTimeout(ms: number) {
+  let env = () => jasmine.getEnv() as unknown as { defaultTimeoutInterval: number };
+  let previous: number;
+  // eslint-disable-next-line jasmine/no-global-setup
+  beforeEach(() => {
+    previous = env().defaultTimeoutInterval;
+    env().defaultTimeoutInterval = ms;
+  });
+  // eslint-disable-next-line jasmine/no-global-setup
+  afterEach(() => {
+    env().defaultTimeoutInterval = previous;
+  });
+}
+
+/**
+ * Gives diff views (`MultiFilePatchView`) a real size for the specs in the
+ * enclosing `describe`. Specs don't load the package's stylesheets, so
+ * without this a diff's editor is 0×0; Pulsar draws it once and then skips
+ * every update while it's invisible (e.g., new headers after the patch
+ * changes). Render into a sized container, too.
+ */
+export function sizeDiffViews() {
+  let sheet: { dispose(): void } | undefined;
+  // eslint-disable-next-line jasmine/no-global-setup
+  beforeEach(() => {
+    sheet = atom.styles.addStyleSheet(
+      '.github-FilePatchView, .github-FilePatchView-container, .github-AtomTextEditor-container ' +
+        '{ display: flex; flex: 1; flex-direction: column; min-width: 0; } ' +
+        '.github-AtomTextEditor-container atom-text-editor { flex: 1; }',
+      { sourcePath: 'github-solidjs-spec-diff-sizing' }
+    );
+  });
+  // eslint-disable-next-line jasmine/no-global-setup
+  afterEach(() => sheet?.dispose());
+}
+
 export const assert = {
   strictEqual(a: any, b: any, _msg?: string) {
     expect(a).toBe(b);
@@ -285,13 +332,16 @@ export const assert = {
   deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
     expect(Array.from(haystack)).toContain(needle);
   },
-  /** Asserts that `haystack` has `needle` as a member (by `===`). */
-  include<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
-    expect(Array.from(haystack).includes(needle)).toBe(true);
+  /**
+   * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
+   * string, as a substring.
+   */
+  include<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string) {
+    expect(includes(haystack, needle)).toBe(true);
   },
-  /** Asserts that `haystack` doesn't have `needle` as a member (by `===`). */
-  notInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
-    expect(Array.from(haystack).includes(needle)).toBe(false);
+  /** The opposite of `include`. */
+  notInclude<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string) {
+    expect(includes(haystack, needle)).toBe(false);
   },
   isRejected(
     promise: Promise<unknown>,

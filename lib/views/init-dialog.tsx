@@ -1,5 +1,5 @@
 import { TextBuffer } from 'atom';
-import { GitError } from 'dugite';
+import { GitError } from '../git-shell-out-strategy';
 
 import { useModelValue } from '../hooks/use-model-value';
 import TabGroup from '../tab-group';
@@ -49,6 +49,7 @@ export default function InitDialog(props: InitDialogProps) {
       cancel={props.request.cancel}
       tabGroup={tabGroup}
       inProgress={props.inProgress ?? false}
+      error={props.error}
     >
       <label class="github-DialogLabel">
         Initialize git repository in directory

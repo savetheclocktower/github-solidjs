@@ -5,7 +5,7 @@ var lib_views_commitDetailView = require('../views/commit-detail-view.js');
 require('../../web.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
-require('../../index5.js');
+require('../emoji.js');
 require('../atom/commands.js');
 require('../atom-environment.js');
 require('./multi-file-patch-controller.js');
@@ -72,13 +72,13 @@ require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../views/hunk-header-view.js');
-require('../atom/keystroke.js');
+require('../../keystroke.js');
 require('../atom/tooltip.js');
 
 function CommitDetailController(props) {
   const isCollapsible = () => props.commit.isBodyLong();
   const [open, setOpen] = solid.createSignal(!props.commit.isBodyLong());
-  const toggleMessage = () => setOpen(!open);
+  const toggleMessage = () => setOpen(open => !open);
   return solid.createComponent(lib_views_commitDetailView, solid.mergeProps({
     get messageCollapsible() {
       return isCollapsible();

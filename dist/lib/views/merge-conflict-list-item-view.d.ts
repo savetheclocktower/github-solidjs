@@ -5,7 +5,7 @@ interface MergeConflictListItemViewProps {
     selected: boolean;
     remainingConflicts?: number;
     registerItemElement(item: SimpleMergeConflictItem, element: HTMLDivElement): Disposable;
-    onDoubleClick(event: MouseEvent): unknown;
+    onDblClick(event: MouseEvent): unknown;
     onContextMenu(event: MouseEvent): unknown;
     onMouseDown(event: MouseEvent): unknown;
     onMouseMove(event: MouseEvent): unknown;

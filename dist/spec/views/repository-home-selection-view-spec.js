@@ -2,9 +2,10 @@
 
 var atom = require('atom');
 var solid = require('../../solid.js');
-var lib_hooks_useGithubClient = require('../../lib/hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_tabGroup = require('../../lib/tab-group.js');
 var lib_views_repositoryHomeSelectionView = require('../../lib/views/repository-home-selection-view.js');
+var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 require('../../graphql.web.js');
@@ -93,51 +94,8 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
-require('../../index6.js');
+require('../../index5.js');
 
-/** A user and one page of their organizations, as the fragment returns them. */
-function buildUser(orgs, {
-  id = 'user0',
-  login = 'me',
-  avatarUrl = 'https://avatars.example/me',
-  hasNextPage = false,
-  endCursor = null
-} = {}) {
-  return {
-    id,
-    login,
-    avatarUrl,
-    organizations: {
-      pageInfo: {
-        hasNextPage,
-        endCursor
-      },
-      edges: orgs.map(org => ({
-        cursor: org.id,
-        node: {
-          id: org.id,
-          login: org.login ?? org.id,
-          avatarUrl: org.avatarUrl ?? `https://avatars.example/${org.id}`,
-          viewerCanCreateRepositories: org.viewerCanCreateRepositories ?? true
-        }
-      }))
-    }
-  };
-}
-/**
- * A GitHub client that answers the view's own query with `pages`, keyed by
- * the organization cursor it asks for (`null` for the first page).
- */
-function fakeClient(pages) {
-  let query = jasmine.createSpy('query').andCallFake(async (_doc, vars) => ({
-    data: {
-      node: pages.get(vars.organizationCursor ?? null)
-    }
-  }));
-  return {
-    query
-  };
-}
 describe('RepositoryHomeSelectionView', () => {
   let didChangeOwnerID;
   beforeEach(() => {
@@ -148,7 +106,7 @@ describe('RepositoryHomeSelectionView', () => {
     isLoading = false,
     nameBuffer = new atom.TextBuffer(),
     selectedOwnerID = '',
-    client = fakeClient(new Map(user ? [[null, user]] : []))
+    client = spec_githubFakes.fakeClient(new Map(user ? [[null, user]] : []))
   } = {}) {
     let [ownerID, setOwnerID] = solid.createSignal(selectedOwnerID);
     let result = spec_render.renderWithPulsar(() => solid.createComponent(lib_hooks_useGithubClient.GithubClientContext.Provider, {
@@ -189,7 +147,7 @@ describe('RepositoryHomeSelectionView', () => {
   }
   it('lays out the owner, separator, and name as one row', () => {
     let view = render({
-      user: buildUser([])
+      user: spec_githubFakes.buildUser([])
     });
     let row = view.find('.github-RepositoryHome');
     spec_helpers.assert.isNotNull(row);
@@ -198,7 +156,7 @@ describe('RepositoryHomeSelectionView', () => {
   });
   it('disables the owner list while loading', () => {
     let view = render({
-      user: buildUser([]),
+      user: spec_githubFakes.buildUser([]),
       isLoading: true
     });
     spec_helpers.assert.isTrue(view.find('.solid-select-input').disabled);
@@ -206,7 +164,7 @@ describe('RepositoryHomeSelectionView', () => {
   it('passes the provided buffer to the name field', () => {
     let nameBuffer = new atom.TextBuffer();
     let view = render({
-      user: buildUser([]),
+      user: spec_githubFakes.buildUser([]),
       nameBuffer
     });
     let editor = view.find('atom-text-editor');
@@ -214,7 +172,7 @@ describe('RepositoryHomeSelectionView', () => {
   });
   it('offers the user and their organizations as owners', async () => {
     let view = render({
-      user: buildUser([{
+      user: spec_githubFakes.buildUser([{
         id: 'org0',
         login: 'enabled',
         viewerCanCreateRepositories: true
@@ -231,7 +189,7 @@ describe('RepositoryHomeSelectionView', () => {
   });
   it('shows each owner with its avatar, and notes owners the user cannot create repositories under', async () => {
     let view = render({
-      user: buildUser([{
+      user: spec_githubFakes.buildUser([{
         id: 'org0',
         login: 'atom',
         avatarUrl: 'https://avatars.example/atom',
@@ -249,7 +207,7 @@ describe('RepositoryHomeSelectionView', () => {
     spec_helpers.assert.strictEqual(view.valueElement().querySelector('.github-RepositoryHome-ownerName').textContent, 'me');
   });
   it('loads more organizations while there are more pages', async () => {
-    let page0 = buildUser([{
+    let page0 = spec_githubFakes.buildUser([{
       id: 'org0'
     }, {
       id: 'org1'
@@ -257,7 +215,7 @@ describe('RepositoryHomeSelectionView', () => {
       hasNextPage: true,
       endCursor: 'c1'
     });
-    let page1 = buildUser([{
+    let page1 = spec_githubFakes.buildUser([{
       id: 'org2'
     }, {
       id: 'org3'
@@ -265,12 +223,12 @@ describe('RepositoryHomeSelectionView', () => {
       hasNextPage: true,
       endCursor: 'c3'
     });
-    let page2 = buildUser([{
+    let page2 = spec_githubFakes.buildUser([{
       id: 'org4'
     }], {
       hasNextPage: false
     });
-    let client = fakeClient(new Map([[null, page0], ['c1', page1], ['c3', page2]]));
+    let client = spec_githubFakes.fakeClient(new Map([[null, page0], ['c1', page1], ['c3', page2]]));
     let view = render({
       user: page0,
       client
@@ -285,7 +243,7 @@ describe('RepositoryHomeSelectionView', () => {
   });
   it('shows the owner chosen by its parent, following changes', async () => {
     let view = render({
-      user: buildUser([{
+      user: spec_githubFakes.buildUser([{
         id: 'org0',
         login: 'zero'
       }, {
@@ -301,7 +259,7 @@ describe('RepositoryHomeSelectionView', () => {
   });
   it('reports a newly chosen owner', async () => {
     let view = render({
-      user: buildUser([{
+      user: spec_githubFakes.buildUser([{
         id: 'org0',
         login: 'ansible'
       }])

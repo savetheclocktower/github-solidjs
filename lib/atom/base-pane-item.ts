@@ -95,7 +95,9 @@ export default abstract class BasePaneItem implements AbstractPaneItem {
   /** Called by the view once its text editor exists. */
   didEmbedTextEditor(editor: TextEditor) {
     this.embeddedEditor = editor;
-    this.emitter.emit('did-change-embedded-text-editor', editor);
+    if (editor.isAlive()) {
+      this.emitter.emit('did-change-embedded-text-editor', editor);
+    }
   }
 
   /** Public API for other packages that want the view's text editor. */

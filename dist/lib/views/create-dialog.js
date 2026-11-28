@@ -48,7 +48,7 @@ require('./remote-configuration-view.js');
 require('./repository-home-selection-view.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');

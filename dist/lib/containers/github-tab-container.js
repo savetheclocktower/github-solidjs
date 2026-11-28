@@ -32,7 +32,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../../web.js');
@@ -51,10 +51,10 @@ require('../controllers/github-tab-header-controller.js');
 require('../views/github-tab-header-view.js');
 require('../graphql/index.js');
 require('../queries/keys.js');
-require('../views/loading-view.js');
 require('./remote-container.js');
 require('../controllers/remote-controller.js');
 require('electron');
+require('../views/loading-view.js');
 require('../controllers/issueish-searches-controller.js');
 require('../models/search.js');
 require('./current-pull-request-container.js');
@@ -89,7 +89,7 @@ require('../views/github-blank-noremote.js');
 require('../views/github-blank-uninitialized.js');
 require('../views/remote-selector-view.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GithubTabContainer]', {
   enabled: DEBUG
 });
@@ -122,6 +122,9 @@ function GithubTabContainer(props) {
   // `isPresent()` isn't reactive; re-read it whenever the repository changes
   // state.
   const isPresent = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => repo.isPresent(), (repo, onChange) => repo.onDidChangeState(onChange));
+  // A loading repository's data resolves right away (as empty), so check the
+  // repository itself too.
+  const repoIsLoading = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => repo.isLoading(), (repo, onChange) => repo.onDidChangeState(onChange));
   // A number that we bump when the repository updates. This triggers a data
   // refetch.
   const [repoVersion, setRepoVersion] = solid.createSignal(0);
@@ -183,7 +186,7 @@ function GithubTabContainer(props) {
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return !repoData();
+          return !repoData() || repoIsLoading();
         },
         get children() {
           return solid.createComponent(lib_controllers_githubTabController, solid.mergeProps(props, DEFAULT_DERIVED_DATA, {

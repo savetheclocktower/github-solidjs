@@ -1,6 +1,6 @@
 'use strict';
 
-var index = require('../../index6.js');
+var index = require('../../index5.js');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_views_openCommitDialog = require('../../lib/views/open-commit-dialog.js');
 var spec_helpers = require('../helpers.js');

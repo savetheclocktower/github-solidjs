@@ -1,5 +1,5 @@
 import moment from 'moment';
-import * as Emoji from 'node-emoji';
+import { emojify } from '../emoji';
 import { For, splitProps } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
@@ -27,7 +27,7 @@ export default function CommitDetailView(props: CommitDetailViewProps) {
   ]);
 
   const emojifiedCommitSubject = () => {
-    return Emoji.emojify(props.commit.getMessageSubject());
+    return emojify(props.commit.getMessageSubject());
   };
 
   const humanizedTime = () => {

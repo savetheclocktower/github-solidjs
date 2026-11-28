@@ -9,9 +9,7 @@ import {
 import {
   Accessor,
   createContext,
-  createEffect,
   createMemo,
-  createSignal,
   JSX,
   Resource,
   useContext
@@ -101,6 +99,9 @@ export async function gqlQuery<QR, QP extends AnyVariables = AnyVariables>(
   return unwrapResult(result);
 }
 
+/**
+ * Executes a GraphQL mutation.
+ */
 export async function gqlMutation<QR, QP extends AnyVariables = AnyVariables>(
   client: Client,
   mutation: DocumentInput<QR, QP>,
@@ -111,15 +112,10 @@ export async function gqlMutation<QR, QP extends AnyVariables = AnyVariables>(
 }
 
 export function GithubClientProvider(props: GithubClientProviderProps) {
-  const [client, setClient] = createSignal<Client>(makeClientWithToken(null));
-  const [token, setToken] = createSignal<string | null>(null);
-
-  createEffect(() => {
-    CONSOLE.log('Token changed, hence making new client', performance.now());
-    let newClient = makeClientWithToken(props.token);
-    setClient(() => newClient);
-    setToken(() => props.token);
-  });
+  // Derived synchronously, so that children's first queries already use the
+  // token. (An effect would swap it in only after they had started.)
+  const client = createMemo(() => makeClientWithToken(props.token));
+  const token = () => props.token;
 
   return (
     <GithubClientContext.Provider value={{ client, token }}>
@@ -128,6 +124,9 @@ export function GithubClientProvider(props: GithubClientProviderProps) {
   );
 }
 
+/**
+ * Returns a new instance of {@link Client} ready to query the GitHub API.
+ */
 export function useGithubClientWithToken(
   token: Accessor<Token> | Resource<Token>
 ) {
@@ -138,11 +137,17 @@ export function useGithubClientWithToken(
   return client;
 }
 
+/**
+ * Returns the contextual token for querying the GitHub API.
+ */
 export function useGithubClientToken() {
   const { token } = useContext(GithubClientContext);
   return token;
 }
 
+/**
+ * Returns a contextual instance of {@link Client} for querying the GitHub API.
+ */
 export function useGithubClient() {
   const { client } = useContext(GithubClientContext);
   return client;

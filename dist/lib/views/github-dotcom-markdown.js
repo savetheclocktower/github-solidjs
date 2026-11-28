@@ -33,7 +33,7 @@ require('../containers/issueish-tooltip-container.js');
 require('../atom/octicon.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');

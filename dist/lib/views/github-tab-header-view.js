@@ -29,7 +29,7 @@ var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 
 var _tmpl$ = /*#__PURE__*/web.template(`<header class=github-Project><img class=github-Project-avatar><select class="github-Project-path input-select"></select><button class="github-Project-lock btn btn-small">`),
   _tmpl$2 = /*#__PURE__*/web.template(`<option>`);
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderView]', {
   enabled: DEBUG
 });
@@ -65,7 +65,7 @@ function GithubTabHeaderView(props) {
       }
     }));
     solid.createRenderEffect(_p$ => {
-      var _v$ = avatarUrl() ?? 'atom://github/img/avatar.svg',
+      var _v$ = avatarUrl() || 'atom://github/img/avatar.svg',
         _v$2 = `@${login()}`,
         _v$3 = `@${login()}’s avatar`,
         _v$4 = props.changingWorkDir,

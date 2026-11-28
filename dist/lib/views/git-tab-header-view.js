@@ -15,9 +15,6 @@ function GitTabHeaderView(props) {
   let email = () => props.committer.getEmail();
   let avatarUrl = () => props.committer.getAvatarUrl();
   let name = () => props.committer.getFullName();
-  solid.createEffect(() => {
-    console.log('[GitTabHeaderView] workdirs:', Array.from(props.workdirs));
-  });
   return (() => {
     var _el$ = _tmpl$(),
       _el$2 = _el$.firstChild,

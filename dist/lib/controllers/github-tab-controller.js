@@ -1,6 +1,6 @@
 'use strict';
 
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_githubTabView = require('../views/github-tab-view.js');
 var solid = require('../../solid.js');
@@ -41,10 +41,10 @@ require('./github-tab-header-controller.js');
 require('../views/github-tab-header-view.js');
 require('../graphql/index.js');
 require('../queries/keys.js');
-require('../views/loading-view.js');
 require('../containers/remote-container.js');
 require('./remote-controller.js');
 require('electron');
+require('../views/loading-view.js');
 require('./issueish-searches-controller.js');
 require('../models/search.js');
 require('../containers/current-pull-request-container.js');
@@ -80,7 +80,7 @@ require('../views/github-blank-noremote.js');
 require('../views/github-blank-uninitialized.js');
 require('../views/remote-selector-view.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GitHubTabController]', {
   enabled: DEBUG
 });

@@ -40,7 +40,7 @@ require('../atom-environment.js');
 require('../items/reviews-item.js');
 require('../atom/button.js');
 require('../atom/octicon.js');
-require('../atom/keystroke.js');
+require('../../keystroke.js');
 require('../atom/tooltip.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p class="github-FilePatchView-message icon icon-info">No changes to display`),

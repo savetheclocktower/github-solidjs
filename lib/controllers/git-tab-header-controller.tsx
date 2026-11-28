@@ -1,5 +1,5 @@
 import { CompositeDisposable, Disposable } from 'atom';
-import { createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup } from 'solid-js';
 
 import { AbstractAuthor, NULL_AUTHOR } from '../models/author';
 import { DidChangeContextEvent } from '../models/workdir-context-pool';
@@ -63,7 +63,7 @@ export default function GitTabHeaderController(
     getCommitter: GitTabHeaderControllerProps['getCommitter']
   ) => {
     let newCommitter = await getCommitter();
-    setCommitter(newCommitter);
+    setCommitter(newCommitter ?? NULL_AUTHOR);
   };
   // Whenever the `getCommitter` function prop changes, it should trigger a new
   // retrieval of the committer for storing locally.
@@ -94,7 +94,7 @@ export default function GitTabHeaderController(
   const handleWorkDirSelect = async (event: Event) => {
     if (changingWorkDir() !== null) return;
     let { target } = event;
-    if (!target || !(target instanceof HTMLInputElement)) return;
+    if (!target || !(target instanceof HTMLSelectElement)) return;
     const nextWorkDir: string = target?.value;
     try {
       setChangingWorkDir(nextWorkDir);
@@ -104,7 +104,8 @@ export default function GitTabHeaderController(
     }
   };
 
-  const resetWorkDirs = (_event: unknown) => setCurrentWorkDirs([]);
+  const resetWorkDirs = (_event: unknown) =>
+    fetchCurrentWorkDirs(props.getCurrentWorkDirs);
 
   const getWorkDir = () => {
     return changingWorkDir() ?? props.currentWorkDir ?? null;
@@ -113,15 +114,6 @@ export default function GitTabHeaderController(
   const getLocked = () => {
     return changingLock() ?? props.contextLocked;
   };
-
-  const updateCommitter = async () => {
-    let committer = (await props.getCommitter()) ?? NULL_AUTHOR;
-    setCommitter(committer);
-  };
-
-  onMount(() => {
-    updateCommitter();
-  });
 
   return (
     <GitTabHeaderView

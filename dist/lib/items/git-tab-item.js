@@ -36,7 +36,7 @@ require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('../views/co-author-form.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../emoji.js');
 require('../views/time-ago.js');
 require('@electron/remote');
 require('../models/composite-list-selection.js');

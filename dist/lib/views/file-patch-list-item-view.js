@@ -26,7 +26,7 @@ require('../../event-kit.js');
 require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><span></span><span class=github-FilePatchListView-path>`);
-const DEBUG = true;
+const DEBUG = false;
 new lib_utils_console.Console('[FilePatchListItemView]', {
   enabled: DEBUG
 });

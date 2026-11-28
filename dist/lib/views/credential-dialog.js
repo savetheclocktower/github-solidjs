@@ -104,7 +104,7 @@ function CredentialDialog(props) {
             get value() {
               return username();
             },
-            onChange: handleUsernameChange
+            onInput: handleUsernameChange
           }), null);
           return _el$;
         }
@@ -121,7 +121,7 @@ function CredentialDialog(props) {
           get value() {
             return password();
           },
-          onChange: handlePasswordChange
+          onInput: handlePasswordChange
         }), null);
         web.insert(_el$3, solid.createComponent(lib_views_tabbable.TabbableButton, {
           tabGroup: tabGroup,

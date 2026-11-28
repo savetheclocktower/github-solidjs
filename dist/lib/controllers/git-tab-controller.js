@@ -75,7 +75,7 @@ require('./recent-commits-controller.js');
 require('../items/commit-detail-item.js');
 require('../views/recent-commits-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../emoji.js');
 require('../views/time-ago.js');
 require('../views/git-identity-view.js');
 require('../views/staging-view.js');
@@ -131,9 +131,9 @@ function GitTabController(props) {
     setStagingOperationInProgress(true);
     try {
       if (stageStatus === 'staged') {
-        unstageFiles(filePaths);
+        await unstageFiles(filePaths);
       } else {
-        stageFiles(filePaths);
+        await stageFiles(filePaths);
       }
     } finally {
       setStagingOperationInProgress(false);

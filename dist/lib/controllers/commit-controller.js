@@ -39,8 +39,8 @@ require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
 require('../views/co-author-form.js');
 
-const DEBUG = true;
-const CONSOLE = new lib_utils_console.Console('[CommitController]', {
+const DEBUG = false;
+new lib_utils_console.Console('[CommitController]', {
   enabled: DEBUG
 });
 const COMMIT_GRAMMAR_SCOPE = 'text.git-commit';
@@ -74,8 +74,11 @@ function CommitController(props) {
     tooltips,
     workspace
   } = lib_atomEnvironment.useAtom();
-  const [_key, setKey] = solid.createSignal(0);
-  const forceUpdate = () => setKey(prev => prev + 1);
+  // Pulsar doesn't tell us reactively which editors are open, so note when
+  // that might have changed. (Read by `isCommitMessageEditorExpanded`.)
+  const [editorsChanged, noteEditorsChanged] = solid.createSignal(undefined, {
+    equals: false
+  });
   // Initial buffer value will be seeded by the effect just below.
   const commitMessageBuffer = new atom.TextBuffer({
     text: ''
@@ -93,13 +96,6 @@ function CommitController(props) {
       suppressUpdate: true
     });
   };
-  const setGrammarOnEditor = (grammar, editor) => {
-    const buffer = editor.getBuffer();
-    // @ts-ignore Undocumented API
-    buffer.setLanguageMode(
-    // @ts-ignore Undocumented API
-    grammars.languageModeForGrammarAndBuffer(grammar, editor));
-  };
   // const previewWatcher = watchWorkspaceItem(
   //   workspace,
   //   CommitPreviewItem.buildURI(props.repository.getWorkingDirectoryPath()),
@@ -116,10 +112,10 @@ function CommitController(props) {
     workspace.onDidAddTextEditor(({
       textEditor
     }) => {
-      CONSOLE.warn('Text editor added?', textEditor, textEditor?.getPath?.());
+      noteEditorsChanged();
       if (props.repository.isPresent() && textEditor.getPath() === getCommitMessagePath()) {
         const grammar = grammars.grammarForScopeName(COMMIT_GRAMMAR_SCOPE);
-        if (grammar) setGrammarOnEditor(grammar, textEditor);
+        if (grammar) textEditor.setGrammar(grammar);
       }
     }),
     // eslint-disable-next-line solid/reactivity -- runs at event time
@@ -127,6 +123,7 @@ function CommitController(props) {
       item
     }) => {
       if (!itemHasPath(item)) return;
+      noteEditorsChanged();
       if (props.repository.isPresent() && item.getPath?.() === getCommitMessagePath() && getCommitMessageEditors().length === 0) {
         // We closed the last editor pointing to the commit message file.
         try {
@@ -172,23 +169,24 @@ function CommitController(props) {
     return path.join(workdir ?? '', 'ATOM_COMMIT_EDITMSG');
   };
   const getCommitMessageEditors = () => {
-    if (repo().isPresent()) return [];
-    return workspace.getTextEditors().filter(editor => editor.getPath(), getCommitMessagePath());
+    if (!repo().isPresent()) return [];
+    return workspace.getTextEditors().filter(editor => editor.getPath() === getCommitMessagePath());
   };
   const toggleExpandedCommitMessageEditor = async messageFromBox => {
     if (isCommitMessageEditorExpanded()) {
       if (commitMessageEditorIsInForeground()) {
         await closeAllOpenCommitMessageEditors();
-        forceUpdate();
+        noteEditorsChanged();
       } else {
         activateCommitMessageEditor();
       }
     } else {
       await openCommitMessageEditor(messageFromBox);
-      forceUpdate();
+      noteEditorsChanged();
     }
   };
   const isCommitMessageEditorExpanded = () => {
+    editorsChanged();
     return getCommitMessageEditors().length > 0;
   };
   const commitMessageEditorIsInForeground = () => {
@@ -196,25 +194,30 @@ function CommitController(props) {
     return commitMessageEditorsInForeground.length > 0;
   };
   const activateCommitMessageEditor = () => {
-    const panes = workspace.getPanes();
-    let editor = null;
-    panes.find(pane => {
-      editor = pane.getItems().find(item => itemHasPath(item) && item.getPath() === getCommitMessagePath()) ?? null;
-    });
-    return !!editor;
+    for (let pane of workspace.getPanes()) {
+      let editor = pane.getItems().find(item => itemHasPath(item) && item.getPath() === getCommitMessagePath());
+      if (editor) {
+        pane.activate();
+        pane.activateItem(editor);
+        return;
+      }
+    }
   };
-  const closeAllOpenCommitMessageEditors = () => {
-    const messagePath = getCommitMessagePath();
-    return Promise.all(workspace.getPanes().map(pane => {
-      return Promise.all(pane.getItems().map(async item => {
-        if (itemHasPath(item) && item.getPath() === messagePath) {
-          const destroyed = await pane.destroyItem(item);
-          if (!destroyed) {
-            pane.activateItem(item);
-          }
-        }
-      }));
-    }));
+  // Pulsar prompts to save only when closing the last editor for a buffer,
+  // and a closed editor lets go of its buffer a moment after it's destroyed.
+  // So close all but one, wait for the buffer to notice, then close the last
+  // so that Pulsar can prompt for any unsaved changes.
+  const closeAllOpenCommitMessageEditors = async () => {
+    let editors = getCommitMessageEditors();
+    let last = editors.pop();
+    if (!last) return;
+    for (let editor of editors) {
+      let pane = workspace.paneForItem(editor);
+      if (pane && !(await pane.destroyItem(editor))) pane.activateItem(editor);
+    }
+    await untilSoleEditor(last.getBuffer());
+    let pane = workspace.paneForItem(last);
+    if (pane && !(await pane.destroyItem(last))) pane.activateItem(last);
   };
   let grammarSubscription;
   const openCommitMessageEditor = async messageFromBox => {
@@ -308,6 +311,17 @@ function CommitController(props) {
   });
 }
 // CommitController.focus = { ...CommitView.focus };
+/**
+ * Resolves once `buffer` has at most one editor, or after about a second.
+ * (`hasMultipleEditors` is undocumented; it compares the buffer's refcount.)
+ */
+async function untilSoleEditor(buffer) {
+  // @ts-ignore Undocumented API
+  let shared = () => buffer.hasMultipleEditors();
+  for (let i = 0; i < 100 && shared(); i++) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+}
 function itemHasPath(item) {
   return item && 'getPath' in item && typeof item.getPath === 'function';
 }

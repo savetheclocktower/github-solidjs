@@ -4,7 +4,7 @@ interface FilePatchListItemViewProps {
     filePatch: SimpleFilePatch;
     registerItemElement(filePatch: SimpleFilePatch, item: unknown): Disposable;
     selected: boolean;
-    onDoubleClick(event: MouseEvent): unknown;
+    onDblClick(event: MouseEvent): unknown;
     onContextMenu(event: MouseEvent): unknown;
     onMouseDown(event: MouseEvent): unknown;
     onMouseMove(event: MouseEvent): unknown;

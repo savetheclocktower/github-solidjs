@@ -7964,8 +7964,11 @@ function eventHasElementTarget(item) {
 }
 function eventHasTargetValue(item) {
   if (!eventHasElementTarget(item)) return false;
-  if (!(item.target instanceof HTMLInputElement)) return false;
-  return true;
+  // Anything with a string `value`: inputs, but also selects and textareas.
+  let {
+    target
+  } = item;
+  return target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
 }
 function last(items) {
   if (items.length === 0) return undefined;

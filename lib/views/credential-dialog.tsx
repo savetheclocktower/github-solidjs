@@ -90,7 +90,7 @@ export default function CredentialDialog(props: CredentialDialogProps) {
             type="text"
             class="input-text native-key-bindings github-Credential-username"
             value={username()}
-            onChange={handleUsernameChange}
+            onInput={handleUsernameChange}
           />
         </label>
       </Show>
@@ -103,7 +103,7 @@ export default function CredentialDialog(props: CredentialDialogProps) {
           type={showPassword() ? 'text' : 'password'}
           class="input-text native-key-bindings github-Credential-password"
           value={password()}
-          onChange={handlePasswordChange}
+          onInput={handlePasswordChange}
         />
         <TabbableButton
           tabGroup={tabGroup}

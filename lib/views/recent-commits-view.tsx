@@ -1,7 +1,6 @@
 import { CommandEvent } from 'atom';
 import cx from 'classnames';
 import moment from 'moment';
-import * as Emoji from 'node-emoji';
 import { createEffect, For, Match, Show, Switch } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
@@ -9,13 +8,13 @@ import { useAtom } from '../atom-environment';
 
 import { AbstractCommit } from '../models/commit';
 
+import { emojify } from '../emoji';
 import { focusStop } from '../focusable-group';
 import { mergeRefs } from '../helpers';
 import { commandName } from '../package-config';
 
 import TimeAgo from './time-ago';
 
-const { emojify } = Emoji;
 
 /** The focus stop for the recent commits list. */
 export const RECENT_COMMIT = 'recent-commit';
@@ -129,6 +128,8 @@ interface RecentCommitsViewProps {
   undoLastCommit(): unknown;
   selectNextCommit(): unknown;
   selectPreviousCommit(): unknown;
+  /** Called when focus moves into the list via its focus stop. */
+  onFocusEntered?(): unknown;
 }
 
 export default function RecentCommitsView(props: RecentCommitsViewProps) {
@@ -142,7 +143,6 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
   };
 
   const openCommit = (commit: AbstractCommit) => {
-    console.log('[RecentCommitsView] openCommit:', commit.getSha());
     props.openCommit({
       sha: commit.getSha(),
       preserveFocus: true
@@ -155,7 +155,12 @@ export default function RecentCommitsView(props: RecentCommitsViewProps) {
       tabIndex="-1"
       ref={mergeRefs(
         (el: HTMLDivElement) => (refRoot = el),
-        focusStop(RECENT_COMMIT)
+        focusStop(RECENT_COMMIT, {
+          focus: (element) => {
+            element.focus();
+            props.onFocusEntered?.();
+          }
+        })
       )}
     >
       <Commands target={refRoot}>

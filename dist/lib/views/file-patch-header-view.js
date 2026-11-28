@@ -28,7 +28,7 @@ require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span class=github-FilePatchHeaderView-basename>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<span><span class=github-FilePatchHeaderView-basename>`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<span><span>→`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<span> <span>→</span> `),
   _tmpl$4 = /*#__PURE__*/web.template(`<button class=github-FilePatchView-collapseButton>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<span> Changes for `),
   _tmpl$6 = /*#__PURE__*/web.template(`<header class=github-FilePatchView-header><span class=github-FilePatchView-title>`);
@@ -67,7 +67,9 @@ function DisplayPath(props) {
     },
     get children() {
       var _el$4 = _tmpl$3(),
-        _el$5 = _el$4.firstChild;
+        _el$5 = _el$4.firstChild,
+        _el$6 = _el$5.nextSibling;
+        _el$6.nextSibling;
       web.insert(_el$4, solid.createComponent(Path, {
         get filePath() {
           return props.relPath;
@@ -109,33 +111,33 @@ function FilePatchHeaderView(props) {
     }
   };
   return (() => {
-    var _el$6 = _tmpl$6(),
-      _el$8 = _el$6.firstChild;
-    web.insert(_el$6, solid.createComponent(solid.Show, {
+    var _el$8 = _tmpl$6(),
+      _el$0 = _el$8.firstChild;
+    web.insert(_el$8, solid.createComponent(solid.Show, {
       get when() {
         return !isChangedFileItem();
       },
       get children() {
-        var _el$7 = _tmpl$4();
-        _el$7.addEventListener("click", togglePatchCollapse);
-        web.insert(_el$7, solid.createComponent(lib_atom_octicon, {
+        var _el$9 = _tmpl$4();
+        _el$9.addEventListener("click", togglePatchCollapse);
+        web.insert(_el$9, solid.createComponent(lib_atom_octicon, {
           "class": "github-FilePatchView-collapseButtonIcon",
           get icon() {
             return props.isCollapsed ? 'chevron-right' : 'chevron-down';
           }
         }));
-        return _el$7;
+        return _el$9;
       }
-    }), _el$8);
-    web.insert(_el$8, solid.createComponent(solid.Show, {
+    }), _el$0);
+    web.insert(_el$0, solid.createComponent(solid.Show, {
       get when() {
         return isChangedFileItem();
       },
       get children() {
-        var _el$9 = _tmpl$5(),
-          _el$0 = _el$9.firstChild;
-        web.insert(_el$9, () => lib_helpers.titleize(props.stagingStatus), _el$0);
-        web.insert(_el$9, solid.createComponent(DisplayPath, {
+        var _el$1 = _tmpl$5(),
+          _el$10 = _el$1.firstChild;
+        web.insert(_el$1, () => lib_helpers.titleize(props.stagingStatus), _el$10);
+        web.insert(_el$1, solid.createComponent(DisplayPath, {
           get relPath() {
             return props.relPath;
           },
@@ -143,10 +145,10 @@ function FilePatchHeaderView(props) {
             return props.newPath;
           }
         }), null);
-        return _el$9;
+        return _el$1;
       }
     }), null);
-    web.insert(_el$8, solid.createComponent(solid.Show, {
+    web.insert(_el$0, solid.createComponent(solid.Show, {
       get when() {
         return !isChangedFileItem();
       },
@@ -161,7 +163,7 @@ function FilePatchHeaderView(props) {
         });
       }
     }), null);
-    web.insert(_el$6, solid.createComponent(solid.Show, {
+    web.insert(_el$8, solid.createComponent(solid.Show, {
       get when() {
         return !isCommitOrIssueishDetailItem();
       },
@@ -170,7 +172,7 @@ function FilePatchHeaderView(props) {
           get children() {
             return [solid.createComponent(solid.Show, {
               get when() {
-                return hasUnstagedChangedFileItem();
+                return hasUnstagedChangedFileItem() && props.hasUndoHistory;
               },
               get children() {
                 return solid.createComponent(lib_atom_button.default, {
@@ -222,7 +224,7 @@ function FilePatchHeaderView(props) {
         });
       }
     }), null);
-    return _el$6;
+    return _el$8;
   })();
 }
 

@@ -7,7 +7,7 @@ import { AbstractAuthor } from '../models/author';
 
 import Console from '../utils/console';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[GithubTabHeaderView]', { enabled: DEBUG });
 
 interface GithubTabHeaderViewProps {
@@ -41,7 +41,7 @@ export default function GithubTabHeaderView(props: GithubTabHeaderViewProps) {
     <header class="github-Project">
       <img
         class="github-Project-avatar"
-        src={avatarUrl() ?? 'atom://github/img/avatar.svg'}
+        src={avatarUrl() || 'atom://github/img/avatar.svg'}
         title={`@${login()}`}
         alt={`@${login()}’s avatar`}
       />

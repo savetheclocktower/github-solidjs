@@ -80,16 +80,14 @@ export default function TimeAgo(rawProps: TimeAgoProps) {
 
   onCleanup(() => clearInterval(timer));
 
-  let display = () => getTimeDisplay(props.time, moment(), props.displayStyle);
+  let display = () => {
+    key(); // Recompute when the timer ticks.
+    return getTimeDisplay(props.time, moment(), props.displayStyle);
+  };
   let classNames = () => cx('timeago', props.class);
 
   return (
-    <Dynamic
-      key={key}
-      component={props.type}
-      title={props.time}
-      class={classNames()}
-    >
+    <Dynamic component={props.type} title={props.title} class={classNames()}>
       {display}
     </Dynamic>
   );

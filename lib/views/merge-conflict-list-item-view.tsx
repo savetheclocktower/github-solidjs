@@ -22,7 +22,7 @@ interface MergeConflictListItemViewProps {
     element: HTMLDivElement
   ): Disposable;
 
-  onDoubleClick(event: MouseEvent): unknown;
+  onDblClick(event: MouseEvent): unknown;
   onContextMenu(event: MouseEvent): unknown;
   onMouseDown(event: MouseEvent): unknown;
   onMouseMove(event: MouseEvent): unknown;

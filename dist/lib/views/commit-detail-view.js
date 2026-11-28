@@ -2,7 +2,7 @@
 
 var web = require('../../web.js');
 var moment = require('../../moment.js');
-var index = require('../../index5.js');
+var lib_emoji = require('../emoji.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
@@ -71,7 +71,7 @@ require('./file-patch-header-view.js');
 require('../atom/button.js');
 require('./file-patch-meta-view.js');
 require('./hunk-header-view.js');
-require('../atom/keystroke.js');
+require('../../keystroke.js');
 require('../atom/tooltip.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<a>`),
@@ -85,7 +85,7 @@ function CommitDetailView(props) {
   let refRoot;
   let [multiFilePatchControllerProps] = solid.splitProps(props, ['repository', 'itemType', 'refEditor']);
   const emojifiedCommitSubject = () => {
-    return index.emojify(props.commit.getMessageSubject());
+    return lib_emoji.emojify(props.commit.getMessageSubject());
   };
   const humanizedTime = () => {
     return moment.moment(props.commit.getAuthorDate() * 1000).fromNow();

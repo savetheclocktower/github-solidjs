@@ -15,6 +15,7 @@ import {
   buildRepository,
   calledWith,
   cloneRepository,
+  sizeDiffViews,
   waitForCondition
 } from '../helpers';
 import { renderWithPulsar } from '../render';
@@ -150,6 +151,8 @@ function decoratedScreenRows(
 }
 
 describe('MultiFilePatchView', () => {
+  sizeDiffViews();
+
   beforeEach(async () => {
     repository = await buildRepository(await cloneRepository());
   });

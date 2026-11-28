@@ -17,8 +17,6 @@ import {
 } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
-// import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
-import LoadingView from '../views/loading-view';
 
 const DEBUG = false;
 const CONSOLE = new Console('[GithubTabHeaderContainer]', { enabled: DEBUG });
@@ -75,6 +73,7 @@ export function useGithubTabHeaderContainerQuery(
     performance.now()
   );
   return useQuery<QueryData>(() => ({
+    ...queryOptions(),
     queryKey: KEYS.githubTabHeaderContainerQuery,
     enabled: typeof token() === 'string',
     async queryFn() {
@@ -100,7 +99,6 @@ export default function GithubTabHeaderContainer(
         <NoResult {...props} />
       </Match>
       <Match when={tokenIsValid()}>
-        <p hidden>Using token: {String(props.token)}</p>
         <GithubClientProvider token={props.token as string}>
           <GithubTabHeaderContainerWithValidToken
             {...(props as GithubTabHeaderContainerWithValidTokenProps)}
@@ -151,13 +149,9 @@ function GithubTabHeaderContainerWithValidToken(
   });
 
   return (
-    <Switch>
-      <Match when={$query.isLoading}>
-        <LoadingView />
-      </Match>
-      <Match when={$query.isError}>
-        <NoResult {...props} />
-      </Match>
+    // Until the user loads (or if it can't), show the header without one, so
+    // the project picker and lock stay usable.
+    <Switch fallback={<NoResult {...props} />}>
       <Match when={!!$query.data}>
         <GithubTabHeaderController
           user={author()}

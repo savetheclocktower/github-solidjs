@@ -42,7 +42,7 @@ require('../views/repository-home-selection-view.js');
 require('../../index3.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');

@@ -79,7 +79,7 @@ require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
-require('../../../index6.js');
+require('../../../index5.js');
 require('../../../index3.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=spec-Dialog>`);

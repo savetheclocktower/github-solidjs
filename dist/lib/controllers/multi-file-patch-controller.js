@@ -68,7 +68,7 @@ require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../views/hunk-header-view.js');
-require('../atom/keystroke.js');
+require('../../keystroke.js');
 require('../atom/tooltip.js');
 
 function MultiFilePatchController(props) {
@@ -79,7 +79,19 @@ function MultiFilePatchController(props) {
   const [selectedRows, setSelectedRows] = solid.createSignal(new Set());
   const [hasMultipleFileSelections, setHasMultipleFileSelections] = solid.createSignal(false);
   let stagingOperationInProgress = false;
-  let patchChangePromise = new Promise(r => r);
+  let lastPatchString = null;
+  let resolvePatchChangePromise = () => {};
+  let patchChangePromise = new Promise(r => resolvePatchChangePromise = r);
+  // A staging operation stays "in progress" until a different patch arrives,
+  // so that a second one can't act on a stale patch.
+  solid.createEffect(solid.on(() => props.multiFilePatch, mfp => {
+    if (lastPatchString !== null && lastPatchString !== mfp.toString()) {
+      resolvePatchChangePromise();
+      patchChangePromise = new Promise(r => resolvePatchChangePromise = r);
+    }
+  }, {
+    defer: true
+  }));
   const undoLastDiscard = filePatch => {
     return props.undoLastDiscard?.(filePatch.getPath(), props.repository);
   };
@@ -236,10 +248,11 @@ function MultiFilePatchController(props) {
   const stagingOperation = fn => {
     if (stagingOperationInProgress) return null;
     stagingOperationInProgress = true;
-    props.multiFilePatch.toString();
+    lastPatchString = props.multiFilePatch.toString();
     let operationPromise = fn();
     operationPromise.then(() => patchChangePromise).then(() => {
       stagingOperationInProgress = false;
+      lastPatchString = null;
     });
     return operationPromise;
   };

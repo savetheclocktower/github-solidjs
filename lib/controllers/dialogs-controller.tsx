@@ -127,13 +127,13 @@ export default function DialogsController(props: DialogsControllerProps) {
     if (request.isProgressing) {
       return async (...args: unknown[]) => {
         setPendingRequest(request);
+        setRequestErrorTuple([null, null]);
         try {
           const result = await request.accept(...args);
           return result;
         } catch (error) {
           if (request.signal.aborted) return undefined;
-          if (!GitError.is(error)) throw error;
-          setRequestErrorTuple([request, error]);
+          setRequestErrorTuple([request, error as GitError]);
           return undefined;
         } finally {
           setPendingRequest(null);
@@ -146,8 +146,7 @@ export default function DialogsController(props: DialogsControllerProps) {
           return request.accept(...args);
         } catch (error) {
           if (request.signal.aborted) return undefined;
-          if (!GitError.is(error)) throw error;
-          setRequestErrorTuple([request, error]);
+          setRequestErrorTuple([request, error as GitError]);
           return undefined;
         }
       };

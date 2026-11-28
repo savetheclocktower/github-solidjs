@@ -280,8 +280,8 @@ export default function StagingView(rawProps: StagingViewProps) {
         setSelection((prev) => {
           return prev?.updateLists([
             ['unstaged', nextLists.unstagedChanges],
-            ['staged', nextLists.stagedChanges],
-            ['conflicts', nextLists.mergeConflicts]
+            ['conflicts', nextLists.mergeConflicts],
+            ['staged', nextLists.stagedChanges]
           ]);
         });
       }
@@ -1040,7 +1040,7 @@ export default function StagingView(rawProps: StagingViewProps) {
                 <FilePatchListItemView
                   registerItemElement={registerItemElement}
                   filePatch={filePatch}
-                  onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                  onDblClick={(event) => dblclickOnItem(event, filePatch)}
                   onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
                   onMouseDown={(event) => mousedownOnItem(event, filePatch)}
                   onMouseMove={(event) => mousemoveOnItem(event, filePatch)}
@@ -1088,7 +1088,7 @@ export default function StagingView(rawProps: StagingViewProps) {
                         fullPath
                       )}
                       registerItemElement={registerItemElement}
-                      onDoubleClick={(event) =>
+                      onDblClick={(event) =>
                         dblclickOnItem(event, mergeConflict)
                       }
                       onContextMenu={(event) =>
@@ -1129,7 +1129,7 @@ export default function StagingView(rawProps: StagingViewProps) {
                 <FilePatchListItemView
                   filePatch={filePatch}
                   registerItemElement={registerItemElement}
-                  onDoubleClick={(event) => dblclickOnItem(event, filePatch)}
+                  onDblClick={(event) => dblclickOnItem(event, filePatch)}
                   onContextMenu={(event) => contextMenuOnItem(event, filePatch)}
                   onMouseDown={(event) => mousedownOnItem(event, filePatch)}
                   onMouseMove={(event) => mousemoveOnItem(event, filePatch)}

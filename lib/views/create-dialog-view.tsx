@@ -85,17 +85,16 @@ export default function CreateDialogView(props: CreateDialogViewProps) {
         {text().heading}
       </h1>
       <div class="github-Create-repo block">
-        <Show when={!!props.user}>
-          <RepositoryHomeSelectionView
-            tabGroup={tabGroup}
-            autofocusName
-            user={props.user!}
-            nameBuffer={props.repoName}
-            selectedOwnerID={props.selectedOwnerID}
-            didChangeOwnerID={props.didChangeOwnerID}
-            isLoading={props.isLoading}
-          />
-        </Show>
+        {/* Shown while the user loads, too, as a loading state. */}
+        <RepositoryHomeSelectionView
+          tabGroup={tabGroup}
+          autofocusName
+          user={props.user ?? undefined}
+          nameBuffer={props.repoName}
+          selectedOwnerID={props.selectedOwnerID}
+          didChangeOwnerID={props.didChangeOwnerID}
+          isLoading={props.isLoading}
+        />
       </div>
       <div class="github-Create-visibility block">
         <span class="github-Create-visibilityHeading">Visibility:</span>

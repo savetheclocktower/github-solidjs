@@ -75,7 +75,7 @@ function RemoteConfigurationView(props) {
       "class": "input-radio",
       type: "radio",
       name: "protocol",
-      value: "https",
+      value: "ssh",
       get checked() {
         return props.currentProtocol === 'ssh';
       },

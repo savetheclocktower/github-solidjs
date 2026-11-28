@@ -9,7 +9,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_queries_keys = require('../queries/keys.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../graphql.web.js');
 require('../../console.js');
 require('../views/query-error-view.js');

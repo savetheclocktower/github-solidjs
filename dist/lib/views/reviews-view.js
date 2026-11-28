@@ -46,7 +46,7 @@ require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../mutations/add-reaction.js');
 require('../../index3.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');

@@ -73,7 +73,7 @@ require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
 require('../views/hunk-header-view.js');
-require('../atom/keystroke.js');
+require('../../keystroke.js');
 require('../atom/tooltip.js');
 require('../views/loading-view.js');
 

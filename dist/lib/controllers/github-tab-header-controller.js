@@ -27,7 +27,7 @@ require('../../web.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderController]', {
   enabled: DEBUG
 });
@@ -65,7 +65,7 @@ function GithubTabHeaderController(props) {
   };
   const handleWorkDirChange = async event => {
     if (!lib_helpers.eventHasTargetValue(event)) return;
-    if (!changingWorkDir()) return;
+    if (changingWorkDir() !== null) return;
     let nextWorkDir = event.target.value;
     try {
       setChangingWorkDir(nextWorkDir);

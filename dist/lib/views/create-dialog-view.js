@@ -1,7 +1,6 @@
 'use strict';
 
 var web = require('../../web.js');
-var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_tabGroup = require('../tab-group.js');
 var lib_views_dialogView = require('./dialog-view.js');
@@ -9,6 +8,7 @@ var lib_views_directorySelect = require('./directory-select.js');
 var lib_views_remoteConfigurationView = require('./remote-configuration-view.js');
 var lib_views_repositoryHomeSelectionView = require('./repository-home-selection-view.js');
 var lib_views_tabbable = require('./tabbable.js');
+var solid = require('../../solid.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../atom/commands.js');
@@ -39,7 +39,7 @@ require('@electron/remote');
 require('../../index3.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
+require('../../use-github-client.js');
 require('../../console.js');
 require('./query-error-view.js');
 require('./error-view.js');
@@ -107,30 +107,23 @@ function CreateDialogView(props) {
         return _el$;
       })(), (() => {
         var _el$2 = _tmpl$2();
-        web.insert(_el$2, solid.createComponent(solid.Show, {
-          get when() {
-            return !!props.user;
+        web.insert(_el$2, solid.createComponent(lib_views_repositoryHomeSelectionView.default, {
+          tabGroup: tabGroup,
+          autofocusName: true,
+          get user() {
+            return props.user ?? undefined;
           },
-          get children() {
-            return solid.createComponent(lib_views_repositoryHomeSelectionView.default, {
-              tabGroup: tabGroup,
-              autofocusName: true,
-              get user() {
-                return props.user;
-              },
-              get nameBuffer() {
-                return props.repoName;
-              },
-              get selectedOwnerID() {
-                return props.selectedOwnerID;
-              },
-              get didChangeOwnerID() {
-                return props.didChangeOwnerID;
-              },
-              get isLoading() {
-                return props.isLoading;
-              }
-            });
+          get nameBuffer() {
+            return props.repoName;
+          },
+          get selectedOwnerID() {
+            return props.selectedOwnerID;
+          },
+          get didChangeOwnerID() {
+            return props.didChangeOwnerID;
+          },
+          get isLoading() {
+            return props.isLoading;
           }
         }));
         return _el$2;

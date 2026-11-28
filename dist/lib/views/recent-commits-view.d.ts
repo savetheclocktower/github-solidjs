@@ -12,6 +12,8 @@ interface RecentCommitsViewProps {
     undoLastCommit(): unknown;
     selectNextCommit(): unknown;
     selectPreviousCommit(): unknown;
+    /** Called when focus moves into the list via its focus stop. */
+    onFocusEntered?(): unknown;
 }
 export default function RecentCommitsView(props: RecentCommitsViewProps): import("solid-js").JSX.Element;
 export {};

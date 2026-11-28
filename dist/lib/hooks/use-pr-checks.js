@@ -8,7 +8,7 @@ var lib_helpers = require('../../helpers.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_views_checkRunView = require('../views/check-run-view.js');
 var lib_views_checkSuiteView = require('../views/check-suite-view.js');
-var lib_hooks_useGithubClient = require('./use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 require('../../web.js');
 require('atom');
 require('../../console.js');

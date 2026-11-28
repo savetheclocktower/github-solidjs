@@ -2,16 +2,14 @@
 
 Object.defineProperty(exports, '__esModule', { value: true });
 
-var web = require('../../web.js');
 var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_models_author = require('../models/author.js');
 var lib_controllers_githubTabHeaderController = require('../controllers/github-tab-header-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
-var lib_hooks_useGithubClient = require('../hooks/use-github-client.js');
+var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
-var lib_views_loadingView = require('../views/loading-view.js');
 require('atom');
 require('../../helpers.js');
 require('../../index.js');
@@ -32,6 +30,7 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../views/github-tab-header-view.js');
+require('../../web.js');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('../../graphql.web.js');
@@ -43,7 +42,6 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('../views/offline-view.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<p hidden>Using token: `);
 const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GithubTabHeaderContainer]', {
   enabled: DEBUG
@@ -63,6 +61,7 @@ function useGithubTabHeaderContainerQuery(queryOptions = () => ({})) {
   const token = lib_hooks_useGithubClient.useGithubClientToken();
   CONSOLE.log('useGithubTabHeaderContainerQuery using client:', client(), 'with token', token(), performance.now());
   return index.useQuery(() => ({
+    ...queryOptions(),
     queryKey: lib_queries_keys.KEYS.githubTabHeaderContainerQuery,
     enabled: typeof token() === 'string',
     async queryFn() {
@@ -92,19 +91,14 @@ function GithubTabHeaderContainer(props) {
           return tokenIsValid();
         },
         get children() {
-          return [(() => {
-            var _el$ = _tmpl$();
-              _el$.firstChild;
-            web.insert(_el$, () => String(props.token), null);
-            return _el$;
-          })(), solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
+          return solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
             get token() {
               return props.token;
             },
             get children() {
               return solid.createComponent(GithubTabHeaderContainerWithValidToken, props);
             }
-          })];
+          });
         }
       })];
     }
@@ -153,54 +147,46 @@ function GithubTabHeaderContainerWithValidToken(props) {
   solid.createEffect(() => {
     CONSOLE.log('Query data is now:', $query.data);
   });
-  return solid.createComponent(solid.Switch, {
-    get children() {
-      return [solid.createComponent(solid.Match, {
-        get when() {
-          return $query.isLoading;
-        },
-        get children() {
-          return solid.createComponent(lib_views_loadingView, {});
-        }
-      }), solid.createComponent(solid.Match, {
-        get when() {
-          return $query.isError;
-        },
-        get children() {
-          return solid.createComponent(NoResult, props);
-        }
-      }), solid.createComponent(solid.Match, {
-        get when() {
-          return !!$query.data;
-        },
-        get children() {
-          return solid.createComponent(lib_controllers_githubTabHeaderController, {
-            get user() {
-              return author();
-            },
-            get currentWorkDir() {
-              return props.currentWorkDir;
-            },
-            get contextLocked() {
-              return props.contextLocked;
-            },
-            get getCurrentWorkDirs() {
-              return props.getCurrentWorkDirs;
-            },
-            get changeWorkingDirectory() {
-              return props.changeWorkingDirectory;
-            },
-            get setContextLock() {
-              return props.setContextLock;
-            },
-            get onDidChangeWorkDirs() {
-              return props.onDidChangeWorkDirs;
-            }
-          });
-        }
-      })];
-    }
-  });
+  return (// Until the user loads (or if it can't), show the header without one, so
+    // the project picker and lock stay usable.
+    solid.createComponent(solid.Switch, {
+      get fallback() {
+        return solid.createComponent(NoResult, props);
+      },
+      get children() {
+        return solid.createComponent(solid.Match, {
+          get when() {
+            return !!$query.data;
+          },
+          get children() {
+            return solid.createComponent(lib_controllers_githubTabHeaderController, {
+              get user() {
+                return author();
+              },
+              get currentWorkDir() {
+                return props.currentWorkDir;
+              },
+              get contextLocked() {
+                return props.contextLocked;
+              },
+              get getCurrentWorkDirs() {
+                return props.getCurrentWorkDirs;
+              },
+              get changeWorkingDirectory() {
+                return props.changeWorkingDirectory;
+              },
+              get setContextLock() {
+                return props.setContextLock;
+              },
+              get onDidChangeWorkDirs() {
+                return props.onDidChangeWorkDirs;
+              }
+            });
+          }
+        });
+      }
+    })
+  );
 }
 
 exports.default = GithubTabHeaderContainer;

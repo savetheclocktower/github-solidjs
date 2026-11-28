@@ -12,6 +12,7 @@ var lib_views_githubBlankNoremote = require('./github-blank-noremote.js');
 var lib_views_githubBlankUninitialized = require('./github-blank-uninitialized.js');
 var lib_views_githubLoginView = require('./github-login-view.js');
 var lib_views_loadingView = require('./loading-view.js');
+var lib_views_queryErrorView = require('./query-error-view.js');
 var lib_views_remoteSelectorView = require('./remote-selector-view.js');
 require('../../index3.js');
 require('../models/author.js');
@@ -40,16 +41,12 @@ require('../atom/octicon.js');
 require('../../index2.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
-require('../hooks/use-github-client.js');
-require('./query-error-view.js');
-require('../atom-environment.js');
-require('./error-view.js');
-require('./offline-view.js');
-require('child_process');
+require('../../use-github-client.js');
 require('../queries/keys.js');
 require('../controllers/remote-controller.js');
 require('electron');
 require('../controllers/issueish-searches-controller.js');
+require('../atom-environment.js');
 require('../models/search.js');
 require('../containers/current-pull-request-container.js');
 require('../controllers/issueish-list-controller.js');
@@ -78,10 +75,13 @@ require('./time-ago.js');
 require('./create-pull-request-tile.js');
 require('../containers/issueish-search-container.js');
 require('../items/reviews-item.js');
+require('child_process');
+require('./error-view.js');
+require('./offline-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<p>Your token no longer has sufficient authorizations. Please re-authenticate and generate a new one.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-GitHub><div class=github-GitHub-content>`);
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[GitHubTabView]', {
   enabled: DEBUG
 });
@@ -165,7 +165,22 @@ function GitHubTabView(props) {
           get when() {
             return props.token instanceof Error;
           },
-          children: "Error!"
+          get children() {
+            return solid.createComponent(lib_views_queryErrorView.default, {
+              get error() {
+                return props.token;
+              },
+              get login() {
+                return props.handleLogin;
+              },
+              get retry() {
+                return props.handleTokenRetry;
+              },
+              get logout() {
+                return props.handleLogout;
+              }
+            });
+          }
         }), solid.createComponent(solid.Match, {
           get when() {
             return props.isLoading;

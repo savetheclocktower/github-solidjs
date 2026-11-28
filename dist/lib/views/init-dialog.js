@@ -61,6 +61,9 @@ function InitDialog(props) {
     get inProgress() {
       return props.inProgress ?? false;
     },
+    get error() {
+      return props.error;
+    },
     get children() {
       var _el$ = _tmpl$();
         _el$.firstChild;

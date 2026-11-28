@@ -78,7 +78,7 @@ require('../controllers/recent-commits-controller.js');
 require('./commit-detail-item.js');
 require('../views/recent-commits-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../emoji.js');
 require('../views/time-ago.js');
 require('../views/git-identity-view.js');
 require('../views/staging-view.js');

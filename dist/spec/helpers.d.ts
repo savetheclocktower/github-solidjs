@@ -34,6 +34,20 @@ export declare function buildRepositoryWithPipeline(workingDirPath: string, opti
     notifications: NotificationManager;
     workspace: Workspace;
 }): Promise<Repository>;
+/**
+ * Gives each spec in the enclosing `describe` up to `ms` milliseconds,
+ * instead of Pulsar's default 5s, for its promise to settle. For specs that
+ * run several real git operations.
+ */
+export declare function useSpecTimeout(ms: number): void;
+/**
+ * Gives diff views (`MultiFilePatchView`) a real size for the specs in the
+ * enclosing `describe`. Specs don't load the package's stylesheets, so
+ * without this a diff's editor is 0×0; Pulsar draws it once and then skips
+ * every update while it's invisible (e.g., new headers after the patch
+ * changes). Render into a sized container, too.
+ */
+export declare function sizeDiffViews(): void;
 export declare const assert: {
     strictEqual(a: any, b: any, _msg?: string): void;
     notStrictEqual(a: any, b: any, _msg?: string): void;
@@ -51,10 +65,13 @@ export declare const assert: {
     fail(_actual?: unknown, _expected?: unknown, msg?: string): never;
     /** Asserts that `haystack` has a member deeply equal to `needle`. */
     deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
-    /** Asserts that `haystack` has `needle` as a member (by `===`). */
-    include<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
-    /** Asserts that `haystack` doesn't have `needle` as a member (by `===`). */
-    notInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
+    /**
+     * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
+     * string, as a substring.
+     */
+    include<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string): void;
+    /** The opposite of `include`. */
+    notInclude<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string): void;
     isRejected(promise: Promise<unknown>, filter?: Parameters<typeof assertIsRejected>[1], _msg?: string): Promise<void>;
     throws(fn: () => unknown, filter?: RegExp): void;
     doesNotThrow(fn: () => unknown): void;

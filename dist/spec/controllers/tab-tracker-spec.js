@@ -39,7 +39,7 @@ require('../../lib/hooks/use-model-value.js');
 require('../../lib/views/co-author-form.js');
 require('../../lib/views/recent-commits-view.js');
 require('../../moment.js');
-require('../../index5.js');
+require('../../lib/emoji.js');
 require('../../lib/views/time-ago.js');
 require('../../lib/views/staging-view.js');
 require('@electron/remote');

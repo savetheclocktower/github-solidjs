@@ -1,5 +1,5 @@
 import moment from 'moment';
-import { emojify } from 'node-emoji';
+import { emojify } from '../emoji';
 import { createSignal, Show } from 'solid-js';
 
 import { graphql, ResultOf } from '../graphql/index';

@@ -1,6 +1,6 @@
 'use strict';
 
-var atom = require('atom');
+var atom$1 = require('atom');
 var dedent = require('../dedent.js');
 var index = require('../index.js');
 var _commonjsHelpers = require('../_commonjsHelpers.js');
@@ -542,6 +542,47 @@ function buildRepositoryWithPipeline(workingDirPath, options) {
     pipelineManager
   });
 }
+function includes(haystack, needle) {
+  // `Array.from` would split a string into characters.
+  if (typeof haystack === 'string') return haystack.includes(needle);
+  return Array.from(haystack).includes(needle);
+}
+/**
+ * Gives each spec in the enclosing `describe` up to `ms` milliseconds,
+ * instead of Pulsar's default 5s, for its promise to settle. For specs that
+ * run several real git operations.
+ */
+function useSpecTimeout(ms) {
+  let env = () => jasmine.getEnv();
+  let previous;
+  // eslint-disable-next-line jasmine/no-global-setup
+  beforeEach(() => {
+    previous = env().defaultTimeoutInterval;
+    env().defaultTimeoutInterval = ms;
+  });
+  // eslint-disable-next-line jasmine/no-global-setup
+  afterEach(() => {
+    env().defaultTimeoutInterval = previous;
+  });
+}
+/**
+ * Gives diff views (`MultiFilePatchView`) a real size for the specs in the
+ * enclosing `describe`. Specs don't load the package's stylesheets, so
+ * without this a diff's editor is 0×0; Pulsar draws it once and then skips
+ * every update while it's invisible (e.g., new headers after the patch
+ * changes). Render into a sized container, too.
+ */
+function sizeDiffViews() {
+  let sheet;
+  // eslint-disable-next-line jasmine/no-global-setup
+  beforeEach(() => {
+    sheet = atom.styles.addStyleSheet('.github-FilePatchView, .github-FilePatchView-container, .github-AtomTextEditor-container ' + '{ display: flex; flex: 1; flex-direction: column; min-width: 0; } ' + '.github-AtomTextEditor-container atom-text-editor { flex: 1; }', {
+      sourcePath: 'github-solidjs-spec-diff-sizing'
+    });
+  });
+  // eslint-disable-next-line jasmine/no-global-setup
+  afterEach(() => sheet?.dispose());
+}
 const assert = {
   strictEqual(a, b, _msg) {
     expect(a).toBe(b);
@@ -590,13 +631,16 @@ const assert = {
   deepInclude(haystack, needle, _msg) {
     expect(Array.from(haystack)).toContain(needle);
   },
-  /** Asserts that `haystack` has `needle` as a member (by `===`). */
+  /**
+   * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
+   * string, as a substring.
+   */
   include(haystack, needle, _msg) {
-    expect(Array.from(haystack).includes(needle)).toBe(true);
+    expect(includes(haystack, needle)).toBe(true);
   },
-  /** Asserts that `haystack` doesn't have `needle` as a member (by `===`). */
+  /** The opposite of `include`. */
   notInclude(haystack, needle, _msg) {
-    expect(Array.from(haystack).includes(needle)).toBe(false);
+    expect(includes(haystack, needle)).toBe(false);
   },
   isRejected(promise, filter, _msg) {
     return assertIsRejected(promise, filter);
@@ -704,7 +748,7 @@ async function wireUpObserver(fixtureName = 'multi-commits-files', existingWorkd
   const repository = new lib_models_repository(workdir);
   await repository.getLoadPromise();
   const observer = new lib_models_fileSystemChangeObserver(repository);
-  const subscriptions = new atom.CompositeDisposable(new atom.Disposable(async () => {
+  const subscriptions = new atom$1.CompositeDisposable(new atom$1.Disposable(async () => {
     await observer.destroy();
     repository.destroy();
   }));
@@ -841,5 +885,7 @@ exports.getHeadCommitOnRemote = getHeadCommitOnRemote;
 exports.initRepository = initRepository;
 exports.setUpLocalAndRemoteRepositories = setUpLocalAndRemoteRepositories;
 exports.sha = sha;
+exports.sizeDiffViews = sizeDiffViews;
+exports.useSpecTimeout = useSpecTimeout;
 exports.waitForCondition = waitForCondition;
 exports.wireUpObserver = wireUpObserver;
