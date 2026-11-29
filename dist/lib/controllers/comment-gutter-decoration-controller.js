@@ -8,7 +8,7 @@ var lib_atom_decoration = require('../atom/decoration.js');
 var lib_atom_markerLayer = require('../../marker.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_items_reviewsItem = require('../items/reviews-item.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../atom/atom-text-editor.js');
 require('../../helpers.js');

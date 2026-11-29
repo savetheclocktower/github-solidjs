@@ -159,6 +159,7 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     }) | null;
                     committer: {
                         name: string | null;
+                        email: string | null;
                         avatarUrl: string;
                         user: {
                             login: string;
@@ -595,6 +596,7 @@ export declare function usePullRequestTimeline(url: () => string): {
                         }) | null;
                         committer: {
                             name: string | null;
+                            email: string | null;
                             avatarUrl: string;
                             user: {
                                 login: string;
@@ -996,6 +998,7 @@ export declare function usePullRequestTimeline(url: () => string): {
                 }) | null;
                 committer: {
                     name: string | null;
+                    email: string | null;
                     avatarUrl: string;
                     user: {
                         login: string;

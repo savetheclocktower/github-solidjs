@@ -18,7 +18,7 @@ var lib_gitWorker = require('./lib/git-worker.js');
 var lib_helpers = require('./helpers.js');
 var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
-var lib_packageConfig = require('./lib/package-config.js');
+var lib_packageConfig = require('./package-config.js');
 var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
 var lib_models_branchSet = require('./lib/models/branch-set.js');
 var lib_models_commit = require('./lib/models/commit.js');
@@ -674,7 +674,6 @@ function unsupportedOperationPromise(self, opName) {
   return Promise.reject(new Error(`${opName} is not available in ${self} state`));
 }
 
-// @ts-ignore
 function isStagingStatusCallback(value) {
   return typeof value === 'function' && value.length === 0;
 }

@@ -1,6 +1,5 @@
 'use strict';
 
-var electron = require('electron');
 var solid = require('../../solid.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_loadingView = require('../views/loading-view.js');
@@ -12,6 +11,7 @@ require('../containers/current-pull-request-container.js');
 require('../../index3.js');
 require('./issueish-list-controller.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -29,7 +29,7 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -83,7 +83,7 @@ function RemoteController(props) {
     if (!upstream.isPresent() || (props.aheadCount ?? 0) > 0) {
       await props.onPushBranch();
     }
-    await electron.shell.openExternal(urlForCreatedPr(props.remote, currentBranch));
+    await atom.openExternal(urlForCreatedPr(props.remote, currentBranch));
   };
   return solid.createComponent(solid.Switch, {
     get children() {

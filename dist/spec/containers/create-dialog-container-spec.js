@@ -16,7 +16,7 @@ require('path');
 require('../../lib/atom-environment.js');
 require('../../lib/hooks/use-config.js');
 require('../../lib/hooks/use-model-value.js');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/views/create-dialog-view.js');
 require('../../web.js');
 require('../../lib/atom/octicon.js');
@@ -114,6 +114,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 const DOTCOM = lib_models_endpoint.getEndpoint('github.com');

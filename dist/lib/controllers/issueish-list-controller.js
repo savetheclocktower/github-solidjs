@@ -4,6 +4,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var remote = require('@electron/remote');
 var solid = require('../../solid.js');
+var lib_atom_menuContext = require('../atom/menu-context.js');
 var lib_models_issueish = require('../models/issueish.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_usePrChecks = require('../hooks/use-pr-checks.js');
@@ -25,7 +26,7 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -54,7 +55,6 @@ require('child_process');
 require('../views/offline-view.js');
 require('../items/user-mention-tooltip-item.js');
 require('../views/issueish-link.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');
 require('../views/accordion.js');
@@ -121,17 +121,21 @@ function IssueishListController(rawProps) {
     CONSOLE.log('Setting issueishes to', newIssueishes);
     setIssueishes(newIssueishes);
   }));
-  const openOnGitHub = async url => await remote.shell.openExternal(url);
+  const openOnGitHub = async url => await atom.openExternal(url);
+  const menuFactory = lib_atom_menuContext.useMenuFactory();
   const showActionsMenu = issueish => {
-    const menu = new remote.Menu();
-    menu.append(new remote.MenuItem({
+    const menu = menuFactory.createMenu();
+    menu.append(menuFactory.createMenuItem({
       label: 'See reviews',
       click: () => props.onOpenReviews(issueish)
     }));
-    menu.append(new remote.MenuItem({
+    menu.append(menuFactory.createMenuItem({
       label: 'Open on GitHub',
       click: () => openOnGitHub(issueish.getGitHubURL())
     }));
+    menu.popup({
+      window: remote.getCurrentWindow()
+    });
   };
   return solid.createComponent(lib_views_issueishListView, {
     get title() {

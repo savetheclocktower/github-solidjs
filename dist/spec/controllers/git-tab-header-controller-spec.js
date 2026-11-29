@@ -28,7 +28,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -80,6 +80,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../lib/atom-environment.js');
 
 // Port changes: the original read the controller's state and the view's props

@@ -24,7 +24,7 @@ var lib_models_styleCalculator = require('./models/style-calculator.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
 var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
-var lib_packageConfig = require('./package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_switchboard = require('./switchboard.js');
 var solid = require('../solid.js');
 require('../index3.js');
@@ -178,11 +178,11 @@ require('./controllers/github-tab-header-controller.js');
 require('./views/github-tab-header-view.js');
 require('./containers/remote-container.js');
 require('./controllers/remote-controller.js');
-require('electron');
 require('./controllers/issueish-searches-controller.js');
 require('./models/search.js');
 require('./containers/current-pull-request-container.js');
 require('./controllers/issueish-list-controller.js');
+require('./atom/menu-context.js');
 require('./models/issueish.js');
 require('url');
 require('./models/build-status.js');
@@ -231,6 +231,9 @@ require('./views/timeline-items/cross-referenced-event-view.js');
 require('./views/issueish-badge.js');
 require('./views/timeline-items/issue-comment-view.js');
 require('./periodic-refresher.js');
+require('events');
+require('./atom/uri-pattern.js');
+require('./items/file-patch-pane-item.js');
 require('./views/pr-detail-view.js');
 require('../tabs.js');
 require('./controllers/pr-checkout-controller.js');
@@ -266,7 +269,6 @@ require('./mutations/update-pr-review-comment.js');
 require('./mutations/update-pr-review-summary.js');
 require('./views/reviews-view.js');
 require('./views/actionable-review-view.js');
-require('./atom/menu-context.js');
 require('./views/patch-preview-view.js');
 require('./views/review-comment-view.js');
 require('./views/create-dialog.js');
@@ -283,12 +285,11 @@ require('./views/repository-home-selection-view.js');
 require('./mutations/create-repository.js');
 require('./views/open-commit-dialog.js');
 require('./views/open-issueish-dialog.js');
-require('./controllers/discard-actions.js');
-require('./controllers/tab-tracker.js');
 require('./controllers/dialogs-controller.js');
 require('./views/clone-dialog.js');
 require('./views/credential-dialog.js');
 require('./views/init-dialog.js');
+require('./controllers/discard-actions.js');
 require('./controllers/repository-conflict-controller.js');
 require('./controllers/editor-conflict-controller.js');
 require('../compare-sets.js');
@@ -299,10 +300,8 @@ require('./views/branch-view.js');
 require('./views/changed-files-count-view.js');
 require('./views/github-tile-view.js');
 require('./views/push-pull-view.js');
+require('./controllers/tab-tracker.js');
 require('./yardstick.js');
-require('events');
-require('./atom/uri-pattern.js');
-require('./items/file-patch-pane-item.js');
 require('./models/file-system-change-observer.js');
 
 function _interopNamespaceDefault(e) {
@@ -329,6 +328,12 @@ class PackageDelegate {
     this.emitter = new eventKit.eventKitExports.Emitter();
     this.activated = false;
     this.savedState = null;
+    /** The mounted app, if any. */
+    this.app = null;
+  }
+  /** Called by the app as it mounts (with its API) and unmounts (`null`). */
+  didMountApp(app) {
+    this.app = app;
   }
   destroy() {
     this.emitter.dispose();
@@ -418,7 +423,6 @@ class GithubPackage {
     getLoadSettings,
     currentWindow,
     configDirPath,
-    renderFn = undefined,
     loginModel = undefined
   }) {
     this.delegate = new PackageDelegate();
@@ -430,7 +434,6 @@ class GithubPackage {
     this.startOpen = false;
     this.activated = false;
     this.rendered = false;
-    this.renderDisposable = null;
     /** The serialization state of the package. */
     this.serialized = null;
     lib_helpers.autobind(this, 'consumeStatusBar', 'createDockItemStub', 'createPaneItem', 'destroyGitTabItem', 'destroyGithubTabItem'
@@ -481,15 +484,7 @@ class GithubPackage {
       },
       pipelineManager: this.pipelineManager
     });
-    this.renderDisposable = null;
     this.loginModel = loginModel ?? new lib_models_githubLoginModel();
-    this.renderFn = renderFn ?? ((component, node, callback) => {
-      this.renderDisposable?.dispose();
-      console.log('[github-solidjs] Rendering root content!', performance.now());
-      const disposeRender = web.render(() => component, node);
-      this.renderDisposable = new atom$1.Disposable(() => disposeRender());
-      callback?.();
-    });
     this.subscriptions.add(this.delegate.onDidSetSerialization(serialized => {
       this.serialized = serialized;
     }));
@@ -599,6 +594,25 @@ class GithubPackage {
   // };
   //
   // handleProjectPathsChange = () => this.scheduleActiveContextUpdate();
+  // The mounted app's state, as the original exposed it (for specs).
+  getActiveContext() {
+    return this.delegate.app?.getActiveContext() ?? null;
+  }
+  getActiveRepository() {
+    return this.getActiveContext()?.getRepository() ?? null;
+  }
+  getActiveWorkdir() {
+    return this.getActiveContext()?.getWorkingDirectory() ?? null;
+  }
+  getActiveResolutionProgress() {
+    return this.getActiveContext()?.getResolutionProgress() ?? null;
+  }
+  getContextPool() {
+    return this.delegate.app?.getContextPool() ?? null;
+  }
+  getApp() {
+    return this.delegate.app;
+  }
   serialize() {
     return this.serialized ?? null;
   }

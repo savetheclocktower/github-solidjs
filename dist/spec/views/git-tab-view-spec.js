@@ -21,7 +21,7 @@ require('../../_commonjsHelpers.js');
 require('../../web.js');
 require('../../event-kit.js');
 require('../../lib/atom/base-pane-item.js');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../index2.js');
 require('../../lib/atom/atom-text-editor.js');
 require('../../helpers.js');
@@ -111,6 +111,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original's focus methods (getFocus, setFocus,
 // advanceFocus, retreatFocus) are gone. Each stop now registers itself with

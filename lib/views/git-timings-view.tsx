@@ -1,4 +1,3 @@
-// @ts-ignore
 import remote from '@electron/remote';
 import { Disposable, Emitter, TextBuffer } from 'atom';
 import fs from 'fs-extra';

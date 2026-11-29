@@ -995,25 +995,27 @@ export default class Present extends State {
       const branches = new BranchSet();
       for (const payload of payloads) {
         let upstream: AbstractBranch = NULL_BRANCH;
-        if (payload.upstream && payload.upstream.trackingRef) {
+        // A configured upstream or push target counts even before anything has
+        // been fetched from or pushed to it (so it has no tracking ref yet).
+        if (payload.upstream) {
           upstream = payload.upstream.remoteName
             ? Branch.createRemoteTracking(
-                payload.upstream.trackingRef,
+                payload.upstream.trackingRef ?? '',
                 payload.upstream.remoteName,
                 payload.upstream.remoteRef
               )
-            : new Branch(payload.upstream.trackingRef);
+            : new Branch(payload.upstream.trackingRef ?? '');
         }
 
         let push = upstream;
-        if (payload.push && payload.push.trackingRef) {
+        if (payload.push) {
           push = payload.push.remoteName
             ? Branch.createRemoteTracking(
-                payload.push.trackingRef,
+                payload.push.trackingRef ?? '',
                 payload.push.remoteName,
                 payload.push.remoteRef
               )
-            : new Branch(payload.push.trackingRef);
+            : new Branch(payload.push.trackingRef ?? '');
         }
 
         branches.add(

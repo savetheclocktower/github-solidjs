@@ -75,12 +75,12 @@ export default class Present extends State {
     updateDiscardHistory(): Promise<void>;
     storeBeforeAndAfterBlobs(filePaths: string[], isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown, partialDiscardFilePath?: string | null): Promise<{
         [x: string]: Partial<{
-            beforeSha: string;
-            afterSha: string;
+            beforeSha: string | null;
+            afterSha: string | null;
         }>;
     } | {
-        beforeSha: string;
-        afterSha: string;
+        beforeSha: string | null;
+        afterSha: string | null;
     } | null>;
     restoreLastDiscardInTempFiles(isSafe: () => boolean, partialDiscardFilePath?: string | null): Promise<import("../discard-history").MergeResult[]>;
     popDiscardHistory(partialDiscardFilePath?: string | null): Promise<void>;

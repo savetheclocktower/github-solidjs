@@ -11,6 +11,7 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_hooks_useGithubLogin = require('../hooks/use-github-login.js');
+var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_shared_keytarStrategy = require('../shared/keytar-strategy.js');
 var lib_views_errorView = require('../views/error-view.js');
@@ -22,7 +23,7 @@ require('../atom-environment.js');
 require('../items/commit-detail-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -57,7 +58,6 @@ require('../../moment.js');
 require('../views/timeline-items/cross-referenced-event-view.js');
 require('../views/issueish-badge.js');
 require('../views/issueish-link.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/timeline-items/issue-comment-view.js');
 require('../views/github-dotcom-markdown.js');
@@ -118,7 +118,6 @@ require('../../marker.js');
 require('../atom/gutter.js');
 require('../controllers/comment-gutter-decoration-controller.js');
 require('../hooks/use-config.js');
-require('../hooks/use-model-value.js');
 require('../views/file-patch-header-view.js');
 require('../atom/button.js');
 require('../views/file-patch-meta-view.js');
@@ -265,9 +264,11 @@ function IssueishDetailContainer(props) {
     return result;
   };
   // Keyed on the repository too, since switching issueishes can change it.
+  // Reloaded whenever the repository updates (e.g., after checking out the
+  // pull request), as the original's `ObserveModel` did.
   const [repoData, {
     refetch: refetchRepoData
-  }] = solid.createResource(() => tokenIsValid() && props.repository, fetchRepoData);
+  }] = lib_hooks_useModelValue.useModelResource(() => tokenIsValid() ? props.repository : null, fetchRepoData);
   const queryVariables = () => ({
     owner: props.owner,
     repo: props.repo,

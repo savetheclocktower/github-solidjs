@@ -5,7 +5,7 @@ var index = require('../../index5.js');
 var moment = require('../../moment.js');
 var index$1 = require('../../index3.js');
 var lib_focusableGroup = require('../../lib/focusable-group.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_recentCommitsView = require('../../lib/views/recent-commits-view.js');
 var spec_builder_commit = require('../builder/commit.js');
 var spec_helpers = require('../helpers.js');
@@ -87,6 +87,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class=spec-PreviousStop>`);
 /** Stands in for the commit view, the stop before the recent commits list. */

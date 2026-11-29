@@ -1,7 +1,6 @@
 'use strict';
 
 var web = require('../../web.js');
-var electron = require('electron');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_search = require('../models/search.js');
@@ -13,6 +12,7 @@ var lib_utils_console = require('../../console.js');
 require('../../index3.js');
 require('./issueish-list-controller.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -30,7 +30,7 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -68,7 +68,7 @@ require('../views/time-ago.js');
 require('../views/create-pull-request-tile.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-IssueishSearch>`);
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[IssueishSearchesController]', {
   enabled: DEBUG
 });
@@ -89,7 +89,7 @@ function IssueishSearchesController(props) {
   };
   const onOpenSearch = async search => {
     let searchUrl = search.getWebURL(props.remote);
-    await electron.shell.openExternal(searchUrl);
+    await atom.openExternal(searchUrl);
   };
   const onOpenIssueish = issueish => {
     CONSOLE.log('onOpenIssueish:', issueish);

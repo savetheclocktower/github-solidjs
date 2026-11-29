@@ -21,7 +21,7 @@ import Console from '../utils/console';
 import LoadingView from '../views/loading-view';
 import QueryErrorView from '../views/query-error-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[RemoteContainer]', { enabled: DEBUG });
 
 const QUERY = graphql(`

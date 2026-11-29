@@ -33,7 +33,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -56,7 +56,6 @@ require('../../moment.js');
 require('../../lib/views/timeline-items/cross-referenced-event-view.js');
 require('../../lib/views/issueish-badge.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/items/issueish-detail-item.js');
 require('../../lib/views/timeline-items/issue-comment-view.js');
 require('../../lib/views/github-dotcom-markdown.js');
@@ -113,6 +112,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: `isRefreshing` is a prop (the controller owns it) and
 // `refresh` returns a promise instead of taking Relay's callback. Auto-refresh

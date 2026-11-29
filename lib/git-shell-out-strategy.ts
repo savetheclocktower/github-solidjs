@@ -1,4 +1,3 @@
-// @ts-ignore
 import remote from '@electron/remote';
 import * as childProcess from 'child_process';
 import { ChildProcess } from 'child_process';

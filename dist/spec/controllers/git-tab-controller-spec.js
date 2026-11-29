@@ -17,7 +17,7 @@ var lib_items_gitTabItemView = require('../../lib/items/git-tab-item-view.js');
 var lib_models_author = require('../../lib/models/author.js');
 var lib_models_conflicts_resolutionProgress = require('../../lib/models/conflicts/resolution-progress.js');
 var lib_models_repository = require('../../lib/models/repository.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -113,6 +113,7 @@ require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original read GitTabView's props and called the
 // controller's methods through Enzyme; these render the real Git tab (a

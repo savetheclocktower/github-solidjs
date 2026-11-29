@@ -3,7 +3,7 @@
 var solid = require('../../solid.js');
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('../../event-kit.js');
 require('url');
 

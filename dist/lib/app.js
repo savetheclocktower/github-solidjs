@@ -16,7 +16,7 @@ var lib_models_styleCalculator = require('./models/style-calculator.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
 var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
-var lib_packageConfig = require('./package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_switchboard = require('./switchboard.js');
 var lib_utils_console = require('../console.js');
 var lib_yardstick = require('./yardstick.js');
@@ -179,11 +179,11 @@ require('./controllers/github-tab-header-controller.js');
 require('./views/github-tab-header-view.js');
 require('./containers/remote-container.js');
 require('./controllers/remote-controller.js');
-require('electron');
 require('./controllers/issueish-searches-controller.js');
 require('./models/search.js');
 require('./containers/current-pull-request-container.js');
 require('./controllers/issueish-list-controller.js');
+require('./atom/menu-context.js');
 require('./models/issueish.js');
 require('./models/build-status.js');
 require('./hooks/use-pr-checks.js');
@@ -216,6 +216,7 @@ require('./views/timeline-items/cross-referenced-event-view.js');
 require('./views/issueish-badge.js');
 require('./views/timeline-items/issue-comment-view.js');
 require('./periodic-refresher.js');
+require('events');
 require('./views/pr-detail-view.js');
 require('../tabs.js');
 require('./controllers/pr-checkout-controller.js');
@@ -251,7 +252,6 @@ require('./mutations/update-pr-review-comment.js');
 require('./mutations/update-pr-review-summary.js');
 require('./views/reviews-view.js');
 require('./views/actionable-review-view.js');
-require('./atom/menu-context.js');
 require('./views/patch-preview-view.js');
 require('./views/review-comment-view.js');
 require('./views/create-dialog.js');
@@ -268,12 +268,11 @@ require('./views/repository-home-selection-view.js');
 require('./mutations/create-repository.js');
 require('./views/open-commit-dialog.js');
 require('./views/open-issueish-dialog.js');
-require('./controllers/discard-actions.js');
-require('./controllers/tab-tracker.js');
 require('./controllers/dialogs-controller.js');
 require('./views/clone-dialog.js');
 require('./views/credential-dialog.js');
 require('./views/init-dialog.js');
+require('./controllers/discard-actions.js');
 require('./controllers/repository-conflict-controller.js');
 require('./controllers/editor-conflict-controller.js');
 require('../compare-sets.js');
@@ -284,8 +283,8 @@ require('./views/branch-view.js');
 require('./views/changed-files-count-view.js');
 require('./views/github-tile-view.js');
 require('./views/push-pull-view.js');
+require('./controllers/tab-tracker.js');
 require('./action-pipeline.js');
-require('events');
 require('./models/repository-states/absent.js');
 require('./models/repository-states/absent-guess.js');
 require('./models/repository-states/loading.js');
@@ -343,11 +342,9 @@ const queryClient = new index.QueryClient({
 const DEFAULT_STATE = {
   newProject: true,
   activeRepositoryPath: null,
-  contextLocked: false,
-  firstRun: true
+  contextLocked: false
 };
 function App(props) {
-  console.warn('[App] ENTRY!');
   const criteria = () => {
     return {
       projectPathCount: project.getPaths().length,
@@ -378,10 +375,11 @@ function App(props) {
   });
   const [statusBar, setStatusBar] = solid.createSignal(undefined);
   const [state, setState] = solid.createSignal({});
-  const [startOpen, setStartOpen] = solid.createSignal(true);
+  const [startOpen, setStartOpen] = solid.createSignal(false);
   const [startRevealed, setStartRevealed] = solid.createSignal(false);
+  // Set once activation has decided the two above.
+  const [startupDecided, setStartupDecided] = solid.createSignal(false);
   const [activated, setActivated] = solid.createSignal(false);
-  solid.createEffect(() => console.log('[App] Activated:', activated()));
   /**
    * Modify the active context and re-render. Should only be done as part of
    * the context update queue; use {@link scheduleActiveContextUpdate} to do
@@ -417,7 +415,9 @@ function App(props) {
     const firstRun = !(await lib_helpers.fileExists(configPath()));
     let isNewProject = state().firstRun ?? state().newProject;
     setStartOpen(!!(firstRun || isNewProject));
-    setStartRevealed(startOpen() && !config.get('welcome.showOnStartup'));
+    // Only a first run reveals the dock (unless the welcome page will show).
+    setStartRevealed(firstRun && !config.get('welcome.showOnStartup'));
+    setStartupDecided(true);
     if (firstRun) {
       await index$1.libExports.writeFile(configPath(), '# Store non-visible GitHub package state.\n', {
         encoding: 'utf8'
@@ -835,7 +835,9 @@ function App(props) {
     if (context.isPresent()) {
       repository = context.getRepository();
       await repository.clone(remoteUrl, sourceRemoteName, signal);
-      repository.destroy();
+      // A fresh context loads the clone; destroying only the repository would
+      // leave its context (with a dead repository) in the pool.
+      contextPool.replace(projectPath);
     } else {
       repository = new lib_models_repository(projectPath, undefined, {
         pipelineManager
@@ -846,6 +848,21 @@ function App(props) {
     project.addPath(projectPath);
     await scheduleActiveContextUpdate();
   };
+  // What the package can tell others about this app; mostly for specs. (The
+  // original's `GithubPackage` had these as methods.)
+  props.delegate?.didMountApp({
+    getActiveContext: () => solid.untrack(activeContext),
+    getLockedContext: () => solid.untrack(lockedContext),
+    getContextPool: () => contextPool,
+    getWorkdirCache: () => workdirCache,
+    getSwitchboard: () => switchboard,
+    getStartOpen: () => solid.untrack(startOpen),
+    getStartRevealed: () => solid.untrack(startRevealed),
+    scheduleActiveContextUpdate,
+    initialize,
+    clone
+  });
+  solid.onCleanup(() => props.delegate?.didMountApp(null));
   let openCredentialsDialog;
   return solid.createComponent(index.QueryClientProvider, {
     client: queryClient,
@@ -873,6 +890,9 @@ function App(props) {
         },
         get startRevealed() {
           return startRevealed();
+        },
+        get startupDecided() {
+          return startupDecided();
         },
         get currentWorkDir() {
           return activeWorkdir();

@@ -8,7 +8,7 @@ var lib_atom_commands = require('../atom/commands.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_issueishTooltipItem = require('../items/issueish-tooltip-item.js');
 var lib_items_userMentionTooltipItem = require('../items/user-mention-tooltip-item.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_issueishLink = require('./issueish-link.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
@@ -42,7 +42,6 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('./offline-view.js');
 require('../queries/keys.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div tabindex=-1>`);

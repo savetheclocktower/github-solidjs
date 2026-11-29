@@ -6,7 +6,7 @@ var path = require('path');
 var lib_helpers = require('../../helpers.js');
 var lib_controllers_statusBarTileController = require('../../lib/controllers/status-bar-tile-controller.js');
 var lib_models_repository = require('../../lib/models/repository.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -88,6 +88,7 @@ require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
+require('electron');
 require('../../index3.js');
 
 // Port changes: the original called the controller's `push`/`pull`/`fetch`

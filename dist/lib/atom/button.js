@@ -18,7 +18,11 @@ function Button(rawProps) {
     icon: null,
     size: 'md'
   }, rawProps);
-  let [_, buttonProps] = solid.splitProps(props, EXTRA_BUTTON_PROPS);
+  let [_, local, buttonProps] = solid.splitProps(props, EXTRA_BUTTON_PROPS, ['onClick']);
+  // `onClick` is attached with `on:click`, not passed in the spread: Solid's
+  // runtime delegates spread event handlers to the document regardless of the
+  // build's `delegateEvents` setting, so a parent's own click handler would
+  // run first and `stopPropagation()` in a handler would come too late.
   let classNames = () => index.cx('btn', props.class, {
     icon: !!props.icon,
     [`icon-${props.icon}`]: !!props.icon,
@@ -30,7 +34,11 @@ function Button(rawProps) {
       get ["class"]() {
         return classNames();
       }
-    }, buttonProps), false, true);
+    }, buttonProps, {
+      get ["on:click"]() {
+        return local.onClick;
+      }
+    }), false, true);
     web.insert(_el$, () => props.children);
     return _el$;
   })();

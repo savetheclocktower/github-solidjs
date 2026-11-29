@@ -3,7 +3,7 @@
 var path = require('path');
 var lib_controllers_repositoryConflictController = require('../../lib/controllers/repository-conflict-controller.js');
 var lib_models_conflicts_resolutionProgress = require('../../lib/models/conflicts/resolution-progress.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -98,6 +98,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 require('../../index3.js');
 

@@ -15,7 +15,7 @@ import {
 
 type StatusState = GraphQLEnum<'StatusState'>;
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[Issueish]', { enabled: DEBUG });
 
 // An `Issueish` is built from a search result. (Type-only import, so the model

@@ -25,7 +25,7 @@ require('./git-temp-dir.js');
 require('./git-worker.js');
 require('./models/author.js');
 require('./models/patch/file.js');
-require('./package-config.js');
+require('../package-config.js');
 require('./views/git-timings-view.js');
 require('../web.js');
 require('../solid.js');

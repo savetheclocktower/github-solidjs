@@ -4,7 +4,7 @@ var atom$1 = require('atom');
 var index = require('../../index3.js');
 var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var lib_models_patch_patch = require('../../lib/models/patch/patch.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_multiFilePatchView = require('../../lib/views/multi-file-patch-view.js');
 var spec_builder_patch = require('../builder/patch.js');
 var spec_helpers = require('../helpers.js');
@@ -95,6 +95,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 /** The patch most specs use: one file, two hunks. */

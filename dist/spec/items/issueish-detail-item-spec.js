@@ -7,7 +7,7 @@ var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var lib_models_githubLoginModel = require('../../lib/models/github-login-model.js');
 var lib_models_repository = require('../../lib/models/repository.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_shared_keytarStrategy = require('../../lib/shared/keytar-strategy.js');
 var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
@@ -68,7 +68,6 @@ require('../../moment.js');
 require('../../lib/views/timeline-items/cross-referenced-event-view.js');
 require('../../lib/views/issueish-badge.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/views/timeline-items/issue-comment-view.js');
 require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/atom/commands.js');
@@ -179,6 +178,7 @@ require('../../lib/models/file-system-change-observer.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the item is a plain class built from its URI, and switching
 // lives in its view, so the switching cases render the view against a fake

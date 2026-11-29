@@ -18,7 +18,7 @@ require('events');
 require('../items/changed-file-item.js');
 require('./uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('./base-pane-item.js');
 require('../../event-kit.js');

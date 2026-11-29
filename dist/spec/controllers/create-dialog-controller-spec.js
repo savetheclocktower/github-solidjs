@@ -5,7 +5,7 @@ var path = require('path');
 var index$1 = require('../../index3.js');
 var lib_controllers_createDialogController = require('../../lib/controllers/create-dialog-controller.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
@@ -103,6 +103,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original read and called CreateDialogView's props. These
 // drive the controller through the rendered dialog instead: its editors

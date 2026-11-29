@@ -51,6 +51,28 @@ const queryClient = new QueryClient({
   }
 });
 
+/** What a mounted {@link App} exposes through its {@link PackageDelegate}. */
+export interface AppApi {
+  getActiveContext(): WorkdirContext | null;
+  getLockedContext(): WorkdirContext | null;
+  getContextPool(): WorkdirContextPool;
+  getWorkdirCache(): WorkdirCache;
+  getSwitchboard(): Switchboard;
+  getStartOpen(): boolean;
+  getStartRevealed(): boolean;
+  scheduleActiveContextUpdate(options?: {
+    usePath?: string | null;
+    lock?: boolean | null;
+  }): Promise<void>;
+  initialize(projectPath: string, signal?: AbortSignal): Promise<void>;
+  clone(
+    remoteUrl: string,
+    projectPath: string,
+    sourceRemoteName?: string,
+    signal?: AbortSignal
+  ): Promise<void>;
+}
+
 interface AppProps {
   configDirPath: ReturnType<typeof atom.getConfigDirPath>;
   getLoadSettings: typeof atom.getLoadSettings;
@@ -69,12 +91,10 @@ type SerializedPackageState = Partial<{
 const DEFAULT_STATE = {
   newProject: true,
   activeRepositoryPath: null,
-  contextLocked: false,
-  firstRun: true
+  contextLocked: false
 };
 
 export default function App(props: AppProps) {
-  console.warn('[App] ENTRY!');
   const criteria = () => {
     return {
       projectPathCount: project.getPaths().length,
@@ -121,12 +141,12 @@ export default function App(props: AppProps) {
   );
 
   const [state, setState] = createSignal<SerializedPackageState>({});
-  const [startOpen, setStartOpen] = createSignal(true);
+  const [startOpen, setStartOpen] = createSignal(false);
   const [startRevealed, setStartRevealed] = createSignal(false);
+  // Set once activation has decided the two above.
+  const [startupDecided, setStartupDecided] = createSignal(false);
 
   const [activated, setActivated] = createSignal(false);
-
-  createEffect(() => console.log('[App] Activated:', activated()));
 
   /**
    * Modify the active context and re-render. Should only be done as part of
@@ -164,7 +184,9 @@ export default function App(props: AppProps) {
     let isNewProject = state().firstRun ?? state().newProject;
 
     setStartOpen(!!(firstRun || isNewProject));
-    setStartRevealed(startOpen() && !config.get('welcome.showOnStartup'));
+    // Only a first run reveals the dock (unless the welcome page will show).
+    setStartRevealed(firstRun && !config.get('welcome.showOnStartup'));
+    setStartupDecided(true);
 
     if (firstRun) {
       await fs.writeFile(
@@ -710,7 +732,9 @@ export default function App(props: AppProps) {
     if (context.isPresent()) {
       repository = context.getRepository();
       await repository.clone(remoteUrl, sourceRemoteName, signal);
-      repository.destroy();
+      // A fresh context loads the clone; destroying only the repository would
+      // leave its context (with a dead repository) in the pool.
+      contextPool.replace(projectPath);
     } else {
       repository = new Repository(projectPath, undefined, { pipelineManager });
       await repository.clone(remoteUrl, sourceRemoteName, signal);
@@ -721,6 +745,22 @@ export default function App(props: AppProps) {
 
     await scheduleActiveContextUpdate();
   };
+
+  // What the package can tell others about this app; mostly for specs. (The
+  // original's `GithubPackage` had these as methods.)
+  props.delegate?.didMountApp({
+    getActiveContext: () => untrack(activeContext),
+    getLockedContext: () => untrack(lockedContext),
+    getContextPool: () => contextPool,
+    getWorkdirCache: () => workdirCache,
+    getSwitchboard: () => switchboard,
+    getStartOpen: () => untrack(startOpen),
+    getStartRevealed: () => untrack(startRevealed),
+    scheduleActiveContextUpdate,
+    initialize,
+    clone
+  });
+  onCleanup(() => props.delegate?.didMountApp(null));
 
   let openCredentialsDialog: PromptCallback | undefined;
 
@@ -738,6 +778,7 @@ export default function App(props: AppProps) {
         switchboard={switchboard}
         startOpen={startOpen()}
         startRevealed={startRevealed()}
+        startupDecided={startupDecided()}
         currentWorkDir={activeWorkdir()!}
         contextLocked={lockedContext() !== null}
         changeWorkingDirectory={changeWorkingDirectory}

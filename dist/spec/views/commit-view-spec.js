@@ -7,7 +7,7 @@ var lib_focusableGroup = require('../../lib/focusable-group.js');
 var lib_models_author = require('../../lib/models/author.js');
 var lib_models_branch = require('../../lib/models/branch.js');
 var lib_models_commit = require('../../lib/models/commit.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_commitView = require('../../lib/views/commit-view.js');
 var lib_views_recentCommitsView = require('../../lib/views/recent-commits-view.js');
 var lib_views_stagingView = require('../../lib/views/staging-view.js');
@@ -98,6 +98,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class=spec-RecentCommits>recent commits`);

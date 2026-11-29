@@ -18,9 +18,9 @@ import { gqlQuery, useGithubClient } from '../hooks/use-github-client';
 import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
 import CreatePullRequestTile from '../views/create-pull-request-tile';
-import { QueryError, UnknownQueryError } from '../views/query-error-view';
+import { QueryError } from '../views/query-error-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[CurrentPullRequestContainer]', {
   enabled: DEBUG
 });
@@ -58,16 +58,6 @@ type QueryResult = NonNullable<
     NonNullable<QueryResponse['repository']>['ref']
   >['associatedPullRequests']
 >;
-
-// What the query function will actually return.
-// type QueryResult = PullRequestConnection & {
-//   nodes: PullRequest[];
-// };
-
-// What the GraphQL query returns.
-// interface QueryResponse {
-//   repository: Pick<GithubRepository, 'ref'>;
-// }
 
 interface QueryParams {
   headOwner: string | null;
@@ -138,11 +128,13 @@ function createCurrentPullRequestContainerQuery(
           vars!
         );
         CONSOLE.log('Response:', response);
-        let result = response.repository?.ref?.associatedPullRequests;
-        if (!result) {
-          throw new UnknownQueryError('No such pull requests');
-        }
-        return result; //as QueryResult;
+        // A missing repository or ref just means no pull requests.
+        return (
+          response.repository?.ref?.associatedPullRequests ?? {
+            totalCount: 0,
+            nodes: []
+          }
+        );
       },
       enabled: variables() !== null
     };
@@ -238,8 +230,12 @@ export default function CurrentPullRequestContainer(
           {...controllerProps()}
         />
       </Match>
-      <Match when={!props.repository || !props.repository.ref}>
+      {/* No push remote on GitHub, so nothing to ask about. */}
+      <Match when={queryVariables() === null}>
         <IssueishListController isLoading={false} {...controllerProps()} />
+      </Match>
+      <Match when={$query.isPending}>
+        <IssueishListController isLoading={true} {...controllerProps()} />
       </Match>
       <Match when={$query.isSuccess}>
         <IssueishListController

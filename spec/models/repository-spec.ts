@@ -1975,6 +1975,47 @@ describe('Repository', () => {
     });
   });
 
+  describe('storing partial discards of absent files', () => {
+    // Port regression: these were once skipped (no before blob) or thrown
+    // (no after blob) instead of recorded as absent.
+    type Snapshots = { beforeSha: string | null; afterSha: string | null };
+
+    it('discards lines from a deleted file', async () => {
+      const workingDirPath = await cloneRepository('three-files');
+      const repo = new Repository(workingDirPath);
+      await repo.getLoadPromise();
+      fs.removeSync(path.join(workingDirPath, 'a.txt'));
+
+      let action = jasmine.createSpy('destructiveAction').andCallFake(() => {
+        fs.writeFileSync(path.join(workingDirPath, 'a.txt'), 'restored\n', 'utf8');
+      });
+      const snapshots = (await repo.storeBeforeAndAfterBlobs(['a.txt'], () => true, action, 'a.txt')) as Snapshots;
+
+      assert.isTrue(action.wasCalled);
+      assert.isNull(snapshots.beforeSha);
+      assert.strictEqual(typeof snapshots.afterSha, 'string');
+      assert.isTrue(repo.hasDiscardHistory('a.txt'));
+    });
+
+    it('discards every line of an added file', async () => {
+      const workingDirPath = await cloneRepository('three-files');
+      const repo = new Repository(workingDirPath);
+      await repo.getLoadPromise();
+      fs.writeFileSync(path.join(workingDirPath, 'new.txt'), 'added\n', 'utf8');
+
+      const snapshots = (await repo.storeBeforeAndAfterBlobs(
+        ['new.txt'],
+        () => true,
+        () => fs.removeSync(path.join(workingDirPath, 'new.txt')),
+        'new.txt'
+      )) as Snapshots;
+
+      assert.strictEqual(typeof snapshots.beforeSha, 'string');
+      assert.isNull(snapshots.afterSha);
+      assert.isTrue(repo.hasDiscardHistory('new.txt'));
+    });
+  });
+
   describe('maintaining discard history across repository instances', () => {
     it('restores the history', async () => {
       const workingDirPath = await cloneRepository('three-files');

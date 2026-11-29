@@ -30,7 +30,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -94,6 +94,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port change: the view loads its own commits by URL (a fake GitHub answers),
 // and "Load more" fetches the next page instead of calling Relay's loadMore.

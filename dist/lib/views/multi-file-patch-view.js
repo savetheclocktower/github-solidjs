@@ -15,7 +15,7 @@ var lib_controllers_commentGutterDecorationController = require('../controllers/
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
 var lib_views_filePatchMetaView = require('./file-patch-meta-view.js');
@@ -323,6 +323,11 @@ function MultiFilePatchView(rawProps) {
   };
   let isCommitOrIssueishDetailItem = () => ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
   let lineDecorationRanges = () => {
+    // Read the patch, so that a new one rebuilds these markers. Updating a
+    // patch moves them along with the buffer's text, and the selected rows
+    // often stay the same (e.g., after staging a line, the next one moves up
+    // into its row), so they'd otherwise stay where the update moved them.
+    props.multiFilePatch;
     return Array.from(props.selectedRows, row => atom$1.Range.fromObject([[row, 0], [row, Infinity]]));
   };
   const undoLastDiscardFromCoreUndo = () => {

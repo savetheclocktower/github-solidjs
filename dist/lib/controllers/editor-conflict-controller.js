@@ -7,7 +7,7 @@ var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_conflicts_source = require('../models/conflicts/source.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_controllers_conflictController = require('./conflict-controller.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');

@@ -30,7 +30,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -91,12 +91,12 @@ require('../../lib/graphql/index.js');
 require('../../lib/queries/keys.js');
 require('../../lib/containers/remote-container.js');
 require('../../lib/controllers/remote-controller.js');
-require('electron');
 require('../../lib/views/loading-view.js');
 require('../../lib/controllers/issueish-searches-controller.js');
 require('../../lib/models/search.js');
 require('../../lib/containers/current-pull-request-container.js');
 require('../../lib/controllers/issueish-list-controller.js');
+require('../../lib/atom/menu-context.js');
 require('../../lib/models/issueish.js');
 require('../../moment.js');
 require('../../lib/models/build-status.js');
@@ -130,6 +130,7 @@ require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: what's rendered is checked in the DOM (each view's root
 // class) instead of by component name. GitHub never answers (`fetch` is

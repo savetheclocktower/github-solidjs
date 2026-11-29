@@ -9,7 +9,7 @@ var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useIsActivePaneItem = require('../hooks/use-is-active-pane-item.js');
 var lib_items_commitPreviewItem = require('../items/commit-preview-item.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_commitView = require('../views/commit-view.js');
 require('../../_commonjsHelpers.js');

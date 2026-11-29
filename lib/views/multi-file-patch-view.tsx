@@ -493,6 +493,11 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
     ['CommitDetailItem', 'IssueishDetailItem'].includes(props.itemType);
 
   let lineDecorationRanges = () => {
+    // Read the patch, so that a new one rebuilds these markers. Updating a
+    // patch moves them along with the buffer's text, and the selected rows
+    // often stay the same (e.g., after staging a line, the next one moves up
+    // into its row), so they'd otherwise stay where the update moved them.
+    props.multiFilePatch;
     return Array.from(props.selectedRows, (row) =>
       Range.fromObject([
         [row, 0],

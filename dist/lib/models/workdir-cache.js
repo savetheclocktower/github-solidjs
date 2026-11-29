@@ -4,7 +4,7 @@ var index = require('../../index.js');
 var path = require('path');
 var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
 var lib_helpers = require('../../helpers.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');

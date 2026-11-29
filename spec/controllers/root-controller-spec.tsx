@@ -61,6 +61,7 @@ describe('RootController', () => {
       switchboard: new Switchboard(),
       startOpen: false,
       startRevealed: false,
+      startupDecided: true,
       currentWorkDir: '',
       contextLocked: false,
       changeWorkingDirectory: async () => {},

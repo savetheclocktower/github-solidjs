@@ -4,8 +4,8 @@ export type DiscardFilePathBundle = {
     commonBasePath: string | null;
     theirsPath: string | null;
     resultPath: string;
-    theirsSha: string;
-    commonBaseSha: string;
+    theirsSha: string | null;
+    commonBaseSha: string | null;
 };
 export type MergeResult = {
     filePath: string;
@@ -27,8 +27,8 @@ export type MergeResultWithTheirsAndCommonBaseShas = MergeResult & {
 export type DiscardFilePathBundleWithMergeResult = DiscardFilePathBundle & MergeResult;
 type TentativeWholeFileHistory = Record<string, Partial<WholeFileHistorySnapshot>>;
 type WholeFileHistorySnapshot = {
-    beforeSha: string;
-    afterSha: string;
+    beforeSha: string | null;
+    afterSha: string | null;
 };
 export type SerializedDiscardHistory = {
     partialFileHistory: PartialHistorySnapshotsByFilePath;
@@ -59,12 +59,12 @@ export default class DiscardHistory {
     updateHistory(history: SerializedDiscardHistory): void;
     createHistoryBlob(): Promise<string | null>;
     storeBeforeAndAfterBlobs(filePaths: string[], isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown, partialDiscardFilePath?: string | null): Promise<TentativeWholeFileHistory | {
-        beforeSha: string;
-        afterSha: string;
+        beforeSha: string | null;
+        afterSha: string | null;
     } | null>;
     storeBlobsForPartialFileHistory(filePath: string, isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown): Promise<{
-        beforeSha: string;
-        afterSha: string;
+        beforeSha: string | null;
+        afterSha: string | null;
     } | null>;
     storeBlobsForWholeFileHistory(filePaths: string[], isSafe: () => boolean | Promise<boolean>, destructiveAction: () => unknown): Promise<TentativeWholeFileHistory | null>;
     restoreLastDiscardInTempFiles(isSafe: () => boolean, partialDiscardFilePath?: string | null): Promise<MergeResult[]>;

@@ -16,6 +16,7 @@ export declare const COMMITS_VIEW_NODES: import("gql.tada").TadaDocumentNode<{
         }) | null;
         committer: {
             name: string | null;
+            email: string | null;
             avatarUrl: string;
             user: {
                 login: string;

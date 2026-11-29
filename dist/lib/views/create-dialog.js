@@ -21,7 +21,7 @@ require('../../event-kit.js');
 require('../atom-environment.js');
 require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('./create-dialog-view.js');
 require('../../web.js');
 require('../atom/octicon.js');

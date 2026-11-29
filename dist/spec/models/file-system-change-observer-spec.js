@@ -8,7 +8,7 @@ require('atom');
 require('../../event-kit.js');
 require('../../lib/models/event-logger.js');
 require('@electron/remote');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../dedent.js');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
@@ -75,6 +75,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 describe('FileSystemChangeObserver', function () {
   let observer;

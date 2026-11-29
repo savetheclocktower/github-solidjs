@@ -3,7 +3,7 @@
 var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_author = require('../models/author.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_hooks_useConfig = require('./use-config.js');
 var lib_hooks_useModelValue = require('./use-model-value.js');
 require('../atom-environment.js');

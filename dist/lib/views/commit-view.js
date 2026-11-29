@@ -15,7 +15,7 @@ var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_coAuthorForm = require('./co-author-form.js');
 require('../../_commonjsHelpers.js');
 require('atom');

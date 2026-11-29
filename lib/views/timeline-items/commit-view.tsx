@@ -14,6 +14,7 @@ export const COMMIT_VIEW_COMMIT = graphql(`
     }
     committer {
       name
+      email
       avatarUrl
       user {
         login
@@ -39,6 +40,8 @@ interface CommitViewProps {
 // "GitHub" as the committer, which isn't worth a second avatar.
 function authoredByCommitter(commit: Commit) {
   if (commit.authoredByCommitter) return true;
+  // Commits made on github.com: name "GitHub", email "noreply@github.com".
+  if (commit.committer?.email === 'noreply@github.com') return true;
   return commit.committer?.name === 'GitHub' && !commit.committer.user;
 }
 

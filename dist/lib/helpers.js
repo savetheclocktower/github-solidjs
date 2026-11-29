@@ -7,7 +7,7 @@ require('os');
 require('path');
 require('./items/changed-file-item.js');
 require('./models/author.js');
-require('./package-config.js');
+require('../package-config.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');

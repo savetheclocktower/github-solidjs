@@ -28,7 +28,7 @@ require('os');
 require('../../../lib/items/changed-file-item.js');
 require('../../../lib/atom/uri-pattern.js');
 require('url');
-require('../../../lib/package-config.js');
+require('../../../package-config.js');
 require('../../../lib/items/file-patch-pane-item.js');
 require('../../../lib/atom/base-pane-item.js');
 require('../../../lib/models/author.js');
@@ -85,6 +85,7 @@ require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
+require('electron');
 
 describe('Conflict', () => {
   // Pulsar's spec helper resets `atom` between specs.

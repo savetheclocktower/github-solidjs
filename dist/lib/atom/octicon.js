@@ -20,7 +20,12 @@ const SVG = {
  * Render an Octicon.
  */
 function Octicon(props) {
-  let [local, others] = solid.splitProps(props, ['icon', 'class']);
+  let [local, others] = solid.splitProps(props, ['icon', 'class', 'onClick']);
+  // `onClick` is attached with `on:click`, not passed in the spread: Solid's
+  // runtime delegates spread event handlers to the document regardless of the
+  // build's `delegateEvents` setting, so a parent's own click handler would
+  // run first and `stopPropagation()` here would come too late.
+  const onClick = () => local.onClick;
   const svgContent = () => SVG[local.icon];
   const classNames = () => index.cx('icon', local.class, {
     [`icon-${local.icon ?? ''}`]: !!local.icon
@@ -35,6 +40,9 @@ function Octicon(props) {
         web.spread(_el$2, solid.mergeProps(others, {
           get ["class"]() {
             return classNames();
+          },
+          get ["on:click"]() {
+            return onClick();
           }
         }), false, false);
         return _el$2;
@@ -46,6 +54,9 @@ function Octicon(props) {
       web.spread(_el$3, solid.mergeProps(others, {
         get ["class"]() {
           return classNames();
+        },
+        get ["on:click"]() {
+          return onClick();
         }
       }), false, true);
       web.insert(_el$4, () => svg().element());

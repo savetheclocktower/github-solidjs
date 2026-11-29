@@ -20,7 +20,7 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -81,6 +81,10 @@ function useCommentTranslations(params) {
     const patch = params.multiFilePatch();
     const next = new Map();
     for (const [path, positions] of positionsByPath()) {
+      // This file's local diffs haven't been read yet (e.g. it just gained
+      // comments and the diffs are refetching); place nothing rather than
+      // treat it as having no local changes.
+      if (!diffs.has(path)) continue;
       const bundle = lib_models_commentPosition.translateFile(positions, patch.getPatchForPath(path), diffs.get(path) ?? [], fns);
       const old = previous?.get(path);
       next.set(path, old && lib_models_commentPosition.sameTranslation(old, bundle) ? old : bundle);

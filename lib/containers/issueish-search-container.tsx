@@ -23,7 +23,7 @@ import { KEYS } from '../queries/keys';
 import Console from '../utils/console';
 import { QueryError } from '../views/query-error-view';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[IssueishSearchContainer]', { enabled: DEBUG });
 
 const QUERY = graphql(
@@ -142,7 +142,10 @@ export default function IssueishSearchContainer(
     checkRunCursor: null
   });
 
-  const $query = createIssueishSearchContainerQuery(variables);
+  // A null search has nothing to ask GitHub about.
+  const $query = createIssueishSearchContainerQuery(variables, () => ({
+    enabled: !props.search.isNull()
+  }));
 
   createEffect(() => {
     CONSOLE.log('Tanstack query data is now:', $query.data);
@@ -157,6 +160,9 @@ export default function IssueishSearchContainer(
 
   return (
     <Switch>
+      <Match when={props.search.isNull()}>
+        <IssueishListController isLoading={false} {...controllerProps()} />
+      </Match>
       <Match when={$query.isError}>
         <IssueishListController
           isLoading={false}

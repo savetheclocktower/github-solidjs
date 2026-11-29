@@ -105,6 +105,10 @@ export function useCommentTranslations(
     const patch = params.multiFilePatch();
     const next: CommentTranslations = new Map();
     for (const [path, positions] of positionsByPath()) {
+      // This file's local diffs haven't been read yet (e.g. it just gained
+      // comments and the diffs are refetching); place nothing rather than
+      // treat it as having no local changes.
+      if (!diffs.has(path)) continue;
       const bundle = translateFile(
         positions,
         patch.getPatchForPath(path),

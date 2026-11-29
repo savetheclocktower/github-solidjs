@@ -23,7 +23,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -76,6 +76,7 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
+require('electron');
 
 var lodash_isequalwith = {exports: {}};
 
@@ -3085,6 +3086,32 @@ describe('Repository', () => {
       await repo.discardWorkDirChangesForPaths(unstagedChanges.map(c => c.filePath));
       repo.refresh();
       spec_helpers.assert.deepEqual(await repo.getUnstagedChanges(), []);
+    });
+  });
+  describe('storing partial discards of absent files', () => {
+    it('discards lines from a deleted file', async () => {
+      const workingDirPath = await spec_helpers.cloneRepository('three-files');
+      const repo = new lib_models_repository(workingDirPath);
+      await repo.getLoadPromise();
+      index.fs.removeSync(path.join(workingDirPath, 'a.txt'));
+      let action = jasmine.createSpy('destructiveAction').andCallFake(() => {
+        index.fs.writeFileSync(path.join(workingDirPath, 'a.txt'), 'restored\n', 'utf8');
+      });
+      const snapshots = await repo.storeBeforeAndAfterBlobs(['a.txt'], () => true, action, 'a.txt');
+      spec_helpers.assert.isTrue(action.wasCalled);
+      spec_helpers.assert.isNull(snapshots.beforeSha);
+      spec_helpers.assert.strictEqual(typeof snapshots.afterSha, 'string');
+      spec_helpers.assert.isTrue(repo.hasDiscardHistory('a.txt'));
+    });
+    it('discards every line of an added file', async () => {
+      const workingDirPath = await spec_helpers.cloneRepository('three-files');
+      const repo = new lib_models_repository(workingDirPath);
+      await repo.getLoadPromise();
+      index.fs.writeFileSync(path.join(workingDirPath, 'new.txt'), 'added\n', 'utf8');
+      const snapshots = await repo.storeBeforeAndAfterBlobs(['new.txt'], () => true, () => index.fs.removeSync(path.join(workingDirPath, 'new.txt')), 'new.txt');
+      spec_helpers.assert.strictEqual(typeof snapshots.beforeSha, 'string');
+      spec_helpers.assert.isNull(snapshots.afterSha);
+      spec_helpers.assert.isTrue(repo.hasDiscardHistory('new.txt'));
     });
   });
   describe('maintaining discard history across repository instances', () => {

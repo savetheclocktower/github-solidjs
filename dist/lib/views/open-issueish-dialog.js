@@ -14,7 +14,7 @@ require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../atom/commands.js');
 require('../atom-environment.js');
 require('../atom/panel.js');

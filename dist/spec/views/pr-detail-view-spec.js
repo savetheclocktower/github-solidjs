@@ -41,7 +41,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../lib/models/author.js');
@@ -92,7 +92,6 @@ require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/views/time-ago.js');
 require('../../moment.js');
 require('../../lib/views/timeline-items/commits-view.js');
@@ -161,6 +160,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: what the original read from child components' props is read
 // from the DOM, or (for the commits tab's `onBranch`) from the checkout state

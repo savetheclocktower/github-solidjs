@@ -11,7 +11,7 @@ var lib_atomEnvironment = require('../atom-environment.js');
 var lib_emoji = require('../emoji.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
 require('atom');

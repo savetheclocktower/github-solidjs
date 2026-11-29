@@ -6,7 +6,7 @@ var lib_emoji = require('../emoji.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_controllers_multiFilePatchController = require('../controllers/multi-file-patch-controller.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
 require('path');

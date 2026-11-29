@@ -18,7 +18,7 @@ var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var lib_models_githubLoginModel = require('../../lib/models/github-login-model.js');
 var lib_models_repository = require('../../lib/models/repository.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_shared_keytarStrategy = require('../../lib/shared/keytar-strategy.js');
 var lib_switchboard = require('../../lib/switchboard.js');
 var spec_helpers = require('../helpers.js');
@@ -181,11 +181,11 @@ require('../../lib/controllers/github-tab-header-controller.js');
 require('../../lib/views/github-tab-header-view.js');
 require('../../lib/containers/remote-container.js');
 require('../../lib/controllers/remote-controller.js');
-require('electron');
 require('../../lib/controllers/issueish-searches-controller.js');
 require('../../lib/models/search.js');
 require('../../lib/containers/current-pull-request-container.js');
 require('../../lib/controllers/issueish-list-controller.js');
+require('../../lib/atom/menu-context.js');
 require('../../lib/models/issueish.js');
 require('../../lib/models/build-status.js');
 require('../../lib/hooks/use-pr-checks.js');
@@ -267,7 +267,6 @@ require('../../lib/mutations/update-pr-review-comment.js');
 require('../../lib/mutations/update-pr-review-summary.js');
 require('../../lib/views/reviews-view.js');
 require('../../lib/views/actionable-review-view.js');
-require('../../lib/atom/menu-context.js');
 require('../../lib/views/patch-preview-view.js');
 require('../../lib/views/review-comment-view.js');
 require('../../lib/views/create-dialog.js');
@@ -302,6 +301,7 @@ require('../../lib/models/workdir-context.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../dedent.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 describe('RootController', () => {
@@ -340,6 +340,7 @@ describe('RootController', () => {
       switchboard: new lib_switchboard(),
       startOpen: false,
       startRevealed: false,
+      startupDecided: true,
       currentWorkDir: '',
       contextLocked: false,
       changeWorkingDirectory: async () => {},

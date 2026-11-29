@@ -7,7 +7,7 @@ var lib_controllers_prCheckoutController = require('../../lib/controllers/pr-che
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_helpers = require('../../helpers.js');
 var lib_models_enableableOperation = require('../../lib/models/enableable-operation.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_reviewsView = require('../../lib/views/reviews-view.js');
 var spec_builder_patch = require('../builder/patch.js');
 var spec_githubFakes = require('../github-fakes.js');
@@ -95,7 +95,6 @@ require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/queries/keys.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/items/issueish-detail-item.js');
 require('../../lib/views/patch-preview-view.js');
 require('../../lib/atom/decoration.js');
@@ -127,6 +126,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original read child component props and called render
 // props by hand; these read the rendered view. The empty state's call to

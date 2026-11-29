@@ -7,7 +7,7 @@ var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_createDialogView = require('../views/create-dialog-view.js');
 require('../../web.js');
 require('../atom/octicon.js');

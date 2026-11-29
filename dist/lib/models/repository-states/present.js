@@ -40,7 +40,7 @@ require('events');
 require('../../items/changed-file-item.js');
 require('../../atom/uri-pattern.js');
 require('url');
-require('../../package-config.js');
+require('../../../package-config.js');
 require('../../items/file-patch-pane-item.js');
 require('../../atom/base-pane-item.js');
 require('../patch/file.js');
@@ -703,12 +703,14 @@ class Present extends lib_compositeGitStrategy.State {
       const branches = new lib_models_branchSet();
       for (const payload of payloads) {
         let upstream = lib_models_branch.NULL_BRANCH;
-        if (payload.upstream && payload.upstream.trackingRef) {
-          upstream = payload.upstream.remoteName ? lib_models_branch.default.createRemoteTracking(payload.upstream.trackingRef, payload.upstream.remoteName, payload.upstream.remoteRef) : new lib_models_branch.default(payload.upstream.trackingRef);
+        // A configured upstream or push target counts even before anything has
+        // been fetched from or pushed to it (so it has no tracking ref yet).
+        if (payload.upstream) {
+          upstream = payload.upstream.remoteName ? lib_models_branch.default.createRemoteTracking(payload.upstream.trackingRef ?? '', payload.upstream.remoteName, payload.upstream.remoteRef) : new lib_models_branch.default(payload.upstream.trackingRef ?? '');
         }
         let push = upstream;
-        if (payload.push && payload.push.trackingRef) {
-          push = payload.push.remoteName ? lib_models_branch.default.createRemoteTracking(payload.push.trackingRef, payload.push.remoteName, payload.push.remoteRef) : new lib_models_branch.default(payload.push.trackingRef);
+        if (payload.push) {
+          push = payload.push.remoteName ? lib_models_branch.default.createRemoteTracking(payload.push.trackingRef ?? '', payload.push.remoteName, payload.push.remoteRef) : new lib_models_branch.default(payload.push.trackingRef ?? '');
         }
         branches.add(new lib_models_branch.default(payload.name, upstream, push, payload.head, {
           sha: payload.sha

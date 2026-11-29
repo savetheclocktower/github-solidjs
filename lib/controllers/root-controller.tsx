@@ -1,14 +1,14 @@
 import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import * as fs from 'fs-extra';
 import pProps from 'p-props';
-import * as path from 'path';
 import {
   createEffect,
   createResource,
   createSignal,
   on,
   onCleanup,
-  Show
+  Show,
+  untrack
 } from 'solid-js';
 
 import Commands, { Command } from '../atom/commands';
@@ -58,14 +58,14 @@ import GitTimingsView from '../views/git-timings-view';
 import { openCommitDetailItem } from '../views/open-commit-dialog';
 import { openIssueishItem } from '../views/open-issueish-dialog';
 
-import { createDiscardActions } from './discard-actions';
-import { isDock, TabTracker } from './tab-tracker';
 import DialogsController, {
   AbstractDialogRequest,
   DialogRequests
 } from './dialogs-controller';
+import { createDiscardActions } from './discard-actions';
 import RepositoryConflictController from './repository-conflict-controller';
 import StatusBarTileController from './status-bar-tile-controller';
+import { isDock, TabTracker } from './tab-tracker';
 
 const DEBUG = true;
 const CONSOLE = new Console('[RootController]', { enabled: DEBUG });
@@ -92,6 +92,8 @@ export interface RootControllerProps {
 
   startOpen: boolean;
   startRevealed: boolean;
+  /** Whether `startOpen` and `startRevealed` are final (activation decides). */
+  startupDecided: boolean;
 
   currentWorkDir: string;
   contextLocked: boolean;
@@ -475,16 +477,13 @@ export default function RootController(props: RootControllerProps) {
   const openTabs = async () => {
     if (props.startOpen) {
       await Promise.all([
-        gitTabTracker.ensureRendered()
-        // githubTabTracker.ensureRendered()
+        gitTabTracker.ensureRendered(),
+        githubTabTracker.ensureRendered()
       ]);
     }
 
     if (props.startRevealed) {
-      const uris = [
-        GitTabItem.buildURI()
-        // GithubTabItem.buildURI()
-      ];
+      const uris = [GitTabItem.buildURI(), GithubTabItem.buildURI()];
       const docks = new Set(
         uris
           .map((uri) => workspace.paneContainerForURI(uri))
@@ -513,9 +512,12 @@ export default function RootController(props: RootControllerProps) {
   // So we pass a function ref to a dummy element and have it trigger a signal.
   // Thus do we guarantee that the `PaneItem`s will have registered openers
   // before we try to open these tabs.
+  //
+  // Also wait for activation to decide whether to open and reveal them, which
+  // reads the package state and checks for a first run.
   createEffect(() => {
-    if (!rendered()) return;
-    openTabs();
+    if (!rendered() || !props.startupDecided) return;
+    untrack(openTabs);
   });
 
   // Keep repository state synchronized.

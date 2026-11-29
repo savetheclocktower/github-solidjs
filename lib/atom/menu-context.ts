@@ -1,4 +1,3 @@
-// @ts-ignore
 import remote from '@electron/remote';
 import { createContext, useContext } from 'solid-js';
 

@@ -39,7 +39,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -109,7 +109,6 @@ require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/views/patch-preview-view.js');
 require('../../lib/atom/decoration.js');
 require('../../marker.js');
@@ -152,6 +151,7 @@ require('../../lib/models/file-system-change-observer.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original rendered each layer's render prop by hand
 // (token, patch, repository data, Relay query, aggregated reviews). These

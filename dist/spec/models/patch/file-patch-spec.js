@@ -23,7 +23,7 @@ require('events');
 require('../../../lib/items/changed-file-item.js');
 require('../../../lib/atom/uri-pattern.js');
 require('url');
-require('../../../lib/package-config.js');
+require('../../../package-config.js');
 require('../../../lib/items/file-patch-pane-item.js');
 require('../../../lib/atom/base-pane-item.js');
 require('../../../event-kit.js');
@@ -76,6 +76,7 @@ require('../../../lib/models/discard-history-stores.js');
 require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../utils.js');
+require('electron');
 
 // @ts-nocheck -- Ported mechanically from the original package's JS spec;
 // not yet typed. See the spec-porting notes (TODO: type this file).

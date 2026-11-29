@@ -11,13 +11,12 @@ var lib_views_issueishLink = require('../issueish-link.js');
 require('../../../index2.js');
 require('../../../_commonjsHelpers.js');
 require('../../../graphql.web.js');
-require('electron');
 require('url');
 require('../../items/issueish-detail-item.js');
 require('../../atom/base-pane-item.js');
 require('../../../event-kit.js');
 require('../../atom/uri-pattern.js');
-require('../../package-config.js');
+require('../../../package-config.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=cross-referenced-event-private>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=cross-referenced-event><div class=cross-referenced-event-label><span class=cross-referenced-event-label-title></span></div><div class=cross-referenced-event-state>`);

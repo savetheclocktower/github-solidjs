@@ -25,6 +25,7 @@ const COMMIT_VIEW_COMMIT = lib_graphql_index.graphql(`
     }
     committer {
       name
+      email
       avatarUrl
       user {
         login
@@ -41,6 +42,8 @@ const COMMIT_VIEW_COMMIT = lib_graphql_index.graphql(`
 // "GitHub" as the committer, which isn't worth a second avatar.
 function authoredByCommitter(commit) {
   if (commit.authoredByCommitter) return true;
+  // Commits made on github.com: name "GitHub", email "noreply@github.com".
+  if (commit.committer?.email === 'noreply@github.com') return true;
   return commit.committer?.name === 'GitHub' && !commit.committer.user;
 }
 /** One commit in a "pushed commits" timeline item. */

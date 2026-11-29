@@ -1,4 +1,3 @@
-import { shell } from 'electron';
 import { Match, Switch } from 'solid-js';
 
 import { AbstractBranch } from '../models/branch';
@@ -33,7 +32,7 @@ export default function RemoteController(props: RemoteControllerProps) {
       await props.onPushBranch();
     }
 
-    await shell.openExternal(urlForCreatedPr(props.remote, currentBranch));
+    await atom.openExternal(urlForCreatedPr(props.remote, currentBranch));
   };
 
   return (

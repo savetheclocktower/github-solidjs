@@ -20,7 +20,7 @@ require('./git-worker.js');
 require('../helpers.js');
 require('./models/author.js');
 require('./models/patch/file.js');
-require('./package-config.js');
+require('../package-config.js');
 require('./views/git-timings-view.js');
 require('../_commonjsHelpers.js');
 require('fs');

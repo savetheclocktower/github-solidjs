@@ -1,6 +1,6 @@
 'use strict';
 
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_checkRunView = require('../../lib/views/check-run-view.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
@@ -47,7 +47,6 @@ require('../../lib/views/offline-view.js');
 require('../../lib/queries/keys.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/items/issueish-detail-item.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -97,6 +96,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 // Port change: the summary's issue-link handling is checked by running "open

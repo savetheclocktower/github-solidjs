@@ -8,7 +8,7 @@ var lib_atom_gutter = require('../atom/gutter.js');
 var lib_atom_markerLayer = require('../../marker.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('atom');
 require('../../index.js');
 require('../../_commonjsHelpers.js');

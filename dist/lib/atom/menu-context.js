@@ -3,7 +3,6 @@
 var remote = require('@electron/remote');
 var solid = require('../../solid.js');
 
-// @ts-ignore
 const {
   Menu,
   MenuItem

@@ -10,7 +10,7 @@ var lib_models_pullRequestCheckout = require('../models/pull-request-checkout.js
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_items_reviewsItem = require('../items/reviews-item.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_controllers_editorCommentDecorationsController = require('./editor-comment-decorations-controller.js');
 require('../atom/atom-text-editor.js');
 require('../../web.js');

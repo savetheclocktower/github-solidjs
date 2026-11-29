@@ -39,7 +39,13 @@ export default function Button(rawProps: ButtonProps) {
     rawProps
   );
 
-  let [_, buttonProps] = splitProps(props, EXTRA_BUTTON_PROPS);
+  let [_, local, buttonProps] = splitProps(props, EXTRA_BUTTON_PROPS, [
+    'onClick'
+  ]);
+  // `onClick` is attached with `on:click`, not passed in the spread: Solid's
+  // runtime delegates spread event handlers to the document regardless of the
+  // build's `delegateEvents` setting, so a parent's own click handler would
+  // run first and `stopPropagation()` in a handler would come too late.
 
   let classNames = () =>
     cx('btn', props.class, {
@@ -49,7 +55,12 @@ export default function Button(rawProps: ButtonProps) {
     });
 
   return (
-    <button type="button" class={classNames()} {...buttonProps}>
+    <button
+      type="button"
+      class={classNames()}
+      {...buttonProps}
+      on:click={local.onClick as EventListener | undefined}
+    >
       {props.children}
     </button>
   );

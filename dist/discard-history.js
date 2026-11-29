@@ -315,21 +315,18 @@ class DiscardHistory {
     }
   }
   async storeBlobsForPartialFileHistory(filePath, isSafe, destructiveAction) {
+    // A null sha means the file didn't exist: before discarding lines from a
+    // deleted file, or after discarding all lines of an added one. Restoring
+    // handles both.
     const beforeSha = await this.createBlob({
       filePath
     });
-    if (!beforeSha) return null;
     const isNotSafe = !(await isSafe());
     if (isNotSafe) return null;
     await destructiveAction();
     const afterSha = await this.createBlob({
       filePath
     });
-    // TODO: Unclear what would happen at this point if `createBlob` returned
-    // `null`. In practice, this was always possible, but never seemed to
-    // happen, so I'm fine with just picking an arbitrary behavior to make
-    // TypeScript happy.
-    if (!afterSha) throw new Error('No afterSha');
     const snapshots = {
       beforeSha,
       afterSha

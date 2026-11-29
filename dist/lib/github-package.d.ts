@@ -1,8 +1,8 @@
-import { CommandRegistry, CompositeDisposable, Config, DeserializerManager, Disposable, GrammarRegistry, KeymapManager, NotificationManager, Project, StyleManager, TooltipManager, Workspace } from 'atom';
+import { CommandRegistry, CompositeDisposable, Config, DeserializerManager, GrammarRegistry, KeymapManager, NotificationManager, Project, StyleManager, TooltipManager, Workspace } from 'atom';
 import { StatusBar } from 'atom/status-bar';
 import { Emitter } from 'event-kit';
-import { JSX } from 'solid-js/jsx-runtime';
 import ActionPipelineManager from './action-pipeline';
+import { AppApi } from './app';
 import AsyncQueue from './async-queue';
 import { EMPTY_FUNCTION } from './helpers';
 import ChangedFileItem from './items/changed-file-item';
@@ -24,6 +24,10 @@ export declare class PackageDelegate {
     }, {}>;
     activated: boolean;
     savedState: Record<string, unknown> | null;
+    /** The mounted app, if any. */
+    app: AppApi | null;
+    /** Called by the app as it mounts (with its API) and unmounts (`null`). */
+    didMountApp(app: AppApi | null): void;
     destroy(): void;
     /**
      * Register a callback to be notified when this package starts to activate.
@@ -82,7 +86,6 @@ type GithubPackageConstructorOptions = {
     getLoadSettings: typeof atom.getLoadSettings;
     currentWindow: ReturnType<typeof atom.getCurrentWindow>;
     configDirPath: string;
-    renderFn?: () => JSX.Element;
     loginModel?: GithubLoginModel;
 };
 export default class GithubPackage {
@@ -100,7 +103,6 @@ export default class GithubPackage {
     getLoadSettings: typeof atom.getLoadSettings;
     currentWindow: ReturnType<typeof atom.getCurrentWindow>;
     configDirPath: string;
-    renderFn: (component: JSX.Element, node: HTMLElement, callback: () => unknown) => void;
     loginModel?: GithubLoginModel;
     delegate: PackageDelegate;
     activeContextQueue: AsyncQueue;
@@ -122,11 +124,16 @@ export default class GithubPackage {
     startOpen: boolean;
     activated: boolean;
     rendered: boolean;
-    renderDisposable: Disposable | null;
     /** The serialization state of the package. */
     serialized: Record<string, unknown> | null;
-    constructor({ workspace, project, commands, notifications, tooltips, styles, grammars, keymaps, config, deserializers, confirm, getLoadSettings, currentWindow, configDirPath, renderFn, loginModel }: GithubPackageConstructorOptions);
+    constructor({ workspace, project, commands, notifications, tooltips, styles, grammars, keymaps, config, deserializers, confirm, getLoadSettings, currentWindow, configDirPath, loginModel }: GithubPackageConstructorOptions);
     activate(state?: {}): Promise<void>;
+    getActiveContext(): WorkdirContext | null;
+    getActiveRepository(): import("./models/repository").default | null;
+    getActiveWorkdir(): string | null;
+    getActiveResolutionProgress(): import("./models/conflicts/resolution-progress").default | null;
+    getContextPool(): WorkdirContextPool | null;
+    getApp(): AppApi | null;
     serialize(): Record<string, unknown> | null;
     render(): void;
     rerender(callback?: typeof EMPTY_FUNCTION): void;

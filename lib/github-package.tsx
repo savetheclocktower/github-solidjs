@@ -15,11 +15,10 @@ import {
 import { StatusBar } from 'atom/status-bar';
 import { Emitter } from 'event-kit';
 import * as path from 'path';
-import { JSX } from 'solid-js/jsx-runtime';
 import { render } from 'solid-js/web';
 
 import ActionPipelineManager from './action-pipeline';
-import App from './app';
+import App, { AppApi } from './app';
 import AsyncQueue from './async-queue';
 import { AtomServicesProvider } from './atom-environment';
 import getRepoPipelineManager from './get-repo-pipeline-manager';
@@ -46,6 +45,14 @@ export class PackageDelegate {
 
   activated: boolean = false;
   savedState: Record<string, unknown> | null = null;
+
+  /** The mounted app, if any. */
+  app: AppApi | null = null;
+
+  /** Called by the app as it mounts (with its API) and unmounts (`null`). */
+  didMountApp(app: AppApi | null) {
+    this.app = app;
+  }
 
   destroy() {
     this.emitter.dispose();
@@ -152,7 +159,6 @@ type GithubPackageConstructorOptions = {
   getLoadSettings: typeof atom.getLoadSettings;
   currentWindow: ReturnType<typeof atom.getCurrentWindow>;
   configDirPath: string;
-  renderFn?: () => JSX.Element;
   loginModel?: GithubLoginModel;
 };
 
@@ -171,11 +177,6 @@ export default class GithubPackage {
   getLoadSettings: typeof atom.getLoadSettings;
   currentWindow: ReturnType<typeof atom.getCurrentWindow>;
   configDirPath: string;
-  renderFn: (
-    component: JSX.Element,
-    node: HTMLElement,
-    callback: () => unknown
-  ) => void;
   loginModel?: GithubLoginModel;
 
   delegate = new PackageDelegate();
@@ -203,8 +204,6 @@ export default class GithubPackage {
   activated = false;
   rendered = false;
 
-  renderDisposable: Disposable | null = null;
-
   /** The serialization state of the package. */
   serialized: Record<string, unknown> | null = null;
 
@@ -223,7 +222,6 @@ export default class GithubPackage {
     getLoadSettings,
     currentWindow,
     configDirPath,
-    renderFn = undefined,
     loginModel = undefined
   }: GithubPackageConstructorOptions) {
     autobind(
@@ -287,22 +285,7 @@ export default class GithubPackage {
       pipelineManager: this.pipelineManager
     });
 
-    this.renderDisposable = null;
-
     this.loginModel = loginModel ?? new GitHubLoginModel();
-    this.renderFn =
-      renderFn ??
-      ((component: JSX.Element, node: HTMLElement, callback: () => unknown) => {
-        this.renderDisposable?.dispose();
-        console.log(
-          '[github-solidjs] Rendering root content!',
-          performance.now()
-        );
-        const disposeRender = render(() => component, node);
-        this.renderDisposable = new Disposable(() => disposeRender());
-        callback?.();
-      });
-
     this.subscriptions.add(
       this.delegate.onDidSetSerialization((serialized) => {
         this.serialized = serialized;
@@ -418,6 +401,32 @@ export default class GithubPackage {
   // };
   //
   // handleProjectPathsChange = () => this.scheduleActiveContextUpdate();
+
+  // The mounted app's state, as the original exposed it (for specs).
+
+  getActiveContext() {
+    return this.delegate.app?.getActiveContext() ?? null;
+  }
+
+  getActiveRepository() {
+    return this.getActiveContext()?.getRepository() ?? null;
+  }
+
+  getActiveWorkdir() {
+    return this.getActiveContext()?.getWorkingDirectory() ?? null;
+  }
+
+  getActiveResolutionProgress() {
+    return this.getActiveContext()?.getResolutionProgress() ?? null;
+  }
+
+  getContextPool() {
+    return this.delegate.app?.getContextPool() ?? null;
+  }
+
+  getApp() {
+    return this.delegate.app;
+  }
 
   serialize() {
     return this.serialized ?? null;

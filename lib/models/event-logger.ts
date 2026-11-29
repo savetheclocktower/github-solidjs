@@ -1,4 +1,3 @@
-// @ts-ignore
 import remote from '@electron/remote';
 import { FilesystemChange, FilesystemChangeEvent } from 'atom';
 import path from 'path';

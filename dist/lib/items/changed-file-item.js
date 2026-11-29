@@ -2,7 +2,7 @@
 
 var path = require('path');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_items_filePatchPaneItem = require('./file-patch-pane-item.js');
 require('url');
 require('../atom/base-pane-item.js');

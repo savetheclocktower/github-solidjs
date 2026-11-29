@@ -9,8 +9,8 @@ var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_createPullRequestTile = require('../views/create-pull-request-tile.js');
-var lib_views_queryErrorView = require('../views/query-error-view.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -40,12 +40,13 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
 require('../../graphql.web.js');
+require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
@@ -53,7 +54,6 @@ require('child_process');
 require('../views/offline-view.js');
 require('../items/user-mention-tooltip-item.js');
 require('../views/issueish-link.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');
 require('../views/issueish-list-view.js');
@@ -63,7 +63,7 @@ require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/time-ago.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[CurrentPullRequestContainer]', {
   enabled: DEBUG
 });
@@ -110,11 +110,11 @@ function createCurrentPullRequestContainerQuery(variables) {
         CONSOLE.log('Requesting with variables:', vars);
         let response = await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, vars);
         CONSOLE.log('Response:', response);
-        let result = response.repository?.ref?.associatedPullRequests;
-        if (!result) {
-          throw new lib_views_queryErrorView.UnknownQueryError('No such pull requests');
-        }
-        return result; //as QueryResult;
+        // A missing repository or ref just means no pull requests.
+        return response.repository?.ref?.associatedPullRequests ?? {
+          totalCount: 0,
+          nodes: []
+        };
       },
       enabled: variables() !== null
     };
@@ -203,11 +203,20 @@ function CurrentPullRequestContainer(rawProps) {
         }
       }), solid.createComponent(solid.Match, {
         get when() {
-          return !props.repository || !props.repository.ref;
+          return queryVariables() === null;
         },
         get children() {
           return solid.createComponent(lib_controllers_issueishListController.default, solid.mergeProps({
             isLoading: false
+          }, controllerProps));
+        }
+      }), solid.createComponent(solid.Match, {
+        get when() {
+          return $query.isPending;
+        },
+        get children() {
+          return solid.createComponent(lib_controllers_issueishListController.default, solid.mergeProps({
+            isLoading: true
           }, controllerProps));
         }
       }), solid.createComponent(solid.Match, {

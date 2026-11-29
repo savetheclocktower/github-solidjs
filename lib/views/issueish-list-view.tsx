@@ -1,4 +1,4 @@
-import { JSX } from 'solid-js';
+import { JSX, Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
@@ -13,7 +13,7 @@ import QueryErrorTile from './query-error-tile';
 import StatusDonutChart from './status-donut-chart';
 import TimeAgo from './time-ago';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[IssueishListView]', { enabled: DEBUG });
 
 interface IssueishListViewProps {
@@ -63,19 +63,18 @@ export default function IssueishListView(props: IssueishListViewProps) {
     return <div class="github-IssueishList-loading">Loading</div>;
   };
 
-  const renderReviewsButton = () => {
-    if (!props.needReviewsButton || props.issueishes.length < 1) {
-      return null;
-    }
-    return (
+  // Rendered once by the Accordion, so it must react on its own: the current
+  // pull request usually arrives after the first render.
+  const renderReviewsButton = () => (
+    <Show when={props.needReviewsButton && props.issueishes.length > 0}>
       <button
         class="btn btn-primary btn-sm github-IssueishList-openReviewsButton"
         onClick={openReviews}
       >
         See reviews
       </button>
-    );
-  };
+    </Show>
+  );
 
   const showActionsMenu = (event: Event, issueish: Issueish) => {
     event.preventDefault();
@@ -182,9 +181,3 @@ export default function IssueishListView(props: IssueishListViewProps) {
     </Accordion>
   );
 }
-
-interface RunsBySuiteProps {
-  issueish: Issueish;
-}
-
-function RunsBySuite(props: RunsBySuiteProps) {}

@@ -14,7 +14,7 @@ var lib_controllers_prCheckoutController = require('./pr-checkout-controller.js'
 require('../../graphql.web.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -57,7 +57,6 @@ require('../../moment.js');
 require('../views/timeline-items/cross-referenced-event-view.js');
 require('../views/issueish-badge.js');
 require('../views/issueish-link.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/timeline-items/issue-comment-view.js');
 require('../views/github-dotcom-markdown.js');

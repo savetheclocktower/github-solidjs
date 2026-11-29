@@ -24,7 +24,7 @@ require('../hooks/use-is-active-pane-item.js');
 require('../items/commit-preview-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');

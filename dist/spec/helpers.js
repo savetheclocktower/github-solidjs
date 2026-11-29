@@ -12,6 +12,8 @@ var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
 var lib_models_fileSystemChangeObserver = require('../lib/models/file-system-change-observer.js');
 var lib_models_repository = require('../lib/models/repository.js');
 var spec_utils = require('./utils.js');
+var remote = require('@electron/remote');
+var electron = require('electron');
 require('fs');
 require('constants');
 require('stream');
@@ -22,12 +24,11 @@ require('events');
 require('../lib/items/changed-file-item.js');
 require('../lib/atom/uri-pattern.js');
 require('url');
-require('../lib/package-config.js');
+require('../package-config.js');
 require('../lib/items/file-patch-pane-item.js');
 require('../lib/atom/base-pane-item.js');
 require('../lib/models/author.js');
 require('../lib/action-pipeline.js');
-require('@electron/remote');
 require('child_process');
 require('dugite');
 require('what-the-diff');
@@ -367,6 +368,21 @@ function requireGrim () {
 
 var grimExports = requireGrim();
 
+// SPECS MUST NOT OPEN THE BROWSER
+// ===============================
+// The package opens URLs with `atom.openExternal`. A spec that reaches it
+// without spying on it would open a real browser tab, so replace it (and
+// Electron's own `shell.openExternal`, in case anything calls that) for the
+// whole run: an unspied call rejects with an error naming the URL. Specs that
+// expect a URL to open spy on `atom.openExternal` (`spyOn` wraps this
+// replacement).
+for (let [name, target] of [['atom', atom], ["electron's shell", electron.shell], ["@electron/remote's shell", remote.shell]]) {
+  Object.defineProperty(target, 'openExternal', {
+    configurable: true,
+    writable: true,
+    value: url => Promise.reject(new Error(`A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`))
+  });
+}
 afterEach(() => {
   // Don't let deprecations result in spec failures.
   grimExports.clearDeprecations();

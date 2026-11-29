@@ -5,7 +5,7 @@ var moment = require('../../moment.js');
 var index$1 = require('../../index3.js');
 var lib_models_commit = require('../../lib/models/commit.js');
 var lib_models_remote = require('../../lib/models/remote.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_commitDetailView = require('../../lib/views/commit-detail-view.js');
 var spec_builder_commit = require('../builder/commit.js');
 var spec_helpers = require('../helpers.js');
@@ -101,6 +101,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the view passes only `repository`, `itemType`, and `refEditor`
 // through to its MultiFilePatchController (no blanket prop forwarding), so

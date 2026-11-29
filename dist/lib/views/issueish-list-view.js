@@ -1,13 +1,13 @@
 'use strict';
 
 var web = require('../../web.js');
+var solid = require('../../solid.js');
 var lib_atom_octicon = require('../atom/octicon.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_accordion = require('./accordion.js');
 var lib_views_queryErrorTile = require('./query-error-tile.js');
 var lib_views_statusDonutChart = require('./status-donut-chart.js');
 var lib_views_timeAgo = require('./time-ago.js');
-var solid = require('../../solid.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../../helpers.js');
@@ -24,11 +24,18 @@ require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
 require('url');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('./query-error-view.js');
+require('../atom-environment.js');
+require('./error-view.js');
+require('./github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('./offline-view.js');
 require('./donut-chart.js');
 require('../../moment.js');
 
@@ -38,7 +45,7 @@ var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-IssueishList-more><a>M
   _tmpl$4 = /*#__PURE__*/web.template(`<img class="github-IssueishList-item github-IssueishList-item--avatar">`),
   _tmpl$5 = /*#__PURE__*/web.template(`<span class="github-IssueishList-item github-IssueishList-item--title">`),
   _tmpl$6 = /*#__PURE__*/web.template(`<span class="github-IssueishList-item github-IssueishList-item--number">#`);
-const DEBUG = true;
+const DEBUG = false;
 new lib_utils_console.Console('[IssueishListView]', {
   enabled: DEBUG
 });
@@ -71,16 +78,18 @@ function IssueishListView(props) {
   const renderLoadingTile = () => {
     return _tmpl$2();
   };
-  const renderReviewsButton = () => {
-    if (!props.needReviewsButton || props.issueishes.length < 1) {
-      return null;
-    }
-    return (() => {
+  // Rendered once by the Accordion, so it must react on its own: the current
+  // pull request usually arrives after the first render.
+  const renderReviewsButton = () => solid.createComponent(solid.Show, {
+    get when() {
+      return props.needReviewsButton && props.issueishes.length > 0;
+    },
+    get children() {
       var _el$4 = _tmpl$3();
       _el$4.addEventListener("click", openReviews);
       return _el$4;
-    })();
-  };
+    }
+  });
   const showActionsMenu = (event, issueish) => {
     event.preventDefault();
     event.stopPropagation();

@@ -29,7 +29,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -54,13 +54,13 @@ require('../../lib/graphql/index.js');
 require('../../lib/queries/keys.js');
 require('../../lib/containers/remote-container.js');
 require('../../lib/controllers/remote-controller.js');
-require('electron');
 require('../../lib/views/loading-view.js');
 require('../../lib/controllers/issueish-searches-controller.js');
 require('../../lib/models/search.js');
 require('../../lib/containers/current-pull-request-container.js');
 require('../../lib/controllers/issueish-list-controller.js');
 require('@electron/remote');
+require('../../lib/atom/menu-context.js');
 require('../../lib/models/issueish.js');
 require('../../moment.js');
 require('../../lib/models/build-status.js');
@@ -133,6 +133,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the controller's handlers are reached through the rendered
 // tab (the remote selector, the "publish" prompt, the login view, the error

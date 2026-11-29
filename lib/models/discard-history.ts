@@ -21,8 +21,8 @@ export type DiscardFilePathBundle = {
   commonBasePath: string | null;
   theirsPath: string | null;
   resultPath: string;
-  theirsSha: string;
-  commonBaseSha: string;
+  theirsSha: string | null;
+  commonBaseSha: string | null;
 };
 
 // No `resultPath` when the file is deleted.
@@ -51,8 +51,8 @@ type TentativeWholeFileHistory = Record<
 >;
 
 type WholeFileHistorySnapshot = {
-  beforeSha: string;
-  afterSha: string;
+  beforeSha: string | null;
+  afterSha: string | null;
 };
 
 export type SerializedDiscardHistory = {
@@ -185,17 +185,14 @@ export default class DiscardHistory {
     isSafe: () => boolean | Promise<boolean>,
     destructiveAction: () => unknown
   ) {
+    // A null sha means the file didn't exist: before discarding lines from a
+    // deleted file, or after discarding all lines of an added one. Restoring
+    // handles both.
     const beforeSha = await this.createBlob({ filePath });
-    if (!beforeSha) return null;
     const isNotSafe = !(await isSafe());
     if (isNotSafe) return null;
     await destructiveAction();
     const afterSha = await this.createBlob({ filePath });
-    // TODO: Unclear what would happen at this point if `createBlob` returned
-    // `null`. In practice, this was always possible, but never seemed to
-    // happen, so I'm fine with just picking an arbitrary behavior to make
-    // TypeScript happy.
-    if (!afterSha) throw new Error('No afterSha');
     const snapshots = { beforeSha, afterSha };
     this.partialFileHistory.addHistory(filePath, snapshots);
     return snapshots;
@@ -209,7 +206,7 @@ export default class DiscardHistory {
     const snapshotsByPath: TentativeWholeFileHistory = {};
     const beforePromises = filePaths.map(async (filePath) => {
       snapshotsByPath[filePath] = {
-        beforeSha: (await this.createBlob({ filePath }))!
+        beforeSha: await this.createBlob({ filePath })
       };
     });
     await Promise.all(beforePromises);
@@ -219,9 +216,7 @@ export default class DiscardHistory {
     }
     await destructiveAction();
     const afterPromises = filePaths.map(async (filePath) => {
-      snapshotsByPath[filePath].afterSha = (await this.createBlob({
-        filePath
-      }))!;
+      snapshotsByPath[filePath].afterSha = await this.createBlob({ filePath });
     });
     await Promise.all(afterPromises);
     this.wholeFileHistory.addHistory(snapshotsByPath as WholeFileHistory);

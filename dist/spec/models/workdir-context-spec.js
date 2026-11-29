@@ -18,7 +18,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../lib/models/author.js');
@@ -77,6 +77,7 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 
 describe('WorkdirContext', function () {
   let context;

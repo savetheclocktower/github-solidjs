@@ -9,7 +9,7 @@ var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_menuContext = require('../atom/menu-context.js');
 var lib_atomEnvironment = require('../atom-environment.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../../helpers.js');
 require('../../index.js');

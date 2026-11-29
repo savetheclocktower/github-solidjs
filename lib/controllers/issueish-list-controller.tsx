@@ -1,5 +1,7 @@
-import { Menu, MenuItem, shell } from '@electron/remote';
+import { getCurrentWindow } from '@electron/remote';
 import { createEffect, createSignal, JSX, mergeProps, on } from 'solid-js';
+
+import { useMenuFactory } from '../atom/menu-context';
 
 import { Endpoint } from '../models/endpoint';
 import Issueish from '../models/issueish';
@@ -106,22 +108,26 @@ export default function IssueishListController(
     )
   );
 
-  const openOnGitHub = async (url: string) => await shell.openExternal(url);
+  const openOnGitHub = async (url: string) => await atom.openExternal(url);
+
+  const menuFactory = useMenuFactory();
 
   const showActionsMenu = (issueish: Issueish) => {
-    const menu = new Menu();
+    const menu = menuFactory.createMenu();
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'See reviews',
         click: () => props.onOpenReviews(issueish)
       })
     );
     menu.append(
-      new MenuItem({
+      menuFactory.createMenuItem({
         label: 'Open on GitHub',
         click: () => openOnGitHub(issueish.getGitHubURL())
       })
     );
+
+    menu.popup({ window: getCurrentWindow() });
   };
 
   return (

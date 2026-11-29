@@ -6,7 +6,7 @@ var path = require('path');
 var index$2 = require('../../index3.js');
 var lib_controllers_multiFilePatchController = require('../../lib/controllers/multi-file-patch-controller.js');
 var lib_items_changedFileItem = require('../../lib/items/changed-file-item.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_builder_patch = require('../builder/patch.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
@@ -97,6 +97,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original called the MultiFilePatchView's props directly
 // (`wrapper.find('MultiFilePatchView').prop('toggleRows')()`). These drive

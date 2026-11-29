@@ -26,6 +26,31 @@ import Repository, {
 } from '../lib/models/repository';
 
 import { wait } from './utils';
+import { shell as remoteShell } from '@electron/remote';
+import { shell as electronShell } from 'electron';
+
+// SPECS MUST NOT OPEN THE BROWSER
+// ===============================
+// The package opens URLs with `atom.openExternal`. A spec that reaches it
+// without spying on it would open a real browser tab, so replace it (and
+// Electron's own `shell.openExternal`, in case anything calls that) for the
+// whole run: an unspied call rejects with an error naming the URL. Specs that
+// expect a URL to open spy on `atom.openExternal` (`spyOn` wraps this
+// replacement).
+for (let [name, target] of [
+  ['atom', atom],
+  ["electron's shell", electronShell],
+  ["@electron/remote's shell", remoteShell]
+] as const) {
+  Object.defineProperty(target, 'openExternal', {
+    configurable: true,
+    writable: true,
+    value: (url: string) =>
+      Promise.reject(
+        new Error(`A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`)
+      )
+  });
+}
 
 afterEach(() => {
   // Don't let deprecations result in spec failures.

@@ -1,6 +1,6 @@
 export type HistorySnapshot = {
-    beforeSha: string;
-    afterSha: string;
+    beforeSha: string | null;
+    afterSha: string | null;
     filePath?: string;
 };
 export type HistorySnapshotWithFilePath = HistorySnapshot & {

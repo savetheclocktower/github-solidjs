@@ -4,7 +4,7 @@ var index = require('../../index3.js');
 var lib_controllers_recentCommitsController = require('../../lib/controllers/recent-commits-controller.js');
 var lib_focusableGroup = require('../../lib/focusable-group.js');
 var lib_items_commitDetailItem = require('../../lib/items/commit-detail-item.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_views_recentCommitsView = require('../../lib/views/recent-commits-view.js');
 var spec_builder_commit = require('../builder/commit.js');
 var spec_helpers = require('../helpers.js');
@@ -88,6 +88,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 // Port changes: the controller's state is read from the rendered list (the

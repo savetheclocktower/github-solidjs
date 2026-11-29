@@ -30,7 +30,7 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
+require('../../package-config.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -58,7 +58,6 @@ require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/queries/keys.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/items/issueish-detail-item.js');
 require('../../lib/views/time-ago.js');
 require('../../moment.js');
@@ -109,6 +108,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>`),

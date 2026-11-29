@@ -1,4 +1,3 @@
-// @ts-ignore
 import remote from '@electron/remote';
 import { TextEditor } from 'atom';
 import { createSignal, mergeProps, Show } from 'solid-js';

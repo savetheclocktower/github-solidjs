@@ -2,7 +2,7 @@
 
 var lib_items_commitPreviewItem = require('../../lib/items/commit-preview-item.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_items_sharedPaneItemBehavior = require('./shared-pane-item-behavior.js');
 var spec_items_workdirRepositoryHelper = require('./workdir-repository-helper.js');
@@ -82,6 +82,7 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 require('../../lib/hooks/use-workdir-repository.js');
 require('../../lib/hooks/use-model-value.js');
 require('../render.js');

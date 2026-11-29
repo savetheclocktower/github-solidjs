@@ -9,7 +9,6 @@ var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 var lib_views_queryErrorView = require('../views/query-error-view.js');
-require('electron');
 require('../controllers/issueish-searches-controller.js');
 require('../../web.js');
 require('../atom-environment.js');
@@ -17,6 +16,7 @@ require('../models/search.js');
 require('./current-pull-request-container.js');
 require('../controllers/issueish-list-controller.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -34,7 +34,7 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -70,7 +70,7 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('../views/offline-view.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[RemoteContainer]', {
   enabled: DEBUG
 });

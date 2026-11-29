@@ -4,7 +4,6 @@ import pProps from 'p-props';
 import {
   Accessor,
   createMemo,
-  createResource,
   Match,
   Show,
   Switch
@@ -32,6 +31,7 @@ import {
   useGithubClientWithToken
 } from '../hooks/use-github-client';
 import { useGithubLogin } from '../hooks/use-github-login';
+import { useModelResource } from '../hooks/use-model-value';
 import { OpenFilesTabEvent, SubTab } from '../items/issueish-detail-item';
 import { KEYS } from '../queries/keys';
 import { INSUFFICIENT, UNAUTHENTICATED } from '../shared/keytar-strategy';
@@ -222,8 +222,10 @@ export default function IssueishDetailContainer(
     return result;
   };
   // Keyed on the repository too, since switching issueishes can change it.
-  const [repoData, { refetch: refetchRepoData }] = createResource(
-    () => tokenIsValid() && props.repository,
+  // Reloaded whenever the repository updates (e.g., after checking out the
+  // pull request), as the original's `ObserveModel` did.
+  const [repoData, { refetch: refetchRepoData }] = useModelResource(
+    () => (tokenIsValid() ? props.repository : null),
     fetchRepoData
   );
 

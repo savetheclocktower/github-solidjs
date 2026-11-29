@@ -2,6 +2,8 @@ import { For, Match, onMount, Switch } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
+import { QueryError } from './query-error-view';
+
 interface QueryErrorMessageProps {
   body: string;
   icon: string;
@@ -17,12 +19,8 @@ function QueryErrorMessage(props: QueryErrorMessageProps) {
 }
 
 interface QueryErrorTileProps {
-  error: {
-    response?: { status: number };
-    responseText?: string;
-    network?: boolean;
-    errors?: Array<{ message: string }>;
-  };
+  /** Usually a `QueryError`; anything else shows its `toString()`. */
+  error: unknown;
 }
 
 export default function QueryErrorTile(props: QueryErrorTileProps) {
@@ -30,25 +28,34 @@ export default function QueryErrorTile(props: QueryErrorTileProps) {
     console.error('Error encountered in subquery', props.error);
   });
 
+  const queryError = () => (QueryError.is(props.error) ? props.error : null);
+
   return (
     <div class="github-QueryErrorTile">
       <div class="github-QueryErrorTile-messages">
         <Switch>
-          <Match when={!!props.error.errors}>
-            <For each={props.error.errors}>
+          <Match when={(queryError()?.graphQLErrors.length ?? 0) > 0}>
+            <For each={queryError()!.graphQLErrors}>
               {(error) => (
                 <QueryErrorMessage body={error.message} icon="alert" />
               )}
             </For>
           </Match>
-          <Match when={!!props.error.response && !!props.error.responseText}>
-            <QueryErrorMessage body={props.error.responseText!} icon="alert" />
-          </Match>
-          <Match when={!!props.error.network}>
+          <Match when={queryError()?.isOffline}>
             <QueryErrorMessage body="Offline" icon="alignment-unalign" />
           </Match>
+          <Match
+            when={
+              queryError()?.status !== undefined && queryError()?.networkError
+            }
+          >
+            <QueryErrorMessage
+              body={queryError()!.networkError!.message}
+              icon="alert"
+            />
+          </Match>
           <Match when={true}>
-            <QueryErrorMessage body={props.error.toString()} icon="alert" />
+            <QueryErrorMessage body={String(props.error)} icon="alert" />
           </Match>
         </Switch>
       </div>

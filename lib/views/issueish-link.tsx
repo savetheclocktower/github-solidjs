@@ -1,5 +1,4 @@
 // @ts-ignore
-import { shell } from 'electron';
 import { splitProps } from 'solid-js';
 import { JSX } from 'solid-js/jsx-runtime';
 import url from 'url';
@@ -56,7 +55,7 @@ function openInNewTab(
 }
 
 export async function openLinkInBrowser(uri: string) {
-  await shell.openExternal(uri);
+  await atom.openExternal(uri);
 }
 
 function getAtomUriForGithubUrl(githubUrl: string) {

@@ -1,4 +1,3 @@
-import { shell } from 'electron';
 import { For } from 'solid-js';
 
 import { useAtom } from '../atom-environment';
@@ -19,7 +18,7 @@ import IssueishDetailItem from '../items/issueish-detail-item';
 import ReviewsItem from '../items/reviews-item';
 import Console from '../utils/console';
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new Console('[IssueishSearchesController]', { enabled: DEBUG });
 
 interface IssueishSearchesControllerProps {
@@ -62,7 +61,7 @@ export default function IssueishSearchesController(
 
   const onOpenSearch = async (search: Search) => {
     let searchUrl = search.getWebURL(props.remote);
-    await shell.openExternal(searchUrl);
+    await atom.openExternal(searchUrl);
   };
 
   const onOpenIssueish = (issueish: Issueish) => {

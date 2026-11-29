@@ -5,7 +5,7 @@ var lib_items_reviewsItemView = require('../../lib/items/reviews-item-view.js');
 var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var lib_models_githubLoginModel = require('../../lib/models/github-login-model.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_shared_keytarStrategy = require('../../lib/shared/keytar-strategy.js');
 var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
@@ -124,7 +124,6 @@ require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/views/patch-preview-view.js');
 require('../../lib/atom/decoration.js');
 require('../../marker.js');
@@ -152,6 +151,7 @@ require('../../lib/models/file-system-change-observer.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 // Port changes: the item is a plain class built from its URI; its view finds

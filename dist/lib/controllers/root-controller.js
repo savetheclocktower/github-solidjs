@@ -29,17 +29,17 @@ var lib_items_issueishDetailItem = require('../items/issueish-detail-item.js');
 var lib_items_issueishDetailItemView = require('../items/issueish-detail-item-view.js');
 var lib_items_reviewsItem = require('../items/reviews-item.js');
 var lib_items_reviewsItemView = require('../items/reviews-item-view.js');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_createDialog = require('../views/create-dialog.js');
 var lib_views_gitTimingsView = require('../views/git-timings-view.js');
 var lib_views_openCommitDialog = require('../views/open-commit-dialog.js');
 var lib_views_openIssueishDialog = require('../views/open-issueish-dialog.js');
-var lib_controllers_discardActions = require('./discard-actions.js');
-var lib_controllers_tabTracker = require('./tab-tracker.js');
 var lib_controllers_dialogsController = require('./dialogs-controller.js');
+var lib_controllers_discardActions = require('./discard-actions.js');
 var lib_controllers_repositoryConflictController = require('./repository-conflict-controller.js');
 var lib_controllers_statusBarTileController = require('./status-bar-tile-controller.js');
+var lib_controllers_tabTracker = require('./tab-tracker.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -181,11 +181,11 @@ require('./github-tab-header-controller.js');
 require('../views/github-tab-header-view.js');
 require('../containers/remote-container.js');
 require('./remote-controller.js');
-require('electron');
 require('./issueish-searches-controller.js');
 require('../models/search.js');
 require('../containers/current-pull-request-container.js');
 require('./issueish-list-controller.js');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../models/build-status.js');
 require('../hooks/use-pr-checks.js');
@@ -266,7 +266,6 @@ require('../mutations/update-pr-review-comment.js');
 require('../mutations/update-pr-review-summary.js');
 require('../views/reviews-view.js');
 require('../views/actionable-review-view.js');
-require('../atom/menu-context.js');
 require('../views/patch-preview-view.js');
 require('../views/review-comment-view.js');
 require('../containers/create-dialog-container.js');
@@ -593,14 +592,10 @@ function RootController(props) {
   };
   const openTabs = async () => {
     if (props.startOpen) {
-      await Promise.all([gitTabTracker.ensureRendered()
-      // githubTabTracker.ensureRendered()
-      ]);
+      await Promise.all([gitTabTracker.ensureRendered(), githubTabTracker.ensureRendered()]);
     }
     if (props.startRevealed) {
-      const uris = [lib_items_gitTabItem.buildURI()
-      // GithubTabItem.buildURI()
-      ];
+      const uris = [lib_items_gitTabItem.buildURI(), lib_items_githubTabItem.buildURI()];
       const docks = new Set(uris.map(uri => workspace.paneContainerForURI(uri)).filter(container => lib_controllers_tabTracker.isDock(container)));
       for (const dock of docks) dock.show();
     }
@@ -621,9 +616,12 @@ function RootController(props) {
   // So we pass a function ref to a dummy element and have it trigger a signal.
   // Thus do we guarantee that the `PaneItem`s will have registered openers
   // before we try to open these tabs.
+  //
+  // Also wait for activation to decide whether to open and reveal them, which
+  // reads the package state and checks for a first run.
   solid.createEffect(() => {
-    if (!rendered()) return;
-    openTabs();
+    if (!rendered() || !props.startupDecided) return;
+    solid.untrack(openTabs);
   });
   // Keep repository state synchronized.
   const repositoryState = lib_hooks_useModelValue.useModelValue(() => props.repository, repo => repo.state, (repo, onChange) => repo.onDidChangeState(onChange));

@@ -8,7 +8,7 @@ var lib_controllers_commitController = require('../../lib/controllers/commit-con
 var lib_items_commitPreviewItem = require('../../lib/items/commit-preview-item.js');
 var lib_models_branch = require('../../lib/models/branch.js');
 var lib_models_commit = require('../../lib/models/commit.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -90,6 +90,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../utils.js');
+require('electron');
 require('../../index5.js');
 
 // Port changes: the original called the controller's methods through Enzyme

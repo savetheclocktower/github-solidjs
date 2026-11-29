@@ -9,6 +9,7 @@ var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_queries_keys = require('../queries/keys.js');
 var lib_utils_console = require('../../console.js');
 require('@electron/remote');
+require('../atom/menu-context.js');
 require('../models/issueish.js');
 require('../../moment.js');
 require('../../_commonjsHelpers.js');
@@ -38,7 +39,7 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../atom/uri-pattern.js');
-require('../package-config.js');
+require('../../package-config.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
@@ -52,7 +53,6 @@ require('child_process');
 require('../views/offline-view.js');
 require('../items/user-mention-tooltip-item.js');
 require('../views/issueish-link.js');
-require('electron');
 require('../items/issueish-detail-item.js');
 require('../views/check-suite-view.js');
 require('../views/issueish-list-view.js');
@@ -62,7 +62,7 @@ require('../views/status-donut-chart.js');
 require('../views/donut-chart.js');
 require('../views/time-ago.js');
 
-const DEBUG = true;
+const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[IssueishSearchContainer]', {
   enabled: DEBUG
 });
@@ -133,7 +133,10 @@ function IssueishSearchContainer(rawProps) {
     checkRunCount: lib_helpers.CHECK_RUN_PAGE_SIZE,
     checkRunCursor: null
   });
-  const $query = createIssueishSearchContainerQuery(variables);
+  // A null search has nothing to ask GitHub about.
+  const $query = createIssueishSearchContainerQuery(variables, () => ({
+    enabled: !props.search.isNull()
+  }));
   solid.createEffect(() => {
     CONSOLE.log('Tanstack query data is now:', $query.data);
   });
@@ -146,6 +149,15 @@ function IssueishSearchContainer(rawProps) {
   return solid.createComponent(solid.Switch, {
     get children() {
       return [solid.createComponent(solid.Match, {
+        get when() {
+          return props.search.isNull();
+        },
+        get children() {
+          return solid.createComponent(lib_controllers_issueishListController.default, solid.mergeProps({
+            isLoading: false
+          }, controllerProps));
+        }
+      }), solid.createComponent(solid.Match, {
         get when() {
           return $query.isError;
         },

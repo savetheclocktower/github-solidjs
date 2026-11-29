@@ -13,7 +13,7 @@ var lib_models_endpoint = require('../../lib/models/endpoint.js');
 var lib_models_remote = require('../../lib/models/remote.js');
 var lib_models_remoteSet = require('../../lib/models/remote-set.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../lib/package-config.js');
+var lib_packageConfig = require('../../package-config.js');
 var spec_builder_patch = require('../builder/patch.js');
 var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
@@ -106,7 +106,6 @@ require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/views/issueish-link.js');
-require('electron');
 require('../../lib/views/patch-preview-view.js');
 require('../../lib/atom/decoration.js');
 require('../../marker.js');
@@ -140,6 +139,7 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
+require('electron');
 
 // Port changes: the original found ReviewsView inside the checkout
 // controller's render prop and called its props. These render the real

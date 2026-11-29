@@ -35,7 +35,12 @@ type OcticonProps = JSX.HTMLAttributes<HTMLSpanElement> & {
  * Render an Octicon.
  */
 export default function Octicon(props: OcticonProps) {
-  let [local, others] = splitProps(props, ['icon', 'class']);
+  let [local, others] = splitProps(props, ['icon', 'class', 'onClick']);
+  // `onClick` is attached with `on:click`, not passed in the spread: Solid's
+  // runtime delegates spread event handlers to the document regardless of the
+  // build's `delegateEvents` setting, so a parent's own click handler would
+  // run first and `stopPropagation()` here would come too late.
+  const onClick = () => local.onClick as EventListener | undefined;
 
   const svgContent = () => SVG[local.icon];
 
@@ -48,10 +53,12 @@ export default function Octicon(props: OcticonProps) {
     <>
       <Show
         when={svgContent()}
-        fallback={<span {...others} class={classNames()} />}
+        fallback={
+          <span {...others} class={classNames()} on:click={onClick()} />
+        }
       >
         {(svg) => (
-          <span {...others} class={classNames()}>
+          <span {...others} class={classNames()} on:click={onClick()}>
             <svg viewBox={svg().viewBox} xmlns="http://www.w3.org/2000/svg">
               {svg().element()}
             </svg>

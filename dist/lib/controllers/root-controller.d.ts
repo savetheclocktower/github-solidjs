@@ -18,6 +18,8 @@ export interface RootControllerProps {
     switchboard: Switchboard;
     startOpen: boolean;
     startRevealed: boolean;
+    /** Whether `startOpen` and `startRevealed` are final (activation decides). */
+    startupDecided: boolean;
     currentWorkDir: string;
     contextLocked: boolean;
     changeWorkingDirectory: (workDir: string) => Promise<void>;
