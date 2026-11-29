@@ -94,7 +94,15 @@ export default {
     entryFileNames: '[name].js',
     // Disable chunk IDs; we don't need them for cache-busting and they just
     // litter up the `dist` folder with old versions.
-    chunkFileNames: '[name].js'
+    chunkFileNames: '[name].js',
+    // Always give `package.json` a chunk of its own. Otherwise Rollup moves it
+    // (and `lib/package-config`'s code with it) into a shared chunk only when
+    // a second module imports it, and every importer's `require` path flips.
+    manualChunks(id) {
+      if (id === fileURLToPath(new URL('package.json', import.meta.url))) {
+        return 'package-json';
+      }
+    }
   },
   external: [
     '@electron/remote',

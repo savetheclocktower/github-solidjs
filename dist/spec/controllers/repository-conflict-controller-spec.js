@@ -3,7 +3,7 @@
 var path = require('path');
 var lib_controllers_repositoryConflictController = require('../../lib/controllers/repository-conflict-controller.js');
 var lib_models_conflicts_resolutionProgress = require('../../lib/models/conflicts/resolution-progress.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -27,6 +27,7 @@ require('../../lib/atom/uri-pattern.js');
 require('url');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
+require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../lib/hooks/use-model-value.js');
 require('../../lib/controllers/editor-conflict-controller.js');

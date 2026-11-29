@@ -1,10 +1,11 @@
 'use strict';
 
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var lib_views_checkRunView = require('../../lib/views/check-run-view.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
+require('../../package-json.js');
 require('../../web.js');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');

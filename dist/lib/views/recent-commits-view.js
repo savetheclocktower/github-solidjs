@@ -11,7 +11,7 @@ var lib_atomEnvironment = require('../atom-environment.js');
 var lib_emoji = require('../emoji.js');
 var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_timeAgo = require('./time-ago.js');
 require('../../_commonjsHelpers.js');
 require('atom');
@@ -30,6 +30,7 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../../package-json.js');
 require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button class="btn github-RecentCommit-undoButton">Undo`),

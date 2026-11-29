@@ -10,7 +10,7 @@ In Solid, this is not an issue.
 
 ### `StubItem` does not need to exist
 
-In Solid, rendering pane items is much simpler: declare a class that implements `AbstractPaneItem` and have it render a specific component into its root element. This was another example of React required work to be deferred when it would not be necessary under a different framework.
+In Solid, rendering pane items is much simpler: declare a class that implements `AbstractPaneItem` and have it render a specific component into its root element. This was another example of how React required work to be deferred when deferral would not be necessary under a different framework.
 
 ### `ModelObserver` does not need to exist
 
@@ -24,7 +24,7 @@ Binds a piece of state to a Solid signal and schedules updates to that state via
 
 #### `useModelResource`
 
-Like `useModelValue`, but for async state retrieval in the style of `createResource`.
+Like `useModelValue`, but for async state retrieval (from a remote server or via an external command like `git status`) in the style of `createResource`.
 
 #### `useModelSubscription`
 
@@ -34,7 +34,7 @@ Like `useModelValue`, but triggers an effect rather than keeping a state.
 
 It might’ve been state-of-the-art in the middle of the last decade, but Relay mainly just imposed a lot of boilerplate.
 
-This was most evident in the accumulators for assembling all the various paginated resources associated with pull requests. We were able to replace it with a set of Solid hooks and cut down on lots of repetition in the meantime.
+This was most evident in the accumulators for assembling all the various paginated resources associated with pull requests. We were able to replace those accumulators with a set of Solid hooks and cut down on lots of repetition in the meantime.
 
 Perhaps surprisingly, we didn’t replace Relay with another monolith, but instead with three separate pieces that happen to work well together:
 

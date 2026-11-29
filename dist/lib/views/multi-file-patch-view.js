@@ -15,7 +15,7 @@ var lib_controllers_commentGutterDecorationController = require('../controllers/
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_filePatchHeaderView = require('./file-patch-header-view.js');
 var lib_views_filePatchMetaView = require('./file-patch-meta-view.js');
@@ -35,6 +35,7 @@ require('../atom/uri-pattern.js');
 require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
+require('../../package-json.js');
 require('../models/author.js');
 require('../atom-environment.js');
 require('../items/reviews-item.js');

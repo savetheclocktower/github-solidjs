@@ -2,7 +2,7 @@
 
 var lib_items_commitDetailItem = require('../../lib/items/commit-detail-item.js');
 var lib_models_workdirContextPool = require('../../lib/models/workdir-context-pool.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_items_sharedPaneItemBehavior = require('./shared-pane-item-behavior.js');
 var spec_items_workdirRepositoryHelper = require('./workdir-repository-helper.js');
@@ -11,6 +11,7 @@ require('url');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../../package-json.js');
 require('../../compare-sets.js');
 require('../../_commonjsHelpers.js');
 require('../../lib/models/workdir-context.js');

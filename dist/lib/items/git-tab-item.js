@@ -3,11 +3,12 @@
 var eventKit = require('../../event-kit.js');
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_focusableGroup = require('../focusable-group.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_commitView = require('../views/commit-view.js');
 var lib_views_recentCommitsView = require('../views/recent-commits-view.js');
 var lib_views_stagingView = require('../views/staging-view.js');
 require('../../solid.js');
+require('../../package-json.js');
 require('../../web.js');
 require('../../index2.js');
 require('../../_commonjsHelpers.js');

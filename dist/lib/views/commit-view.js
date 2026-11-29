@@ -15,7 +15,7 @@ var lib_focusableGroup = require('../focusable-group.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_views_coAuthorForm = require('./co-author-form.js');
 require('../../_commonjsHelpers.js');
 require('atom');
@@ -34,6 +34,7 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../../package-json.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<span>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<svg viewBox="0 0 12 7"xmlns=http://www.w3.org/2000/svg><title>Add or remove co-authors</title><path d="M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z">`),

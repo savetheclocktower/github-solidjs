@@ -9,7 +9,7 @@ var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_menuContext = require('../atom/menu-context.js');
 var lib_atomEnvironment = require('../atom-environment.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../_commonjsHelpers.js');
 require('../../helpers.js');
 require('../../index.js');
@@ -27,6 +27,7 @@ require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../../package-json.js');
 require('../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div><footer class=github-Review-editable-footer><button class="github-Review-editableCancelButton btn btn-sm"title="Cancel editing comment">Cancel</button><button class="github-Review-updateCommentButton btn btn-sm btn-primary"title="Update comment">Update comment`);

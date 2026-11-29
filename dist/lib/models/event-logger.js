@@ -2,7 +2,8 @@
 
 var remote = require('@electron/remote');
 var path = require('path');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
+require('../../package-json.js');
 
 let headless = null;
 class EventLogger {

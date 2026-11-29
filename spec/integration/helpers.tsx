@@ -1,9 +1,11 @@
 // Shared setup for the integration specs: the whole package, activated in
 // the spec window's own Pulsar environment.
 //
-// Port change: the original built a separate Atom environment per test. Much
-// of the package reaches the global `atom` directly, so these specs activate
-// it against the spec window's environment instead; Pulsar's spec helper
+// Port change: the original built a separate Atom environment per test, and
+// so constructed `GithubPackage` by hand (skipping its stylesheets, keymaps,
+// and menus). Much of the package reaches the global `atom` directly, so
+// these specs activate it with `atom.packages.activatePackage` against the
+// spec window's environment instead; Pulsar's spec helper
 // resets that environment (`atom.reset()`) after every spec. A "restart" is
 // simulated by serializing and deserializing the workspace, as Pulsar does.
 
@@ -14,10 +16,11 @@ import temp from 'temp';
 import GithubPackage from '../../lib/github-package';
 import GitHubLoginModel from '../../lib/models/github-login-model';
 import { PACKAGE_NAME } from '../../lib/package-config';
-import { InMemoryStrategy } from '../../lib/shared/keytar-strategy';
-import metadata from '../../package.json';
 
 import { cloneRepository } from '../helpers';
+
+// The package's root directory, from `dist/spec/integration`.
+const PACKAGE_ROOT = path.resolve(__dirname, '..', '..', '..');
 
 export interface IntegrationOptions {
   /** Fixture repositories to clone and open as project folders. */
@@ -47,6 +50,10 @@ export async function setup(options: IntegrationOptions = {}): Promise<Integrati
 
   let workspaceElement = atom.views.getView(atom.workspace);
   jasmine.attachToDOM(workspaceElement);
+  // `#jasmine-content` has no height of its own, and the workspace's flex
+  // layout gives it no intrinsic height either, so without this every editor
+  // in these specs is 0px tall.
+  workspaceElement.style.height = '600px';
   workspaceElement.focus();
 
   await options.initAtomEnv?.();
@@ -57,37 +64,37 @@ export async function setup(options: IntegrationOptions = {}): Promise<Integrati
   let configDirPath = options.configDirPath ?? temp.mkdirSync('github-config-');
   await options.initConfigDir?.(configDirPath);
 
-  let loginModel = new GitHubLoginModel(InMemoryStrategy);
-  let githubPackage = new GithubPackage({
-    workspace: atom.workspace,
-    project: atom.project,
-    commands: atom.commands,
-    notifications: atom.notifications,
-    tooltips: atom.tooltips,
-    styles: atom.styles,
-    keymaps: atom.keymaps,
-    grammars: atom.grammars,
-    config: atom.config,
-    deserializers: atom.deserializers,
-    confirm: atom.confirm.bind(atom),
-    getLoadSettings: atom.getLoadSettings.bind(atom),
-    currentWindow: atom.getCurrentWindow(),
+  // The package reads its config directory from `atom.getConfigDirPath()`.
+  // (A "restart" calls `setup` twice in one spec, so the spy may exist.)
+  let getConfigDirPath = atom.getConfigDirPath as unknown as jasmine.Spy;
+  if ((jasmine as unknown as { isSpy(f: unknown): boolean }).isSpy(getConfigDirPath)) {
+    getConfigDirPath.andReturn(configDirPath);
+  } else {
+    spyOn(atom, 'getConfigDirPath').andReturn(configDirPath);
+  }
+
+  // Activate the package the way Pulsar does, so its stylesheets, keymaps,
+  // menus, and deserializers load too. Pulsar passes the stored package state
+  // to `activate()`. Tokens stay out of the system keychain because
+  // `createStrategy()` skips keychain strategies in spec mode.
+  // (`setPackageState` is missing from `@types/atom`.)
+  let packages = atom.packages as unknown as { setPackageState(name: string, state: object): void };
+  packages.setPackageState(PACKAGE_NAME, options.state ?? {});
+  let pulsarPackage = await atom.packages.activatePackage(PACKAGE_ROOT);
+  let githubPackage = (pulsarPackage as unknown as { mainModule: GithubPackage }).mainModule;
+
+  return {
+    githubPackage,
+    loginModel: githubPackage.loginModel!, // Always set by the constructor.
+    projectDirs,
     configDirPath,
-    loginModel
-  });
-
-  // As Pulsar would from package.json, but bound to this package instance.
-  let disposables = Object.entries(metadata.deserializers as Record<string, string>).map(([name, method]) => {
-    let deserialize = (githubPackage as unknown as Record<string, (...args: unknown[]) => unknown>)[method];
-    return atom.deserializers.add({ name, deserialize: deserialize.bind(githubPackage) as never });
-  });
-
-  await githubPackage.activate(options.state ?? {});
-  return { githubPackage, loginModel, projectDirs, configDirPath, workspaceElement, disposables };
+    workspaceElement,
+    disposables: []
+  };
 }
 
 export async function teardown(context: IntegrationContext) {
-  await context.githubPackage.deactivate();
+  await atom.packages.deactivatePackage(PACKAGE_NAME, true);
   for (let d of context.disposables) d.dispose();
 }
 

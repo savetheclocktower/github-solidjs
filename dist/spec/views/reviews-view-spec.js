@@ -7,7 +7,7 @@ var lib_controllers_prCheckoutController = require('../../lib/controllers/pr-che
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_helpers = require('../../helpers.js');
 var lib_models_enableableOperation = require('../../lib/models/enableable-operation.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var lib_views_reviewsView = require('../../lib/views/reviews-view.js');
 var spec_builder_patch = require('../builder/patch.js');
 var spec_githubFakes = require('../github-fakes.js');
@@ -42,6 +42,7 @@ require('../../lib/atom/uri-pattern.js');
 require('url');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
+require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');

@@ -2,13 +2,14 @@
 
 var index = require('../index.js');
 var path = require('path');
-var lib_packageConfig = require('../package-config.js');
+var lib_packageConfig = require('./package-config.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('../package-json.js');
 
 function _interopNamespaceDefault(e) {
     var n = Object.create(null);

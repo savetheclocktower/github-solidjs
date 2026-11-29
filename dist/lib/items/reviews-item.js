@@ -3,9 +3,10 @@
 var solid = require('../../solid.js');
 var lib_atom_basePaneItem = require('../atom/base-pane-item.js');
 var lib_atom_uriPattern = require('../atom/uri-pattern.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 require('../../event-kit.js');
 require('url');
+require('../../package-json.js');
 
 const URI_PATTERN = new lib_atom_uriPattern.default('atomx-github-solidjs://reviews/{host}/{owner}/{repo}/{number}?workdir={workdir}');
 const param = value => [value ?? ''].flat().join('');

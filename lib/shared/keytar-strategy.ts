@@ -278,6 +278,13 @@ export async function createStrategy() {
 
   for (let i = 0; i < strategies.length; i++) {
     const strat = strategies[i];
+    // Specs must never read or write the real system keychain.
+    if (
+      atom.inSpecMode() &&
+      (strat === KeytarStrategy || strat === SecurityBinaryStrategy)
+    ) {
+      continue;
+    }
     const isValid = await strat.isValid();
     if (isValid) {
       ValidStrategy = strat;

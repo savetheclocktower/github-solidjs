@@ -18,7 +18,7 @@ var lib_helpers = require('../../helpers.js');
 var lib_hooks_useConfig = require('../hooks/use-config.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
 var lib_items_gitTabItemContext = require('../items/git-tab-item-context.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../package-config.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_filePatchListItemView = require('./file-patch-list-item-view.js');
 var lib_views_mergeConflictListItemView = require('./merge-conflict-list-item-view.js');
@@ -38,6 +38,7 @@ require('../atom/uri-pattern.js');
 require('url');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
+require('../../package-json.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-StagingView-group-truncatedMsg>List truncated to the first 1000 items`),
   _tmpl$2 = /*#__PURE__*/web.template(`<button class="github-StagingView-headerButton github-StagingView-headerButton--iconOnly icon icon-ellipses">`),

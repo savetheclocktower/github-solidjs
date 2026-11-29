@@ -7,7 +7,7 @@ require('os');
 require('path');
 require('./items/changed-file-item.js');
 require('./models/author.js');
-require('../package-config.js');
+require('./package-config.js');
 require('../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -20,6 +20,7 @@ require('url');
 require('./items/file-patch-pane-item.js');
 require('./atom/base-pane-item.js');
 require('../event-kit.js');
+require('../package-json.js');
 
 
 

@@ -8,7 +8,7 @@ var lib_controllers_commitController = require('../../lib/controllers/commit-con
 var lib_items_commitPreviewItem = require('../../lib/items/commit-preview-item.js');
 var lib_models_branch = require('../../lib/models/branch.js');
 var lib_models_commit = require('../../lib/models/commit.js');
-var lib_packageConfig = require('../../package-config.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -34,6 +34,7 @@ require('url');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
+require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/ui/select.js');

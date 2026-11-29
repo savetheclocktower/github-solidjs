@@ -12,7 +12,7 @@ var require$$3 = require('events');
 require('util');
 var lib_items_changedFileItem = require('./lib/items/changed-file-item.js');
 var lib_models_author = require('./lib/models/author.js');
-var lib_packageConfig = require('./package-config.js');
+var lib_packageConfig = require('./lib/package-config.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);
