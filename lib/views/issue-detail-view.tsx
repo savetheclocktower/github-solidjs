@@ -1,12 +1,15 @@
 import cx from 'classnames';
-import { onCleanup } from 'solid-js';
+import { onCleanup, Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 
 import EmojiReactionsController, {
   EMOJI_REACTIONS_CONTROLLER_REACTABLE
 } from '../controllers/emoji-reactions-controller';
-import { ISSUE_TIMELINE_CONTROLLER_ISSUE } from '../controllers/issue-timeline-controller';
+import {
+  ISSUE_TIMELINE_CONTROLLER_ISSUE,
+  useIssueTimeline
+} from '../controllers/issue-timeline-controller';
 
 import { FragmentOf, graphql, readFragment } from '../graphql/index';
 import { GHOST_USER } from '../helpers';
@@ -14,6 +17,7 @@ import PeriodicRefresher from '../periodic-refresher';
 
 import { GithubDotcomMarkdown } from './github-dotcom-markdown';
 import IssueishBadge from './issueish-badge';
+import IssueishTimelineView from './issueish-timeline-view';
 import { useReportQueryError } from './query-error-view';
 
 export const ISSUE_DETAIL_VIEW_REPOSITORY = graphql(`
@@ -92,6 +96,8 @@ export default function IssueDetailView(props: IssueDetailViewProps) {
   });
   onCleanup(() => refresher.destroy());
 
+  const timeline = useIssueTimeline(() => issue().url);
+
   const handleRefreshClick = (event: MouseEvent) => {
     event.preventDefault();
     refresher.refreshNow(true);
@@ -148,12 +154,16 @@ export default function IssueDetailView(props: IssueDetailViewProps) {
             switchToIssueish={props.switchToIssueish}
           />
           <EmojiReactionsController reactable={issue()} />
-          {/* TODO: `IssueTimelineController` (fragment only so far; the PR
-              view's timeline is also pending):
-              <IssueTimelineController
-                issue={issue()}
-                switchToIssueish={props.switchToIssueish}
-              /> */}
+          <Show when={timeline.isLoaded()}>
+            <IssueishTimelineView
+              edges={timeline.edges()}
+              issueish={null}
+              hasMore={timeline.hasMore()}
+              isLoadingMore={timeline.isLoadingMore()}
+              loadMore={timeline.loadMore}
+              switchToIssueish={props.switchToIssueish}
+            />
+          </Show>
         </div>
 
         <footer class="github-IssueishDetailView-footer">

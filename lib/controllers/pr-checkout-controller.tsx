@@ -63,23 +63,8 @@ export const CHECKOUT_STATES: Record<
 };
 
 interface PullRequestCheckoutControllerProps {
-  repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
-  // repository: {
-  //   name: string;
-  //   owner: { login: string };
-  // };
   pullRequest: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_PULL_REQUEST>;
-  // pullRequest: IssueishDetailContainerQueryResult['repository']['issueish'];
-  // {
-  //   number: number;
-  //   headRefName: string;
-  //   headRepository: {
-  //     name: string;
-  //     url: string;
-  //     sshUrl: string;
-  //     owner: { login: string };
-  //   };
-  // };
+  repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
 
   // Repository model and attributes
   localRepository: Repository;

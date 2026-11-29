@@ -52,8 +52,8 @@ declare class CheckoutState {
 }
 export declare const CHECKOUT_STATES: Record<Uppercase<CheckoutStateName>, CheckoutState>;
 interface PullRequestCheckoutControllerProps {
-    repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
     pullRequest: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_PULL_REQUEST>;
+    repository: FragmentOf<typeof PR_CHECKOUT_CONTROLLER_REPOSITORY>;
     localRepository: Repository;
     isAbsent: boolean;
     isLoading: boolean;

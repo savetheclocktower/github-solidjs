@@ -26,6 +26,9 @@ function removeStaleOutputs({ dryRun = false } = {}) {
         });
       for (let file of walk(outDir)) {
         if (!/\.(js|d\.ts|map)$/.test(file) || produced.has(file)) continue;
+        // Keep the output of any source that still exists, in case this build
+        // didn't know about it (e.g., a watcher started before it was added).
+        if (hasSource(path.relative(outDir, file))) continue;
         if (dryRun) {
           this.warn(
             `would remove stale output: ${path.relative(outDir, file)}`
@@ -38,37 +41,53 @@ function removeStaleOutputs({ dryRun = false } = {}) {
   };
 }
 
-let specObject = Object.fromEntries(
-  globSync('spec/**/*.{ts,tsx}', { ignore: 'spec/**/*.d.ts' }).map((file) => {
-    // This removes `src/` as well as the file extension from each
-    // file, so e.g. src/nested/foo.js becomes nested/foo
-    // file,
-    let name = file.slice(0, file.length - path.extname(file).length);
-    // This expands the relative paths to absolute paths, so e.g.
-    // src/nested/foo becomes /project/src/nested/foo.js
-    let filePath = fileURLToPath(new URL(file, import.meta.url));
+/**
+ * Every source file in `lib/` and `spec/`, as Rollup inputs: each name (the
+ * path without its extension, e.g. `lib/foo/bar`) maps to its absolute path.
+ */
+function collectInputs() {
+  return Object.fromEntries(
+    ['lib', 'spec'].flatMap((dir) =>
+      globSync(`${dir}/**/*.{ts,tsx}`, { ignore: `${dir}/**/*.d.ts` }).map(
+        (file) => [
+          file.slice(0, file.length - path.extname(file).length),
+          fileURLToPath(new URL(file, import.meta.url))
+        ]
+      )
+    )
+  );
+}
 
-    return [name, filePath];
-  })
-);
+/**
+ * Whether a file in `dist/` (given relative to it, like `lib/foo/bar.js` or
+ * `lib/foo/bar.d.ts`) is built from a source file that still exists.
+ */
+function hasSource(outputPath) {
+  let name = outputPath.replace(/(\.d\.ts|\.js)(\.map)?$/, '');
+  if (!/^(lib|spec)\//.test(name)) return false;
+  return ['.ts', '.tsx'].some((ext) =>
+    fs.existsSync(fileURLToPath(new URL(name + ext, import.meta.url)))
+  );
+}
 
-let libObject = Object.fromEntries(
-  globSync('lib/**/*.{ts,tsx}', { ignore: 'lib/**/*.d.ts' }).map((file) => {
-    // The name of the input; `lib/foo/bar.js` becomes `lib/foo/bar`.
-    let name = file.slice(0, file.length - path.extname(file).length);
-
-    // The absolute path of the input; `lib/foo/bar.js becomes
-    // `/full/path/to/lib/foo/bar.js`.
-    let filePath = fileURLToPath(new URL(file, import.meta.url));
-    return [name, filePath];
-  })
-);
+// The input list is read once, when this config loads, and `rollup -w` never
+// reloads it. So at the start of every build (including each watch rebuild),
+// look for source files added since, and build them too. (A new file is
+// picked up at the next rebuild; creating it doesn't trigger one by itself.)
+function discoverNewInputs() {
+  return {
+    name: 'discover-new-inputs',
+    buildStart(options) {
+      let known = new Set(Object.values(options.input));
+      for (let [name, id] of Object.entries(collectInputs())) {
+        if (!known.has(id)) this.emitFile({ type: 'chunk', id, name });
+      }
+    }
+  };
+}
 
 export default {
-  input: {
-    ...libObject,
-    ...specObject
-  },
+  input: collectInputs(),
   output: {
     dir: 'dist',
     format: 'cjs',
@@ -126,6 +145,7 @@ export default {
       presets: [['solid', { delegateEvents: false }]]
     }),
 
+    discoverNewInputs(),
     removeStaleOutputs()
   ]
 };

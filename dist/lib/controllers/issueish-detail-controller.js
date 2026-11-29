@@ -51,6 +51,7 @@ require('../atom/tooltip.js');
 require('./reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('./issue-timeline-controller.js');
+require('../queries/keys.js');
 require('../views/timeline-items/cross-referenced-events-view.js');
 require('../views/time-ago.js');
 require('../../moment.js');
@@ -63,11 +64,9 @@ require('../views/github-dotcom-markdown.js');
 require('../atom/commands.js');
 require('../items/issueish-tooltip-item.js');
 require('../containers/issueish-tooltip-container.js');
-require('../queries/keys.js');
 require('../items/user-mention-tooltip-item.js');
 require('../periodic-refresher.js');
-require('../../tabs.js');
-require('./pr-timeline-controller.js');
+require('../views/issueish-timeline-view.js');
 require('../views/timeline-items/commit-comment-thread-view.js');
 require('../views/timeline-items/commit-comment-view.js');
 require('../views/timeline-items/commits-view.js');
@@ -76,6 +75,8 @@ require('../views/timeline-items/head-ref-force-pushed-event-view.js');
 require('../views/timeline-items/merged-event-view.js');
 require('../views/timeline-items/pull-request-review-view.js');
 require('../models/review-state.js');
+require('../../tabs.js');
+require('./pr-timeline-controller.js');
 require('../containers/pr-changed-files-container.js');
 require('./multi-file-patch-controller.js');
 require('../../git-shell-out-strategy.js');
@@ -122,7 +123,6 @@ require('../views/loading-view.js');
 require('../containers/pr-patch-container.js');
 require('../models/patch/filter.js');
 require('../views/checkout-button.js');
-require('../views/issueish-timeline-view.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
 require('../emoji.js');
@@ -141,8 +141,6 @@ require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div>Issue/PR #<!> not found`);
-// const DEBUG = true;
-// const CONSOLE = new Console('[IssueishDetailController]', { enabled: DEBUG });
 const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = lib_graphql_index.graphql(`
     fragment issueishDetailController_repository on Repository {
       ...issueDetailView_repository
@@ -228,29 +226,6 @@ function IssueishDetailController(props) {
     let frag = fragment();
     return frag.issueish?.__typename === 'Issue' ? null : frag.issueish;
   };
-  // let fragment = readFragment(
-  //   ISSUEISH_DETAIL_CONTROLLER_REPOSITORY,
-  //   props.repository
-  // );
-  // let prCheckoutControllerPullRequestFragment = () => {
-  //   if (!props.repository) return null;
-  //   let candidateFragment = readFragment(
-  //     PR_CHECKOUT_CONTROLLER_PULL_REQUEST,
-  //     fragment().issueish
-  //   );
-  //   if (!candidateFragment) return null;
-  //   if (candidateFragment.__typename === 'Issue') {
-  //     return null;
-  //   }
-  //   return candidateFragment;
-  // };
-  // ...
-  // {
-  /* <Show when={narrow(result, v => 'msg' in v)}>{success =>
-    <ShowSuccess success={success()} />
-  }</Show> */
-  // }
-  // ...
   solid.createEffect(() => {
     const repo = fragment();
     const issueish = repo?.issueish;

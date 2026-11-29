@@ -286,7 +286,7 @@ function ReviewsView(props) {
     }
   };
   const [refRoot, setRefRoot] = solid.createSignal();
-  const refreshButtonClassNames = () => index.cx('github-Reviews-headerButton github-Reviews-clickable icon icon-repo-sync', {
+  const refreshButtonClassNames = () => index.cx('github-Reviews-headerButton github-Reviews-headerButton--refresh github-Reviews-clickable icon icon-repo-sync', {
     refreshing: isRefreshing()
   });
   const renderThread = ({

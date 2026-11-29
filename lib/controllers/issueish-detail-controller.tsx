@@ -29,9 +29,6 @@ import PullRequestCheckoutController, {
   PR_CHECKOUT_CONTROLLER_REPOSITORY
 } from './pr-checkout-controller';
 
-// const DEBUG = true;
-// const CONSOLE = new Console('[IssueishDetailController]', { enabled: DEBUG });
-
 export const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = graphql(
   `
     fragment issueishDetailController_repository on Repository {
@@ -86,18 +83,6 @@ export const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY = graphql(
 );
 
 export interface IssueishDetailControllerProps {
-  // repository: GithubRepository & {
-  //   // name: string;
-  //   // owner: { login: string };
-  //   issueish: IssueOrPullRequest;
-  //   issue?: Issue;
-  //   pullRequest?: PullRequest & {
-  //     recentCommits: PullRequest['commits'];
-  //     countedCommits: undefined;
-  //   };
-  // };
-
-  // repository: IssueishDetailContainerQueryResult['repository'];
   repository: FragmentOf<typeof ISSUEISH_DETAIL_CONTROLLER_REPOSITORY>;
 
   // Local Repository model properties
@@ -189,31 +174,6 @@ export default function IssueishDetailController(
     return frag.issueish?.__typename === 'Issue' ? null : frag.issueish;
   };
 
-  // let fragment = readFragment(
-  //   ISSUEISH_DETAIL_CONTROLLER_REPOSITORY,
-  //   props.repository
-  // );
-
-  // let prCheckoutControllerPullRequestFragment = () => {
-  //   if (!props.repository) return null;
-  //   let candidateFragment = readFragment(
-  //     PR_CHECKOUT_CONTROLLER_PULL_REQUEST,
-  //     fragment().issueish
-  //   );
-  //   if (!candidateFragment) return null;
-  //   if (candidateFragment.__typename === 'Issue') {
-  //     return null;
-  //   }
-  //   return candidateFragment;
-  // };
-  // ...
-  // {
-  /* <Show when={narrow(result, v => 'msg' in v)}>{success =>
-    <ShowSuccess success={success()} />
-  }</Show> */
-  // }
-  // ...
-
   createEffect(() => {
     const repo = fragment();
     const issueish = repo?.issueish;
@@ -226,9 +186,11 @@ export default function IssueishDetailController(
 
   return (
     <Switch>
+      {/* No issue or PR. */}
       <Match when={!fragment() || (!issue() && !pullRequest())}>
         <div>Issue/PR #{props.issueishNumber} not found</div>
       </Match>
+      {/* Issue. */}
       <Match when={issue()}>
         {(issueish) => (
           <IssueDetailView
@@ -240,6 +202,7 @@ export default function IssueishDetailController(
           />
         )}
       </Match>
+      {/* PR. */}
       <Match when={prCheckoutPullRequest() && pullRequest()}>
         {(pr) => (
           <>

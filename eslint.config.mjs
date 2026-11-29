@@ -13,6 +13,24 @@ export default tseslint.config(
   solid,
 
   {
+    // Build tooling runs in Node, so `no-undef` (still on for plain JS, unlike
+    // TypeScript) should know Node's globals. A short list instead of the
+    // `globals` package; add to it as these files need more.
+    files: ['eslint.config.mjs', 'rollup.config.mjs'],
+    languageOptions: {
+      globals: {
+        Buffer: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly',
+        clearTimeout: 'readonly',
+        console: 'readonly',
+        process: 'readonly',
+        setTimeout: 'readonly'
+      }
+    }
+  },
+
+  {
     files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: {
       'simple-import-sort': simpleImportSort,

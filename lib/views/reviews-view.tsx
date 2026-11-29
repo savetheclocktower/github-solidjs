@@ -125,7 +125,6 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
   const [isRefreshing, setIsRefreshing] = createSignal<boolean>(false);
 
-
   // `!= null`: the controller passes `undefined` when nothing is posting.
   let isPosting = () => props.postingToThreadID != null;
 
@@ -299,7 +298,7 @@ export default function ReviewsView(props: ReviewsViewProps) {
 
   const refreshButtonClassNames = () =>
     cx(
-      'github-Reviews-headerButton github-Reviews-clickable icon icon-repo-sync',
+      'github-Reviews-headerButton github-Reviews-headerButton--refresh github-Reviews-clickable icon icon-repo-sync',
       { refreshing: isRefreshing() }
     );
 

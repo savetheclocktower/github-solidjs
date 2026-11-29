@@ -50,6 +50,7 @@ require('../../lib/atom/tooltip.js');
 require('../../lib/controllers/reaction-picker-controller.js');
 require('../../lib/views/reaction-picker-view.js');
 require('../../lib/controllers/issue-timeline-controller.js');
+require('../../lib/queries/keys.js');
 require('../../lib/views/timeline-items/cross-referenced-events-view.js');
 require('../../lib/views/time-ago.js');
 require('../../moment.js');
@@ -62,8 +63,16 @@ require('../../lib/views/github-dotcom-markdown.js');
 require('../../lib/atom/commands.js');
 require('../../lib/items/issueish-tooltip-item.js');
 require('../../lib/containers/issueish-tooltip-container.js');
-require('../../lib/queries/keys.js');
 require('../../lib/items/user-mention-tooltip-item.js');
+require('../../lib/views/issueish-timeline-view.js');
+require('../../lib/views/timeline-items/commit-comment-thread-view.js');
+require('../../lib/views/timeline-items/commit-comment-view.js');
+require('../../lib/views/timeline-items/commits-view.js');
+require('../../lib/views/timeline-items/commit-view.js');
+require('../../lib/views/timeline-items/head-ref-force-pushed-event-view.js');
+require('../../lib/views/timeline-items/merged-event-view.js');
+require('../../lib/views/timeline-items/pull-request-review-view.js');
+require('../../lib/models/review-state.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
@@ -117,12 +126,14 @@ require('electron');
 // Port changes: `isRefreshing` is a prop (the controller owns it) and
 // `refresh` returns a promise instead of taking Relay's callback. Auto-refresh
 // is off until timeline pagination exists (see the view), so the 5-minute
-// interval is configured but not started. The timeline itself is deferred.
+// interval is configured but not started (the original didn't start it
+// either). The timeline loads through its own paged query, faked here.
 // Dropped: "records an event" when clicking the link (telemetry removed).
 describe('IssueDetailView', () => {
+  let github;
   beforeEach(() => {
     jasmine.useRealClock();
-    spec_githubFakes.fakeGithub();
+    github = spec_githubFakes.fakeGithub();
   });
   let repository = (overrides = {}) => ({
     __typename: 'Repository',
@@ -285,5 +296,61 @@ describe('IssueDetailView', () => {
     } = build();
     unmount();
     spec_helpers.assert.isTrue(destroy.wasCalled);
+  });
+  describe('the timeline', () => {
+    let comment = n => ({
+      cursor: `cursor${n}`,
+      node: {
+        __typename: 'IssueComment',
+        author: {
+          login: `commenter${n}`,
+          avatarUrl: ''
+        },
+        bodyHTML: `<p>comment ${n}</p>`,
+        createdAt: '2026-01-01T00:00:00Z',
+        url: `https://github.com/user1/repo/issues/200#issuecomment-${n}`
+      }
+    });
+    let page = (edges, endCursor) => ({
+      data: {
+        resource: {
+          __typename: 'Issue',
+          url: 'https://github.com/user1/repo/issues/200',
+          timelineItems: {
+            pageInfo: {
+              endCursor,
+              hasNextPage: endCursor !== null
+            },
+            edges
+          }
+        }
+      }
+    });
+    let bodies = container => Array.from(container.querySelectorAll('.github-PrTimeline .timeline-item')).map(el => el.textContent ?? '');
+    it("renders the issue's timeline", async () => {
+      github.handlers.issueTimelineControllerQuery = () => page([comment(1), comment(2)], null);
+      let {
+        container,
+        find
+      } = build();
+      await spec_helpers.waitForCondition(() => bodies(container).length === 2, 'the timeline');
+      spec_helpers.assert.include(bodies(container)[0], 'comment 1');
+      spec_helpers.assert.include(bodies(container)[1], 'comment 2');
+      spec_helpers.assert.strictEqual(github.requestsFor('issueTimelineControllerQuery')[0].variables.url, 'https://github.com/user1/repo/issues/200');
+      spec_helpers.assert.isNull(find('.github-PrTimeline-loadMoreButton'));
+    });
+    it('loads more of the timeline on request', async () => {
+      github.handlers.issueTimelineControllerQuery = vars => vars.timelineCursor === null ? page([comment(1)], 'cursor1') : page([comment(2)], null);
+      let {
+        container,
+        find
+      } = build();
+      await spec_helpers.waitForCondition(() => !!find('.github-PrTimeline-loadMoreButton'), 'the Load More button');
+      spec_helpers.assert.lengthOf(bodies(container), 1);
+      index.fireEvent.click(find('.github-PrTimeline-loadMoreButton'));
+      await spec_helpers.waitForCondition(() => bodies(container).length === 2, 'the second page');
+      spec_helpers.assert.strictEqual(github.requestsFor('issueTimelineControllerQuery')[1].variables.timelineCursor, 'cursor1');
+      spec_helpers.assert.isNull(find('.github-PrTimeline-loadMoreButton'));
+    });
   });
 });
