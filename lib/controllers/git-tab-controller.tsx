@@ -279,7 +279,8 @@ export default function GitTabController(props: GitTabControllerProps) {
   });
 
   const [mentionableUsers, { addUser }] = useMentionableUsers(
-    () => props.repository
+    () => props.repository,
+    () => props.loginModel
   );
 
   return (

@@ -7,8 +7,6 @@ import { ResolvedCheckSuite } from '../views/check-suite-view';
 
 type CheckConclusionState = GraphQLEnum<'CheckConclusionState'>;
 
-// import { CheckRun } from '../views/check-run-view';
-
 export interface BuildStatus {
   icon: string;
   classSuffix: string;

@@ -57,8 +57,16 @@ require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
 require('../../index4.js');
+require('../graphql/index.js');
+require('../../graphql.web.js');
 require('../hooks/use-config.js');
 require('../hooks/use-model-value.js');
+require('../../use-github-client.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('../views/offline-view.js');
 require('./commit-controller.js');
 require('../hooks/use-is-active-pane-item.js');
 require('../items/commit-preview-item.js');
@@ -276,7 +284,7 @@ function GitTabController(props) {
   });
   const [mentionableUsers, {
     addUser
-  }] = lib_hooks_useMentionableUsers.useMentionableUsers(() => props.repository);
+  }] = lib_hooks_useMentionableUsers.useMentionableUsers(() => props.repository, () => props.loginModel);
   return solid.createComponent(lib_views_gitTabView, {
     get stagingOperationInProgress() {
       return stagingOperationInProgress();
