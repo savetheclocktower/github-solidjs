@@ -1,0 +1,165 @@
+@import "variables";
+
+// Base styles for `solid-select` pickers, which render inside our `Select`
+// wrapper (`lib/atom/ui/select.tsx`, class `github-Select`). These replace
+// the library's own stylesheet (not imported: its colors are fixed for light
+// themes) with the same layout, using theme variables.
+//
+// Pickers style themselves further by passing a `class`, which lands on
+// `.solid-select-container`. Because Pulsar loads this file after (most of)
+// theirs, picker rules select `.their-class.solid-select-container …` to win.
+
+.github-Select {
+  .solid-select-container {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 5rem;
+
+    * {
+      box-sizing: border-box;
+    }
+
+    &[data-disabled="true"] {
+      pointer-events: none;
+      opacity: 0.5;
+    }
+  }
+
+  // The value (or placeholder) and the input share one grid cell, so typing
+  // replaces the shown value in place.
+  .solid-select-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    min-height: @component-line-height;
+    padding: 0 (@component-padding / 2);
+    border: 1px solid @input-border-color;
+    border-radius: @component-border-radius;
+    background-color: @input-background-color;
+
+    &:focus-within {
+      border-color: @background-color-info;
+    }
+
+    &[data-multiple="true"][data-has-value="true"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: (@component-padding / 4);
+    }
+  }
+
+  .solid-select-placeholder {
+    grid-column-start: 1;
+    grid-row-start: 1;
+    color: @text-color-subtle;
+  }
+
+  .solid-select-single-value {
+    grid-column-start: 1;
+    grid-row-start: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .solid-select-multi-value {
+    display: flex;
+    align-items: center;
+    min-width: 20px;
+    padding: 0 (@component-padding / 4);
+    border: 1px solid @base-border-color;
+    border-radius: @component-border-radius;
+    background-color: @background-color-highlight;
+
+    & > span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .solid-select-multi-value-remove {
+    padding: 0 (@component-padding / 4);
+    border: none;
+    background: none;
+    color: inherit;
+    opacity: 0.6;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  .solid-select-input {
+    grid-column-start: 1;
+    grid-row-start: 1;
+    flex: 1 1 0%;
+    min-width: 2em;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: @component-line-height;
+    caret-color: transparent;
+
+    &:read-only {
+      cursor: default;
+    }
+
+    &[data-multiple="true"],
+    &[data-is-active="true"] {
+      caret-color: currentColor;
+    }
+  }
+
+  .solid-select-list {
+    position: absolute;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    margin-top: 2px;
+    max-height: 50vh;
+    overflow-y: auto;
+    border: 1px solid @overlay-border-color;
+    border-radius: @component-border-radius;
+    background-color: @overlay-background-color;
+    box-shadow: 0 2px 4px hsla(0, 0%, 0%, 0.15);
+  }
+
+  .solid-select-option,
+  .solid-select-list-placeholder {
+    padding: (@component-padding / 2);
+    cursor: default;
+    user-select: none;
+  }
+
+  .solid-select-option {
+    &:hover {
+      background-color: @background-color-highlight;
+    }
+
+    &[data-focused="true"] {
+      background-color: @background-color-selected;
+    }
+
+    &[data-disabled="true"] {
+      pointer-events: none;
+      color: @text-color-subtle;
+    }
+
+    // The typed text, within each option.
+    mark {
+      background-color: unset;
+      color: unset;
+      text-decoration-line: underline;
+    }
+  }
+
+  .solid-select-list-placeholder {
+    color: @text-color-subtle;
+  }
+}

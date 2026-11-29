@@ -1,8 +1,5 @@
 @import "variables";
-// The original package used react-select here and imported its stylesheet. The
-// port uses @thisbeyond/solid-select, whose class names differ, so the
-// `.Select-*` rules below (and in `dialog.less`) currently match nothing.
-// TODO: Restyle the co-author and repository-owner pickers for solid-select.
+// The co-author picker is a solid-select; see `select.less` for its base styles.
 
 .github-CommitView {
   padding: @component-padding;
@@ -100,73 +97,42 @@
     background-color: @syntax-background-color;
     cursor: text;
 
-    &&, &.is-open, &.is-focused, &.is-searchable, &.is-searchable.is-open, &.is-searchable.is-focused:not(.is-open) {
-      & > .Select-control {
-        background-color: inherit;
-        border: none;
-        border-radius: 0;
-        color: inherit;
-        cursor: inherit;
-        height: @component-line-height;
-        box-shadow: none;
-      }
+    // The picker sits on the box above, so it has no frame of its own.
+    &.solid-select-container .solid-select-control {
+      min-height: @component-line-height;
+      padding: 0;
+      border: none;
+      border-radius: 0;
+      background-color: inherit;
+      color: inherit;
+      cursor: inherit;
     }
 
-    .Select-placeholder {
+    &.solid-select-container .solid-select-placeholder {
       line-height: @component-line-height;
-      padding: 0;
       color: @text-color-subtle;
     }
 
-    .Select-input {
-      line-height: @component-line-height;
-      padding: 0;
-      margin: 0;
-      height: auto;
-
-      & > input {
-        padding: 0;
-        line-height: inherit;
-      }
-    }
-
     // Token
-    .Select-value {
-      margin: 0;
+    &.solid-select-container .solid-select-multi-value {
       margin-right: .5em;
-      vertical-align: middle;
       line-height: 1.1;
       color: mix(@text-color-highlight, @text-color-info, 70%);
       border-color: fade(@background-color-info, 15%);
       background-color: fade(@background-color-info, 10%);
-
-      &-icon {
-        border-color: inherit;
-      }
     }
 
-    // Popup
-    .Select-menu-outer {
+    // Popup: opens upward, over the commit message.
+    &.solid-select-container .solid-select-list {
       top: auto;
       left: -1px;
       right: -1px;
-      width: auto;
       bottom: calc(100% ~'+' 2px);
-      border-radius: @component-border-radius;
-      border: 1px solid @overlay-border-color;
-      background-color: @overlay-background-color;
-      box-shadow: 0 2px 4px hsla(0,0%,0%,.15);
-      overflow: hidden;
+      margin-top: 0;
+      overflow-x: hidden;
     }
 
-    .Select-option {
-      display: inline-block;
-      margin: 0;
-      border-radius: 0;
-      border: 0;
-      background-color: transparent;
-      width: 100%;
-
+    &.solid-select-container .solid-select-option {
       padding: (@component-padding / 2);
       padding-right: 10px; // space for scrollbar
       border-top: 1px solid @overlay-border-color;
@@ -176,7 +142,7 @@
         border-top: none;
       }
 
-      &.is-focused {
+      &[data-focused="true"] {
         color: white;
         background-color: @background-color-info;
 

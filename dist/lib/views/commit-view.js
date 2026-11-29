@@ -40,10 +40,9 @@ var _tmpl$ = /*#__PURE__*/web.template(`<span>`),
   _tmpl$3 = /*#__PURE__*/web.template(`<svg width=16 height=16 viewBox="0 0 16 16"xmlns=http://www.w3.org/2000/svg><path fill-rule=evenodd>`),
   _tmpl$4 = /*#__PURE__*/web.template(`<svg width=16 height=16 viewBox="0 0 16 16"xmlns=http://www.w3.org/2000/svg><g fill-rule=evenodd><path></path><path fill-rule=nonzero>`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div>`),
-  _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditor-option>`),
-  _tmpl$7 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditorWrapper>`),
-  _tmpl$8 = /*#__PURE__*/web.template(`<button type=button class="btn github-CommitView-button github-CommitView-abortMerge is-secondary">Abort Merge`),
-  _tmpl$9 = /*#__PURE__*/web.template(`<div class=github-CommitView><div class=github-CommitView-buttonWrapper><button class="github-CommitView-commitPreview github-CommitView-button btn"></button></div><div><button></button><button class="github-CommitView-hardwrap hard-wrap-icons"></button><button class="github-CommitView-expandButton icon icon-screen-full"></button></div><footer class=github-CommitView-bar><button class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"></button><div>`);
+  _tmpl$6 = /*#__PURE__*/web.template(`<div class=github-CommitView-coAuthorEditorWrapper>`),
+  _tmpl$7 = /*#__PURE__*/web.template(`<button type=button class="btn github-CommitView-button github-CommitView-abortMerge is-secondary">Abort Merge`),
+  _tmpl$8 = /*#__PURE__*/web.template(`<div class=github-CommitView><div class=github-CommitView-buttonWrapper><button class="github-CommitView-commitPreview github-CommitView-button btn"></button></div><div><button></button><button class="github-CommitView-hardwrap hard-wrap-icons"></button><button class="github-CommitView-expandButton icon icon-screen-full"></button></div><footer class=github-CommitView-bar><button class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"></button><div>`);
 const TOOLTIP_DELAY = 200;
 // Focus stops within the commit view. Their order is determined by the DOM.
 const COMMIT_PREVIEW_BUTTON = 'commit-preview-button';
@@ -290,17 +289,24 @@ function CommitView(props) {
   const formatCoAuthor = (author, type) => type === 'value' ? solid.createComponent(CoAuthorValue, {
     author: author
   }) : (() => {
-    var _el$13 = _tmpl$6();
+    var _el$13 = _tmpl$5();
     web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
       fieldName: "name",
       get value() {
         return author.getFullName();
       }
     }), null);
-    web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
-      fieldName: "login",
-      get value() {
-        return author.getLogin();
+    web.insert(_el$13, solid.createComponent(solid.Show, {
+      get when() {
+        return author.hasLogin();
+      },
+      get children() {
+        return solid.createComponent(CoAuthorListItemField, {
+          fieldName: "login",
+          get value() {
+            return '@' + author.getLogin();
+          }
+        });
       }
     }), null);
     web.insert(_el$13, solid.createComponent(CoAuthorListItemField, {
@@ -309,6 +315,9 @@ function CommitView(props) {
         return author.getEmail();
       }
     }), null);
+    solid.createRenderEffect(() => web.className(_el$13, index.cx('github-CommitView-coAuthorEditor-selectListItem', {
+      'new-author': author.isNew()
+    })));
     return _el$13;
   })();
   const submitNewCoAuthor = newAuthor => {
@@ -383,7 +392,7 @@ function CommitView(props) {
   };
   const modKey = process.platform === 'darwin' ? 'Cmd' : 'Ctrl';
   return (() => {
-    var _el$14 = _tmpl$9(),
+    var _el$14 = _tmpl$8(),
       _el$15 = _el$14.firstChild,
       _el$16 = _el$15.firstChild,
       _el$17 = _el$15.nextSibling,
@@ -516,7 +525,7 @@ function CommitView(props) {
         return showCoAuthorInput();
       },
       get children() {
-        var _el$21 = _tmpl$7();
+        var _el$21 = _tmpl$6();
         var _ref$8 = lib_focusableGroup.focusStop(COAUTHOR_INPUT, {
           focus: () => refCoAuthorSelect?.focus()
         });
@@ -550,7 +559,7 @@ function CommitView(props) {
         return props.isMerging;
       },
       get children() {
-        var _el$23 = _tmpl$8();
+        var _el$23 = _tmpl$7();
         _el$23.addEventListener("click", abortMerge);
         var _ref$9 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON));
         typeof _ref$9 === "function" && web.use(_ref$9, _el$23);

@@ -376,9 +376,18 @@ export default function CommitView(props: CommitViewProps) {
     type === 'value' ? (
       <CoAuthorValue author={author} />
     ) : (
-      <div class="github-CommitView-coAuthorEditor-option">
+      <div
+        class={cx('github-CommitView-coAuthorEditor-selectListItem', {
+          'new-author': author.isNew()
+        })}
+      >
         <CoAuthorListItemField fieldName="name" value={author.getFullName()} />
-        <CoAuthorListItemField fieldName="login" value={author.getLogin()} />
+        <Show when={author.hasLogin()}>
+          <CoAuthorListItemField
+            fieldName="login"
+            value={'@' + author.getLogin()}
+          />
+        </Show>
         <CoAuthorListItemField fieldName="email" value={author.getEmail()} />
       </div>
     );
