@@ -11,7 +11,7 @@ import {
 
 import Commands, { Command } from '../atom/commands';
 
-import { eventHasElementTarget, renderMarkdown } from '../helpers';
+import { eventHasElementTarget, renderMarkdown, sanitizeHTML } from '../helpers';
 import IssueishTooltipItem from '../items/issueish-tooltip-item';
 import UserMentionTooltipItem from '../items/user-mention-tooltip-item';
 import { commandName } from '../package-config';
@@ -47,10 +47,10 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
     rawProps
   );
 
+  // Both sources are untrusted: GitHub's HTML, and Markdown that may contain
+  // raw HTML. `sanitizeHTML` handles both.
   let html = createMemo(() => {
-    return props.html !== undefined
-      ? props.html // TODO: Sanitization?
-      : renderMarkdown(props.markdown);
+    return props.html !== undefined ? props.html : renderMarkdown(props.markdown);
   });
 
   let rootClassNames = () =>
@@ -96,7 +96,7 @@ export function GithubDotcomMarkdown(rawProps: GithubDotcomMarkdownProps) {
   createEffect(() => {
     let el = root();
     if (!el) return;
-    el.innerHTML = html();
+    el.replaceChildren(sanitizeHTML(html()));
 
     let tooltipSubs = new CompositeDisposable();
 

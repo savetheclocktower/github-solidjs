@@ -73,6 +73,7 @@ exports.pluralizeWord = lib_helpers.pluralizeWord;
 exports.pushAtKey = lib_helpers.pushAtKey;
 exports.reactionTypeToEmoji = lib_helpers.reactionTypeToEmoji;
 exports.renderMarkdown = lib_helpers.renderMarkdown;
+exports.sanitizeHTML = lib_helpers.sanitizeHTML;
 exports.shortenSha = lib_helpers.shortenSha;
 exports.titleize = lib_helpers.titleize;
 exports.toGitPathSep = lib_helpers.toGitPathSep;

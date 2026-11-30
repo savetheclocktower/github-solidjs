@@ -113,7 +113,9 @@ export default {
     '@pulsar-edit/superstring',
     'what-the-diff',
     'what-the-status',
-    '@pulsar-edit/whats-my-line'
+    '@pulsar-edit/whats-my-line',
+    // Never used, but referenced. Added here to suppress warnings from Rollup.
+    '@solidjs/router'
   ],
   plugins: [
     nodeResolve({

@@ -107,7 +107,24 @@ export declare function extractCoAuthorsAndRawCommitMessage(commitMessage: strin
 };
 export declare function equalSets<T>(left: Set<T>, right: Set<T>): boolean;
 export declare function blankLabel(): string;
+/**
+ * Renders Markdown to HTML. The result is NOT sanitized: raw HTML in the
+ * Markdown passes through. Insert it only via `sanitizeHTML`.
+ */
 export declare function renderMarkdown(md: string): string;
+/**
+ * Sanitizes untrusted HTML (GitHub's rendered HTML, or rendered Markdown) for
+ * insertion into the DOM.
+ *
+ * Pulsar renders with Node integration and no context isolation, so script
+ * execution here means code execution on the user's machine. GitHub
+ * sanitizes the HTML it sends, but we don't rely on that alone.
+ *
+ * Returns a `DocumentFragment` rather than a string, so the sanitized tree is
+ * exactly what gets inserted: serializing it and parsing it again (e.g. via
+ * `innerHTML`) is what mutation XSS exploits.
+ */
+export declare function sanitizeHTML(html: string): DocumentFragment;
 export declare function pluralize(count: number, singular: string, plural: string): string;
 export declare function pluralizeWord(count: number, singular: string, plural: string): string;
 export declare function titleize(str: string): string;

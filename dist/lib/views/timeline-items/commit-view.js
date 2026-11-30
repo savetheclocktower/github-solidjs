@@ -6,9 +6,29 @@ var web = require('../../../web.js');
 var solid = require('../../../solid.js');
 var lib_atom_octicon = require('../../atom/octicon.js');
 var lib_graphql_index = require('../../graphql/index.js');
+var lib_helpers = require('../../../helpers.js');
 require('../../../index2.js');
 require('../../../_commonjsHelpers.js');
 require('../../../graphql.web.js');
+require('atom');
+require('../../../index.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../../items/changed-file-item.js');
+require('../../atom/uri-pattern.js');
+require('url');
+require('../../package-config.js');
+require('../../../package-json.js');
+require('../../items/file-patch-pane-item.js');
+require('../../atom/base-pane-item.js');
+require('../../../event-kit.js');
+require('../../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<img class=author-avatar alt="committer's avatar">`),
   _tmpl$2 = /*#__PURE__*/web.template(`<button class=open-commit-detail-button>`),
@@ -50,6 +70,7 @@ function authoredByCommitter(commit) {
 function CommitView(props) {
   const author = () => props.commit.author;
   const committer = () => props.commit.committer;
+  const headline = () => Array.from(lib_helpers.sanitizeHTML(props.commit.messageHeadlineHTML).childNodes);
   return (() => {
     var _el$ = _tmpl$3(),
       _el$2 = _el$.firstChild,
@@ -86,16 +107,8 @@ function CommitView(props) {
       get fallback() {
         return (() => {
           var _el$8 = _tmpl$4();
-          solid.createRenderEffect(_p$ => {
-            var _v$8 = props.commit.message,
-              _v$9 = props.commit.messageHeadlineHTML;
-            _v$8 !== _p$.e && web.setAttribute(_el$8, "title", _p$.e = _v$8);
-            _v$9 !== _p$.t && (_el$8.innerHTML = _p$.t = _v$9);
-            return _p$;
-          }, {
-            e: undefined,
-            t: undefined
-          });
+          web.insert(_el$8, headline);
+          solid.createRenderEffect(() => web.setAttribute(_el$8, "title", props.commit.message));
           return _el$8;
         })();
       },
@@ -104,27 +117,19 @@ function CommitView(props) {
         _el$6.addEventListener("click", () => props.openCommit({
           sha: props.commit.sha
         }));
-        solid.createRenderEffect(_p$ => {
-          var _v$3 = props.commit.message,
-            _v$4 = props.commit.messageHeadlineHTML;
-          _v$3 !== _p$.e && web.setAttribute(_el$6, "title", _p$.e = _v$3);
-          _v$4 !== _p$.t && (_el$6.innerHTML = _p$.t = _v$4);
-          return _p$;
-        }, {
-          e: undefined,
-          t: undefined
-        });
+        web.insert(_el$6, headline);
+        solid.createRenderEffect(() => web.setAttribute(_el$6, "title", props.commit.message));
         return _el$6;
       }
     }));
     web.insert(_el$7, () => props.commit.sha.slice(0, 8));
     solid.createRenderEffect(_p$ => {
-      var _v$5 = author()?.avatarUrl,
-        _v$6 = author()?.user?.login ?? author()?.name ?? '',
-        _v$7 = props.commit.commitUrl;
-      _v$5 !== _p$.e && web.setAttribute(_el$3, "src", _p$.e = _v$5);
-      _v$6 !== _p$.t && web.setAttribute(_el$3, "title", _p$.t = _v$6);
-      _v$7 !== _p$.a && web.setAttribute(_el$7, "href", _p$.a = _v$7);
+      var _v$3 = author()?.avatarUrl,
+        _v$4 = author()?.user?.login ?? author()?.name ?? '',
+        _v$5 = props.commit.commitUrl;
+      _v$3 !== _p$.e && web.setAttribute(_el$3, "src", _p$.e = _v$3);
+      _v$4 !== _p$.t && web.setAttribute(_el$3, "title", _p$.t = _v$4);
+      _v$5 !== _p$.a && web.setAttribute(_el$7, "href", _p$.a = _v$5);
       return _p$;
     }, {
       e: undefined,

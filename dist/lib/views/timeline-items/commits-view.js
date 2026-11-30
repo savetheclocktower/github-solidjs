@@ -10,6 +10,26 @@ var lib_views_timelineItems_commitView = require('./commit-view.js');
 require('../../../index2.js');
 require('../../../_commonjsHelpers.js');
 require('../../../graphql.web.js');
+require('../../../helpers.js');
+require('atom');
+require('../../../index.js');
+require('fs');
+require('constants');
+require('stream');
+require('util');
+require('assert');
+require('path');
+require('os');
+require('events');
+require('../../items/changed-file-item.js');
+require('../../atom/uri-pattern.js');
+require('url');
+require('../../package-config.js');
+require('../../../package-json.js');
+require('../../items/file-patch-pane-item.js');
+require('../../atom/base-pane-item.js');
+require('../../../event-kit.js');
+require('../../models/author.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=info-row><span class=comment-message-header> added some commits...`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class="timeline-item commits">`);

@@ -2,6 +2,7 @@ import { Show } from 'solid-js';
 
 import Octicon from '../../atom/octicon';
 import { graphql, ResultOf } from '../../graphql/index';
+import { sanitizeHTML } from '../../helpers';
 
 export const COMMIT_VIEW_COMMIT = graphql(`
   fragment commitView_commit on Commit {
@@ -49,6 +50,7 @@ function authoredByCommitter(commit: Commit) {
 export default function CommitView(props: CommitViewProps) {
   const author = () => props.commit.author;
   const committer = () => props.commit.committer;
+  const headline = () => Array.from(sanitizeHTML(props.commit.messageHeadlineHTML).childNodes);
   return (
     <div class="commit">
       <Octicon class="pre-timeline-item-icon" icon="git-commit" />
@@ -69,24 +71,18 @@ export default function CommitView(props: CommitViewProps) {
         </Show>
       </span>
       <p class="commit-message-headline">
-        {/* GitHub renders and sanitizes `messageHeadlineHTML`. */}
+        {/* GitHub renders and sanitizes `messageHeadlineHTML`; we sanitize it again. */}
         <Show
           when={props.onBranch}
-          fallback={
-            <span
-              title={props.commit.message}
-              // eslint-disable-next-line solid/no-innerhtml -- Sanitized by GitHub.
-              innerHTML={props.commit.messageHeadlineHTML}
-            />
-          }
+          fallback={<span title={props.commit.message}>{headline()}</span>}
         >
           <button
             class="open-commit-detail-button"
             title={props.commit.message}
-            // eslint-disable-next-line solid/no-innerhtml
-            innerHTML={props.commit.messageHeadlineHTML}
             onClick={() => props.openCommit({ sha: props.commit.sha })}
-          />
+          >
+            {headline()}
+          </button>
         </Show>
       </p>
       <a class="commit-sha" href={props.commit.commitUrl}>

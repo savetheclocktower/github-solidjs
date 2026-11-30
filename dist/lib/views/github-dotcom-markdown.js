@@ -53,9 +53,10 @@ function GithubDotcomMarkdown(rawProps) {
     openIssueishLinkInNewTab: lib_views_issueishLink.openIssueishLinkInNewTab,
     openLinkInBrowser: lib_views_issueishLink.openLinkInBrowser
   }, rawProps);
+  // Both sources are untrusted: GitHub's HTML, and Markdown that may contain
+  // raw HTML. `sanitizeHTML` handles both.
   let html = solid.createMemo(() => {
-    return props.html !== undefined ? props.html // TODO: Sanitization?
-    : lib_helpers.renderMarkdown(props.markdown);
+    return props.html !== undefined ? props.html : lib_helpers.renderMarkdown(props.markdown);
   });
   let rootClassNames = () => index.cx('github-DotComMarkdownHtml', 'native-key-bindings', props.class);
   const handleClick = event => {
@@ -93,7 +94,7 @@ function GithubDotcomMarkdown(rawProps) {
   solid.createEffect(() => {
     let el = root();
     if (!el) return;
-    el.innerHTML = html();
+    el.replaceChildren(lib_helpers.sanitizeHTML(html()));
     let tooltipSubs = new atom$1.CompositeDisposable();
     let mentionElements = Array.from(el.querySelectorAll('.user-mention'));
     for (let node of mentionElements) {

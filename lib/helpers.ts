@@ -1,7 +1,7 @@
 import { TextEditor, Workspace } from 'atom';
-import createDOMPurify from 'dompurify';
+import DOMPurify from 'dompurify';
 import * as fs from 'fs-extra';
-import marked from 'marked';
+import { marked } from 'marked';
 import * as os from 'os';
 import * as path from 'path';
 import { Accessor, Ref } from 'solid-js';
@@ -15,13 +15,6 @@ import { PACKAGE_NAME } from './package-config';
 import { RefCallback } from './utils/types';
 
 type ReactionContent = GraphQLEnum<'ReactionContent'>;
-
-const domPurify = createDOMPurify();
-marked.setOptions({
-  silent: true,
-  sanitize: true,
-  sanitizer: (html: string) => domPurify.sanitize(html)
-});
 
 let DUGITE_PATH: string;
 const SHARED_MODULE_PATHS = new Map();
@@ -537,10 +530,30 @@ export function blankLabel() {
   return NBSP_CHARACTER;
 }
 
-// Markdown
+// Markdown and HTML
 
-export function renderMarkdown(md: string) {
-  return marked(md);
+/**
+ * Renders Markdown to HTML. The result is NOT sanitized: raw HTML in the
+ * Markdown passes through. Insert it only via `sanitizeHTML`.
+ */
+export function renderMarkdown(md: string): string {
+  return marked.parse(md, { async: false, silent: true });
+}
+
+/**
+ * Sanitizes untrusted HTML (GitHub's rendered HTML, or rendered Markdown) for
+ * insertion into the DOM.
+ *
+ * Pulsar renders with Node integration and no context isolation, so script
+ * execution here means code execution on the user's machine. GitHub
+ * sanitizes the HTML it sends, but we don't rely on that alone.
+ *
+ * Returns a `DocumentFragment` rather than a string, so the sanitized tree is
+ * exactly what gets inserted: serializing it and parsing it again (e.g. via
+ * `innerHTML`) is what mutation XSS exploits.
+ */
+export function sanitizeHTML(html: string): DocumentFragment {
+  return DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true });
 }
 
 // Text
