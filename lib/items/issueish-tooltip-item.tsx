@@ -120,7 +120,7 @@ export default class IssueishTooltipItem {
   }
 
   get element(): HTMLDivElement {
-    if (this._element) return this.element;
+    if (this._element) return this._element;
 
     const element = document.createElement('div');
     this._element = element;

@@ -40,7 +40,6 @@ require('child_process');
 require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../../index2.js');
-require('../utils/timer.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
 require('../mutations/remove-reaction.js');

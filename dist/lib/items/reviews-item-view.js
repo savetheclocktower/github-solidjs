@@ -133,7 +133,6 @@ require('../views/loading-view.js');
 require('../containers/aggregated-reviews-container.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../containers/pr-patch-container.js');

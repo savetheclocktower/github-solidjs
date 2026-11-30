@@ -377,11 +377,24 @@ var grimExports = requireGrim();
 // whole run: an unspied call rejects with an error naming the URL. Specs that
 // expect a URL to open spy on `atom.openExternal` (`spyOn` wraps this
 // replacement).
-for (let [name, target] of [['atom', atom], ["electron's shell", electron.shell], ["@electron/remote's shell", remote.shell]]) {
+//
+// Clicked links take a fourth route: Pulsar's window event handler catches
+// every click on an `<a href="http…">` and passes it to
+// `atom.applicationDelegate.openExternal`, bypassing `atom.openExternal`. It
+// ignores the returned promise, so each guard also fails the current spec
+// directly. Specs that click links a component deliberately ignores should
+// give them `href="#"`.
+for (let [name, target] of [['atom', atom],
+// Not in the `atom` type definitions.
+['atom.applicationDelegate (a clicked link?)', atom.applicationDelegate], ["electron's shell", electron.shell], ["@electron/remote's shell", remote.shell]]) {
   Object.defineProperty(target, 'openExternal', {
     configurable: true,
     writable: true,
-    value: url => Promise.reject(new Error(`A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`))
+    value: url => {
+      let error = new Error(`A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`);
+      jasmine.getEnv().currentSpec?.fail(error);
+      return Promise.reject(error);
+    }
   });
 }
 afterEach(() => {

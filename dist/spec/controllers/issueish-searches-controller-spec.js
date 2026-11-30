@@ -52,7 +52,6 @@ require('../../lib/graphql/index.js');
 require('../../graphql.web.js');
 require('../../lib/hooks/use-pr-checks.js');
 require('../../lib/accumulators/accumulator.js');
-require('../../lib/utils/timer.js');
 require('../../lib/queries/keys.js');
 require('../../lib/views/check-run-view.js');
 require('../../lib/atom/octicon.js');

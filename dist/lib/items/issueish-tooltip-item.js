@@ -142,7 +142,7 @@ class IssueishTooltipItem {
     return this.element;
   }
   get element() {
-    if (this._element) return this.element;
+    if (this._element) return this._element;
     const element = document.createElement('div');
     this._element = element;
     this.disposeView = solid.createRoot(dispose => {

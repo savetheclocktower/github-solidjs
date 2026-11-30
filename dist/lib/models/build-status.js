@@ -30,18 +30,6 @@ const NEUTRAL = {
   icon: 'dash',
   classSuffix: 'neutral'
 };
-const SKIPPED = {
-  icon: 'dash',
-  classSuffix: 'neutral'
-};
-const STALE = {
-  icon: 'unverified',
-  classSuffix: 'pending'
-};
-const STARTUP_FAILURE = {
-  icon: 'alert',
-  classSuffix: 'failure'
-};
 const STATUS_CONTEXT_MAP = {
   EXPECTED: PENDING,
   PENDING,
@@ -66,9 +54,10 @@ const COMPLETED_CHECK_CONCLUSION_MAP = {
   CANCELLED: ERROR,
   ACTION_REQUIRED,
   NEUTRAL,
-  SKIPPED,
-  STALE,
-  STARTUP_FAILURE
+  // Reuse the shared objects: `combineBuildStatuses` ranks by identity.
+  SKIPPED: NEUTRAL,
+  STALE: DEFAULT,
+  STARTUP_FAILURE: ERROR
 };
 function buildStatusFromCheckResult(checkSuiteOrRun) {
   if (isPendingCheckName(checkSuiteOrRun.status)) {

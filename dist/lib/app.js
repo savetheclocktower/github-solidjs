@@ -84,7 +84,6 @@ require('./atom/tooltip.js');
 require('./controllers/reaction-picker-controller.js');
 require('./views/reaction-picker-view.js');
 require('./accumulators/accumulator.js');
-require('./utils/timer.js');
 require('./accumulators/review-summaries-accumulator.js');
 require('../moment.js');
 require('./accumulators/review-threads-accumulator.js');

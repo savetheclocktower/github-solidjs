@@ -136,7 +136,6 @@ require('../../lib/views/pr-statuses-view.js');
 require('../../lib/models/build-status.js');
 require('../../lib/hooks/use-pr-checks.js');
 require('../../lib/accumulators/accumulator.js');
-require('../../lib/utils/timer.js');
 require('../../lib/views/check-run-view.js');
 require('../../lib/views/check-suite-view.js');
 require('../../lib/views/pr-status-context-view.js');

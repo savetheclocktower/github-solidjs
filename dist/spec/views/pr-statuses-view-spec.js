@@ -46,7 +46,6 @@ require('../../lib/models/build-status.js');
 require('../../lib/graphql/index.js');
 require('../../lib/hooks/use-pr-checks.js');
 require('../../lib/accumulators/accumulator.js');
-require('../../lib/utils/timer.js');
 require('../../lib/queries/keys.js');
 require('../../lib/views/check-run-view.js');
 require('../../lib/views/github-dotcom-markdown.js');

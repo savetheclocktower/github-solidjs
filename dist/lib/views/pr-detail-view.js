@@ -130,7 +130,6 @@ require('../emoji.js');
 require('../models/build-status.js');
 require('../hooks/use-pr-checks.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('./check-run-view.js');
 require('./check-suite-view.js');
 require('./pr-status-context-view.js');

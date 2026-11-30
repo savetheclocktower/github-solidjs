@@ -117,7 +117,6 @@ require('../../graphql.web.js');
 require('../views/offline-view.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../models/patch/filter.js');

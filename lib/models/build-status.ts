@@ -47,21 +47,6 @@ const NEUTRAL = {
   classSuffix: 'neutral'
 } satisfies BuildStatus;
 
-const SKIPPED = {
-  icon: 'dash',
-  classSuffix: 'neutral'
-} satisfies BuildStatus;
-
-const STALE = {
-  icon: 'unverified',
-  classSuffix: 'pending'
-} satisfies BuildStatus;
-
-const STARTUP_FAILURE = {
-  icon: 'alert',
-  classSuffix: 'failure'
-} satisfies BuildStatus;
-
 const STATUS_CONTEXT_MAP: Record<StatusContextName, BuildStatus> = {
   EXPECTED: PENDING,
   PENDING,
@@ -105,9 +90,10 @@ const COMPLETED_CHECK_CONCLUSION_MAP: Record<
   CANCELLED: ERROR,
   ACTION_REQUIRED,
   NEUTRAL,
-  SKIPPED,
-  STALE,
-  STARTUP_FAILURE
+  // Reuse the shared objects: `combineBuildStatuses` ranks by identity.
+  SKIPPED: NEUTRAL,
+  STALE: DEFAULT,
+  STARTUP_FAILURE: ERROR
 };
 
 export function buildStatusFromCheckResult(

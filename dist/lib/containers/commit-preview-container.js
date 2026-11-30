@@ -106,33 +106,28 @@ function CommitPreviewContainer(props) {
       })
     });
   };
-  let [data] = solid.createResource(() => fetchIsEnabled() ? props.repository : false, fetchData);
+  // Waits until the repository has loaded (a null source disables the
+  // fetch); refetches on each repository update, as the original's
+  // `ObserveModel` did.
+  let [data] = lib_hooks_useModelValue.useModelResource(() => fetchIsEnabled() ? props.repository : null, fetchData);
   let currentMultiFilePatch = () => data()?.multiFilePatch;
-  let sub = new atom.CompositeDisposable();
-  solid.createEffect(prevMultiFilePatch => {
-    if (currentMultiFilePatch() !== prevMultiFilePatch) {
-      sub.dispose();
-      if (currentMultiFilePatch()) {
-        let disposables = currentMultiFilePatch()?.getFilePatches().reduce((acc, fp) => {
-          let filePath = fp.getPath();
-          if (!filePath) return acc;
-          let disposable = fp.onDidChangeRenderStatus(() => {
-            setRenderStatusOverrides(prevRenderStatusOverrides => {
-              return {
-                ...prevRenderStatusOverrides,
-                [filePath]: fp.getRenderStatus()
-              };
-            });
-          });
-          acc.push(disposable);
-          return acc;
-        }, []) ?? [];
-        sub = new atom.CompositeDisposable(...disposables);
-      }
-      return currentMultiFilePatch();
+  // Remember each file patch's expand/collapse choice across rebuilds.
+  // Re-subscribes whenever the patch is replaced; the cleanup also runs on
+  // unmount.
+  solid.createEffect(() => {
+    let mfp = currentMultiFilePatch();
+    if (!mfp) return;
+    let sub = new atom.CompositeDisposable();
+    for (let fp of mfp.getFilePatches()) {
+      let filePath = fp.getPath();
+      if (!filePath) continue;
+      sub.add(fp.onDidChangeRenderStatus(() => setRenderStatusOverrides(prev => ({
+        ...prev,
+        [filePath]: fp.getRenderStatus()
+      }))));
     }
-    return null;
-  }, currentMultiFilePatch());
+    solid.onCleanup(() => sub.dispose());
+  });
   return solid.createComponent(solid.Switch, {
     get fallback() {
       return solid.createComponent(lib_views_loadingView, {});

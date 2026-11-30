@@ -1,11 +1,11 @@
 import { TextEditor } from 'atom';
-import { CompositeDisposable, Disposable, Emitter } from 'atom';
+import { CompositeDisposable, Emitter } from 'atom';
 import pProps from 'p-props';
 import {
   createEffect,
-  createResource,
   createSignal,
   Match,
+  onCleanup,
   Ref,
   Switch
 } from 'solid-js';
@@ -19,7 +19,7 @@ import Repository from '../models/repository';
 
 import CommitPreviewController from '../controllers/commit-preview-controller';
 
-import { useModelValue } from '../hooks/use-model-value';
+import { useModelResource, useModelValue } from '../hooks/use-model-value';
 import type {
   CommitPreviewItemViewParams,
   CommitPreviewItemViewProps
@@ -92,42 +92,37 @@ export default function CommitPreviewContainer(
     });
   };
 
-  let [data] = createResource(
-    () => (fetchIsEnabled() ? props.repository : false),
+  // Waits until the repository has loaded (a null source disables the
+  // fetch); refetches on each repository update, as the original's
+  // `ObserveModel` did.
+  let [data] = useModelResource(
+    () => (fetchIsEnabled() ? props.repository : null),
     fetchData
   );
 
   let currentMultiFilePatch = () => data()?.multiFilePatch;
 
-  let sub = new CompositeDisposable();
-
-  createEffect((prevMultiFilePatch) => {
-    if (currentMultiFilePatch() !== prevMultiFilePatch) {
-      sub.dispose();
-      if (currentMultiFilePatch()) {
-        let disposables =
-          currentMultiFilePatch()
-            ?.getFilePatches()
-            .reduce<Disposable[]>((acc, fp) => {
-              let filePath = fp.getPath();
-              if (!filePath) return acc;
-              let disposable = fp.onDidChangeRenderStatus(() => {
-                setRenderStatusOverrides((prevRenderStatusOverrides) => {
-                  return {
-                    ...prevRenderStatusOverrides,
-                    [filePath]: fp.getRenderStatus()
-                  };
-                });
-              });
-              acc.push(disposable);
-              return acc;
-            }, []) ?? [];
-        sub = new CompositeDisposable(...disposables);
-      }
-      return currentMultiFilePatch();
+  // Remember each file patch's expand/collapse choice across rebuilds.
+  // Re-subscribes whenever the patch is replaced; the cleanup also runs on
+  // unmount.
+  createEffect(() => {
+    let mfp = currentMultiFilePatch();
+    if (!mfp) return;
+    let sub = new CompositeDisposable();
+    for (let fp of mfp.getFilePatches()) {
+      let filePath = fp.getPath();
+      if (!filePath) continue;
+      sub.add(
+        fp.onDidChangeRenderStatus(() =>
+          setRenderStatusOverrides((prev) => ({
+            ...prev,
+            [filePath]: fp.getRenderStatus()
+          }))
+        )
+      );
     }
-    return null;
-  }, currentMultiFilePatch());
+    onCleanup(() => sub.dispose());
+  });
 
   return (
     <Switch fallback={<LoadingView />}>

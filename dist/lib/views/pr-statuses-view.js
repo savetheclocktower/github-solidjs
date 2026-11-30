@@ -47,7 +47,6 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('./offline-view.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('./check-run-view.js');
 require('./github-dotcom-markdown.js');
 require('../atom/commands.js');

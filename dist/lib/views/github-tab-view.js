@@ -57,7 +57,6 @@ require('../../moment.js');
 require('../models/build-status.js');
 require('../hooks/use-pr-checks.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('./check-run-view.js');
 require('./github-dotcom-markdown.js');
 require('../atom/commands.js');

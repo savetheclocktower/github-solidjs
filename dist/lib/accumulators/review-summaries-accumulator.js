@@ -47,7 +47,6 @@ require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../../graphql.web.js');
 require('../../console.js');
-require('../utils/timer.js');
 
 const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST = lib_graphql_index.graphql(`
     fragment reviewSummariesAccumulator_pullRequest on PullRequest {

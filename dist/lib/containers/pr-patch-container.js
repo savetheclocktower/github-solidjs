@@ -223,12 +223,15 @@ function usePullRequestPatch(target, options = {}) {
   });
   // The token isn't part of the key, so a new one (e.g., after logging in
   // again following a 401) wouldn't otherwise trigger a fetch.
+  //
+  // Not `{ defer: true }`: a deferred `on` doesn't record the input it skips,
+  // so the first real change would see `previous` as `undefined`.
   solid.createEffect(solid.on(token, (current, previous) => {
+    // The initial run has nothing to nudge.
+    if (previous === undefined) return;
     // `null` → token is handled by `enabled` flipping to true, which
     // fetches on its own; only a token *replacement* needs a nudge.
-    if (current !== null && previous != null) void query.refetch();
-  }, {
-    defer: true
+    if (current !== null && previous !== null) void query.refetch();
   }));
   return query;
 }

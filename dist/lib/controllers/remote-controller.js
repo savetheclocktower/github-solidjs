@@ -40,7 +40,6 @@ require('../graphql/index.js');
 require('../../graphql.web.js');
 require('../hooks/use-pr-checks.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('../queries/keys.js');
 require('../views/check-run-view.js');
 require('../atom/octicon.js');

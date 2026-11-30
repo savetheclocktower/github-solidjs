@@ -46,7 +46,6 @@ require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../../graphql.web.js');
 require('../../console.js');
-require('../utils/timer.js');
 
 const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`
     fragment reviewCommentsAccumulator_reviewThread on PullRequestReviewThread {

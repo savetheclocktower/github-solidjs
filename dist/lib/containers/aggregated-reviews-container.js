@@ -49,7 +49,6 @@ require('../atom/tooltip.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('../../moment.js');
 
 /**

@@ -93,7 +93,6 @@ require('child_process');
 require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../accumulators/accumulator.js');
-require('../utils/timer.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../../moment.js');
 require('../accumulators/review-threads-accumulator.js');

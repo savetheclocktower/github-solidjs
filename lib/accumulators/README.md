@@ -100,13 +100,13 @@ query.fetchNextPage();
 
 So that’s all pretty standard. And as is the case with most modern pagination styles, the user doesn’t necessarily look at only one page at a time; the second page’s results are _added_ to the first, and the third page’s results are added to the first two.
 
-The base `Accumulator` component thus needs
+The base `useAccumulatedPages` hook (in `accumulator.tsx`) thus needs
 
 - A `query` object (a return value from `useInfiniteQuery`)
 - A way to turn each page’s results into the exact list of items we care about
 - How long to wait between page requests
 
-It then combines all pages’ results into one big list and passes it to its sole component child: a _function_ that should return JSX. The function accepts a query error (if any), the results list, and whether there’s a subsequent page of results.
+It then combines all pages’ results into one big list, returned as an accessor, and keeps fetching the next page until there are none left. If a page fails, it stops until a refetch of the query succeeds.
 
 ## Accumulators in this codebase
 
@@ -141,6 +141,6 @@ The reviews, threads, and comments accumulators are hooks (`useReviewSummaries`,
 
 The earlier version nested a render-prop component per level, and one per *thread*, recursively. In Solid, every new page rebuilt everything below it.
 
-The check-suites and check-runs accumulators still use the `Accumulator` component, and should move to `useAccumulatedPages` the same way.
+The check suites and check runs use `useAccumulatedPages` too, in `hooks/use-pr-checks.ts`.
 
 Still a stretch goal: seed each level's first page from the parent query (which already fetched it, via the fragments) as `initialData`, to skip three requests on first render.
