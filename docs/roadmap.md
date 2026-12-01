@@ -2,7 +2,7 @@
 
 Ideas that haven’t been built yet, collected from the original `github` package’s vision documents and feature requests. **Nothing here is a commitment.** Some of these may never happen; others may change beyond recognition. Check [`vision.md`](./vision.md) for whether an idea fits the package at all.
 
-If one of these appeals to you, a good first step is a write-up using the [proposal template](./proposal-template.md).
+If one of these appeals to you, a good first step is to open an issue describing what you have in mind.
 
 ## Git
 

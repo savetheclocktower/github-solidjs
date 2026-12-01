@@ -1,0 +1,28 @@
+# Git hooks, installed by `lefthook` when you run `npm install`.
+# https://lefthook.dev/
+#
+# `dist/` is committed because Pulsar installs packages straight from the
+# repository, so it has to match the source in every commit. This hook
+# rebuilds it and adds it to the commit whenever the commit touches anything
+# that affects the build. (CI checks the same thing; this just catches it
+# sooner.)
+#
+# The build reads the working tree, not the staged snapshot, so if you've
+# staged only part of your changes, `dist/` will reflect all of them. Commit
+# everything that affects the build together, or stash the rest first.
+#
+# To skip the hook for one commit: `git commit --no-verify`.
+
+pre-commit:
+  commands:
+    build-dist:
+      glob:
+        - "lib/**"
+        - "spec/**"
+        - "types/**"
+        - "worker/**"
+        - "rollup.config.mjs"
+        - "tsconfig.json"
+        - "package.json"
+        - "package-lock.json"
+      run: npm run build && git add dist

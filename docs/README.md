@@ -8,7 +8,8 @@ Notes on what this package is for, where it might go, and how parts of it work. 
 * [`git-interactions.md`](./git-interactions.md): how the package runs `git`, handles credentials, and models repositories.
 * [`css-naming.md`](./css-naming.md): the CSS class naming convention.
 * [`troubleshooting.md`](./troubleshooting.md): collecting diagnostics when something goes wrong.
-* [`proposal-template.md`](./proposal-template.md): a template for proposing a larger feature or change.
+
+When a larger feature or change is agreed on, record its key decisions in [`design-decisions.md`](./design-decisions.md), and move anything left unbuilt into [`roadmap.md`](./roadmap.md).
 
 Elsewhere in the repo:
 
