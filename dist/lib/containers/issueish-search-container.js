@@ -86,7 +86,7 @@ const QUERY = lib_graphql_index.graphql(`
 function createIssueishSearchContainerQuery(variables, queryOptions = () => ({})) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   // `gqlQuery` throws only `QueryError`s.
-  let $query = index.useQuery(() => {
+  let $query = index.H(() => {
     let vars = variables();
     return {
       queryKey: lib_queries_keys.KEYS.issueishSearchContainer(vars.searchQuery),

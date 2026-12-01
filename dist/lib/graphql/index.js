@@ -2,7 +2,7 @@
 
 var graphql_web = require('../../graphql.web.js');
 
-var a = 0;
+var n = 0;
 
 var e = new Set;
 
@@ -10,40 +10,40 @@ function initGraphQLTada() {
   function graphql(t, i) {
     var o = graphql_web.parse(t).definitions;
     var s = new Set;
-    for (var f of i || []) {
-      for (var u of f.definitions) {
-        if (u.kind === graphql_web.e.FRAGMENT_DEFINITION && !s.has(u)) {
-          o.push(u);
-          s.add(u);
+    for (var d of i || []) {
+      for (var f of d.definitions) {
+        if (f.kind === graphql_web.e.FRAGMENT_DEFINITION && !s.has(f)) {
+          o.push(f);
+          s.add(f);
         }
       }
     }
-    var d;
-    if ((d = o[0].kind === graphql_web.e.FRAGMENT_DEFINITION) && o[0].directives) {
+    var c;
+    if ((c = o[0].kind === graphql_web.e.FRAGMENT_DEFINITION) && o[0].directives) {
       o[0].directives = o[0].directives.filter((r => "_unmask" !== r.name.value));
     }
-    var c;
+    var u;
     return {
       kind: graphql_web.e.DOCUMENT,
       definitions: o,
       get loc() {
-        if (!c && d) {
+        if (!u && c) {
           var r = t + function concatLocSources(r) {
             try {
-              a++;
-              var n = "";
+              n++;
+              var a = "";
               for (var t of r) {
                 if (!e.has(t)) {
                   e.add(t);
                   var {loc: i} = t;
                   if (i) {
-                    n += i.source.body;
+                    a += i.source.body;
                   }
                 }
               }
-              return n;
+              return a;
             } finally {
-              if (0 == --a) {
+              if (0 == --n) {
                 e.clear();
               }
             }
@@ -61,21 +61,21 @@ function initGraphQLTada() {
             }
           };
         }
-        return c;
+        return u;
       },
       set loc(r) {
-        c = r;
+        u = r;
       }
     };
   }
-  graphql.scalar = function scalar(r, n) {
-    return n;
+  graphql.scalar = function scalar(r, a) {
+    return a;
   };
-  graphql.persisted = function persisted(n, a) {
+  graphql.persisted = function persisted(a, n) {
     return {
       kind: graphql_web.e.DOCUMENT,
-      definitions: a ? a.definitions : [],
-      documentId: n
+      definitions: n ? n.definitions : [],
+      documentId: a
     };
   };
   return graphql;

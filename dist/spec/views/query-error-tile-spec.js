@@ -88,341 +88,209 @@ require('electron');
 require('../../index5.js');
 require('../../index3.js');
 
-/**
- * Return true if `value` is object-like. A value is object-like if it's not
- * `null` and has a `typeof` result of "object".
- */
 function isObjectLike(value) {
-  return typeof value == 'object' && value !== null;
+    return typeof value == 'object' && value !== null;
 }
 
-function invariant(condition, message) {
-  const booleanCondition = Boolean(condition);
-
-  if (!booleanCondition) {
-    throw new Error(
-      'Unexpected invariant triggered.',
-    );
-  }
+class AccumulatorMap extends Map {
+    get [Symbol.toStringTag]() {
+        return 'AccumulatorMap';
+    }
+    add(key, item) {
+        const group = this.get(key);
+        if (group === undefined) {
+            this.set(key, [item]);
+        }
+        else {
+            group.push(item);
+        }
+    }
 }
 
 const LineRegExp = /\r\n|[\n\r]/g;
-/**
- * Represents a location in a Source.
- */
-
-/**
- * Takes a Source and a UTF-8 character offset, and returns the corresponding
- * line and column as a SourceLocation.
- */
 function getLocation(source, position) {
-  let lastLineStart = 0;
-  let line = 1;
-
-  for (const match of source.body.matchAll(LineRegExp)) {
-    typeof match.index === 'number' || invariant(false);
-
-    if (match.index >= position) {
-      break;
+    const matches = source.body.matchAll(LineRegExp);
+    let match = matches.next().value;
+    let line = 1;
+    let lastLineStart = 0;
+    while (match !== undefined && match.index < position) {
+        lastLineStart = match.index + match[0].length;
+        line++;
+        match = matches.next().value;
     }
-
-    lastLineStart = match.index + match[0].length;
-    line += 1;
-  }
-
-  return {
-    line,
-    column: position + 1 - lastLineStart,
-  };
+    return { line, column: position + 1 - lastLineStart };
+}
+function getLocations(locations) {
+    if (locations.length < 2) {
+        return locations.map(({ source, start }) => getLocation(source, start));
+    }
+    const bySource = new AccumulatorMap();
+    locations.forEach(({ source, start }, index) => {
+        bySource.add(source, {
+            position: start,
+            index,
+        });
+    });
+    const result = new Array(locations.length);
+    for (const [source, positions] of bySource) {
+        const matches = source.body.matchAll(LineRegExp);
+        let match = matches.next().value;
+        let line = 1;
+        let lastLineStart = 0;
+        for (const { position, index } of positions.toSorted((a, b) => a.position - b.position)) {
+            while (match !== undefined && match.index < position) {
+                lastLineStart = match.index + match[0].length;
+                line++;
+                match = matches.next().value;
+            }
+            result[index] = {
+                line,
+                column: position + 1 - lastLineStart,
+            };
+        }
+    }
+    return result;
 }
 
-/**
- * Render a helpful description of the location in the GraphQL Source document.
- */
 function printLocation(location) {
-  return printSourceLocation(
-    location.source,
-    getLocation(location.source, location.start),
-  );
+    return printSourceLocation(location.source, getLocation(location.source, location.start));
 }
-/**
- * Render a helpful description of the location in the GraphQL Source document.
- */
-
 function printSourceLocation(source, sourceLocation) {
-  const firstLineColumnOffset = source.locationOffset.column - 1;
-  const body = ''.padStart(firstLineColumnOffset) + source.body;
-  const lineIndex = sourceLocation.line - 1;
-  const lineOffset = source.locationOffset.line - 1;
-  const lineNum = sourceLocation.line + lineOffset;
-  const columnOffset = sourceLocation.line === 1 ? firstLineColumnOffset : 0;
-  const columnNum = sourceLocation.column + columnOffset;
-  const locationStr = `${source.name}:${lineNum}:${columnNum}\n`;
-  const lines = body.split(/\r\n|[\n\r]/g);
-  const locationLine = lines[lineIndex]; // Special case for minified documents
-
-  if (locationLine.length > 120) {
-    const subLineIndex = Math.floor(columnNum / 80);
-    const subLineColumnNum = columnNum % 80;
-    const subLines = [];
-
-    for (let i = 0; i < locationLine.length; i += 80) {
-      subLines.push(locationLine.slice(i, i + 80));
+    const firstLineColumnOffset = source.locationOffset.column - 1;
+    const body = ''.padStart(firstLineColumnOffset) + source.body;
+    const lineIndex = sourceLocation.line - 1;
+    const lineOffset = source.locationOffset.line - 1;
+    const lineNum = sourceLocation.line + lineOffset;
+    const columnOffset = sourceLocation.line === 1 ? firstLineColumnOffset : 0;
+    const columnNum = sourceLocation.column + columnOffset;
+    const locationStr = `${source.name}:${lineNum}:${columnNum}\n`;
+    const lines = body.split(/\r\n|[\n\r]/g);
+    const locationLine = lines[lineIndex];
+    if (locationLine.length > 120) {
+        const subLines = [];
+        for (let i = 0; i < locationLine.length; i += 80) {
+            subLines.push(locationLine.slice(i, i + 80));
+        }
+        const zeroBasedColumn = columnNum - 1;
+        const subLineIndex = Math.min(Math.floor(zeroBasedColumn / 80), subLines.length - 1);
+        const subLineColumnNum = columnNum - subLineIndex * 80;
+        return (locationStr +
+            printPrefixedLines([
+                [`${lineNum} |`, subLines[0]],
+                ...subLines
+                    .slice(1, subLineIndex + 1)
+                    .map((subLine) => ['|', subLine]),
+                ['|', '^'.padStart(subLineColumnNum)],
+                ['|', subLines[subLineIndex + 1]],
+            ]));
     }
-
-    return (
-      locationStr +
-      printPrefixedLines([
-        [`${lineNum} |`, subLines[0]],
-        ...subLines.slice(1, subLineIndex + 1).map((subLine) => ['|', subLine]),
-        ['|', '^'.padStart(subLineColumnNum)],
-        ['|', subLines[subLineIndex + 1]],
-      ])
-    );
-  }
-
-  return (
-    locationStr +
-    printPrefixedLines([
-      // Lines specified like this: ["prefix", "string"],
-      [`${lineNum - 1} |`, lines[lineIndex - 1]],
-      [`${lineNum} |`, locationLine],
-      ['|', '^'.padStart(columnNum)],
-      [`${lineNum + 1} |`, lines[lineIndex + 1]],
-    ])
-  );
+    return (locationStr +
+        printPrefixedLines([
+            [`${lineNum - 1} |`, lines[lineIndex - 1]],
+            [`${lineNum} |`, locationLine],
+            ['|', '^'.padStart(columnNum)],
+            [`${lineNum + 1} |`, lines[lineIndex + 1]],
+        ]));
 }
-
 function printPrefixedLines(lines) {
-  const existingLines = lines.filter(([_, line]) => line !== undefined);
-  const padLen = Math.max(...existingLines.map(([prefix]) => prefix.length));
-  return existingLines
-    .map(([prefix, line]) => prefix.padStart(padLen) + (line ? ' ' + line : ''))
-    .join('\n');
+    const existingLines = lines.filter(([_, line]) => line !== undefined);
+    const padLen = Math.max(...existingLines.map(([prefix]) => prefix.length));
+    return existingLines
+        .map(([prefix, line]) => prefix.padStart(padLen) + (line ? ' ' + line : ''))
+        .join('\n');
 }
-
-function toNormalizedOptions(args) {
-  const firstArg = args[0];
-
-  if (firstArg == null || 'kind' in firstArg || 'length' in firstArg) {
-    return {
-      nodes: firstArg,
-      source: args[1],
-      positions: args[2],
-      path: args[3],
-      originalError: args[4],
-      extensions: args[5],
-    };
-  }
-
-  return firstArg;
-}
-/**
- * A GraphQLError describes an Error found during the parse, validate, or
- * execute phases of performing a GraphQL operation. In addition to a message
- * and stack trace, it also includes information about the locations in a
- * GraphQL document and/or execution result that correspond to the Error.
- */
 
 class GraphQLError extends Error {
-  /**
-   * An array of `{ line, column }` locations within the source GraphQL document
-   * which correspond to this error.
-   *
-   * Errors during validation often contain multiple locations, for example to
-   * point out two things with the same name. Errors during execution include a
-   * single location, the field which produced the error.
-   *
-   * Enumerable, and appears in the result of JSON.stringify().
-   */
-
-  /**
-   * An array describing the JSON-path into the execution response which
-   * corresponds to this error. Only included for errors during execution.
-   *
-   * Enumerable, and appears in the result of JSON.stringify().
-   */
-
-  /**
-   * An array of GraphQL AST Nodes corresponding to this error.
-   */
-
-  /**
-   * The source GraphQL document for the first location of this error.
-   *
-   * Note that if this Error represents more than one node, the source may not
-   * represent nodes after the first node.
-   */
-
-  /**
-   * An array of character offsets within the source GraphQL document
-   * which correspond to this error.
-   */
-
-  /**
-   * The original error thrown from a field resolver during execution.
-   */
-
-  /**
-   * Extension fields to add to the formatted error.
-   */
-
-  /**
-   * @deprecated Please use the `GraphQLErrorOptions` constructor overload instead.
-   */
-  constructor(message, ...rawArgs) {
-    var _this$nodes, _nodeLocations$, _ref;
-
-    const { nodes, source, positions, path, originalError, extensions } =
-      toNormalizedOptions(rawArgs);
-    super(message);
-    this.name = 'GraphQLError';
-    this.path = path !== null && path !== void 0 ? path : undefined;
-    this.originalError =
-      originalError !== null && originalError !== void 0
-        ? originalError
-        : undefined; // Compute list of blame nodes.
-
-    this.nodes = undefinedIfEmpty(
-      Array.isArray(nodes) ? nodes : nodes ? [nodes] : undefined,
-    );
-    const nodeLocations = undefinedIfEmpty(
-      (_this$nodes = this.nodes) === null || _this$nodes === void 0
-        ? void 0
-        : _this$nodes.map((node) => node.loc).filter((loc) => loc != null),
-    ); // Compute locations in the source for the given nodes/positions.
-
-    this.source =
-      source !== null && source !== void 0
-        ? source
-        : nodeLocations === null || nodeLocations === void 0
-        ? void 0
-        : (_nodeLocations$ = nodeLocations[0]) === null ||
-          _nodeLocations$ === void 0
-        ? void 0
-        : _nodeLocations$.source;
-    this.positions =
-      positions !== null && positions !== void 0
-        ? positions
-        : nodeLocations === null || nodeLocations === void 0
-        ? void 0
-        : nodeLocations.map((loc) => loc.start);
-    this.locations =
-      positions && source
-        ? positions.map((pos) => getLocation(source, pos))
-        : nodeLocations === null || nodeLocations === void 0
-        ? void 0
-        : nodeLocations.map((loc) => getLocation(loc.source, loc.start));
-    const originalExtensions = isObjectLike(
-      originalError === null || originalError === void 0
-        ? void 0
-        : originalError.extensions,
-    )
-      ? originalError === null || originalError === void 0
-        ? void 0
-        : originalError.extensions
-      : undefined;
-    this.extensions =
-      (_ref =
-        extensions !== null && extensions !== void 0
-          ? extensions
-          : originalExtensions) !== null && _ref !== void 0
-        ? _ref
-        : Object.create(null); // Only properties prescribed by the spec should be enumerable.
-    // Keep the rest as non-enumerable.
-
-    Object.defineProperties(this, {
-      message: {
-        writable: true,
-        enumerable: true,
-      },
-      name: {
-        enumerable: false,
-      },
-      nodes: {
-        enumerable: false,
-      },
-      source: {
-        enumerable: false,
-      },
-      positions: {
-        enumerable: false,
-      },
-      originalError: {
-        enumerable: false,
-      },
-    }); // Include (non-enumerable) stack trace.
-
-    /* c8 ignore start */
-    // FIXME: https://github.com/graphql/graphql-js/issues/2317
-
-    if (
-      originalError !== null &&
-      originalError !== void 0 &&
-      originalError.stack
-    ) {
-      Object.defineProperty(this, 'stack', {
-        value: originalError.stack,
-        writable: true,
-        configurable: true,
-      });
-    } else if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, GraphQLError);
-    } else {
-      Object.defineProperty(this, 'stack', {
-        value: Error().stack,
-        writable: true,
-        configurable: true,
-      });
-    }
-    /* c8 ignore stop */
-  }
-
-  get [Symbol.toStringTag]() {
-    return 'GraphQLError';
-  }
-
-  toString() {
-    let output = this.message;
-
-    if (this.nodes) {
-      for (const node of this.nodes) {
-        if (node.loc) {
-          output += '\n\n' + printLocation(node.loc);
+    constructor(message, options = {}) {
+        const { nodes, source, positions, path, originalError, cause, extensions } = options;
+        const hasCause = 'cause' in options;
+        const errorCause = hasCause ? cause : originalError;
+        const errorOptions = hasCause || originalError != null ? { cause: errorCause } : undefined;
+        super(message, errorOptions);
+        this.name = 'GraphQLError';
+        this.path = path ?? undefined;
+        const underlyingError = originalError ?? (cause instanceof Error ? cause : undefined);
+        this.originalError = underlyingError;
+        this.nodes = undefinedIfEmpty(Array.isArray(nodes) ? nodes : nodes ? [nodes] : undefined);
+        const nodeLocations = undefinedIfEmpty(this.nodes
+            ?.map((node) => node.loc)
+            .filter((loc) => loc != null));
+        this.source = source ?? nodeLocations?.[0]?.source;
+        this.positions = positions ?? nodeLocations?.map((loc) => loc.start);
+        this.locations =
+            positions && source
+                ? getLocations(positions.map((start) => ({ source, start })))
+                : nodeLocations && getLocations(nodeLocations);
+        const originalExtensions = isObjectLike(underlyingError?.extensions)
+            ? underlyingError.extensions
+            : undefined;
+        this.extensions = extensions ?? originalExtensions ?? Object.create(null);
+        Object.defineProperties(this, {
+            message: {
+                writable: true,
+                enumerable: true,
+            },
+            name: { enumerable: false },
+            nodes: { enumerable: false },
+            source: { enumerable: false },
+            positions: { enumerable: false },
+            originalError: { enumerable: false },
+        });
+        if (originalError?.stack != null) {
+            Object.defineProperty(this, 'stack', {
+                value: originalError.stack,
+                writable: true,
+                configurable: true,
+            });
         }
-      }
-    } else if (this.source && this.locations) {
-      for (const location of this.locations) {
-        output += '\n\n' + printSourceLocation(this.source, location);
-      }
+        else if (Error.captureStackTrace != null) {
+            Error.captureStackTrace(this, GraphQLError);
+        }
+        else {
+            Object.defineProperty(this, 'stack', {
+                value: Error().stack,
+                writable: true,
+                configurable: true,
+            });
+        }
     }
-
-    return output;
-  }
-
-  toJSON() {
-    const formattedError = {
-      message: this.message,
-    };
-
-    if (this.locations != null) {
-      formattedError.locations = this.locations;
+    get [Symbol.toStringTag]() {
+        return 'GraphQLError';
     }
-
-    if (this.path != null) {
-      formattedError.path = this.path;
+    toString() {
+        let output = this.message;
+        if (this.nodes) {
+            for (const node of this.nodes) {
+                if (node.loc) {
+                    output += '\n\n' + printLocation(node.loc);
+                }
+            }
+        }
+        else if (this.source && this.locations) {
+            for (const location of this.locations) {
+                output += '\n\n' + printSourceLocation(this.source, location);
+            }
+        }
+        return output;
     }
-
-    if (this.extensions != null && Object.keys(this.extensions).length > 0) {
-      formattedError.extensions = this.extensions;
+    toJSON() {
+        const formattedError = {
+            message: this.message,
+        };
+        if (this.locations != null) {
+            formattedError.locations = this.locations;
+        }
+        if (this.path != null) {
+            formattedError.path = this.path;
+        }
+        if (this.extensions != null && Object.keys(this.extensions).length > 0) {
+            formattedError.extensions = this.extensions;
+        }
+        return formattedError;
     }
-
-    return formattedError;
-  }
 }
-
 function undefinedIfEmpty(array) {
-  return array === undefined || array.length === 0 ? undefined : array;
+    return array === undefined || array.length === 0 ? undefined : array;
 }
 
 // Port change: errors are the port's `QueryError`s (GraphQL errors, an HTTP

@@ -2,18 +2,18 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
     url: string;
     headRefName: string;
     headRepositoryOwner: {
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     } | null;
     repository: {
         owner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         };
     };
@@ -25,98 +25,17 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
         edges: ({
             cursor: string;
             node: {
-                __typename: "ClosedEvent";
-            } | {
-                __typename: "ConvertToDraftEvent";
-            } | {
-                __typename: "CrossReferencedEvent";
-                id: string;
-                referencedAt: string;
-                isCrossRepository: boolean;
-                actor: {
-                    __typename?: "Bot" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Mannequin" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
+                __typename: "IssueComment";
+                author: {
                     __typename?: "User" | undefined;
-                    login: string;
                     avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Bot" | undefined;
+                    avatarUrl: string;
+                    login: string;
                 } | {
                     __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | null;
-                source: ({
-                    __typename: "Issue";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
-                    __typename: "PullRequest";
-                    repository: {
-                        name: string;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                }) & ({
-                    __typename: "Issue";
-                    number: number;
-                    title: string;
-                    url: string;
-                    issueState: "CLOSED" | "OPEN";
-                    repository: {
-                        name: string;
-                        isPrivate: boolean;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                } | {
-                    __typename: "PullRequest";
-                    number: number;
-                    title: string;
-                    url: string;
-                    prState: "CLOSED" | "OPEN" | "MERGED";
-                    repository: {
-                        name: string;
-                        isPrivate: boolean;
-                        owner: {
-                            __typename?: "Organization" | undefined;
-                            login: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                        };
-                    };
-                });
-            } | {
-                __typename: "MergedEvent";
-                actor: {
-                    __typename?: "Bot" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | {
@@ -127,54 +46,45 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     __typename?: "Organization" | undefined;
                     avatarUrl: string;
                     login: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
                 } | null;
-                commit: {
-                    oid: string;
-                } | null;
-                mergeRefName: string;
+                bodyHTML: string;
                 createdAt: string;
+                url: string;
             } | {
-                __typename: "PullRequestCommit";
-                commit: {
-                    id: string;
-                    author: ({
-                        name: string | null;
-                        user: {
-                            login: string;
-                        } | null;
-                    } & {
-                        name: string | null;
-                        avatarUrl: string;
-                        user: {
-                            login: string;
-                        } | null;
-                    }) | null;
-                    committer: {
-                        name: string | null;
-                        email: string | null;
-                        avatarUrl: string;
-                        user: {
-                            login: string;
-                        } | null;
-                    } | null;
-                    authoredByCommitter: boolean;
-                    sha: string;
-                    message: string;
-                    messageHeadlineHTML: string;
-                    commitUrl: string;
+                __typename: "PullRequestReview";
+                author: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | null;
+                state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+                bodyHTML: string;
+                submittedAt: string | null;
+                comments: {
+                    totalCount: number;
+                    nodes: ({
+                        path: string;
+                        bodyHTML: string;
+                    } | null)[] | null;
                 };
             } | {
-                __typename: "ReadyForReviewEvent";
-            } | {
-                __typename: "ReviewDismissedEvent";
+                __typename: "PullRequestReviewThread";
             } | {
                 __typename: "AddedToMergeQueueEvent";
             } | {
@@ -208,13 +118,102 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "BlockingRemovedEvent";
             } | {
+                __typename: "ClosedEvent";
+            } | {
                 __typename: "CommentDeletedEvent";
             } | {
                 __typename: "ConnectedEvent";
             } | {
+                __typename: "ConvertToDraftEvent";
+            } | {
                 __typename: "ConvertedNoteToIssueEvent";
             } | {
                 __typename: "ConvertedToDiscussionEvent";
+            } | {
+                __typename: "CrossReferencedEvent";
+                id: string;
+                referencedAt: string;
+                isCrossRepository: boolean;
+                actor: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | null;
+                source: ({
+                    __typename: "Issue";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        };
+                    };
+                } | {
+                    __typename: "PullRequest";
+                    repository: {
+                        name: string;
+                        owner: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        };
+                    };
+                }) & ({
+                    __typename: "Issue";
+                    number: number;
+                    title: string;
+                    url: string;
+                    issueState: "OPEN" | "CLOSED";
+                    repository: {
+                        name: string;
+                        isPrivate: boolean;
+                        owner: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        };
+                    };
+                } | {
+                    __typename: "PullRequest";
+                    number: number;
+                    title: string;
+                    url: string;
+                    prState: "OPEN" | "CLOSED" | "MERGED";
+                    repository: {
+                        name: string;
+                        isPrivate: boolean;
+                        owner: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                        } | {
+                            __typename?: "Organization" | undefined;
+                            login: string;
+                        };
+                    };
+                });
             } | {
                 __typename: "DemilestonedEvent";
             } | {
@@ -228,7 +227,15 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "HeadRefForcePushedEvent";
                 actor: {
+                    __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | {
@@ -237,14 +244,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     login: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                 } | null;
@@ -257,32 +256,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 createdAt: string;
             } | {
                 __typename: "HeadRefRestoredEvent";
-            } | {
-                __typename: "IssueComment";
-                author: {
-                    __typename?: "Bot" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "Mannequin" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "Organization" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                } | null;
-                bodyHTML: string;
-                createdAt: string;
-                url: string;
             } | {
                 __typename: "IssueTypeAddedEvent";
             } | {
@@ -298,6 +271,34 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "MentionedEvent";
             } | {
+                __typename: "MergedEvent";
+                actor: {
+                    __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Bot" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Mannequin" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | {
+                    __typename?: "Organization" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                } | null;
+                commit: {
+                    oid: string;
+                } | null;
+                mergeRefName: string;
+                createdAt: string;
+            } | {
                 __typename: "MilestonedEvent";
             } | {
                 __typename: "MovedColumnsInProjectEvent";
@@ -308,6 +309,36 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
             } | {
                 __typename: "PinnedEvent";
             } | {
+                __typename: "PullRequestCommit";
+                commit: {
+                    id: string;
+                    author: ({
+                        name: string | null;
+                        user: {
+                            login: string;
+                        } | null;
+                    } & {
+                        name: string | null;
+                        avatarUrl: string;
+                        user: {
+                            login: string;
+                        } | null;
+                    }) | null;
+                    committer: {
+                        name: string | null;
+                        email: string | null;
+                        avatarUrl: string;
+                        user: {
+                            login: string;
+                        } | null;
+                    } | null;
+                    authoredByCommitter: boolean;
+                    sha: string;
+                    message: string;
+                    messageHeadlineHTML: string;
+                    commitUrl: string;
+                };
+            } | {
                 __typename: "PullRequestCommitCommentThread";
                 commit: {
                     oid: string;
@@ -317,7 +348,15 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                         node: {
                             id: string;
                             author: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                                avatarUrl: string;
+                            } | {
                                 __typename?: "Bot" | undefined;
+                                login: string;
+                                avatarUrl: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
                                 login: string;
                                 avatarUrl: string;
                             } | {
@@ -326,14 +365,6 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                                 avatarUrl: string;
                             } | {
                                 __typename?: "Organization" | undefined;
-                                login: string;
-                                avatarUrl: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                                avatarUrl: string;
-                            } | {
-                                __typename?: "EnterpriseUserAccount" | undefined;
                                 login: string;
                                 avatarUrl: string;
                             } | null;
@@ -348,42 +379,9 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                     } | null)[] | null;
                 };
             } | {
-                __typename: "PullRequestReview";
-                author: {
-                    __typename?: "Bot" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Mannequin" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | null;
-                state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
-                bodyHTML: string;
-                submittedAt: string | null;
-                comments: {
-                    totalCount: number;
-                    nodes: ({
-                        path: string;
-                        bodyHTML: string;
-                    } | null)[] | null;
-                };
-            } | {
-                __typename: "PullRequestReviewThread";
-            } | {
                 __typename: "PullRequestRevisionMarker";
+            } | {
+                __typename: "ReadyForReviewEvent";
             } | {
                 __typename: "ReferencedEvent";
             } | {
@@ -394,6 +392,8 @@ export declare const PR_TIMELINE_CONTROLLER_PULL_REQUEST: import("gql.tada").Tad
                 __typename: "RenamedTitleEvent";
             } | {
                 __typename: "ReopenedEvent";
+            } | {
+                __typename: "ReviewDismissedEvent";
             } | {
                 __typename: "ReviewRequestRemovedEvent";
             } | {
@@ -439,18 +439,18 @@ export declare function usePullRequestTimeline(url: () => string): {
         url: string;
         headRefName: string;
         headRepositoryOwner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         } | null;
         repository: {
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         };
@@ -462,98 +462,17 @@ export declare function usePullRequestTimeline(url: () => string): {
             edges: ({
                 cursor: string;
                 node: {
-                    __typename: "ClosedEvent";
-                } | {
-                    __typename: "ConvertToDraftEvent";
-                } | {
-                    __typename: "CrossReferencedEvent";
-                    id: string;
-                    referencedAt: string;
-                    isCrossRepository: boolean;
-                    actor: {
-                        __typename?: "Bot" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Mannequin" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
+                    __typename: "IssueComment";
+                    author: {
                         __typename?: "User" | undefined;
-                        login: string;
                         avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        avatarUrl: string;
+                        login: string;
                     } | {
                         __typename?: "EnterpriseUserAccount" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | null;
-                    source: ({
-                        __typename: "Issue";
-                        repository: {
-                            name: string;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    } | {
-                        __typename: "PullRequest";
-                        repository: {
-                            name: string;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    }) & ({
-                        __typename: "Issue";
-                        number: number;
-                        title: string;
-                        url: string;
-                        issueState: "CLOSED" | "OPEN";
-                        repository: {
-                            name: string;
-                            isPrivate: boolean;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    } | {
-                        __typename: "PullRequest";
-                        number: number;
-                        title: string;
-                        url: string;
-                        prState: "CLOSED" | "OPEN" | "MERGED";
-                        repository: {
-                            name: string;
-                            isPrivate: boolean;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    });
-                } | {
-                    __typename: "MergedEvent";
-                    actor: {
-                        __typename?: "Bot" | undefined;
                         avatarUrl: string;
                         login: string;
                     } | {
@@ -564,54 +483,45 @@ export declare function usePullRequestTimeline(url: () => string): {
                         __typename?: "Organization" | undefined;
                         avatarUrl: string;
                         login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
-                        avatarUrl: string;
-                        login: string;
                     } | null;
-                    commit: {
-                        oid: string;
-                    } | null;
-                    mergeRefName: string;
+                    bodyHTML: string;
                     createdAt: string;
+                    url: string;
                 } | {
-                    __typename: "PullRequestCommit";
-                    commit: {
-                        id: string;
-                        author: ({
-                            name: string | null;
-                            user: {
-                                login: string;
-                            } | null;
-                        } & {
-                            name: string | null;
-                            avatarUrl: string;
-                            user: {
-                                login: string;
-                            } | null;
-                        }) | null;
-                        committer: {
-                            name: string | null;
-                            email: string | null;
-                            avatarUrl: string;
-                            user: {
-                                login: string;
-                            } | null;
-                        } | null;
-                        authoredByCommitter: boolean;
-                        sha: string;
-                        message: string;
-                        messageHeadlineHTML: string;
-                        commitUrl: string;
+                    __typename: "PullRequestReview";
+                    author: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | null;
+                    state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+                    bodyHTML: string;
+                    submittedAt: string | null;
+                    comments: {
+                        totalCount: number;
+                        nodes: ({
+                            path: string;
+                            bodyHTML: string;
+                        } | null)[] | null;
                     };
                 } | {
-                    __typename: "ReadyForReviewEvent";
-                } | {
-                    __typename: "ReviewDismissedEvent";
+                    __typename: "PullRequestReviewThread";
                 } | {
                     __typename: "AddedToMergeQueueEvent";
                 } | {
@@ -645,13 +555,102 @@ export declare function usePullRequestTimeline(url: () => string): {
                 } | {
                     __typename: "BlockingRemovedEvent";
                 } | {
+                    __typename: "ClosedEvent";
+                } | {
                     __typename: "CommentDeletedEvent";
                 } | {
                     __typename: "ConnectedEvent";
                 } | {
+                    __typename: "ConvertToDraftEvent";
+                } | {
                     __typename: "ConvertedNoteToIssueEvent";
                 } | {
                     __typename: "ConvertedToDiscussionEvent";
+                } | {
+                    __typename: "CrossReferencedEvent";
+                    id: string;
+                    referencedAt: string;
+                    isCrossRepository: boolean;
+                    actor: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | null;
+                    source: ({
+                        __typename: "Issue";
+                        repository: {
+                            name: string;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    } | {
+                        __typename: "PullRequest";
+                        repository: {
+                            name: string;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    }) & ({
+                        __typename: "Issue";
+                        number: number;
+                        title: string;
+                        url: string;
+                        issueState: "OPEN" | "CLOSED";
+                        repository: {
+                            name: string;
+                            isPrivate: boolean;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    } | {
+                        __typename: "PullRequest";
+                        number: number;
+                        title: string;
+                        url: string;
+                        prState: "OPEN" | "CLOSED" | "MERGED";
+                        repository: {
+                            name: string;
+                            isPrivate: boolean;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    });
                 } | {
                     __typename: "DemilestonedEvent";
                 } | {
@@ -665,7 +664,15 @@ export declare function usePullRequestTimeline(url: () => string): {
                 } | {
                     __typename: "HeadRefForcePushedEvent";
                     actor: {
+                        __typename?: "User" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
                         __typename?: "Bot" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
                         avatarUrl: string;
                         login: string;
                     } | {
@@ -674,14 +681,6 @@ export declare function usePullRequestTimeline(url: () => string): {
                         login: string;
                     } | {
                         __typename?: "Organization" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
                         avatarUrl: string;
                         login: string;
                     } | null;
@@ -694,32 +693,6 @@ export declare function usePullRequestTimeline(url: () => string): {
                     createdAt: string;
                 } | {
                     __typename: "HeadRefRestoredEvent";
-                } | {
-                    __typename: "IssueComment";
-                    author: {
-                        __typename?: "Bot" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "Mannequin" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "Organization" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | null;
-                    bodyHTML: string;
-                    createdAt: string;
-                    url: string;
                 } | {
                     __typename: "IssueTypeAddedEvent";
                 } | {
@@ -735,6 +708,34 @@ export declare function usePullRequestTimeline(url: () => string): {
                 } | {
                     __typename: "MentionedEvent";
                 } | {
+                    __typename: "MergedEvent";
+                    actor: {
+                        __typename?: "User" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | null;
+                    commit: {
+                        oid: string;
+                    } | null;
+                    mergeRefName: string;
+                    createdAt: string;
+                } | {
                     __typename: "MilestonedEvent";
                 } | {
                     __typename: "MovedColumnsInProjectEvent";
@@ -745,6 +746,36 @@ export declare function usePullRequestTimeline(url: () => string): {
                 } | {
                     __typename: "PinnedEvent";
                 } | {
+                    __typename: "PullRequestCommit";
+                    commit: {
+                        id: string;
+                        author: ({
+                            name: string | null;
+                            user: {
+                                login: string;
+                            } | null;
+                        } & {
+                            name: string | null;
+                            avatarUrl: string;
+                            user: {
+                                login: string;
+                            } | null;
+                        }) | null;
+                        committer: {
+                            name: string | null;
+                            email: string | null;
+                            avatarUrl: string;
+                            user: {
+                                login: string;
+                            } | null;
+                        } | null;
+                        authoredByCommitter: boolean;
+                        sha: string;
+                        message: string;
+                        messageHeadlineHTML: string;
+                        commitUrl: string;
+                    };
+                } | {
                     __typename: "PullRequestCommitCommentThread";
                     commit: {
                         oid: string;
@@ -754,7 +785,15 @@ export declare function usePullRequestTimeline(url: () => string): {
                             node: {
                                 id: string;
                                 author: {
+                                    __typename?: "User" | undefined;
+                                    login: string;
+                                    avatarUrl: string;
+                                } | {
                                     __typename?: "Bot" | undefined;
+                                    login: string;
+                                    avatarUrl: string;
+                                } | {
+                                    __typename?: "EnterpriseUserAccount" | undefined;
                                     login: string;
                                     avatarUrl: string;
                                 } | {
@@ -763,14 +802,6 @@ export declare function usePullRequestTimeline(url: () => string): {
                                     avatarUrl: string;
                                 } | {
                                     __typename?: "Organization" | undefined;
-                                    login: string;
-                                    avatarUrl: string;
-                                } | {
-                                    __typename?: "User" | undefined;
-                                    login: string;
-                                    avatarUrl: string;
-                                } | {
-                                    __typename?: "EnterpriseUserAccount" | undefined;
                                     login: string;
                                     avatarUrl: string;
                                 } | null;
@@ -785,42 +816,9 @@ export declare function usePullRequestTimeline(url: () => string): {
                         } | null)[] | null;
                     };
                 } | {
-                    __typename: "PullRequestReview";
-                    author: {
-                        __typename?: "Bot" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Mannequin" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | null;
-                    state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
-                    bodyHTML: string;
-                    submittedAt: string | null;
-                    comments: {
-                        totalCount: number;
-                        nodes: ({
-                            path: string;
-                            bodyHTML: string;
-                        } | null)[] | null;
-                    };
-                } | {
-                    __typename: "PullRequestReviewThread";
-                } | {
                     __typename: "PullRequestRevisionMarker";
+                } | {
+                    __typename: "ReadyForReviewEvent";
                 } | {
                     __typename: "ReferencedEvent";
                 } | {
@@ -831,6 +829,8 @@ export declare function usePullRequestTimeline(url: () => string): {
                     __typename: "RenamedTitleEvent";
                 } | {
                     __typename: "ReopenedEvent";
+                } | {
+                    __typename: "ReviewDismissedEvent";
                 } | {
                     __typename: "ReviewRequestRemovedEvent";
                 } | {
@@ -864,98 +864,17 @@ export declare function usePullRequestTimeline(url: () => string): {
     edges: import("solid-js").Accessor<{
         cursor: string;
         node: {
-            __typename: "ClosedEvent";
-        } | {
-            __typename: "ConvertToDraftEvent";
-        } | {
-            __typename: "CrossReferencedEvent";
-            id: string;
-            referencedAt: string;
-            isCrossRepository: boolean;
-            actor: {
-                __typename?: "Bot" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "Mannequin" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "Organization" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
+            __typename: "IssueComment";
+            author: {
                 __typename?: "User" | undefined;
-                login: string;
                 avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "Bot" | undefined;
+                avatarUrl: string;
+                login: string;
             } | {
                 __typename?: "EnterpriseUserAccount" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | null;
-            source: ({
-                __typename: "Issue";
-                repository: {
-                    name: string;
-                    owner: {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        login: string;
-                    };
-                };
-            } | {
-                __typename: "PullRequest";
-                repository: {
-                    name: string;
-                    owner: {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        login: string;
-                    };
-                };
-            }) & ({
-                __typename: "Issue";
-                number: number;
-                title: string;
-                url: string;
-                issueState: "CLOSED" | "OPEN";
-                repository: {
-                    name: string;
-                    isPrivate: boolean;
-                    owner: {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        login: string;
-                    };
-                };
-            } | {
-                __typename: "PullRequest";
-                number: number;
-                title: string;
-                url: string;
-                prState: "CLOSED" | "OPEN" | "MERGED";
-                repository: {
-                    name: string;
-                    isPrivate: boolean;
-                    owner: {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        login: string;
-                    };
-                };
-            });
-        } | {
-            __typename: "MergedEvent";
-            actor: {
-                __typename?: "Bot" | undefined;
                 avatarUrl: string;
                 login: string;
             } | {
@@ -966,54 +885,45 @@ export declare function usePullRequestTimeline(url: () => string): {
                 __typename?: "Organization" | undefined;
                 avatarUrl: string;
                 login: string;
-            } | {
-                __typename?: "User" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
-                avatarUrl: string;
-                login: string;
             } | null;
-            commit: {
-                oid: string;
-            } | null;
-            mergeRefName: string;
+            bodyHTML: string;
             createdAt: string;
+            url: string;
         } | {
-            __typename: "PullRequestCommit";
-            commit: {
-                id: string;
-                author: ({
-                    name: string | null;
-                    user: {
-                        login: string;
-                    } | null;
-                } & {
-                    name: string | null;
-                    avatarUrl: string;
-                    user: {
-                        login: string;
-                    } | null;
-                }) | null;
-                committer: {
-                    name: string | null;
-                    email: string | null;
-                    avatarUrl: string;
-                    user: {
-                        login: string;
-                    } | null;
-                } | null;
-                authoredByCommitter: boolean;
-                sha: string;
-                message: string;
-                messageHeadlineHTML: string;
-                commitUrl: string;
+            __typename: "PullRequestReview";
+            author: {
+                __typename?: "User" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Bot" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Mannequin" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Organization" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | null;
+            state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
+            bodyHTML: string;
+            submittedAt: string | null;
+            comments: {
+                totalCount: number;
+                nodes: ({
+                    path: string;
+                    bodyHTML: string;
+                } | null)[] | null;
             };
         } | {
-            __typename: "ReadyForReviewEvent";
-        } | {
-            __typename: "ReviewDismissedEvent";
+            __typename: "PullRequestReviewThread";
         } | {
             __typename: "AddedToMergeQueueEvent";
         } | {
@@ -1047,13 +957,102 @@ export declare function usePullRequestTimeline(url: () => string): {
         } | {
             __typename: "BlockingRemovedEvent";
         } | {
+            __typename: "ClosedEvent";
+        } | {
             __typename: "CommentDeletedEvent";
         } | {
             __typename: "ConnectedEvent";
         } | {
+            __typename: "ConvertToDraftEvent";
+        } | {
             __typename: "ConvertedNoteToIssueEvent";
         } | {
             __typename: "ConvertedToDiscussionEvent";
+        } | {
+            __typename: "CrossReferencedEvent";
+            id: string;
+            referencedAt: string;
+            isCrossRepository: boolean;
+            actor: {
+                __typename?: "User" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Bot" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Mannequin" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | {
+                __typename?: "Organization" | undefined;
+                login: string;
+                avatarUrl: string;
+            } | null;
+            source: ({
+                __typename: "Issue";
+                repository: {
+                    name: string;
+                    owner: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                    };
+                };
+            } | {
+                __typename: "PullRequest";
+                repository: {
+                    name: string;
+                    owner: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                    };
+                };
+            }) & ({
+                __typename: "Issue";
+                number: number;
+                title: string;
+                url: string;
+                issueState: "OPEN" | "CLOSED";
+                repository: {
+                    name: string;
+                    isPrivate: boolean;
+                    owner: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                    };
+                };
+            } | {
+                __typename: "PullRequest";
+                number: number;
+                title: string;
+                url: string;
+                prState: "OPEN" | "CLOSED" | "MERGED";
+                repository: {
+                    name: string;
+                    isPrivate: boolean;
+                    owner: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                    };
+                };
+            });
         } | {
             __typename: "DemilestonedEvent";
         } | {
@@ -1067,7 +1066,15 @@ export declare function usePullRequestTimeline(url: () => string): {
         } | {
             __typename: "HeadRefForcePushedEvent";
             actor: {
+                __typename?: "User" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
                 __typename?: "Bot" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
                 avatarUrl: string;
                 login: string;
             } | {
@@ -1076,14 +1083,6 @@ export declare function usePullRequestTimeline(url: () => string): {
                 login: string;
             } | {
                 __typename?: "Organization" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "User" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
                 avatarUrl: string;
                 login: string;
             } | null;
@@ -1096,32 +1095,6 @@ export declare function usePullRequestTimeline(url: () => string): {
             createdAt: string;
         } | {
             __typename: "HeadRefRestoredEvent";
-        } | {
-            __typename: "IssueComment";
-            author: {
-                __typename?: "Bot" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "Mannequin" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "Organization" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "User" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | null;
-            bodyHTML: string;
-            createdAt: string;
-            url: string;
         } | {
             __typename: "IssueTypeAddedEvent";
         } | {
@@ -1137,6 +1110,34 @@ export declare function usePullRequestTimeline(url: () => string): {
         } | {
             __typename: "MentionedEvent";
         } | {
+            __typename: "MergedEvent";
+            actor: {
+                __typename?: "User" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "Bot" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "Mannequin" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "Organization" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | null;
+            commit: {
+                oid: string;
+            } | null;
+            mergeRefName: string;
+            createdAt: string;
+        } | {
             __typename: "MilestonedEvent";
         } | {
             __typename: "MovedColumnsInProjectEvent";
@@ -1147,6 +1148,36 @@ export declare function usePullRequestTimeline(url: () => string): {
         } | {
             __typename: "PinnedEvent";
         } | {
+            __typename: "PullRequestCommit";
+            commit: {
+                id: string;
+                author: ({
+                    name: string | null;
+                    user: {
+                        login: string;
+                    } | null;
+                } & {
+                    name: string | null;
+                    avatarUrl: string;
+                    user: {
+                        login: string;
+                    } | null;
+                }) | null;
+                committer: {
+                    name: string | null;
+                    email: string | null;
+                    avatarUrl: string;
+                    user: {
+                        login: string;
+                    } | null;
+                } | null;
+                authoredByCommitter: boolean;
+                sha: string;
+                message: string;
+                messageHeadlineHTML: string;
+                commitUrl: string;
+            };
+        } | {
             __typename: "PullRequestCommitCommentThread";
             commit: {
                 oid: string;
@@ -1156,7 +1187,15 @@ export declare function usePullRequestTimeline(url: () => string): {
                     node: {
                         id: string;
                         author: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                        } | {
                             __typename?: "Bot" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                        } | {
+                            __typename?: "EnterpriseUserAccount" | undefined;
                             login: string;
                             avatarUrl: string;
                         } | {
@@ -1165,14 +1204,6 @@ export declare function usePullRequestTimeline(url: () => string): {
                             avatarUrl: string;
                         } | {
                             __typename?: "Organization" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                        } | {
-                            __typename?: "EnterpriseUserAccount" | undefined;
                             login: string;
                             avatarUrl: string;
                         } | null;
@@ -1187,42 +1218,9 @@ export declare function usePullRequestTimeline(url: () => string): {
                 } | null)[] | null;
             };
         } | {
-            __typename: "PullRequestReview";
-            author: {
-                __typename?: "Bot" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "Mannequin" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "Organization" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "User" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
-                login: string;
-                avatarUrl: string;
-            } | null;
-            state: "PENDING" | "APPROVED" | "CHANGES_REQUESTED" | "COMMENTED" | "DISMISSED";
-            bodyHTML: string;
-            submittedAt: string | null;
-            comments: {
-                totalCount: number;
-                nodes: ({
-                    path: string;
-                    bodyHTML: string;
-                } | null)[] | null;
-            };
-        } | {
-            __typename: "PullRequestReviewThread";
-        } | {
             __typename: "PullRequestRevisionMarker";
+        } | {
+            __typename: "ReadyForReviewEvent";
         } | {
             __typename: "ReferencedEvent";
         } | {
@@ -1233,6 +1231,8 @@ export declare function usePullRequestTimeline(url: () => string): {
             __typename: "RenamedTitleEvent";
         } | {
             __typename: "ReopenedEvent";
+        } | {
+            __typename: "ReviewDismissedEvent";
         } | {
             __typename: "ReviewRequestRemovedEvent";
         } | {

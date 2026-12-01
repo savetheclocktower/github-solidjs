@@ -29,20 +29,20 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                     headRepository: {
                         name: string;
                         owner: {
-                            __typename?: "Organization" | undefined;
+                            __typename?: "User" | undefined;
                             login: string;
                         } | {
-                            __typename?: "User" | undefined;
+                            __typename?: "Organization" | undefined;
                             login: string;
                         };
                     } | null;
                     repository: {
                         name: string;
                         owner: {
-                            __typename?: "Organization" | undefined;
+                            __typename?: "User" | undefined;
                             login: string;
                         } | {
-                            __typename?: "User" | undefined;
+                            __typename?: "Organization" | undefined;
                             login: string;
                         };
                     };

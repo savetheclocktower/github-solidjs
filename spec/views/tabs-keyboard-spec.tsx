@@ -3,7 +3,7 @@ import { createSignal } from 'solid-js';
 
 import { TabList } from '../../lib/atom/ui/tabs';
 
-import { assert } from '../helpers';
+import { assert, waitForCondition } from '../helpers';
 import { renderWithPulsar } from '../render';
 
 // `PrDetailView`'s sub-tabs use Ark's `Tabs`, with our `TabList`. These
@@ -44,12 +44,14 @@ describe('Ark tabs, as PrDetailView uses them', () => {
 
   let triggers = () =>
     Array.from(container.querySelectorAll<HTMLElement>('.github-tab'));
-  // Ark (via zag) moves focus in an animation frame, so wait one.
+  // Ark (via zag) moves focus asynchronously, a frame or two later depending
+  // on its version, so wait until focus leaves the tab it started on.
   let press = async (key: string) => {
-    document.activeElement!.dispatchEvent(
+    let from = document.activeElement!;
+    from.dispatchEvent(
       new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true })
     );
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await waitForCondition(() => document.activeElement !== from, `focus to move on ${key}`);
   };
   let focusedTab = () => document.activeElement?.textContent;
 
@@ -70,7 +72,7 @@ describe('Ark tabs, as PrDetailView uses them', () => {
   it('selects the tab it moves to', async () => {
     triggers()[0].focus();
     await press('ArrowRight');
-    assert.strictEqual(selected(), 'BUILD_STATUS');
+    await waitForCondition(() => selected() === 'BUILD_STATUS', 'the tab to be selected');
   });
 
   it('moves to the first and last tabs with Home and End', async () => {

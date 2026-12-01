@@ -35,7 +35,7 @@ export default class Issueish {
         status: {
             contexts: {
                 id: string;
-                state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
             }[];
         } | null;
         __typename: "Commit";
@@ -49,8 +49,8 @@ export default class Issueish {
                 cursor: string;
                 node: {
                     id: string;
-                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                     app: {
                         name: string;
                     } | null;
@@ -64,8 +64,8 @@ export default class Issueish {
                             cursor: string;
                             node: {
                                 id: string;
-                                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                 name: string;
                                 title: string | null;
                                 summary: string | null;

@@ -8,7 +8,15 @@ export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDoc
             node: {
                 id: string;
                 author: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | {
@@ -17,14 +25,6 @@ export declare const COMMIT_COMMENT_THREAD_VIEW_ITEM: import("gql.tada").TadaDoc
                     avatarUrl: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | null;

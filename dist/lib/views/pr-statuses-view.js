@@ -113,7 +113,7 @@ function usePullRequestStatusesViewQuery(id) {
   });
   // This view handles the initial request; the accumulators have the infinite
   // queries because they're responsible for loading more pages.
-  return index.useQuery(() => {
+  return index.H(() => {
     let params = initialParams();
     return {
       queryKey: lib_queries_keys.KEYS.pullRequestStatuses(id()),

@@ -45,7 +45,7 @@ require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/ui/select.js');
 
-var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-RepositoryHome-ownerOption><img alt=""class=github-RepositoryHome-ownerAvatar><span class=github-RepositoryHome-ownerName>`),
+var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-RepositoryHome-ownerOption><img alt class=github-RepositoryHome-ownerAvatar><span class=github-RepositoryHome-ownerName>`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class=github-RepositoryHome-ownerUnwritable>(insufficient permissions)`),
   _tmpl$3 = /*#__PURE__*/web.template(`<div class=github-RepositoryHome><span class=github-RepositoryHome-separator>/`);
 const PAGE_DELAY = 500;
@@ -99,7 +99,7 @@ function createInfiniteHomeSelectionQuery(id) {
     organizationCursor: null
   });
   const enabled = () => typeof id === 'string' && id.length > 0;
-  return index.useInfiniteQuery(() => {
+  return index.z(() => {
     return {
       enabled: enabled(),
       queryKey: lib_queries_keys.KEYS.homeSelection(id),
@@ -198,7 +198,7 @@ function RepositoryHomeSelectionView(rawProps) {
     return _el$;
   })(), solid.createComponent(solid.Show, {
     get when() {
-      return owner.disabled && !owner.placeholder;
+      return web.memo(() => !!owner.disabled)() && !owner.placeholder;
     },
     get children() {
       return _tmpl$2();

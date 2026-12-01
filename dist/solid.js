@@ -64,7 +64,7 @@ function createRoot(fn, detachedOwner) {
       context: current ? current.context : null,
       owner: current
     },
-    updateFn = unowned ? fn : () => fn(() => untrack(() => cleanNode(root)));
+    updateFn = unowned ? fn : () => fn(createDisposer(root));
   Owner = root;
   Listener = null;
   try {
@@ -73,6 +73,9 @@ function createRoot(fn, detachedOwner) {
     Listener = listener;
     Owner = owner;
   }
+}
+function createDisposer(root) {
+  return () => untrack(() => cleanNode(root));
 }
 function createSignal(value, options) {
   options = options ? Object.assign({}, signalOptions, options) : signalOptions;
@@ -142,6 +145,11 @@ function createResource(pSource, pFetcher, pOptions) {
       equals: false
     }),
     [state, setState] = createSignal(resolved ? "ready" : "unresolved");
+  if (Owner) onCleanup(() => {
+    for (const c of contexts.keys()) c.decrement();
+    contexts.clear();
+    pr = null;
+  });
   if (sharedConfig.context) {
     id = sharedConfig.getNextContextId();
     if (options.ssrLoadFrom === "initial") initP = options.initialValue;else if (sharedConfig.load && sharedConfig.has(id)) initP = sharedConfig.load(id);
@@ -326,6 +334,16 @@ function children(fn) {
   return memo;
 }
 let SuspenseContext;
+function repairObserverSlots(source) {
+  source.observerSlots = source.observers.map((observer, slot) => {
+    const sources = observer.sources;
+    if (!sources) return -1;
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i] === source && observer.sourceSlots && observer.sourceSlots[i] === slot) return i;
+    }
+    return sources.lastIndexOf(source);
+  });
+}
 function readSignal() {
   if (this.sources && (this.state)) {
     if ((this.state) === STALE) updateComputation(this);else {
@@ -336,20 +354,28 @@ function readSignal() {
     }
   }
   if (Listener) {
-    const sSlot = this.observers ? this.observers.length : 0;
-    if (!Listener.sources) {
-      Listener.sources = [this];
-      Listener.sourceSlots = [sSlot];
-    } else {
-      Listener.sources.push(this);
-      Listener.sourceSlots.push(sSlot);
-    }
-    if (!this.observers) {
-      this.observers = [Listener];
-      this.observerSlots = [Listener.sources.length - 1];
-    } else {
-      this.observers.push(Listener);
-      this.observerSlots.push(Listener.sources.length - 1);
+    const observers = this.observers;
+    if (!observers || observers[observers.length - 1] !== Listener) {
+      const sSlot = observers ? observers.length : 0;
+      if (!Listener.sources) {
+        const sources = [this];
+        const sourceSlots = [sSlot];
+        Listener.sources = sources;
+        Listener.sourceSlots = sourceSlots;
+      } else {
+        Listener.sources.push(this);
+        Listener.sourceSlots.push(sSlot);
+      }
+      if (!observers) {
+        const newObservers = [Listener];
+        const newObserverSlots = [Listener.sources.length - 1];
+        this.observers = newObservers;
+        this.observerSlots = newObserverSlots;
+      } else {
+        if (!this.observerSlots || this.observerSlots.length !== observers.length) repairObserverSlots(this);
+        observers.push(Listener);
+        this.observerSlots.push(Listener.sources.length - 1);
+      }
     }
   }
   return this.value;
@@ -382,7 +408,7 @@ function writeSignal(node, value, isComp) {
 }
 function updateComputation(node) {
   if (!node.fn) return;
-  cleanNode(node);
+  cleanNode(node, true);
   const time = ExecCount;
   runComputation(node, node.value, time);
 }
@@ -397,7 +423,7 @@ function runComputation(node, value, time) {
     if (node.pure) {
       {
         node.state = STALE;
-        node.owned && node.owned.forEach(cleanNode);
+        node.owned && node.owned.forEach(n => cleanNode(n));
         node.owned = null;
       }
     }
@@ -528,7 +554,7 @@ function markDownstream(node) {
     }
   }
 }
-function cleanNode(node) {
+function cleanNode(node, recompute) {
   let i;
   if (node.sources) {
     while (node.sources.length) {
@@ -536,6 +562,7 @@ function cleanNode(node) {
         index = node.sourceSlots.pop(),
         obs = source.observers;
       if (obs && obs.length) {
+        if (!source.observerSlots || source.observerSlots.length !== obs.length) repairObserverSlots(source);
         const n = obs.pop(),
           s = source.observerSlots.pop();
         if (index < obs.length) {
@@ -544,6 +571,7 @@ function cleanNode(node) {
           source.observerSlots[index] = s;
         }
       }
+      if (!recompute && (!obs || !obs.length) && Transition) ;
     }
   }
   if (node.tOwned) {
@@ -576,7 +604,11 @@ function resolveChildren(children) {
     const results = [];
     for (let i = 0; i < children.length; i++) {
       const result = resolveChildren(children[i]);
-      Array.isArray(result) ? results.push.apply(results, result) : results.push(result);
+      if (Array.isArray(result)) {
+        if (result.length < 32768) results.push.apply(results, result);else for (let j = 0; j < result.length; j++) results.push(result[j]);
+      } else {
+        results.push(result);
+      }
     }
     return results;
   }
@@ -812,76 +844,98 @@ function mergeProps(...sources) {
   return target;
 }
 function splitProps(props, ...keys) {
+  const len = keys.length;
   if (SUPPORTS_PROXY && $PROXY in props) {
-    const blocked = new Set(keys.length > 1 ? keys.flat() : keys[0]);
+    const blocked = len > 1 ? keys.flat() : keys[0];
+    const claimed = new Set();
     const res = keys.map(k => {
+      const owned = k.filter(property => !claimed.has(property) && (claimed.add(property), true));
       return new Proxy({
         get(property) {
-          return k.includes(property) ? props[property] : undefined;
+          return owned.includes(property) ? props[property] : undefined;
         },
         has(property) {
-          return k.includes(property) && property in props;
+          return owned.includes(property) && property in props;
         },
         keys() {
-          return k.filter(property => property in props);
+          return owned.filter(property => property in props);
         }
       }, propTraps);
     });
     res.push(new Proxy({
       get(property) {
-        return blocked.has(property) ? undefined : props[property];
+        return blocked.includes(property) ? undefined : props[property];
       },
       has(property) {
-        return blocked.has(property) ? false : property in props;
+        return blocked.includes(property) ? false : property in props;
       },
       keys() {
-        return Object.keys(props).filter(k => !blocked.has(k));
+        return Object.keys(props).filter(k => !blocked.includes(k));
       }
     }, propTraps));
     return res;
   }
-  const otherObject = {};
-  const objects = keys.map(() => ({}));
+  const objects = [];
+  for (let i = 0; i <= len; i++) {
+    objects[i] = {};
+  }
   for (const propName of Object.getOwnPropertyNames(props)) {
+    let keyIndex = len;
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].includes(propName)) {
+        keyIndex = i;
+        break;
+      }
+    }
     const desc = Object.getOwnPropertyDescriptor(props, propName);
     const isDefaultDesc = !desc.get && !desc.set && desc.enumerable && desc.writable && desc.configurable;
-    let blocked = false;
-    let objectIndex = 0;
-    for (const k of keys) {
-      if (k.includes(propName)) {
-        blocked = true;
-        isDefaultDesc ? objects[objectIndex][propName] = desc.value : Object.defineProperty(objects[objectIndex], propName, desc);
-      }
-      ++objectIndex;
-    }
-    if (!blocked) {
-      isDefaultDesc ? otherObject[propName] = desc.value : Object.defineProperty(otherObject, propName, desc);
-    }
+    isDefaultDesc ? objects[keyIndex][propName] = desc.value : Object.defineProperty(objects[keyIndex], propName, desc);
   }
-  return [...objects, otherObject];
+  return objects;
 }
 function lazy(fn) {
   let comp;
   let p;
+  const load = () => {
+    if (!p) {
+      const cur = p = fn();
+      cur.then(mod => {
+        comp = () => mod.default;
+      }, () => {
+        if (p === cur) p = undefined;
+      });
+    }
+    return p;
+  };
   const wrap = props => {
     const ctx = sharedConfig.context;
     if (ctx) {
       const [s, set] = createSignal();
       sharedConfig.count || (sharedConfig.count = 0);
       sharedConfig.count++;
-      (p || (p = fn())).then(mod => {
+      load().then(mod => {
         !sharedConfig.done && setHydrateContext(ctx);
         sharedConfig.count--;
         set(() => mod.default);
         setHydrateContext();
+      }, err => {
+        !sharedConfig.done && setHydrateContext(ctx);
+        sharedConfig.count--;
+        set(() => () => {
+          throw err;
+        });
+        setHydrateContext();
       });
       comp = s;
     } else if (!comp) {
-      const [s] = createResource(() => (p || (p = fn())).then(mod => mod.default));
+      const [s] = createResource(() => load().then(mod => mod.default));
       comp = s;
+      onCleanup(() => {
+        if (comp === s) comp = undefined;
+      });
     }
     let Comp;
-    return createMemo(() => (Comp = comp()) ? untrack(() => {
+    return createMemo(() => (Comp = comp?.()) ? untrack(() => {
       if (IS_DEV) ;
       if (!ctx || sharedConfig.done) return Comp(props);
       const c = sharedConfig.context;
@@ -891,7 +945,7 @@ function lazy(fn) {
       return r;
     }) : "");
   };
-  wrap.preload = () => p || ((p = fn()).then(mod => comp = () => mod.default), p);
+  wrap.preload = () => load();
   return wrap;
 }
 let counter = 0;

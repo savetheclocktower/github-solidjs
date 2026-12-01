@@ -338,7 +338,7 @@ var Control = props => {
     }), null);
     web.insert(_el$3, solid.createComponent(solid.Show, {
       get when() {
-        return select.hasValue() && select.multiple;
+        return web.memo(() => !!select.hasValue())() && select.multiple;
       },
       get children() {
         return solid.createComponent(solid.For, {
@@ -539,7 +539,7 @@ var Option = props => {
   })();
 };
 
-var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-Select>`);
+var _tmpl$ = /*#__PURE__*/web.template(`<div class=github-Select style=display:contents>`);
 /**
  * `solid-select`'s `Select`, adapted to Pulsar's keymap.
  *
@@ -575,7 +575,6 @@ function Select(props) {
     var _el$ = _tmpl$();
     var _ref$ = wrapper;
     typeof _ref$ === "function" ? web.use(_ref$, _el$) : wrapper = _el$;
-    _el$.style.setProperty("display", "contents");
     web.insert(_el$, solid.createComponent(Select$1, props));
     return _el$;
   })();

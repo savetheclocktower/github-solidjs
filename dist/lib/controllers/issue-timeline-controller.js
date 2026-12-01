@@ -97,7 +97,7 @@ function issueOf(page) {
  */
 function useIssueTimeline(url) {
   const client = lib_hooks_useGithubClient.useGithubClient();
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.timeline(url()),
     queryFn: ({
       pageParam

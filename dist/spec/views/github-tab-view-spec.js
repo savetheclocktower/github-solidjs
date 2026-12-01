@@ -1,5 +1,6 @@
 'use strict';
 
+var web = require('../../web.js');
 var atom = require('atom');
 var index = require('../../index5.js');
 var lib_helpers = require('../../helpers.js');
@@ -17,7 +18,6 @@ var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
-require('../../web.js');
 require('../../index.js');
 require('fs');
 require('constants');
@@ -176,7 +176,7 @@ describe('GitHubTabView', () => {
     // GitHubTabController provides the client around the view.
     let result = spec_render.renderWithPulsar(() => solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
       get token() {
-        return typeof props.token === 'string' ? props.token : null;
+        return web.memo(() => typeof props.token === 'string')() ? props.token : null;
       },
       get children() {
         return solid.createComponent(lib_views_githubTabView, props);

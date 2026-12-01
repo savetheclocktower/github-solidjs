@@ -200,7 +200,7 @@ const QUERY = lib_graphql_index.graphql(`
 `);
 function CommentDecorationsForBranch(props) {
   const client = lib_hooks_useGithubClient.useGithubClient();
-  const $pr = index.useQuery(() => ({
+  const $pr = index.H(() => ({
     queryKey: lib_queries_keys.KEYS.commentDecorationsForBranch(props.endpoint.getHost(), props.headOwner, props.headName, props.headRef),
     queryFn: () => lib_hooks_useGithubClient.gqlQuery(client(), QUERY, {
       headOwner: props.headOwner,

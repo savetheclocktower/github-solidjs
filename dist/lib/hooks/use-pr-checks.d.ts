@@ -12,8 +12,8 @@ export declare const CHECK_RUNS_ACCUMULATOR_CHECK_SUITE: import("gql.tada").Tada
             cursor: string;
             node: {
                 id: string;
-                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                 name: string;
                 title: string | null;
                 summary: string | null;
@@ -32,8 +32,8 @@ export type CheckRun = ResultOf<typeof CHECK_RUN_VIEW_CHECK_RUN>;
 export declare function useCheckRuns(suiteId: () => string): {
     runs: import("solid-js").Accessor<{
         name: string;
-        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
         title: string | null;
         summary: string | null;
         permalink: string;
@@ -54,8 +54,8 @@ export declare const CHECK_SUITES_ACCUMULATOR_COMMIT: import("gql.tada").TadaDoc
             cursor: string;
             node: {
                 id: string;
-                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                 app: {
                     name: string;
                 } | null;
@@ -69,8 +69,8 @@ export declare const CHECK_SUITES_ACCUMULATOR_COMMIT: import("gql.tada").TadaDoc
                         cursor: string;
                         node: {
                             id: string;
-                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                             name: string;
                             title: string | null;
                             summary: string | null;
@@ -91,61 +91,43 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     node: {
         __typename?: "Query" | undefined;
     } | {
-        __typename?: "App" | undefined;
+        __typename?: "CommitComment" | undefined;
+    } | {
+        __typename?: "Discussion" | undefined;
+    } | {
+        __typename?: "DiscussionComment" | undefined;
     } | {
         __typename?: "Issue" | undefined;
     } | {
-        __typename?: "PullRequest" | undefined;
+        __typename?: "IssueComment" | undefined;
     } | {
-        __typename?: "Bot" | undefined;
+        __typename?: "PullRequestReview" | undefined;
     } | {
-        __typename?: "CheckRun" | undefined;
-    } | {
-        __typename?: "ClosedEvent" | undefined;
-    } | {
-        __typename?: "ConvertToDraftEvent" | undefined;
-    } | {
-        __typename?: "CrossReferencedEvent" | undefined;
-    } | {
-        __typename?: "Gist" | undefined;
-    } | {
-        __typename?: "Mannequin" | undefined;
-    } | {
-        __typename?: "MergedEvent" | undefined;
-    } | {
-        __typename?: "Milestone" | undefined;
-    } | {
-        __typename?: "Organization" | undefined;
-    } | {
-        __typename?: "PullRequestCommit" | undefined;
-    } | {
-        __typename?: "ReadyForReviewEvent" | undefined;
+        __typename?: "PullRequestReviewComment" | undefined;
     } | {
         __typename?: "Release" | undefined;
-    } | {
-        __typename?: "Repository" | undefined;
-    } | {
-        __typename?: "RepositoryTopic" | undefined;
-    } | {
-        __typename?: "ReviewDismissedEvent" | undefined;
     } | {
         __typename?: "TeamDiscussion" | undefined;
     } | {
         __typename?: "TeamDiscussionComment" | undefined;
     } | {
+        __typename?: "PullRequestReviewThread" | undefined;
+    } | {
         __typename?: "User" | undefined;
     } | {
-        __typename?: "Workflow" | undefined;
-    } | {
-        __typename?: "WorkflowRun" | undefined;
-    } | {
-        __typename?: "WorkflowRunFile" | undefined;
+        __typename?: "Bot" | undefined;
     } | {
         __typename?: "EnterpriseUserAccount" | undefined;
+    } | {
+        __typename?: "Mannequin" | undefined;
+    } | {
+        __typename?: "Organization" | undefined;
     } | {
         __typename?: "AddedToMergeQueueEvent" | undefined;
     } | {
         __typename?: "AddedToProjectEvent" | undefined;
+    } | {
+        __typename?: "App" | undefined;
     } | {
         __typename?: "AssignedEvent" | undefined;
     } | {
@@ -185,11 +167,15 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "CWE" | undefined;
     } | {
+        __typename?: "CheckRun" | undefined;
+    } | {
+        __typename?: "CheckSuite" | undefined;
+    } | {
+        __typename?: "ClosedEvent" | undefined;
+    } | {
         __typename?: "CodeOfConduct" | undefined;
     } | {
         __typename?: "CommentDeletedEvent" | undefined;
-    } | {
-        __typename?: "CommitComment" | undefined;
     } | {
         __typename?: "CommitCommentThread" | undefined;
     } | {
@@ -197,9 +183,13 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "ConnectedEvent" | undefined;
     } | {
+        __typename?: "ConvertToDraftEvent" | undefined;
+    } | {
         __typename?: "ConvertedNoteToIssueEvent" | undefined;
     } | {
         __typename?: "ConvertedToDiscussionEvent" | undefined;
+    } | {
+        __typename?: "CrossReferencedEvent" | undefined;
     } | {
         __typename?: "DemilestonedEvent" | undefined;
     } | {
@@ -219,11 +209,7 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "DisconnectedEvent" | undefined;
     } | {
-        __typename?: "Discussion" | undefined;
-    } | {
         __typename?: "DiscussionCategory" | undefined;
-    } | {
-        __typename?: "DiscussionComment" | undefined;
     } | {
         __typename?: "DiscussionPoll" | undefined;
     } | {
@@ -253,6 +239,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "ExternalIdentity" | undefined;
     } | {
+        __typename?: "Gist" | undefined;
+    } | {
         __typename?: "GistComment" | undefined;
     } | {
         __typename?: "HeadRefDeletedEvent" | undefined;
@@ -262,8 +250,6 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
         __typename?: "HeadRefRestoredEvent" | undefined;
     } | {
         __typename?: "IpAllowListEntry" | undefined;
-    } | {
-        __typename?: "IssueComment" | undefined;
     } | {
         __typename?: "IssueType" | undefined;
     } | {
@@ -305,7 +291,11 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "MergeQueueEntry" | undefined;
     } | {
+        __typename?: "MergedEvent" | undefined;
+    } | {
         __typename?: "MigrationSource" | undefined;
+    } | {
+        __typename?: "Milestone" | undefined;
     } | {
         __typename?: "MilestonedEvent" | undefined;
     } | {
@@ -435,13 +425,9 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "PublicKey" | undefined;
     } | {
+        __typename?: "PullRequestCommit" | undefined;
+    } | {
         __typename?: "PullRequestCommitCommentThread" | undefined;
-    } | {
-        __typename?: "PullRequestReview" | undefined;
-    } | {
-        __typename?: "PullRequestReviewComment" | undefined;
-    } | {
-        __typename?: "PullRequestReviewThread" | undefined;
     } | {
         __typename?: "PullRequestThread" | undefined;
     } | {
@@ -450,6 +436,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
         __typename?: "PushAllowance" | undefined;
     } | {
         __typename?: "Reaction" | undefined;
+    } | {
+        __typename?: "ReadyForReviewEvent" | undefined;
     } | {
         __typename?: "Ref" | undefined;
     } | {
@@ -503,6 +491,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "RepoRemoveTopicAuditEntry" | undefined;
     } | {
+        __typename?: "Repository" | undefined;
+    } | {
         __typename?: "RepositoryInvitation" | undefined;
     } | {
         __typename?: "RepositoryMigration" | undefined;
@@ -513,6 +503,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "RepositoryRulesetBypassActor" | undefined;
     } | {
+        __typename?: "RepositoryTopic" | undefined;
+    } | {
         __typename?: "RepositoryVisibilityChangeDisableAuditEntry" | undefined;
     } | {
         __typename?: "RepositoryVisibilityChangeEnableAuditEntry" | undefined;
@@ -520,6 +512,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
         __typename?: "RepositoryVulnerabilityAlert" | undefined;
     } | {
         __typename?: "ReviewDismissalAllowance" | undefined;
+    } | {
+        __typename?: "ReviewDismissedEvent" | undefined;
     } | {
         __typename?: "ReviewRequest" | undefined;
     } | {
@@ -599,7 +593,13 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename?: "VerifiableDomain" | undefined;
     } | {
-        __typename?: "CheckSuite" | undefined;
+        __typename?: "Workflow" | undefined;
+    } | {
+        __typename?: "WorkflowRun" | undefined;
+    } | {
+        __typename?: "WorkflowRunFile" | undefined;
+    } | {
+        __typename?: "PullRequest" | undefined;
     } | {
         __typename: "Commit";
         id: string;
@@ -612,8 +612,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
                 cursor: string;
                 node: {
                     id: string;
-                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                     app: {
                         name: string;
                     } | null;
@@ -627,8 +627,8 @@ declare const SUITES_QUERY: import("gql.tada").TadaDocumentNode<{
                             cursor: string;
                             node: {
                                 id: string;
-                                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                 name: string;
                                 title: string | null;
                                 summary: string | null;
@@ -660,8 +660,8 @@ declare function suitesOf(page: SuitesQueryResult): {
         cursor: string;
         node: {
             id: string;
-            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
             app: {
                 name: string;
             } | null;
@@ -675,8 +675,8 @@ declare function suitesOf(page: SuitesQueryResult): {
                     cursor: string;
                     node: {
                         id: string;
-                        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                         name: string;
                         title: string | null;
                         summary: string | null;
@@ -692,8 +692,8 @@ declare function suitesOf(page: SuitesQueryResult): {
 export declare function useCheckSuites(commitId: () => string): {
     suites: import("solid-js").Accessor<{
         id: string;
-        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
         app: {
             name: string;
         } | null;
@@ -707,8 +707,8 @@ export declare function useCheckSuites(commitId: () => string): {
                 cursor: string;
                 node: {
                     id: string;
-                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                     name: string;
                     title: string | null;
                     summary: string | null;
@@ -728,8 +728,8 @@ export declare function useCheckSuites(commitId: () => string): {
 export declare function useCheckSuitesWithRuns(commitId: () => string): {
     suites: import("solid-js").Accessor<{
         id: string;
-        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
         app: {
             name: string;
         } | null;
@@ -743,8 +743,8 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
                 cursor: string;
                 node: {
                     id: string;
-                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                     name: string;
                     title: string | null;
                     summary: string | null;
@@ -756,8 +756,8 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
     }[]>;
     runsBySuite: import("solid-js").Accessor<Map<{
         id: string;
-        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
         app: {
             name: string;
         } | null;
@@ -771,8 +771,8 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
                 cursor: string;
                 node: {
                     id: string;
-                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                     name: string;
                     title: string | null;
                     summary: string | null;
@@ -783,8 +783,8 @@ export declare function useCheckSuitesWithRuns(commitId: () => string): {
         } | null;
     }, {
         name: string;
-        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
         title: string | null;
         summary: string | null;
         permalink: string;

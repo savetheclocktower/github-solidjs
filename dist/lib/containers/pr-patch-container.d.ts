@@ -85,5 +85,5 @@ export declare class PullRequestPatchFetcher {
  */
 export declare function usePullRequestPatch(target: Accessor<PullRequestPatchTarget>, options?: {
     largeDiffThreshold?: number;
-}): import("@tanstack/solid-query").UseQueryResult<MultiFilePatch, Error>;
+}): import("@tanstack/solid-query").CreateQueryResult<MultiFilePatch, Error>;
 export {};

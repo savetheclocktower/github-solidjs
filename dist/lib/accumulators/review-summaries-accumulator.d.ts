@@ -20,7 +20,17 @@ export declare const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST: import("gql.tada
                 lastEditedAt: string | null;
                 url: string;
                 author: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -31,16 +41,6 @@ export declare const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST: import("gql.tada
                     url: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -81,7 +81,17 @@ export declare function useReviewSummaries(prId: Accessor<string>): {
         lastEditedAt: string | null;
         url: string;
         author: {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
             __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
             url: string;
@@ -92,16 +102,6 @@ export declare function useReviewSummaries(prId: Accessor<string>): {
             url: string;
         } | {
             __typename?: "Organization" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
             url: string;

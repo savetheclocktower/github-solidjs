@@ -31,10 +31,10 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
     repository: {
         name: string;
         owner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         };
         pullRequest: {
@@ -57,7 +57,17 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                         lastEditedAt: string | null;
                         url: string;
                         author: {
+                            __typename?: "User" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
                             __typename?: "Bot" | undefined;
+                            login: string;
+                            avatarUrl: string;
+                            url: string;
+                        } | {
+                            __typename?: "EnterpriseUserAccount" | undefined;
                             login: string;
                             avatarUrl: string;
                             url: string;
@@ -68,16 +78,6 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                             url: string;
                         } | {
                             __typename?: "Organization" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "User" | undefined;
-                            login: string;
-                            avatarUrl: string;
-                            url: string;
-                        } | {
-                            __typename?: "EnterpriseUserAccount" | undefined;
                             login: string;
                             avatarUrl: string;
                             url: string;
@@ -129,7 +129,17 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                 node: {
                                     id: string;
                                     author: {
+                                        __typename?: "User" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
                                         __typename?: "Bot" | undefined;
+                                        avatarUrl: string;
+                                        login: string;
+                                        url: string;
+                                    } | {
+                                        __typename?: "EnterpriseUserAccount" | undefined;
                                         avatarUrl: string;
                                         login: string;
                                         url: string;
@@ -140,16 +150,6 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                                         url: string;
                                     } | {
                                         __typename?: "Organization" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "User" | undefined;
-                                        avatarUrl: string;
-                                        login: string;
-                                        url: string;
-                                    } | {
-                                        __typename?: "EnterpriseUserAccount" | undefined;
                                         avatarUrl: string;
                                         login: string;
                                         url: string;
@@ -193,10 +193,10 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
                 url: string;
                 sshUrl: string;
                 owner: {
-                    __typename?: "Organization" | undefined;
+                    __typename?: "User" | undefined;
                     login: string;
                 } | {
-                    __typename?: "User" | undefined;
+                    __typename?: "Organization" | undefined;
                     login: string;
                 };
             } | null;

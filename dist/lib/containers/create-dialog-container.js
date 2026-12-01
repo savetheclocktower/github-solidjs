@@ -105,7 +105,7 @@ function useCreateDialogContainerQuery() {
     organizationCount: lib_views_repositoryHomeSelectionView.PAGE_SIZE
   };
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useInfiniteQuery(() => ({
+  return index.z(() => ({
     queryKey: lib_queries_keys.KEYS.createDialogContainer,
     async queryFn({
       pageParam

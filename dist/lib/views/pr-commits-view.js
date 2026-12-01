@@ -92,7 +92,7 @@ function usePullRequestCommitsViewInfiniteQuery(url) {
     url,
     commitCount: lib_helpers.PAGE_SIZE
   });
-  return index.useInfiniteQuery(() => {
+  return index.z(() => {
     return {
       queryKey: lib_queries_keys.KEYS.pullRequestCommits(url),
       async queryFn({

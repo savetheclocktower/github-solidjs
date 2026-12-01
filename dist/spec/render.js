@@ -29,7 +29,7 @@ function renderWithPulsar(ui, options = {}) {
   jasmine.useRealClock();
   let atomEnv = options.atomEnv ?? atom;
   jasmine.attachToDOM(atomEnv.views.getView(atomEnv.workspace));
-  let queryClient = new index.QueryClient({
+  let queryClient = new index.U({
     defaultOptions: {
       queries: {
         retry: false
@@ -42,7 +42,7 @@ function renderWithPulsar(ui, options = {}) {
   let result = index$1.render(() => solid.createComponent(lib_atomEnvironment.AtomServicesProvider, {
     environment: atomEnv,
     get children() {
-      return solid.createComponent(index.QueryClientProvider, {
+      return solid.createComponent(index.M, {
         client: queryClient,
         get children() {
           return ui();

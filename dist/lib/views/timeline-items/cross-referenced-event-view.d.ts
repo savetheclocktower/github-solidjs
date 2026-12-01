@@ -7,15 +7,15 @@ export declare const CROSS_REFERENCED_EVENT_VIEW_ITEM: import("gql.tada").TadaDo
         number: number;
         title: string;
         url: string;
-        issueState: "CLOSED" | "OPEN";
+        issueState: "OPEN" | "CLOSED";
         repository: {
             name: string;
             isPrivate: boolean;
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         };
@@ -24,15 +24,15 @@ export declare const CROSS_REFERENCED_EVENT_VIEW_ITEM: import("gql.tada").TadaDo
         number: number;
         title: string;
         url: string;
-        prState: "CLOSED" | "OPEN" | "MERGED";
+        prState: "OPEN" | "CLOSED" | "MERGED";
         repository: {
             name: string;
             isPrivate: boolean;
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         };

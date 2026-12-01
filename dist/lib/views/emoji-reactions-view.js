@@ -11,6 +11,8 @@ var lib_graphql_index = require('../graphql/index.js');
 var lib_helpers = require('../../helpers.js');
 require('../../_commonjsHelpers.js');
 require('../atom-environment.js');
+require('./reaction-picker-view.js');
+require('../../graphql.web.js');
 require('atom');
 require('../../index.js');
 require('fs');
@@ -30,8 +32,6 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('./reaction-picker-view.js');
-require('../../graphql.web.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class=btn-group><button class="github-EmojiReactions-add btn icon icon-smiley">`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class="github-EmojiReactions btn-toolbar"><div class=btn-group>`),

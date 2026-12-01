@@ -52,8 +52,8 @@ const MUTATION = lib_graphql_index.graphql(`
 `);
 function useDeletePrReviewCommentMutation(prId) {
   const client = lib_hooks_useGithubClient.useGithubClient();
-  const queryClient = index.useQueryClient();
-  return index.useMutation(() => ({
+  const queryClient = index.A();
+  return index.B(() => ({
     async mutationFn(input) {
       return await lib_hooks_useGithubClient.gqlMutation(client(), MUTATION, {
         input

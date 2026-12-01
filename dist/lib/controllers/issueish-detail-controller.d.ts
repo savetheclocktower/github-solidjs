@@ -13,16 +13,16 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
     id: string;
     name: string;
     owner: ({
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     }) & ({
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     });
     issueish: {
@@ -31,10 +31,20 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
         number: number;
         id: string;
         url: string;
-        state: "CLOSED" | "OPEN";
+        state: "OPEN" | "CLOSED";
         bodyHTML: string;
         author: {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
             __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
             url: string;
@@ -48,16 +58,6 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
             login: string;
             avatarUrl: string;
             url: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
         } | null;
         timelineItems: {
             pageInfo: {
@@ -67,92 +67,31 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
             edges: ({
                 cursor: string;
                 node: {
-                    __typename: "ClosedEvent";
-                } | {
-                    __typename: "CrossReferencedEvent";
-                    id: string;
-                    referencedAt: string;
-                    isCrossRepository: boolean;
-                    actor: {
-                        __typename?: "Bot" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Mannequin" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
-                        __typename?: "Organization" | undefined;
-                        login: string;
-                        avatarUrl: string;
-                    } | {
+                    __typename: "IssueComment";
+                    author: {
                         __typename?: "User" | undefined;
-                        login: string;
                         avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        avatarUrl: string;
+                        login: string;
                     } | {
                         __typename?: "EnterpriseUserAccount" | undefined;
-                        login: string;
                         avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        avatarUrl: string;
+                        login: string;
                     } | null;
-                    source: ({
-                        __typename: "Issue";
-                        repository: {
-                            name: string;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    } | {
-                        __typename: "PullRequest";
-                        repository: {
-                            name: string;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    }) & ({
-                        __typename: "Issue";
-                        number: number;
-                        title: string;
-                        url: string;
-                        issueState: "CLOSED" | "OPEN";
-                        repository: {
-                            name: string;
-                            isPrivate: boolean;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    } | {
-                        __typename: "PullRequest";
-                        number: number;
-                        title: string;
-                        url: string;
-                        prState: "CLOSED" | "OPEN" | "MERGED";
-                        repository: {
-                            name: string;
-                            isPrivate: boolean;
-                            owner: {
-                                __typename?: "Organization" | undefined;
-                                login: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                login: string;
-                            };
-                        };
-                    });
+                    bodyHTML: string;
+                    createdAt: string;
+                    url: string;
                 } | {
                     __typename: "AddedToProjectEvent";
                 } | {
@@ -166,6 +105,8 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                 } | {
                     __typename: "BlockingRemovedEvent";
                 } | {
+                    __typename: "ClosedEvent";
+                } | {
                     __typename: "CommentDeletedEvent";
                 } | {
                     __typename: "ConnectedEvent";
@@ -174,35 +115,94 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                 } | {
                     __typename: "ConvertedToDiscussionEvent";
                 } | {
+                    __typename: "CrossReferencedEvent";
+                    id: string;
+                    referencedAt: string;
+                    isCrossRepository: boolean;
+                    actor: {
+                        __typename?: "User" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Bot" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Mannequin" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | {
+                        __typename?: "Organization" | undefined;
+                        login: string;
+                        avatarUrl: string;
+                    } | null;
+                    source: ({
+                        __typename: "Issue";
+                        repository: {
+                            name: string;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    } | {
+                        __typename: "PullRequest";
+                        repository: {
+                            name: string;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    }) & ({
+                        __typename: "Issue";
+                        number: number;
+                        title: string;
+                        url: string;
+                        issueState: "OPEN" | "CLOSED";
+                        repository: {
+                            name: string;
+                            isPrivate: boolean;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    } | {
+                        __typename: "PullRequest";
+                        number: number;
+                        title: string;
+                        url: string;
+                        prState: "OPEN" | "CLOSED" | "MERGED";
+                        repository: {
+                            name: string;
+                            isPrivate: boolean;
+                            owner: {
+                                __typename?: "User" | undefined;
+                                login: string;
+                            } | {
+                                __typename?: "Organization" | undefined;
+                                login: string;
+                            };
+                        };
+                    });
+                } | {
                     __typename: "DemilestonedEvent";
                 } | {
                     __typename: "DisconnectedEvent";
-                } | {
-                    __typename: "IssueComment";
-                    author: {
-                        __typename?: "Bot" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "Mannequin" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "Organization" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                    } | null;
-                    bodyHTML: string;
-                    createdAt: string;
-                    url: string;
                 } | {
                     __typename: "IssueTypeAddedEvent";
                 } | {
@@ -278,10 +278,10 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
             url: string;
             sshUrl: string;
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         } | null;
@@ -289,14 +289,24 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
         url: string;
         isCrossRepository: boolean;
         changedFiles: number;
-        state: "CLOSED" | "OPEN" | "MERGED";
+        state: "OPEN" | "CLOSED" | "MERGED";
         bodyHTML: string;
         baseRefName: string;
         countedCommits: {
             totalCount: number;
         };
         author: {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
             __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+            url: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
             url: string;
@@ -307,16 +317,6 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
             url: string;
         } | {
             __typename?: "Organization" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-            url: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
             url: string;
@@ -350,10 +350,10 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                 node: {
                     commit: {
                         status: {
-                            state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                            state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
                             contexts: {
                                 id: string;
-                                state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                                state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
                                 context: string;
                                 description: string | null;
                                 targetUrl: string | null;
@@ -370,8 +370,8 @@ export declare const ISSUEISH_DETAIL_CONTROLLER_REPOSITORY: import("gql.tada").T
                                 cursor: string;
                                 node: {
                                     id: string;
-                                    status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                    conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                    status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                    conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                     app: {
                                         name: string;
                                     } | null;

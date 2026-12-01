@@ -35,9 +35,8 @@ require('../../_commonjsHelpers.js');
 require('../atom/octicon.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('../atom/tooltip.js');
+require('../../graphql.web.js');
+require('../../console.js');
 require('atom');
 require('../../index.js');
 require('fs');
@@ -50,6 +49,11 @@ require('os');
 require('events');
 require('../items/changed-file-item.js');
 require('../models/author.js');
+require('child_process');
+require('../views/offline-view.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../controllers/issue-timeline-controller.js');
@@ -83,7 +87,6 @@ require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
-require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -98,7 +101,6 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -127,8 +129,6 @@ require('../views/hunk-header-view.js');
 require('../../keystroke.js');
 require('./pr-patch-container.js');
 require('../models/patch/filter.js');
-require('../../graphql.web.js');
-require('../views/offline-view.js');
 require('../views/checkout-button.js');
 require('../views/pr-commits-view.js');
 require('../views/pr-commit-view.js');
@@ -185,7 +185,7 @@ const QUERY = lib_graphql_index.graphql(`
   `, [lib_containers_aggregatedReviewsContainer.AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST, lib_controllers_issueishDetailController.ISSUEISH_DETAIL_CONTROLLER_REPOSITORY]);
 function useIssueishDetailContainerQueryWithRefresh(token, params) {
   const client = lib_hooks_useGithubClient.useGithubClientWithToken(() => token() ?? lib_shared_keytarStrategy.UNAUTHENTICATED);
-  const queryClient = index.useQueryClient();
+  const queryClient = index.A();
   const enabled = () => typeof token() === 'string';
   const variables = () => {
     let {
@@ -213,11 +213,11 @@ function useIssueishDetailContainerQueryWithRefresh(token, params) {
       checkRunCursor: null
     };
   };
-  const options = () => index.queryOptions({
+  const options = () => index.W({
     queryKey: lib_queries_keys.KEYS.issueishDetailContainer(params()),
     queryFn: () => lib_hooks_useGithubClient.gqlQuery(client(), QUERY, variables())
   });
-  const $query = index.useQuery(() => ({
+  const $query = index.H(() => ({
     ...options(),
     enabled: enabled()
   }));

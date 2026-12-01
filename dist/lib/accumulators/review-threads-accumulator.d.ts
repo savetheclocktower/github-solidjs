@@ -37,7 +37,17 @@ export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada")
                         node: {
                             id: string;
                             author: {
+                                __typename?: "User" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
                                 __typename?: "Bot" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
                                 avatarUrl: string;
                                 login: string;
                                 url: string;
@@ -48,16 +58,6 @@ export declare const REVIEW_THREADS_ACCUMULATOR_PULL_REQUEST: import("gql.tada")
                                 url: string;
                             } | {
                                 __typename?: "Organization" | undefined;
-                                avatarUrl: string;
-                                login: string;
-                                url: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                avatarUrl: string;
-                                login: string;
-                                url: string;
-                            } | {
-                                __typename?: "EnterpriseUserAccount" | undefined;
                                 avatarUrl: string;
                                 login: string;
                                 url: string;
@@ -137,7 +137,17 @@ export declare function useReviewThreads(prId: Accessor<string>, url: Accessor<s
                 node: {
                     id: string;
                     author: {
+                        __typename?: "User" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                        url: string;
+                    } | {
                         __typename?: "Bot" | undefined;
+                        avatarUrl: string;
+                        login: string;
+                        url: string;
+                    } | {
+                        __typename?: "EnterpriseUserAccount" | undefined;
                         avatarUrl: string;
                         login: string;
                         url: string;
@@ -148,16 +158,6 @@ export declare function useReviewThreads(prId: Accessor<string>, url: Accessor<s
                         url: string;
                     } | {
                         __typename?: "Organization" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                        url: string;
-                    } | {
-                        __typename?: "User" | undefined;
-                        avatarUrl: string;
-                        login: string;
-                        url: string;
-                    } | {
-                        __typename?: "EnterpriseUserAccount" | undefined;
                         avatarUrl: string;
                         login: string;
                         url: string;

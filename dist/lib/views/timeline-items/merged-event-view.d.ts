@@ -1,7 +1,15 @@
 import { ResultOf } from '../../graphql/index';
 export declare const MERGED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     actor: {
+        __typename?: "User" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
         __typename?: "Bot" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | {
@@ -10,14 +18,6 @@ export declare const MERGED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode
         login: string;
     } | {
         __typename?: "Organization" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
-        __typename?: "User" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | null;

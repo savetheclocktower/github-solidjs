@@ -95,7 +95,7 @@ function createCurrentPullRequestContainerQuery(variables) {
   CONSOLE.log('createCurrentPullRequestContainerQuery using client:', client(), performance.now());
   // UGH. Should be paginated? Let's start with non-paginated and progress from
   // there.
-  return index.useQuery(() => {
+  return index.H(() => {
     let vars = variables() ?? {};
     let {
       headOwner,

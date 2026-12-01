@@ -163,7 +163,8 @@ describe('PullRequestDetailView', () => {
     assert.strictEqual(tabs[0].getAttribute('aria-selected'), 'true');
 
     fireEvent.click(tabs[2]);
-    assert.isTrue(onTabSelected.wasCalled);
+    // Ark reports the new value asynchronously.
+    await waitForCondition(() => onTabSelected.wasCalled, 'onTabSelected');
     assert.strictEqual(onTabSelected.mostRecentCall.args[0], SubTab.COMMITS);
   });
 

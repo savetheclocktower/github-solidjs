@@ -4,9 +4,9 @@ Object.defineProperty(exports, '__esModule', { value: true });
 
 var web = require('../../web.js');
 var remote = require('@electron/remote');
-var index$1 = require('../../index2.js');
+var index = require('../../index2.js');
 var eventKit = require('../../event-kit.js');
-var index = require('../../index.js');
+var index$1 = require('../../index.js');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
@@ -201,13 +201,13 @@ function StagingView(rawProps) {
   solid.createEffect(solid.on(isPopulated, (now, before) => {
     if (now && !before) syncWithWorkspace();
   }));
-  let classNames = () => index$1.cx('github-StagingView', {
+  let classNames = () => index.cx('github-StagingView', {
     [`${selection()?.getActiveListKey() ?? ''}-changes-focused`]: !!selection(),
     'github-StagingView--busy': props.stagingOperationInProgress
   });
-  let unstagedChangesClassNames = () => index$1.cx('github-StagingView-group', 'github-UnstagedChanges', getFocusClass('unstaged'));
-  let mergeConflictsClassNames = () => index$1.cx('github-StagingView-group', 'github-MergeConflictPaths', getFocusClass('conflicts'));
-  let stagedChangesClassNames = () => index$1.cx('github-StagingView-group', 'github-StagedChanges', getFocusClass('staged'));
+  let unstagedChangesClassNames = () => index.cx('github-StagingView-group', 'github-UnstagedChanges', getFocusClass('unstaged'));
+  let mergeConflictsClassNames = () => index.cx('github-StagingView-group', 'github-MergeConflictPaths', getFocusClass('conflicts'));
+  let stagedChangesClassNames = () => index.cx('github-StagingView-group', 'github-StagedChanges', getFocusClass('staged'));
   let unstagedChanges = () => truncatedLists().unstagedChanges;
   let stagedChanges = () => truncatedLists().stagedChanges;
   let mergeConflicts = () => truncatedLists().mergeConflicts;
@@ -350,7 +350,7 @@ function StagingView(rawProps) {
   } = {}) => {
     if (!props.workingDirectoryPath) return;
     let absolutePath = path.join(props.workingDirectoryPath, relativeFilePath);
-    if (await index.libExports.exists(absolutePath)) {
+    if (await index$1.libExports.exists(absolutePath)) {
       return workspace.open(absolutePath, {
         activatePane: activate,
         activateItem: activate,

@@ -1,10 +1,18 @@
 import { Accessor } from 'solid-js';
-export default function useAddPrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
+export default function useAddPrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").CreateMutationResult<{
     addPullRequestReviewThreadReply: {
         comment: {
             id: string;
             author: {
+                __typename?: "User" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
                 __typename?: "Bot" | undefined;
+                avatarUrl: string;
+                login: string;
+            } | {
+                __typename?: "EnterpriseUserAccount" | undefined;
                 avatarUrl: string;
                 login: string;
             } | {
@@ -13,14 +21,6 @@ export default function useAddPrReviewCommentMutation(prId: Accessor<string>): i
                 login: string;
             } | {
                 __typename?: "Organization" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "User" | undefined;
-                avatarUrl: string;
-                login: string;
-            } | {
-                __typename?: "EnterpriseUserAccount" | undefined;
                 avatarUrl: string;
                 login: string;
             } | null;
@@ -49,9 +49,4 @@ export default function useAddPrReviewCommentMutation(prId: Accessor<string>): i
             }[] | null;
         } | null;
     } | null;
-}, Error, {
-    pullRequestReviewThreadId: string;
-    pullRequestReviewId?: string | null | undefined;
-    clientMutationId?: string | null | undefined;
-    body: string;
-}, unknown>;
+}, Error, import("../types/graphql-cache").$tadaInput_cbe35d8b03fcc4a0_AddPullRequestReviewThreadReplyInput, unknown>;

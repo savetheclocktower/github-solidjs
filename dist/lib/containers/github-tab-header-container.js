@@ -61,7 +61,7 @@ function useGithubTabHeaderContainerQuery(queryOptions = () => ({})) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const token = lib_hooks_useGithubClient.useGithubClientToken();
   CONSOLE.log('useGithubTabHeaderContainerQuery using client:', client(), 'with token', token(), performance.now());
-  return index.useQuery(() => ({
+  return index.H(() => ({
     ...queryOptions(),
     queryKey: lib_queries_keys.KEYS.githubTabHeaderContainerQuery,
     enabled: typeof token() === 'string',

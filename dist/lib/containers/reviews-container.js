@@ -1,8 +1,8 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index3.js');
-var index$1 = require('../../index4.js');
+var index$1 = require('../../index3.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_controllers_reviewsController = require('../controllers/reviews-controller.js');
 var lib_graphql_index = require('../graphql/index.js');
@@ -31,13 +31,11 @@ require('../../package-json.js');
 require('../mutations/add-pr-review-comment.js');
 require('../controllers/emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('../../index2.js');
-require('../../_commonjsHelpers.js');
-require('../atom/tooltip.js');
+require('../../graphql.web.js');
+require('../../console.js');
 require('atom');
 require('../../index.js');
+require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
@@ -48,6 +46,13 @@ require('events');
 require('../items/changed-file-item.js');
 require('../items/file-patch-pane-item.js');
 require('../models/author.js');
+require('child_process');
+require('../views/offline-view.js');
+require('../atom/octicon.js');
+require('../../index2.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
 require('../controllers/reaction-picker-controller.js');
 require('../views/reaction-picker-view.js');
 require('../mutations/delete-pr-review.js');
@@ -60,7 +65,6 @@ require('../mutations/update-pr-review-summary.js');
 require('../views/reviews-view.js');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
-require('../atom/octicon.js');
 require('../models/comment-position.js');
 require('crypto');
 require('@pulsar-edit/whats-my-line');
@@ -71,7 +75,6 @@ require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
-require('child_process');
 require('dugite');
 require('what-the-diff');
 require('what-the-status');
@@ -85,7 +88,6 @@ require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
 require('../models/patch/builder.js');
-require('../../console.js');
 require('../models/patch/file-patch.js');
 require('../models/patch/patch.js');
 require('../models/patch/hunk.js');
@@ -113,8 +115,6 @@ require('../hooks/use-config.js');
 require('../views/review-comment-view.js');
 require('../views/time-ago.js');
 require('../../moment.js');
-require('../../graphql.web.js');
-require('../views/offline-view.js');
 require('../accumulators/review-comments-accumulator.js');
 require('../accumulators/accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
@@ -169,7 +169,7 @@ function useReviewsContainerQuery(bundle, queryOptions = () => ({})) {
     };
   };
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useQuery(() => {
+  return index$1.H(() => {
     const {
       owner,
       repo,
@@ -280,7 +280,7 @@ function ReviewsContainerWithValidToken(props) {
     largeDiffThreshold: Infinity
   });
   const fetchRepositoryData = repository => {
-    return index$1.pProps({
+    return index.pProps({
       branches: repository.getBranches(),
       remotes: repository.getRemotes(),
       isAbsent: repository.isAbsent(),

@@ -68,7 +68,7 @@ function DecorationsForLayer(props) {
   const [local, others] = solid.splitProps(props, ['layer']);
   return solid.createComponent(solid.Show, {
     get when() {
-      return local.layer.getMarkerCount() > 0 ? local.layer : undefined;
+      return web.memo(() => local.layer.getMarkerCount() > 0)() ? local.layer : undefined;
     },
     keyed: true,
     children: layer => solid.createComponent(lib_atom_markerLayer.MarkerLayer, {

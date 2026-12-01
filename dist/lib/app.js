@@ -71,6 +71,12 @@ require('./views/error-view.js');
 require('./views/github-login-view.js');
 require('./shared/keytar-strategy.js');
 require('child_process');
+require('os');
+require('events');
+require('./items/changed-file-item.js');
+require('./items/file-patch-pane-item.js');
+require('../package-json.js');
+require('./models/author.js');
 require('./views/offline-view.js');
 require('./atom/octicon.js');
 require('./queries/keys.js');
@@ -97,9 +103,6 @@ require('./models/patch/region.js');
 require('./models/patch/multi-file-patch.js');
 require('./models/patch/patch-buffer.js');
 require('./models/patch/filter.js');
-require('./items/changed-file-item.js');
-require('./items/file-patch-pane-item.js');
-require('../package-json.js');
 require('./items/changed-file-item-view.js');
 require('./containers/changed-file-container.js');
 require('./controllers/changed-file-controller.js');
@@ -107,13 +110,11 @@ require('./controllers/multi-file-patch-controller.js');
 require('../git-shell-out-strategy.js');
 require('@electron/remote');
 require('dugite');
-require('os');
 require('what-the-status');
 require('./git-prompt-server.js');
 require('net');
 require('./git-temp-dir.js');
 require('./git-worker.js');
-require('./models/author.js');
 require('./views/git-timings-view.js');
 require('./models/branch-set.js');
 require('./models/branch.js');
@@ -216,7 +217,6 @@ require('./views/timeline-items/cross-referenced-event-view.js');
 require('./views/issueish-badge.js');
 require('./views/timeline-items/issue-comment-view.js');
 require('./periodic-refresher.js');
-require('events');
 require('./views/issueish-timeline-view.js');
 require('./views/timeline-items/commit-comment-thread-view.js');
 require('./views/timeline-items/commit-comment-view.js');
@@ -324,7 +324,7 @@ const DEBUG = false;
 const CONSOLE = new lib_utils_console.Console('[App]', {
   enabled: DEBUG
 });
-const queryClient = new index.QueryClient({
+const queryClient = new index.U({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5,
@@ -864,7 +864,7 @@ function App(props) {
   });
   solid.onCleanup(() => props.delegate?.didMountApp(null));
   let openCredentialsDialog;
-  return solid.createComponent(index.QueryClientProvider, {
+  return solid.createComponent(index.M, {
     client: queryClient,
     get children() {
       return solid.createComponent(lib_controllers_rootController, {

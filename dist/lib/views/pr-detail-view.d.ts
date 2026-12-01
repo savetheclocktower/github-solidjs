@@ -13,10 +13,10 @@ export declare const PR_DETAIL_VIEW_REPOSITORY: import("gql.tada").TadaDocumentN
     id: string;
     name: string;
     owner: {
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     };
 }, {}, {
@@ -30,7 +30,7 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
     url: string;
     isCrossRepository: boolean;
     changedFiles: number;
-    state: "CLOSED" | "OPEN" | "MERGED";
+    state: "OPEN" | "CLOSED" | "MERGED";
     number: number;
     title: string;
     bodyHTML: string;
@@ -40,7 +40,17 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
         totalCount: number;
     };
     author: {
+        __typename?: "User" | undefined;
+        login: string;
+        avatarUrl: string;
+        url: string;
+    } | {
         __typename?: "Bot" | undefined;
+        login: string;
+        avatarUrl: string;
+        url: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
         url: string;
@@ -51,16 +61,6 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
         url: string;
     } | {
         __typename?: "Organization" | undefined;
-        login: string;
-        avatarUrl: string;
-        url: string;
-    } | {
-        __typename?: "User" | undefined;
-        login: string;
-        avatarUrl: string;
-        url: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
         url: string;
@@ -94,10 +94,10 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
             node: {
                 commit: {
                     status: {
-                        state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                        state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
                         contexts: {
                             id: string;
-                            state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                            state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
                             context: string;
                             description: string | null;
                             targetUrl: string | null;
@@ -114,8 +114,8 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                             cursor: string;
                             node: {
                                 id: string;
-                                status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                 app: {
                                     name: string;
                                 } | null;
@@ -129,8 +129,8 @@ export declare const PR_DETAIL_VIEW_PULL_REQUEST: import("gql.tada").TadaDocumen
                                         cursor: string;
                                         node: {
                                             id: string;
-                                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                             name: string;
                                             title: string | null;
                                             summary: string | null;

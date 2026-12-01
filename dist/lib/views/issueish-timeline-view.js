@@ -98,7 +98,7 @@ function IssueishTimelineView(props) {
         get children() {
           return [solid.createComponent(solid.Match, {
             get when() {
-              return group.type === 'PullRequestReview' && props.openReviews;
+              return web.memo(() => group.type === 'PullRequestReview')() && props.openReviews;
             },
             children: openReviews => solid.createComponent(solid.For, {
               get each() {
@@ -183,7 +183,7 @@ function IssueishTimelineView(props) {
             }
           }), solid.createComponent(solid.Match, {
             get when() {
-              return group.type === 'HeadRefForcePushedEvent' && props.issueish;
+              return web.memo(() => group.type === 'HeadRefForcePushedEvent')() && props.issueish;
             },
             children: issueish => (() => {
               var _el$5 = _tmpl$3();

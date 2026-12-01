@@ -16,9 +16,19 @@ require('../../index2.js');
 require('../../_commonjsHelpers.js');
 require('../atom/tooltip.js');
 require('../atom-environment.js');
+require('../controllers/reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
+require('../views/query-error-view.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('fs');
+require('../views/offline-view.js');
+require('../atom/octicon.js');
+require('../../graphql.web.js');
 require('atom');
 require('../../index.js');
-require('fs');
 require('constants');
 require('stream');
 require('util');
@@ -35,16 +45,6 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../controllers/reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
-require('../views/offline-view.js');
-require('../atom/octicon.js');
-require('../../graphql.web.js');
 require('../../console.js');
 
 const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD = lib_graphql_index.graphql(`
@@ -126,7 +126,7 @@ function useReviewComments(prId, threadId) {
     id: threadId,
     commentCount: lib_helpers.PAGE_SIZE
   });
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.reviewThreadComments(prId(), threadId),
     queryFn: ({
       pageParam

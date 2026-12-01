@@ -8,7 +8,15 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
     title: string;
     url: string;
     author: {
+        __typename?: "User" | undefined;
+        login: string;
+        avatarUrl: string;
+    } | {
         __typename?: "Bot" | undefined;
+        login: string;
+        avatarUrl: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
     } | {
@@ -19,14 +27,6 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
         __typename?: "Organization" | undefined;
         login: string;
         avatarUrl: string;
-    } | {
-        __typename?: "User" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
-        login: string;
-        avatarUrl: string;
     } | null;
     createdAt: string;
     headRefName: string;
@@ -34,10 +34,10 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
         id: string;
         name: string;
         owner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         };
     };
@@ -47,7 +47,7 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                 status: {
                     contexts: {
                         id: string;
-                        state: "PENDING" | "FAILURE" | "SUCCESS" | "ERROR" | "EXPECTED";
+                        state: "PENDING" | "ERROR" | "EXPECTED" | "FAILURE" | "SUCCESS";
                     }[];
                 } | null;
                 __typename: "Commit";
@@ -61,8 +61,8 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                         cursor: string;
                         node: {
                             id: string;
-                            status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                            conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                            status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                            conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                             app: {
                                 name: string;
                             } | null;
@@ -76,8 +76,8 @@ export declare const ISSUEISH_LIST_CONTROLLER_RESULTS: import("gql.tada").TadaDo
                                     cursor: string;
                                     node: {
                                         id: string;
-                                        status: "COMPLETED" | "IN_PROGRESS" | "PENDING" | "QUEUED" | "REQUESTED" | "WAITING";
-                                        conclusion: "ACTION_REQUIRED" | "CANCELLED" | "FAILURE" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "SUCCESS" | "TIMED_OUT" | null;
+                                        status: "PENDING" | "COMPLETED" | "IN_PROGRESS" | "QUEUED" | "REQUESTED" | "WAITING";
+                                        conclusion: "FAILURE" | "SUCCESS" | "ACTION_REQUIRED" | "CANCELLED" | "NEUTRAL" | "SKIPPED" | "STALE" | "STARTUP_FAILURE" | "TIMED_OUT" | null;
                                         name: string;
                                         title: string | null;
                                         summary: string | null;

@@ -1,7 +1,15 @@
 import { ResultOf } from '../../graphql/index';
 export declare const COMMIT_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     author: {
+        __typename?: "User" | undefined;
+        login: string;
+        avatarUrl: string;
+    } | {
         __typename?: "Bot" | undefined;
+        login: string;
+        avatarUrl: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
     } | {
@@ -10,14 +18,6 @@ export declare const COMMIT_COMMENT_VIEW_ITEM: import("gql.tada").TadaDocumentNo
         avatarUrl: string;
     } | {
         __typename?: "Organization" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
-        __typename?: "User" | undefined;
-        login: string;
-        avatarUrl: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         login: string;
         avatarUrl: string;
     } | null;

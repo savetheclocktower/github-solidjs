@@ -1,7 +1,15 @@
 import { ResultOf } from '../../graphql/index';
 export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").TadaDocumentNode<{
     actor: {
+        __typename?: "User" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
         __typename?: "Bot" | undefined;
+        avatarUrl: string;
+        login: string;
+    } | {
+        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | {
@@ -10,14 +18,6 @@ export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").T
         login: string;
     } | {
         __typename?: "Organization" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
-        __typename?: "User" | undefined;
-        avatarUrl: string;
-        login: string;
-    } | {
-        __typename?: "EnterpriseUserAccount" | undefined;
         avatarUrl: string;
         login: string;
     } | null;
@@ -36,18 +36,18 @@ export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ITEM: import("gql.tada").T
 export declare const HEAD_REF_FORCE_PUSHED_EVENT_VIEW_ISSUEISH: import("gql.tada").TadaDocumentNode<{
     headRefName: string;
     headRepositoryOwner: {
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     } | null;
     repository: {
         owner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         };
     };

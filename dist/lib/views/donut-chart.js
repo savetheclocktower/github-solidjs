@@ -4,7 +4,7 @@ var web = require('../../web.js');
 var solid = require('../../solid.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<svg>`),
-  _tmpl$2 = /*#__PURE__*/web.template(`<svg><circle cx=21 cy=21 r=15.91549430918954 fill=transparent pathLength=100 stroke-width=3></svg>`, false, true);
+  _tmpl$2 = /*#__PURE__*/web.template(`<svg><circle cx=21 cy=21 r=15.91549430918954 fill=transparent pathLength=100 stroke-width=3></svg>`, false, true, false);
 function DonutChart(rawProps) {
   const props = solid.mergeProps({
     baseOffset: 25

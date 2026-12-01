@@ -201,8 +201,8 @@ const pullRequestPatchKey = ({
  */
 function usePullRequestPatch(target, options = {}) {
   const token = lib_hooks_useGithubClient.useGithubClientToken();
-  const queryClient = index.useQueryClient();
-  const query = index.useQuery(() => {
+  const queryClient = index.A();
+  const query = index.H(() => {
     // Snapshot the target so each cache entry's `queryFn` always fetches its
     // own pull request, even when refetched after the view has moved on.
     const t = target();

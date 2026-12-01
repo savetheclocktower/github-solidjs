@@ -1,12 +1,12 @@
 'use strict';
 
+var web = require('../../web.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_utils_console = require('../../console.js');
 var lib_views_githubTabView = require('../views/github-tab-view.js');
 var solid = require('../../solid.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
-require('../../web.js');
 require('../atom-environment.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
@@ -111,7 +111,7 @@ function GitHubTabController(props) {
     // string token, so the provider gets null otherwise and they stay idle.
     solid.createComponent(lib_hooks_useGithubClient.GithubClientProvider, {
       get token() {
-        return typeof props.token === 'string' ? props.token : null;
+        return web.memo(() => typeof props.token === 'string')() ? props.token : null;
       },
       get children() {
         return solid.createComponent(lib_views_githubTabView

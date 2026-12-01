@@ -21,7 +21,17 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
             node: {
                 id: string;
                 author: {
+                    __typename?: "User" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                    url: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    avatarUrl: string;
+                    login: string;
+                    url: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;
@@ -32,16 +42,6 @@ export declare const REVIEW_COMMENTS_ACCUMULATOR_REVIEW_THREAD: import("gql.tada
                     url: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                    url: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    avatarUrl: string;
-                    login: string;
-                    url: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     avatarUrl: string;
                     login: string;
                     url: string;
@@ -91,7 +91,17 @@ export declare function useReviewComments(prId: Accessor<string>, threadId: stri
     comments: Accessor<{
         id: string;
         author: {
+            __typename?: "User" | undefined;
+            avatarUrl: string;
+            login: string;
+            url: string;
+        } | {
             __typename?: "Bot" | undefined;
+            avatarUrl: string;
+            login: string;
+            url: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             avatarUrl: string;
             login: string;
             url: string;
@@ -102,16 +112,6 @@ export declare function useReviewComments(prId: Accessor<string>, threadId: stri
             url: string;
         } | {
             __typename?: "Organization" | undefined;
-            avatarUrl: string;
-            login: string;
-            url: string;
-        } | {
-            __typename?: "User" | undefined;
-            avatarUrl: string;
-            login: string;
-            url: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
             avatarUrl: string;
             login: string;
             url: string;

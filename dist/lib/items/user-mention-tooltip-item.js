@@ -73,7 +73,7 @@ const QUERY = lib_graphql_index.graphql(`
   `, [USER_MENTION_TOOLTIP_CONTAINER_REPOSITORY_OWNER]);
 function createUserMentionTooltipItemQuery(username) {
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useQuery(() => ({
+  return index.H(() => ({
     queryKey: lib_queries_keys.KEYS.userMentionTooltipItem(username),
     async queryFn() {
       return await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, {

@@ -77,7 +77,7 @@ const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST = lib_graphql_index.graphql(`
  * invalidate.
  */
 function useAggregatedReviews(pullRequest) {
-  const queryClient = index.useQueryClient();
+  const queryClient = index.A();
   const prId = () => pullRequest().id;
   const reviews = lib_accumulators_reviewSummariesAccumulator.useReviewSummaries(prId);
   const threads = lib_accumulators_reviewThreadsAccumulator.useReviewThreads(prId, () => pullRequest().url);

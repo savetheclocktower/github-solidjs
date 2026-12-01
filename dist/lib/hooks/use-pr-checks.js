@@ -98,7 +98,7 @@ function useCheckRuns(suiteId) {
     id: suiteId(),
     checkRunCount: lib_helpers.PAGE_SIZE
   });
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.checkRuns(suiteId()),
     queryFn: ({
       pageParam
@@ -181,7 +181,7 @@ function useCheckSuites(commitId) {
     // ignored here; `useCheckRuns` fetches and pages them itself.
     checkRunCount: lib_helpers.PAGE_SIZE
   });
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.checkSuitesAccumulator(commitId()),
     queryFn: ({
       pageParam
@@ -210,7 +210,7 @@ function useCheckSuites(commitId) {
  * its own runs query, created and disposed as suites come and go.
  */
 function useCheckSuitesWithRuns(commitId) {
-  const queryClient = index.useQueryClient();
+  const queryClient = index.A();
   const suites = useCheckSuites(commitId);
   const perSuite = solid.mapArray(suites.suites, suite => ({
     suite,

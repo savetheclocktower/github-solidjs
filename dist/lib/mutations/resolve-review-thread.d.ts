@@ -1,5 +1,5 @@
 import { Accessor } from 'solid-js';
-export default function useResolvePrReviewThreadMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
+export default function useResolvePrReviewThreadMutation(prId: Accessor<string>): import("@tanstack/solid-query").CreateMutationResult<{
     resolveReviewThread: {
         thread: {
             id: string;
@@ -12,7 +12,4 @@ export default function useResolvePrReviewThreadMutation(prId: Accessor<string>)
             } | null;
         } | null;
     } | null;
-}, Error, {
-    threadId: string;
-    clientMutationId?: string | null | undefined;
-}, unknown>;
+}, Error, import("../types/graphql-cache").$tadaInput_d797fd600a848e8a_ResolveReviewThreadInput, unknown>;

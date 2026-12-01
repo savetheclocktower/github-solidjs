@@ -88,7 +88,7 @@ const QUERY = lib_graphql_index.graphql(`
 function useRemoteContainerQuery(variables, queryOptions = () => ({})) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const token = lib_hooks_useGithubClient.useGithubClientToken();
-  return index.useQuery(() => {
+  return index.H(() => {
     let vars = variables();
     let enabled = vars !== null && typeof token() === 'string';
     CONSOLE.log('In useRemoteContainerQuery with variables:', vars);

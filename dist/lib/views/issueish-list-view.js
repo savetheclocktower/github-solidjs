@@ -83,7 +83,7 @@ function IssueishListView(props) {
   // pull request usually arrives after the first render.
   const renderReviewsButton = () => solid.createComponent(solid.Show, {
     get when() {
-      return props.needReviewsButton && props.issueishes.length > 0;
+      return web.memo(() => !!props.needReviewsButton)() && props.issueishes.length > 0;
     },
     get children() {
       var _el$4 = _tmpl$3();

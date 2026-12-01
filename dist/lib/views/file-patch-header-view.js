@@ -173,7 +173,7 @@ function FilePatchHeaderView(props) {
           get children() {
             return [solid.createComponent(solid.Show, {
               get when() {
-                return hasUnstagedChangedFileItem() && props.hasUndoHistory;
+                return web.memo(() => !!hasUnstagedChangedFileItem())() && props.hasUndoHistory;
               },
               get children() {
                 return solid.createComponent(lib_atom_button.default, {

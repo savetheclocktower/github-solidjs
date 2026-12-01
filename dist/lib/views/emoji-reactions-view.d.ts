@@ -1,61 +1,6 @@
 import { FragmentOf } from '../graphql/index';
 import { ActionMethods } from '../types/action-methods';
 export declare const EMOJI_REACTIONS_VIEW_REACTABLE: import("gql.tada").TadaDocumentNode<{
-    __typename?: "Issue" | undefined;
-    id: string;
-    reactionGroups: {
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        viewerHasReacted: boolean;
-        reactors: {
-            totalCount: number;
-        };
-    }[] | null;
-    viewerCanReact: boolean;
-} | {
-    __typename?: "PullRequest" | undefined;
-    id: string;
-    reactionGroups: {
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        viewerHasReacted: boolean;
-        reactors: {
-            totalCount: number;
-        };
-    }[] | null;
-    viewerCanReact: boolean;
-} | {
-    __typename?: "Release" | undefined;
-    id: string;
-    reactionGroups: {
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        viewerHasReacted: boolean;
-        reactors: {
-            totalCount: number;
-        };
-    }[] | null;
-    viewerCanReact: boolean;
-} | {
-    __typename?: "TeamDiscussion" | undefined;
-    id: string;
-    reactionGroups: {
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        viewerHasReacted: boolean;
-        reactors: {
-            totalCount: number;
-        };
-    }[] | null;
-    viewerCanReact: boolean;
-} | {
-    __typename?: "TeamDiscussionComment" | undefined;
-    id: string;
-    reactionGroups: {
-        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
-        viewerHasReacted: boolean;
-        reactors: {
-            totalCount: number;
-        };
-    }[] | null;
-    viewerCanReact: boolean;
-} | {
     __typename?: "CommitComment" | undefined;
     id: string;
     reactionGroups: {
@@ -89,7 +34,29 @@ export declare const EMOJI_REACTIONS_VIEW_REACTABLE: import("gql.tada").TadaDocu
     }[] | null;
     viewerCanReact: boolean;
 } | {
+    __typename?: "Issue" | undefined;
+    id: string;
+    reactionGroups: {
+        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+        viewerHasReacted: boolean;
+        reactors: {
+            totalCount: number;
+        };
+    }[] | null;
+    viewerCanReact: boolean;
+} | {
     __typename?: "IssueComment" | undefined;
+    id: string;
+    reactionGroups: {
+        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+        viewerHasReacted: boolean;
+        reactors: {
+            totalCount: number;
+        };
+    }[] | null;
+    viewerCanReact: boolean;
+} | {
+    __typename?: "PullRequest" | undefined;
     id: string;
     reactionGroups: {
         content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
@@ -112,6 +79,39 @@ export declare const EMOJI_REACTIONS_VIEW_REACTABLE: import("gql.tada").TadaDocu
     viewerCanReact: boolean;
 } | {
     __typename?: "PullRequestReviewComment" | undefined;
+    id: string;
+    reactionGroups: {
+        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+        viewerHasReacted: boolean;
+        reactors: {
+            totalCount: number;
+        };
+    }[] | null;
+    viewerCanReact: boolean;
+} | {
+    __typename?: "Release" | undefined;
+    id: string;
+    reactionGroups: {
+        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+        viewerHasReacted: boolean;
+        reactors: {
+            totalCount: number;
+        };
+    }[] | null;
+    viewerCanReact: boolean;
+} | {
+    __typename?: "TeamDiscussion" | undefined;
+    id: string;
+    reactionGroups: {
+        content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";
+        viewerHasReacted: boolean;
+        reactors: {
+            totalCount: number;
+        };
+    }[] | null;
+    viewerCanReact: boolean;
+} | {
+    __typename?: "TeamDiscussionComment" | undefined;
     id: string;
     reactionGroups: {
         content: "CONFUSED" | "EYES" | "HEART" | "HOORAY" | "LAUGH" | "ROCKET" | "THUMBS_DOWN" | "THUMBS_UP";

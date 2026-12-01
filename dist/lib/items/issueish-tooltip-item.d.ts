@@ -4,21 +4,29 @@ export type QueryResult = ResultOf<typeof QUERY>;
 declare const QUERY: import("gql.tada").TadaDocumentNode<{
     resource: {
         __typename: "Issue";
-        issueState: "CLOSED" | "OPEN";
+        issueState: "OPEN" | "CLOSED";
         number: number;
         title: string;
         repository: {
             name: string;
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         };
         author: {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
             __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
         } | {
@@ -27,34 +35,34 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
             avatarUrl: string;
         } | {
             __typename?: "Organization" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
         } | null;
     } | {
         __typename: "PullRequest";
-        prState: "CLOSED" | "OPEN" | "MERGED";
+        prState: "OPEN" | "CLOSED" | "MERGED";
         number: number;
         title: string;
         repository: {
             name: string;
             owner: {
-                __typename?: "Organization" | undefined;
+                __typename?: "User" | undefined;
                 login: string;
             } | {
-                __typename?: "User" | undefined;
+                __typename?: "Organization" | undefined;
                 login: string;
             };
         };
         author: {
+            __typename?: "User" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
             __typename?: "Bot" | undefined;
+            login: string;
+            avatarUrl: string;
+        } | {
+            __typename?: "EnterpriseUserAccount" | undefined;
             login: string;
             avatarUrl: string;
         } | {
@@ -65,17 +73,21 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
             __typename?: "Organization" | undefined;
             login: string;
             avatarUrl: string;
-        } | {
-            __typename?: "User" | undefined;
-            login: string;
-            avatarUrl: string;
-        } | {
-            __typename?: "EnterpriseUserAccount" | undefined;
-            login: string;
-            avatarUrl: string;
         } | null;
     } | {
+        __typename: "Release";
+    } | {
+        __typename: "TeamDiscussion";
+    } | {
+        __typename: "TeamDiscussionComment";
+    } | {
+        __typename: "User";
+    } | {
         __typename: "Bot";
+    } | {
+        __typename: "Mannequin";
+    } | {
+        __typename: "Organization";
     } | {
         __typename: "CheckRun";
     } | {
@@ -89,31 +101,19 @@ declare const QUERY: import("gql.tada").TadaDocumentNode<{
     } | {
         __typename: "Gist";
     } | {
-        __typename: "Mannequin";
-    } | {
         __typename: "MergedEvent";
     } | {
         __typename: "Milestone";
     } | {
-        __typename: "Organization";
-    } | {
         __typename: "PullRequestCommit";
     } | {
         __typename: "ReadyForReviewEvent";
-    } | {
-        __typename: "Release";
     } | {
         __typename: "Repository";
     } | {
         __typename: "RepositoryTopic";
     } | {
         __typename: "ReviewDismissedEvent";
-    } | {
-        __typename: "TeamDiscussion";
-    } | {
-        __typename: "TeamDiscussionComment";
-    } | {
-        __typename: "User";
     } | {
         __typename: "Workflow";
     } | {

@@ -1,8 +1,8 @@
 'use strict';
 
 var web = require('../../web.js');
-var index = require('../../index.js');
-var index$1 = require('../../index4.js');
+var index$1 = require('../../index.js');
+var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_paneItemHost = require('../atom/pane-item-host.js');
@@ -80,18 +80,26 @@ require('../containers/aggregated-reviews-container.js');
 require('../accumulators/review-comments-accumulator.js');
 require('./emoji-reactions-controller.js');
 require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
-require('../atom/tooltip.js');
-require('./reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
 require('child_process');
+require('os');
+require('events');
+require('../atom/uri-pattern.js');
+require('url');
+require('../../package-json.js');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
+require('../models/author.js');
 require('../views/offline-view.js');
 require('../atom/octicon.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
+require('./reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
 require('../accumulators/accumulator.js');
 require('../accumulators/review-summaries-accumulator.js');
 require('../../moment.js');
@@ -106,14 +114,6 @@ require('../models/patch/region.js');
 require('../models/patch/multi-file-patch.js');
 require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
-require('os');
-require('events');
-require('../models/author.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../items/file-patch-pane-item.js');
-require('../atom/base-pane-item.js');
-require('../../package-json.js');
 require('../containers/changed-file-container.js');
 require('./changed-file-controller.js');
 require('./multi-file-patch-controller.js');
@@ -320,7 +320,7 @@ function RootController(props) {
   // Whether to offer the "publish repository" command: the repository can be
   // published and has no GitHub remote yet. Refetched whenever it updates.
   const fetchPublishData = async repository => {
-    return await index$1.pProps({
+    return await index.pProps({
       isPublishable: repository.isPublishable(),
       remotes: repository.getRemotes()
     });
@@ -512,7 +512,7 @@ function RootController(props) {
     const editor = workspace.getActiveTextEditor();
     const editorPath = editor?.getPath();
     if (!editor || !editorPath) return;
-    const absFilePath = await index.libExports.realpath(editorPath);
+    const absFilePath = await index$1.libExports.realpath(editorPath);
     const repoPath = props.repository.getWorkingDirectoryPath();
     if (repoPath === null) {
       const [projectPath] = project.relativizePath(editorPath);
@@ -583,7 +583,7 @@ function RootController(props) {
    * the full path.
    */
   const refreshResolutionProgress = fullPath => {
-    const readStream = index.libExports.createReadStream(fullPath, {
+    const readStream = index$1.libExports.createReadStream(fullPath, {
       encoding: 'utf8'
     });
     return lib_models_conflicts_conflict.default.countFromStream(readStream).then(count => {

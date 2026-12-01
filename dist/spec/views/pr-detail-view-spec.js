@@ -321,7 +321,8 @@ describe('PullRequestDetailView', () => {
     let tabs = findAll('.github-tab');
     spec_helpers.assert.strictEqual(tabs[0].getAttribute('aria-selected'), 'true');
     index.fireEvent.click(tabs[2]);
-    spec_helpers.assert.isTrue(onTabSelected.wasCalled);
+    // Ark reports the new value asynchronously.
+    await spec_helpers.waitForCondition(() => onTabSelected.wasCalled, 'onTabSelected');
     spec_helpers.assert.strictEqual(onTabSelected.mostRecentCall.args[0], lib_items_issueishDetailItem.SubTab.COMMITS);
   });
   describe('whether the pull request is checked out', () => {

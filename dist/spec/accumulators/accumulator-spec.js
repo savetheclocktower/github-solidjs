@@ -97,7 +97,7 @@ describe('useAccumulatedPages', () => {
     let results;
     let query;
     function Probe() {
-      query = index.useInfiniteQuery(() => ({
+      query = index.z(() => ({
         queryKey: ['accumulator-spec'],
         initialPageParam: 0,
         queryFn: async ({

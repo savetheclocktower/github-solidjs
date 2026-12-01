@@ -54,7 +54,7 @@ const COMMIT_BUTTON = 'commit-button';
 function CoAuthorListItemField(props) {
   return solid.createComponent(solid.Show, {
     get when() {
-      return props.value && props.value.length > 0;
+      return web.memo(() => !!props.value)() && props.value.length > 0;
     },
     get children() {
       var _el$ = _tmpl$();

@@ -80,7 +80,7 @@ function DialogView(rawProps) {
       web.insert(_el$3, () => props.children);
       web.insert(_el$5, solid.createComponent(solid.Show, {
         get when() {
-          return props.progressMessage && props.inProgress;
+          return web.memo(() => !!props.progressMessage)() && props.inProgress;
         },
         get children() {
           return [_tmpl$2(), (() => {

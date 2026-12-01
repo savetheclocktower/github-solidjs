@@ -11,15 +11,18 @@ var lib_queries_keys = require('../queries/keys.js');
 var lib_accumulators_accumulator = require('./accumulator.js');
 require('../../_commonjsHelpers.js');
 require('../mutations/add-reaction.js');
-require('../mutations/remove-reaction.js');
-require('../views/emoji-reactions-view.js');
+require('../../graphql.web.js');
+require('../../console.js');
+require('../views/query-error-view.js');
 require('../../web.js');
-require('../../index2.js');
-require('../atom/tooltip.js');
 require('../atom-environment.js');
+require('../views/error-view.js');
+require('../views/github-login-view.js');
+require('../shared/keytar-strategy.js');
+require('child_process');
+require('fs');
 require('atom');
 require('../../index.js');
-require('fs');
 require('constants');
 require('stream');
 require('util');
@@ -36,17 +39,14 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
-require('../controllers/reaction-picker-controller.js');
-require('../views/reaction-picker-view.js');
-require('../views/query-error-view.js');
-require('../views/error-view.js');
-require('../views/github-login-view.js');
-require('../shared/keytar-strategy.js');
-require('child_process');
 require('../views/offline-view.js');
 require('../atom/octicon.js');
-require('../../graphql.web.js');
-require('../../console.js');
+require('../../index2.js');
+require('../mutations/remove-reaction.js');
+require('../views/emoji-reactions-view.js');
+require('../atom/tooltip.js');
+require('../controllers/reaction-picker-controller.js');
+require('../views/reaction-picker-view.js');
 
 const REVIEW_SUMMARIES_ACCUMULATOR_PULL_REQUEST = lib_graphql_index.graphql(`
     fragment reviewSummariesAccumulator_pullRequest on PullRequest {
@@ -107,7 +107,7 @@ function useReviewSummaries(prId) {
     prId: prId(),
     reviewCount: lib_helpers.PAGE_SIZE
   });
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.reviewSummaries(prId()),
     queryFn: ({
       pageParam

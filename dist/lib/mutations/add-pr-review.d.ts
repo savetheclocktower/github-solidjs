@@ -2,7 +2,7 @@ import { Accessor } from 'solid-js';
 /**
  * Submit a pull request review.
  */
-export default function useAddPrReviewMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
+export default function useAddPrReviewMutation(prId: Accessor<string>): import("@tanstack/solid-query").CreateMutationResult<{
     addPullRequestReview: {
         reviewEdge: {
             node: {
@@ -14,7 +14,15 @@ export default function useAddPrReviewMutation(prId: Accessor<string>): import("
                 viewerCanReact: boolean;
                 viewerCanUpdate: boolean;
                 author: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | {
@@ -23,14 +31,6 @@ export default function useAddPrReviewMutation(prId: Accessor<string>): import("
                     avatarUrl: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                 } | null;
@@ -45,23 +45,4 @@ export default function useAddPrReviewMutation(prId: Accessor<string>): import("
             } | null;
         } | null;
     } | null;
-}, Error, {
-    threads?: ({
-        startSide?: "LEFT" | "RIGHT" | null | undefined;
-        startLine?: number | null | undefined;
-        side?: "LEFT" | "RIGHT" | null | undefined;
-        path?: string | null | undefined;
-        line?: number | null | undefined;
-        body: string;
-    } | null)[] | null | undefined;
-    pullRequestId: string;
-    event?: "APPROVE" | "COMMENT" | "DISMISS" | "REQUEST_CHANGES" | null | undefined;
-    commitOID?: string | null | undefined;
-    comments?: ({
-        position: number;
-        path: string;
-        body: string;
-    } | null)[] | null | undefined;
-    clientMutationId?: string | null | undefined;
-    body?: string | null | undefined;
-}, unknown>;
+}, Error, import("../types/graphql-cache").$tadaInput_cc3a7f61d3cd2232_AddPullRequestReviewInput, unknown>;

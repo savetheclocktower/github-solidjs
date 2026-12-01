@@ -103,7 +103,7 @@ function useReviewThreads(prId, url) {
     threadCount: lib_helpers.PAGE_SIZE,
     commentCount: lib_helpers.PAGE_SIZE
   });
-  const $query = index.useInfiniteQuery(() => ({
+  const $query = index.z(() => ({
     queryKey: lib_queries_keys.KEYS.reviewThreads(prId()),
     queryFn: ({
       pageParam

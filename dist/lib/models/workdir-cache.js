@@ -23,19 +23,12 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
-require('atom');
-require('events');
-require('../items/changed-file-item.js');
-require('../atom/uri-pattern.js');
-require('url');
-require('../items/file-patch-pane-item.js');
-require('../atom/base-pane-item.js');
-require('../../package-json.js');
 require('./author.js');
 require('./patch/file.js');
 require('../views/git-timings-view.js');
 require('../../web.js');
 require('../../solid.js');
+require('atom');
 require('../atom/octicon.js');
 require('../../index2.js');
 require('./branch-set.js');
@@ -54,6 +47,13 @@ require('./remote-set.js');
 require('./remote.js');
 require('./endpoint.js');
 require('./repository-states/cache/keys.js');
+require('events');
+require('../items/changed-file-item.js');
+require('../atom/uri-pattern.js');
+require('url');
+require('../items/file-patch-pane-item.js');
+require('../atom/base-pane-item.js');
+require('../../package-json.js');
 
 /**
  * Locate the nearest git working directory above a given starting point,

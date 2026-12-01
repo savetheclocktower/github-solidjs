@@ -463,7 +463,7 @@ function fromAsyncIterable(e) {
 }
 
 function fromIterable(e) {
-  if (e[Symbol.asyncIterator]) {
+  if (e[asyncIteratorSymbol()]) {
     return fromAsyncIterable(e);
   }
   return r => {
@@ -849,21 +849,22 @@ var getOperationType = e => {
 };
 
 var makeResult = (e, r, t) => {
-  if (!("data" in r || "errors" in r && Array.isArray(r.errors))) {
+  var a = r.payload || r;
+  if (!("data" in a || "errors" in a && Array.isArray(a.errors))) {
     throw new Error("No Content");
   }
-  var a = "subscription" === e.kind;
+  var n = "subscription" === e.kind;
   return {
     operation: e,
-    data: r.data,
-    error: Array.isArray(r.errors) ? new CombinedError({
-      graphQLErrors: r.errors,
+    data: a.data,
+    error: Array.isArray(a.errors) ? new CombinedError({
+      graphQLErrors: a.errors,
       response: t
     }) : void 0,
-    extensions: r.extensions ? {
-      ...r.extensions
+    extensions: a.extensions ? {
+      ...a.extensions
     } : void 0,
-    hasNext: null == r.hasNext ? a : r.hasNext,
+    hasNext: null == r.hasNext ? n : r.hasNext,
     stale: false
   };
 };
@@ -1429,7 +1430,7 @@ var C = function Client(e) {
     return share(r);
   };
   var u = this instanceof Client ? this : Object.create(Client.prototype);
-  var p = Object.assign(u, {
+  var d = Object.assign(u, {
     suspense: !!e.suspense,
     operations$: s.source,
     reexecuteOperation(e) {
@@ -1468,7 +1469,7 @@ var C = function Client(e) {
         ...o,
         ...n,
         requestPolicy: n.requestPolicy || o.requestPolicy,
-        suspense: n.suspense || false !== n.suspense && p.suspense
+        suspense: n.suspense || false !== n.suspense && d.suspense
       });
     },
     executeRequestOperation(e) {
@@ -1492,44 +1493,44 @@ var C = function Client(e) {
       })));
     },
     executeQuery(e, r) {
-      var t = p.createRequestOperation("query", e, r);
-      return p.executeRequestOperation(t);
+      var t = d.createRequestOperation("query", e, r);
+      return d.executeRequestOperation(t);
     },
     executeSubscription(e, r) {
-      var t = p.createRequestOperation("subscription", e, r);
-      return p.executeRequestOperation(t);
+      var t = d.createRequestOperation("subscription", e, r);
+      return d.executeRequestOperation(t);
     },
     executeMutation(e, r) {
-      var t = p.createRequestOperation("mutation", e, r);
-      return p.executeRequestOperation(t);
+      var t = d.createRequestOperation("mutation", e, r);
+      return d.executeRequestOperation(t);
     },
     readQuery(e, r, t) {
       var n = null;
       subscribe((e => {
         n = e;
-      }))(p.query(e, r, t)).unsubscribe();
+      }))(d.query(e, r, t)).unsubscribe();
       return n;
     },
-    query: (e, r, t) => p.executeQuery(createRequest(e, r), t),
-    subscription: (e, r, t) => p.executeSubscription(createRequest(e, r), t),
-    mutation: (e, r, t) => p.executeMutation(createRequest(e, r), t)
+    query: (e, r, t) => d.executeQuery(createRequest(e, r), t),
+    subscription: (e, r, t) => d.executeSubscription(createRequest(e, r), t),
+    mutation: (e, r, t) => d.executeMutation(createRequest(e, r), t)
   });
-  var d = noop;
+  var p = noop;
   if ("production" !== process.env.NODE_ENV) {
     var {next: f, source: x} = makeSubject();
-    p.subscribeToDebugTarget = e => subscribe(e)(x);
-    d = f;
+    d.subscribeToDebugTarget = e => subscribe(e)(x);
+    p = f;
   }
   var w = composeExchanges(e.exchanges);
   var E = share(w({
-    client: p,
-    dispatchDebug: d,
+    client: d,
+    dispatchDebug: p,
     forward: fallbackExchange({
-      dispatchDebug: d
+      dispatchDebug: p
     })
   })(s.source));
   publish(E);
-  return p;
+  return d;
 };
 
 var Q = C;

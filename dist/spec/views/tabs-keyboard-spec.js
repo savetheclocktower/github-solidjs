@@ -149,15 +149,17 @@ describe('Ark tabs, as PrDetailView uses them', () => {
     })));
   });
   let triggers = () => Array.from(container.querySelectorAll('.github-tab'));
-  // Ark (via zag) moves focus in an animation frame, so wait one.
+  // Ark (via zag) moves focus asynchronously, a frame or two later depending
+  // on its version, so wait until focus leaves the tab it started on.
   let press = async key => {
-    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+    let from = document.activeElement;
+    from.dispatchEvent(new KeyboardEvent('keydown', {
       key,
       code: key,
       bubbles: true,
       cancelable: true
     }));
-    await new Promise(resolve => requestAnimationFrame(resolve));
+    await spec_helpers.waitForCondition(() => document.activeElement !== from, `focus to move on ${key}`);
   };
   let focusedTab = () => document.activeElement?.textContent;
   it('moves to the next and previous tabs with the arrow keys', async () => {
@@ -174,7 +176,7 @@ describe('Ark tabs, as PrDetailView uses them', () => {
   it('selects the tab it moves to', async () => {
     triggers()[0].focus();
     await press('ArrowRight');
-    spec_helpers.assert.strictEqual(selected(), 'BUILD_STATUS');
+    await spec_helpers.waitForCondition(() => selected() === 'BUILD_STATUS', 'the tab to be selected');
   });
   it('moves to the first and last tabs with Home and End', async () => {
     triggers()[1].focus();

@@ -21,6 +21,6 @@ interface GithubTabHeaderContainerProps {
     getCurrentWorkDirs(): Iterable<string>;
     onDidChangeWorkDirs(callback: () => unknown): Disposable;
 }
-export declare function useGithubTabHeaderContainerQuery(queryOptions?: Accessor<Partial<UseQueryOptions<QueryData>>>): import("@tanstack/solid-query").UseQueryResult<QueryData, Error>;
+export declare function useGithubTabHeaderContainerQuery(queryOptions?: Accessor<Partial<UseQueryOptions<QueryData>>>): import("@tanstack/solid-query").CreateQueryResult<QueryData, Error>;
 export default function GithubTabHeaderContainer(props: GithubTabHeaderContainerProps): import("solid-js").JSX.Element;
 export {};

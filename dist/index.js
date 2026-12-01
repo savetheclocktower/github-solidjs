@@ -1291,30 +1291,47 @@ function requireUtimes () {
 	const u = requireUniversalify().fromPromise;
 
 	async function utimesMillis (path, atime, mtime) {
-	  // if (!HAS_MILLIS_RES) return fs.utimes(path, atime, mtime, callback)
 	  const fd = await fs.open(path, 'r+');
 
-	  let closeErr = null;
+	  let error = null;
 
 	  try {
 	    await fs.futimes(fd, atime, mtime);
+	  } catch (futimesErr) {
+	    error = futimesErr;
 	  } finally {
 	    try {
 	      await fs.close(fd);
-	    } catch (e) {
-	      closeErr = e;
+	    } catch (closeErr) {
+	      if (!error) error = closeErr;
 	    }
 	  }
 
-	  if (closeErr) {
-	    throw closeErr
+	  if (error) {
+	    throw error
 	  }
 	}
 
 	function utimesMillisSync (path, atime, mtime) {
 	  const fd = fs.openSync(path, 'r+');
-	  fs.futimesSync(fd, atime, mtime);
-	  return fs.closeSync(fd)
+
+	  let error = null;
+
+	  try {
+	    fs.futimesSync(fd, atime, mtime);
+	  } catch (futimesErr) {
+	    error = futimesErr;
+	  } finally {
+	    try {
+	      fs.closeSync(fd);
+	    } catch (closeErr) {
+	      if (!error) error = closeErr;
+	    }
+	  }
+
+	  if (error) {
+	    throw error
+	  }
 	}
 
 	utimes = {
@@ -1371,7 +1388,7 @@ function requireStat () {
 	      const destBaseName = path$1.basename(dest);
 	      if (funcName === 'move' &&
 	        srcBaseName !== destBaseName &&
-	        srcBaseName.toLowerCase() === destBaseName.toLowerCase()) {
+	        isCosmeticRename(srcBaseName, destBaseName)) {
 	        return { srcStat, destStat, isChangingCase: true }
 	      }
 	      throw new Error('Source and destination must not be the same.')
@@ -1400,7 +1417,7 @@ function requireStat () {
 	      const destBaseName = path$1.basename(dest);
 	      if (funcName === 'move' &&
 	        srcBaseName !== destBaseName &&
-	        srcBaseName.toLowerCase() === destBaseName.toLowerCase()) {
+	        isCosmeticRename(srcBaseName, destBaseName)) {
 	        return { srcStat, destStat, isChangingCase: true }
 	      }
 	      throw new Error('Source and destination must not be the same.')
@@ -1419,6 +1436,16 @@ function requireStat () {
 	  return { srcStat, destStat }
 	}
 
+	// True when src and dest refer to the same inode and their basenames only
+	// differ in letter case or Unicode normalization form. Some filesystems
+	// (APFS, most Windows filesystems) silently normalize case and/or Unicode
+	// representation, so a rename that looks like a no-op string-wise is
+	// actually the user renaming a file to a visually-identical but
+	// differently-encoded name, not a genuine "same path" error.
+	function isCosmeticRename (srcBaseName, destBaseName) {
+	  return srcBaseName.toLowerCase().normalize('NFC') === destBaseName.toLowerCase().normalize('NFC')
+	}
+
 	// recursively check if dest parent is a subdirectory of src.
 	// It works for all file types including symlinks since it
 	// checks the src and dest inodes. It starts from the deepest
@@ -1432,7 +1459,10 @@ function requireStat () {
 	  try {
 	    destStat = await fs.stat(destParent, { bigint: true });
 	  } catch (err) {
-	    if (err.code === 'ENOENT') return
+	    // The destination parent does not exist yet, but a deeper ancestor might
+	    // (e.g. when it is a symlink into the source tree). Keep walking up so the
+	    // self-subdirectory check is not bypassed.
+	    if (err.code === 'ENOENT') return checkParentPaths(src, srcStat, destParent, funcName)
 	    throw err
 	  }
 
@@ -1451,7 +1481,10 @@ function requireStat () {
 	  try {
 	    destStat = fs.statSync(destParent, { bigint: true });
 	  } catch (err) {
-	    if (err.code === 'ENOENT') return
+	    // The destination parent does not exist yet, but a deeper ancestor might
+	    // (e.g. when it is a symlink into the source tree). Keep walking up so the
+	    // self-subdirectory check is not bypassed.
+	    if (err.code === 'ENOENT') return checkParentPathsSync(src, srcStat, destParent, funcName)
 	    throw err
 	  }
 	  if (areIdentical(srcStat, destStat)) {
@@ -1491,6 +1524,43 @@ function requireStat () {
 	return stat;
 }
 
+var async;
+var hasRequiredAsync;
+
+function requireAsync () {
+	if (hasRequiredAsync) return async;
+	hasRequiredAsync = 1;
+
+	// https://github.com/jprichardson/node-fs-extra/issues/1056
+	// Performing parallel operations on each item of an async iterator is
+	// surprisingly hard; you need to have handlers in place to avoid getting an
+	// UnhandledPromiseRejectionWarning.
+	// NOTE: This function does not presently handle return values, only errors
+	async function asyncIteratorConcurrentProcess (iterator, fn) {
+	  const promises = [];
+	  for await (const item of iterator) {
+	    promises.push(
+	      fn(item).then(
+	        () => null,
+	        (err) => err ?? new Error('unknown error')
+	      )
+	    );
+	  }
+	  await Promise.all(
+	    promises.map((promise) =>
+	      promise.then((possibleErr) => {
+	        if (possibleErr !== null) throw possibleErr
+	      })
+	    )
+	  );
+	}
+
+	async = {
+	  asyncIteratorConcurrentProcess
+	};
+	return async;
+}
+
 var copy_1;
 var hasRequiredCopy$1;
 
@@ -1504,6 +1574,7 @@ function requireCopy$1 () {
 	const { pathExists } = /*@__PURE__*/ requirePathExists();
 	const { utimesMillis } = /*@__PURE__*/ requireUtimes();
 	const stat = /*@__PURE__*/ requireStat();
+	const { asyncIteratorConcurrentProcess } = /*@__PURE__*/ requireAsync();
 
 	async function copy (src, dest, opts = {}) {
 	  if (typeof opts === 'function') {
@@ -1611,28 +1682,20 @@ function requireCopy$1 () {
 	    await fs.mkdir(dest);
 	  }
 
-	  const promises = [];
-
-	  // loop through the files in the current directory to copy everything
-	  for await (const item of await fs.opendir(src)) {
+	  // iterate through the files in the current directory to copy everything
+	  await asyncIteratorConcurrentProcess(await fs.opendir(src), async (item) => {
 	    const srcItem = path$1.join(src, item.name);
 	    const destItem = path$1.join(dest, item.name);
 
-	    promises.push(
-	      runFilter(srcItem, destItem, opts).then(include => {
-	        if (include) {
-	          // only copy the item if it matches the filter function
-	          return stat.checkPaths(srcItem, destItem, 'copy', opts).then(({ destStat }) => {
-	            // If the item is a copyable file, `getStatsAndPerformCopy` will copy it
-	            // If the item is a directory, `getStatsAndPerformCopy` will call `onDir` recursively
-	            return getStatsAndPerformCopy(destStat, srcItem, destItem, opts)
-	          })
-	        }
-	      })
-	    );
-	  }
-
-	  await Promise.all(promises);
+	    const include = await runFilter(srcItem, destItem, opts);
+	    // only copy the item if it matches the filter function
+	    if (include) {
+	      const { destStat } = await stat.checkPaths(srcItem, destItem, 'copy', opts);
+	      // If the item is a copyable file, `getStatsAndPerformCopy` will copy it
+	      // If the item is a directory, `getStatsAndPerformCopy` will call `onDir` recursively
+	      await getStatsAndPerformCopy(destStat, srcItem, destItem, opts);
+	    }
+	  });
 
 	  if (!destStat) {
 	    await fs.chmod(dest, srcStat.mode);
@@ -1661,15 +1724,20 @@ function requireCopy$1 () {
 	  if (opts.dereference) {
 	    resolvedDest = path$1.resolve(process.cwd(), resolvedDest);
 	  }
-	  if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
-	    throw new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`)
-	  }
+	  // If both symlinks resolve to the same target, they are still distinct symlinks
+	  // that can be copied/overwritten. Only check subdirectory constraints when
+	  // the resolved paths are different.
+	  if (resolvedSrc !== resolvedDest) {
+	    if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
+	      throw new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`)
+	    }
 
-	  // do not copy if src is a subdir of dest since unlinking
-	  // dest in this case would result in removing src contents
-	  // and therefore a broken symlink would be created.
-	  if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
-	    throw new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`)
+	    // do not copy if src is a subdir of dest since unlinking
+	    // dest in this case would result in removing src contents
+	    // and therefore a broken symlink would be created.
+	    if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
+	      throw new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`)
+	    }
 	  }
 
 	  // copy the link
@@ -1837,15 +1905,20 @@ function requireCopySync () {
 	    if (opts.dereference) {
 	      resolvedDest = path$1.resolve(process.cwd(), resolvedDest);
 	    }
-	    if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
-	      throw new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`)
-	    }
+	    // If both symlinks resolve to the same target, they are still distinct symlinks
+	    // that can be copied/overwritten. Only check subdirectory constraints when
+	    // the resolved paths are different.
+	    if (resolvedSrc !== resolvedDest) {
+	      if (stat.isSrcSubdir(resolvedSrc, resolvedDest)) {
+	        throw new Error(`Cannot copy '${resolvedSrc}' to a subdirectory of itself, '${resolvedDest}'.`)
+	      }
 
-	    // prevent copy if src is a subdir of dest since unlinking
-	    // dest in this case would result in removing src contents
-	    // and therefore a broken symlink would be created.
-	    if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
-	      throw new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`)
+	      // prevent copy if src is a subdir of dest since unlinking
+	      // dest in this case would result in removing src contents
+	      // and therefore a broken symlink would be created.
+	      if (stat.isSrcSubdir(resolvedDest, resolvedSrc)) {
+	        throw new Error(`Cannot overwrite '${resolvedDest}' with '${resolvedSrc}'.`)
+	      }
 	    }
 	    return copyLink(resolvedSrc, dest)
 	  }
@@ -1917,7 +1990,8 @@ function requireEmpty () {
 	  let items;
 	  try {
 	    items = await fs.readdir(dir);
-	  } catch {
+	  } catch (err) {
+	    if (err.code !== 'ENOENT') throw err
 	    return mkdir.mkdirs(dir)
 	  }
 
@@ -1928,7 +2002,8 @@ function requireEmpty () {
 	  let items;
 	  try {
 	    items = fs.readdirSync(dir);
-	  } catch {
+	  } catch (err) {
+	    if (err.code !== 'ENOENT') throw err
 	    return mkdir.mkdirsSync(dir)
 	  }
 
@@ -2038,14 +2113,14 @@ function requireLink () {
 	async function createLink (srcpath, dstpath) {
 	  let dstStat;
 	  try {
-	    dstStat = await fs.lstat(dstpath);
+	    dstStat = await fs.lstat(dstpath, { bigint: true });
 	  } catch {
 	    // ignore error
 	  }
 
 	  let srcStat;
 	  try {
-	    srcStat = await fs.lstat(srcpath);
+	    srcStat = await fs.lstat(srcpath, { bigint: true });
 	  } catch (err) {
 	    err.message = err.message.replace('lstat', 'ensureLink');
 	    throw err
@@ -2067,11 +2142,11 @@ function requireLink () {
 	function createLinkSync (srcpath, dstpath) {
 	  let dstStat;
 	  try {
-	    dstStat = fs.lstatSync(dstpath);
+	    dstStat = fs.lstatSync(dstpath, { bigint: true });
 	  } catch {}
 
 	  try {
-	    const srcStat = fs.lstatSync(srcpath);
+	    const srcStat = fs.lstatSync(srcpath, { bigint: true });
 	    if (dstStat && areIdentical(srcStat, dstStat)) return
 	  } catch (err) {
 	    err.message = err.message.replace('lstat', 'ensureLink');
@@ -2271,12 +2346,31 @@ function requireSymlink () {
 	  } catch { }
 
 	  if (stats && stats.isSymbolicLink()) {
-	    const [srcStat, dstStat] = await Promise.all([
-	      fs.stat(srcpath),
-	      fs.stat(dstpath)
-	    ]);
+	    // When srcpath is relative, resolve it relative to dstpath's directory
+	    // (standard symlink behavior) or fall back to cwd if that doesn't exist
+	    let srcStat;
+	    if (path$1.isAbsolute(srcpath)) {
+	      srcStat = await fs.stat(srcpath, { bigint: true });
+	    } else {
+	      const dstdir = path$1.dirname(dstpath);
+	      const relativeToDst = path$1.join(dstdir, srcpath);
+	      try {
+	        srcStat = await fs.stat(relativeToDst, { bigint: true });
+	      } catch {
+	        srcStat = await fs.stat(srcpath, { bigint: true });
+	      }
+	    }
 
-	    if (areIdentical(srcStat, dstStat)) return
+	    // Following the existing symlink fails with ENOENT if it's broken; in that
+	    // case fall through so fs.symlink reports EEXIST, rather than leaking the
+	    // stat ENOENT. Any other error is unexpected, so rethrow it.
+	    let dstStat;
+	    try {
+	      dstStat = await fs.stat(dstpath, { bigint: true });
+	    } catch (err) {
+	      if (err.code !== 'ENOENT') throw err
+	    }
+	    if (dstStat && areIdentical(srcStat, dstStat)) return
 	  }
 
 	  const relative = await symlinkPaths(srcpath, dstpath);
@@ -2297,9 +2391,31 @@ function requireSymlink () {
 	    stats = fs.lstatSync(dstpath);
 	  } catch { }
 	  if (stats && stats.isSymbolicLink()) {
-	    const srcStat = fs.statSync(srcpath);
-	    const dstStat = fs.statSync(dstpath);
-	    if (areIdentical(srcStat, dstStat)) return
+	    // When srcpath is relative, resolve it relative to dstpath's directory
+	    // (standard symlink behavior) or fall back to cwd if that doesn't exist
+	    let srcStat;
+	    if (path$1.isAbsolute(srcpath)) {
+	      srcStat = fs.statSync(srcpath, { bigint: true });
+	    } else {
+	      const dstdir = path$1.dirname(dstpath);
+	      const relativeToDst = path$1.join(dstdir, srcpath);
+	      try {
+	        srcStat = fs.statSync(relativeToDst, { bigint: true });
+	      } catch {
+	        srcStat = fs.statSync(srcpath, { bigint: true });
+	      }
+	    }
+
+	    // Following the existing symlink fails with ENOENT if it's broken; in that
+	    // case fall through so fs.symlinkSync reports EEXIST, rather than leaking the
+	    // stat ENOENT. Any other error is unexpected, so rethrow it.
+	    let dstStat;
+	    try {
+	      dstStat = fs.statSync(dstpath, { bigint: true });
+	    } catch (err) {
+	      if (err.code !== 'ENOENT') throw err
+	    }
+	    if (dstStat && areIdentical(srcStat, dstStat)) return
 	  }
 
 	  const relative = symlinkPathsSync(srcpath, dstpath);
@@ -2360,6 +2476,10 @@ function requireUtils () {
 	  const EOF = finalEOL ? EOL : '';
 	  const str = JSON.stringify(obj, replacer, spaces);
 
+	  if (str === undefined) {
+	    throw new TypeError(`Converting ${typeof obj} value to JSON is not supported`)
+	  }
+
 	  return str.replace(/\n/g, EOL) + EOF
 	}
 
@@ -2373,11 +2493,11 @@ function requireUtils () {
 	return utils;
 }
 
-var jsonfile_1;
+var jsonfile$1;
 var hasRequiredJsonfile$1;
 
 function requireJsonfile$1 () {
-	if (hasRequiredJsonfile$1) return jsonfile_1;
+	if (hasRequiredJsonfile$1) return jsonfile$1;
 	hasRequiredJsonfile$1 = 1;
 	let _fs;
 	try {
@@ -2459,15 +2579,15 @@ function requireJsonfile$1 () {
 	  return fs.writeFileSync(file, str, options)
 	}
 
-	const jsonfile = {
+	// NOTE: do not change this export format; required for ESM compat
+	// see https://github.com/jprichardson/node-jsonfile/pull/162 for details
+	jsonfile$1 = {
 	  readFile,
 	  readFileSync,
 	  writeFile,
 	  writeFileSync
 	};
-
-	jsonfile_1 = jsonfile;
-	return jsonfile_1;
+	return jsonfile$1;
 }
 
 var jsonfile;

@@ -1,5 +1,5 @@
 import { Accessor } from 'solid-js';
-export default function useUpdatePrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").UseMutationResult<{
+export default function useUpdatePrReviewCommentMutation(prId: Accessor<string>): import("@tanstack/solid-query").CreateMutationResult<{
     updatePullRequestReviewComment: {
         pullRequestReviewComment: {
             id: string;
@@ -8,8 +8,4 @@ export default function useUpdatePrReviewCommentMutation(prId: Accessor<string>)
             bodyHTML: string;
         } | null;
     } | null;
-}, Error, {
-    pullRequestReviewCommentId: string;
-    clientMutationId?: string | null | undefined;
-    body: string;
-}, unknown>;
+}, Error, import("../types/graphql-cache").$tadaInput_8b0b64b5d6ff3c73_UpdatePullRequestReviewCommentInput, unknown>;

@@ -58,7 +58,7 @@ const MUTATION = lib_graphql_index.graphql(`
  */
 function useRemoveReactionMutation() {
   const client = lib_hooks_useGithubClient.useGithubClient();
-  return index.useMutation(() => ({
+  return index.B(() => ({
     async mutationFn(input) {
       return await lib_hooks_useGithubClient.gqlMutation(client(), MUTATION, {
         input

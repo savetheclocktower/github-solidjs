@@ -11,10 +11,10 @@ import { FragmentOf } from '../graphql/index';
 export declare const REVIEWS_CONTROLLER_REPOSITORY: import("gql.tada").TadaDocumentNode<{
     name: string;
     owner: {
-        __typename?: "Organization" | undefined;
+        __typename?: "User" | undefined;
         login: string;
     } | {
-        __typename?: "User" | undefined;
+        __typename?: "Organization" | undefined;
         login: string;
     };
 }, {}, {
@@ -40,10 +40,10 @@ export declare const REVIEWS_CONTROLLER_PULL_REQUEST: import("gql.tada").TadaDoc
         url: string;
         sshUrl: string;
         owner: {
-            __typename?: "Organization" | undefined;
+            __typename?: "User" | undefined;
             login: string;
         } | {
-            __typename?: "User" | undefined;
+            __typename?: "Organization" | undefined;
             login: string;
         };
     } | null;

@@ -26,7 +26,17 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                 lastEditedAt: string | null;
                 url: string;
                 author: {
+                    __typename?: "User" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
                     __typename?: "Bot" | undefined;
+                    login: string;
+                    avatarUrl: string;
+                    url: string;
+                } | {
+                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -37,16 +47,6 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                     url: string;
                 } | {
                     __typename?: "Organization" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
-                    __typename?: "User" | undefined;
-                    login: string;
-                    avatarUrl: string;
-                    url: string;
-                } | {
-                    __typename?: "EnterpriseUserAccount" | undefined;
                     login: string;
                     avatarUrl: string;
                     url: string;
@@ -98,7 +98,17 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                         node: {
                             id: string;
                             author: {
+                                __typename?: "User" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
                                 __typename?: "Bot" | undefined;
+                                avatarUrl: string;
+                                login: string;
+                                url: string;
+                            } | {
+                                __typename?: "EnterpriseUserAccount" | undefined;
                                 avatarUrl: string;
                                 login: string;
                                 url: string;
@@ -109,16 +119,6 @@ export declare const AGGREGATED_REVIEWS_CONTAINER_PULL_REQUEST: import("gql.tada
                                 url: string;
                             } | {
                                 __typename?: "Organization" | undefined;
-                                avatarUrl: string;
-                                login: string;
-                                url: string;
-                            } | {
-                                __typename?: "User" | undefined;
-                                avatarUrl: string;
-                                login: string;
-                                url: string;
-                            } | {
-                                __typename?: "EnterpriseUserAccount" | undefined;
                                 avatarUrl: string;
                                 login: string;
                                 url: string;

@@ -88,7 +88,7 @@ const QUERY = lib_graphql_index.graphql(`
 function createIssueishTooltipItemQuery(issueishUrl) {
   const client = lib_hooks_useGithubClient.useGithubClient();
   const queryKey = lib_queries_keys.KEYS.issueishTooltipItem(issueishUrl);
-  return index.useQuery(() => ({
+  return index.H(() => ({
     queryKey,
     async queryFn() {
       let result = await lib_hooks_useGithubClient.gqlQuery(client(), QUERY, {

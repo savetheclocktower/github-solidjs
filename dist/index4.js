@@ -196,12 +196,19 @@ async function pMap(
 
 const pMapSkip = Symbol('skip');
 
-async function pProps(input, mapper = (value => value), options = undefined) {
-	const isMap = input instanceof Map;
-	const entries = isMap ? [...input] : Object.entries(input);
-	const values = await pMap(entries, async ([key, value]) => mapper(await value, key), options);
+const toEntries = input => input instanceof Map ? [...input] : Object.entries(input);
+const fromEntries = (input, entries) => input instanceof Map ? new Map(entries) : Object.fromEntries(entries);
+
+async function pProps(input, mapper = (value => value), options) {
+	const entries = toEntries(input);
+
+	const values = await pMap(entries, async ([key, value]) => {
+		const result = await value;
+		return mapper(result, key);
+	}, options);
+
 	const mappedEntries = entries.map(([key], index) => [key, values[index]]);
-	return isMap ? new Map(mappedEntries) : Object.fromEntries(mappedEntries);
+	return fromEntries(input, mappedEntries);
 }
 
 exports.pProps = pProps;
