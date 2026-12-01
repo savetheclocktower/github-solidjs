@@ -1,0 +1,41 @@
+name: "Set up the package"
+description: >
+  Installs Node and this package's dependencies, installs Pulsar, and rebuilds
+  native dependencies against Pulsar's Electron ABI. Everything the spec suite
+  needs before it can build and run.
+
+  Assumes the repo has already been checked out.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v4.4.0
+      with:
+        node-version: 'lts/*'
+        # Caches `~/.npm` (not `node_modules`) keyed on `package-lock.json`.
+        # `node_modules` itself isn't cached because the rebuild step below
+        # compiles native code in it against a specific Electron ABI, and a
+        # stale copy fails in confusing ways.
+        cache: npm
+
+    # `keytar` links against libsecret on Linux, and the rebuild step below
+    # compiles it from source for Pulsar's Electron.
+    - name: Install native build dependencies
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci
+
+    - name: Install Pulsar
+      uses: pulsar-edit/action-pulsar-dependency@v3.4
+
+    # Deliberately `rebuild`, not `install`: `install` re-resolves dependencies
+    # with `ppm`'s bundled (very old) `npm`. `rebuild` just recompiles what's
+    # already in `node_modules` (installed above by a modern `npm`) against
+    # Pulsar's Electron ABI, which is all this step needs to do.
+    - name: Rebuild native dependencies against the installed Pulsar
+      shell: bash
+      run: pulsar --package rebuild --verbose

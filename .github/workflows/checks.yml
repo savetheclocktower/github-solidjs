@@ -1,0 +1,46 @@
+name: "Checks"
+
+# Fast checks that don't need Pulsar. (Lint isn't here yet: `npm run lint`
+# still reports older errors across `lib`.)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 'lts/*'
+          cache: npm
+
+      # `--ignore-scripts`: nothing here runs native code, so there's no need
+      # to compile `keytar` and friends.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Pulsar installs this package straight from the repo, including the
+      # committed `dist/`, so `dist/` must match what `lib/` builds to.
+      # Rebuilding from a clean checkout must leave the tree unchanged
+      # (modified, deleted, or new files all count).
+      - name: Check that dist/ is up to date
+        run: |
+          npm run build
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            echo "::error::dist/ is out of date. Run \`npm run build\` and commit the result."
+            git status --short -- dist
+            exit 1
+          fi
