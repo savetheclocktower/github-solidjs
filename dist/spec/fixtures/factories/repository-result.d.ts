@@ -4,5 +4,5 @@ export function createRepositoryResult(attrs?: {}): {
         name: string;
         id: string;
     };
-    id: any;
+    id: string;
 };

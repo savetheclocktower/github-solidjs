@@ -1,17 +1,17 @@
 export function createStatusContextResult(attrs?: {}): {
-    id: any;
-    context: any;
-    description: any;
-    state: any;
+    id: string;
+    context: string;
+    description: string;
+    state: string;
     targetUrl: any;
     creator: {
-        avatarUrl: any;
-        login: any;
+        avatarUrl: string;
+        login: string;
     };
 };
 export function createPrStatusesResult(attrs?: {}): {
     __typename: string;
-    id: any;
+    id: string;
     number: number;
     title: string;
     url: string;
@@ -24,14 +24,14 @@ export function createPrStatusesResult(attrs?: {}): {
     createdAt: string;
     headRefName: string;
     repository: {
-        id: any;
+        id: string;
     };
     recentCommits: {
         edges: {
             node: {
-                id: any;
+                id: string;
                 commit: {
-                    id: any;
+                    id: string;
                 };
             };
         }[];
@@ -39,16 +39,16 @@ export function createPrStatusesResult(attrs?: {}): {
     } | {
         nodes: {
             commit: {
-                id: any;
+                id: string;
             };
-            id: any;
+            id: string;
         }[];
         edges?: undefined;
     };
 };
 export function createPullRequestResult(attrs?: {}): {
     __typename: string;
-    id: any;
+    id: string;
     number: number;
     title: string;
     url: string;
@@ -61,14 +61,14 @@ export function createPullRequestResult(attrs?: {}): {
     createdAt: string;
     headRefName: string;
     repository: {
-        id: any;
+        id: string;
     };
     commits: {
         edges: {
             node: {
-                id: any;
+                id: string;
                 commit: {
-                    id: any;
+                    id: string;
                 };
             };
         }[];
@@ -76,16 +76,16 @@ export function createPullRequestResult(attrs?: {}): {
     } | {
         nodes: {
             commit: {
-                id: any;
+                id: string;
             };
-            id: any;
+            id: string;
         }[];
         edges?: undefined;
     };
 };
 export function createPullRequestsResult(...attrs: any[]): {
     __typename: string;
-    id: any;
+    id: string;
     number: number;
     title: string;
     url: string;
@@ -98,14 +98,14 @@ export function createPullRequestsResult(...attrs: any[]): {
     createdAt: string;
     headRefName: string;
     repository: {
-        id: any;
+        id: string;
     };
     commits: {
         edges: {
             node: {
-                id: any;
+                id: string;
                 commit: {
-                    id: any;
+                    id: string;
                 };
             };
         }[];
@@ -113,16 +113,16 @@ export function createPullRequestsResult(...attrs: any[]): {
     } | {
         nodes: {
             commit: {
-                id: any;
+                id: string;
             };
-            id: any;
+            id: string;
         }[];
         edges?: undefined;
     };
 }[];
 export function createPullRequestDetailResult(attrs?: {}): {
     __typename: string;
-    id: any;
+    id: string;
     title: string;
     number: number;
     countedCommits: {
@@ -134,7 +134,7 @@ export function createPullRequestDetailResult(attrs?: {}): {
     baseRefName: string;
     author: {
         __typename: string;
-        id: any;
+        id: string;
         login: string;
         avatarUrl: string;
         url: string;
@@ -145,7 +145,7 @@ export function createPullRequestDetailResult(attrs?: {}): {
         edges: {
             node: {
                 commit: {
-                    id: any;
+                    id: string;
                     status: null;
                 };
                 id: string;
@@ -161,11 +161,11 @@ export function createPullRequestDetailResult(attrs?: {}): {
     };
     headRefName: string;
     headRepository: {
-        id: any;
+        id: string;
         name: string;
         owner: {
             __typename: string;
-            id: any;
+            id: string;
             login: string;
         };
         url: string;
@@ -173,15 +173,15 @@ export function createPullRequestDetailResult(attrs?: {}): {
     };
     headRepositoryOwner: {
         __typename: string;
-        id: any;
+        id: string;
         login: string;
     };
     repository: {
         owner: {
             __typename: string;
-            id: any;
+            id: string;
             login: string;
         };
-        id: any;
+        id: string;
     };
 };

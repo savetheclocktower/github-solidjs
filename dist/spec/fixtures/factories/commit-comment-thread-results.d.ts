@@ -1,5 +1,5 @@
 export function createCommitComment(opts?: {}): {
-    id: any;
+    id: string;
     author: null;
     commit: {
         oid: string;
@@ -9,14 +9,14 @@ export function createCommitComment(opts?: {}): {
     path: null;
 };
 export function createCommitCommentThread(opts?: {}): {
-    id: any;
+    id: string;
     commit: {
         oid: string;
     };
     comments: {
         edges: {
             node: {
-                id: any;
+                id: string;
                 author: null;
                 commit: {
                     oid: string;
