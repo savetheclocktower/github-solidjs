@@ -100,7 +100,7 @@
     "keyboardNavigationDelay": {
       "type": "number",
       "default": 300,
-      "description": "How long to wait before showing a diff view after navigating to an entry with the keyboard"
+      "description": "How long to wait before showing a diff view after navigating to an entry with the keyboard."
     },
     "viewChangesForCurrentFileDiffPaneSplitDirection": {
       "type": "string",
@@ -116,12 +116,12 @@
     "gitDiagnostics": {
       "type": "boolean",
       "default": false,
-      "description": "Write detailed diagnostic information about git operations to the console"
+      "description": "Write detailed diagnostic information about git operations to the console."
     },
     "filesystemEventDiagnostics": {
       "type": "boolean",
       "default": false,
-      "description": "Trace observed filesystem events to the console"
+      "description": "Trace observed filesystem events to the console."
     },
     "performanceMask": {
       "type": "array",
@@ -131,22 +131,22 @@
       "items": {
         "type": "string"
       },
-      "description": "Performance event stream patterns to capture"
+      "description": "Performance event stream patterns to capture."
     },
     "performanceToConsole": {
       "type": "boolean",
       "default": false,
-      "description": "Log performance data to the console"
+      "description": "Log performance data to the console."
     },
     "performanceToDirectory": {
       "type": "string",
       "default": "",
-      "description": "Log performance data to JSON files in a directory"
+      "description": "Log performance data to JSON files in a directory."
     },
     "performanceToProfile": {
       "type": "boolean",
       "default": false,
-      "description": "Capture CPU profiles"
+      "description": "Capture CPU profiles."
     },
     "automaticCommitMessageWrapping": {
       "type": "boolean",
@@ -156,27 +156,27 @@
     "graphicalConflictResolution": {
       "type": "boolean",
       "default": true,
-      "description": "Resolve merge conflicts with in-editor controls"
+      "description": "Resolve merge conflicts with in-editor controls."
     },
     "showDiffIconGutter": {
       "type": "boolean",
       "default": false,
-      "description": "Show change regions within a file patch with icons in addition to color"
+      "description": "Show change regions within a file patch with icons in addition to color."
     },
     "excludedUsers": {
       "type": "string",
       "default": "",
-      "description": "Comma-separated list of email addresses to exclude from the co-author selection list"
+      "description": "Comma-separated list of email addresses to exclude from the co-author selection list."
     },
     "reportCannotLocateWorkspaceError": {
       "type": "boolean",
       "default": "false",
-      "description": "Log an error to the console if a git repository cannot be located for the opened file"
+      "description": "Log an error to the console if a git repository cannot be located for the opened file."
     },
     "sourceRemoteName": {
       "type": "string",
       "default": "origin",
-      "description": "Name of the git remote to create when creating a new repository"
+      "description": "Name of the git remote to create when creating a new repository."
     },
     "remoteFetchProtocol": {
       "type": "string",
@@ -185,7 +185,7 @@
         "https",
         "ssh"
       ],
-      "description": "Transport protocol to prefer when creating a new git remote"
+      "description": "Transport protocol to prefer when creating a new git remote."
     }
   },
   "deserializers": {
