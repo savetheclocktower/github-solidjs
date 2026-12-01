@@ -407,7 +407,6 @@ jasmine.DEFAULT_TIMEOUT_INTERVAL = 60000;
 // import { Emitter, CompositeDisposable, Disposable } from 'event-kit';
 // import Repository from '../lib/models/repository';
 // import GitShellOutStrategy from '../lib/git-shell-out-strategy';
-// import ContextMenuInterceptor from '../lib/context-menu-interceptor';
 // import getRepoPipelineManager from '../lib/get-repo-pipeline-manager';
 // import { clearRelayExpectations } from '../lib/relay-network-layer-manager';
 // import FileSystemChangeObserver from '../lib/models/file-system-change-observer';

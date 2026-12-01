@@ -485,6 +485,14 @@ describe('RootController', () => {
       assert.isFalse(isOffered());
     });
 
+    it('is not offered while the repository data is being fetched', async () => {
+      let repository = await buildRepository(await cloneRepository(), { pipelineManager });
+      spyOn(repository, 'isPublishable').andReturn(new Promise<boolean>(() => {}));
+      render({ repository });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.isFalse(isOffered());
+    });
+
     it('is offered for a publishable repository without a GitHub remote', async () => {
       let repository = await buildRepository(await cloneRepository(), { pipelineManager });
       render({ repository });

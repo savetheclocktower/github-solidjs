@@ -306,8 +306,7 @@ export default class GithubPackage {
     //         WorkdirContext.absent({ pipelineManager: this.pipelineManager })
     //       );
     //     }
-    //   }),
-    //   ContextMenuInterceptor
+    //   })
     // );
     //
     // this.setupYardstick();

@@ -10,7 +10,7 @@ import {
 
 import MultiFilePatchController from './multi-file-patch-controller';
 
-export type ChangedFileControllerProps = Exclude<
+export type ChangedFileControllerProps = Omit<
   ChangedFileContainerProps,
   'largeDiffThreshold'
 > &

@@ -4,6 +4,7 @@ import {
   createSignal,
   mergeProps,
   on,
+  onCleanup,
   onMount,
   Show,
   splitProps
@@ -13,7 +14,6 @@ import { Dynamic } from 'solid-js/web';
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
 import Select from '../atom/ui/select';
-import { useAtom } from '../atom-environment';
 
 import TabGroup from '../tab-group';
 
@@ -22,20 +22,17 @@ interface TabbableProps {
   tabGroup: TabGroup;
 
   autofocus?: boolean;
-  passCommands?: boolean;
 }
 export function TabbableWrapper(rawProps: TabbableProps) {
   const props: Required<TabbableProps> = mergeProps(
     {
-      autofocus: false,
-      passCommands: false
+      autofocus: false
     },
     rawProps
   );
-  const { commands } = useAtom();
 
-  // All except `component` get passed along to the child component.
-  const [_, rest] = splitProps(props, ['component']);
+  // All except these get passed along to the child component.
+  const [_, rest] = splitProps(props, ['component', 'tabGroup', 'autofocus']);
 
   let [element, setElement] = createSignal<HTMLElement | undefined>();
 
@@ -71,6 +68,10 @@ export function TabbableWrapper(rawProps: TabbableProps) {
   };
 
   onMount(() => addToTabGroup());
+  onCleanup(() => {
+    let el = element();
+    if (el) props.tabGroup.removeElement(el);
+  });
 
   return (
     <>

@@ -4,7 +4,6 @@ interface TabbableProps {
     component: Component;
     tabGroup: TabGroup;
     autofocus?: boolean;
-    passCommands?: boolean;
 }
 export declare function TabbableWrapper(rawProps: TabbableProps): import("solid-js").JSX.Element;
 export declare function TabbableTextEditor(props: any): import("solid-js").JSX.Element;

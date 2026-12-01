@@ -5,7 +5,6 @@ var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
 var lib_atom_ui_select = require('../atom/ui/select.js');
-var lib_atomEnvironment = require('../atom-environment.js');
 require('atom');
 require('../../helpers.js');
 require('../../index.js');
@@ -27,17 +26,14 @@ require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../models/author.js');
+require('../atom-environment.js');
 
 function TabbableWrapper(rawProps) {
   const props = solid.mergeProps({
-    autofocus: false,
-    passCommands: false
+    autofocus: false
   }, rawProps);
-  const {
-    commands
-  } = lib_atomEnvironment.useAtom();
-  // All except `component` get passed along to the child component.
-  const [_, rest] = solid.splitProps(props, ['component']);
+  // All except these get passed along to the child component.
+  const [_, rest] = solid.splitProps(props, ['component', 'tabGroup', 'autofocus']);
   let [element, setElement] = solid.createSignal();
   solid.createEffect(solid.on(element, (el, lastEl) => {
     if (el) el.tabIndex = -1;
@@ -65,6 +61,10 @@ function TabbableWrapper(rawProps) {
     return true;
   };
   solid.onMount(() => addToTabGroup());
+  solid.onCleanup(() => {
+    let el = element();
+    if (el) props.tabGroup.removeElement(el);
+  });
   return [solid.createComponent(solid.Show, {
     get when() {
       return !!element();
