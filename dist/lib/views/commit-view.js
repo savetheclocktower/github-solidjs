@@ -7,8 +7,8 @@ var index = require('../../index2.js');
 var solid = require('../../solid.js');
 var lib_atom_atomTextEditor = require('../atom/atom-text-editor.js');
 var lib_atom_commands = require('../atom/commands.js');
-var lib_atom_ui_select = require('../atom/ui/select.js');
 var lib_atom_tooltip = require('../atom/tooltip.js');
+var lib_atom_ui_select = require('../atom/ui/select.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_author = require('../models/author.js');
 var lib_focusableGroup = require('../focusable-group.js');
@@ -65,7 +65,7 @@ function CoAuthorListItemField(props) {
   });
 }
 function CoAuthorValue(props) {
-  let fullName = props.author.getFullName();
+  let fullName = () => props.author.getFullName();
   return solid.createComponent(solid.Switch, {
     get fallback() {
       return (() => {
@@ -77,7 +77,7 @@ function CoAuthorValue(props) {
     get children() {
       return [solid.createComponent(solid.Match, {
         get when() {
-          return fullName && fullName.length > 0;
+          return web.memo(() => !!fullName())() && fullName().length > 0;
         },
         get children() {
           var _el$2 = _tmpl$();
@@ -98,14 +98,14 @@ function CoAuthorValue(props) {
   });
 }
 function CoAuthorToggleIcon(props) {
-  const classNames = index.cx('github-CommitView-coAuthorToggleIcon', {
+  const classNames = () => index.cx('github-CommitView-coAuthorToggleIcon', {
     focused: props.focused
   });
   return (() => {
     var _el$5 = _tmpl$2(),
       _el$6 = _el$5.firstChild;
       _el$6.nextSibling;
-    web.setAttribute(_el$5, "class", classNames);
+    solid.createRenderEffect(() => web.setAttribute(_el$5, "class", classNames()));
     return _el$5;
   })();
 }
@@ -119,7 +119,7 @@ function HardWrapIcon(props) {
       path1: 'M11.917 8.4c0 .99-.788 1.8-1.75 1.8H6.083v2.4L2 9l4.083-3.6v2.4h3.5V4.2h2.334v4.2z'
     }
   };
-  let classNames = index.cx('icon', {
+  let classNames = () => index.cx('icon', {
     hardwrap: props.hardWrap,
     'icon-hardwrap-enabled': props.hardWrap,
     'no-hardwrap': !props.hardWrap,
@@ -132,7 +132,6 @@ function HardWrapIcon(props) {
     },
     get children() {
       var _el$8 = _tmpl$5();
-      web.className(_el$8, classNames);
       web.insert(_el$8, solid.createComponent(solid.Show, {
         get when() {
           return props.hardWrap;
@@ -166,6 +165,7 @@ function HardWrapIcon(props) {
           return _el$1;
         }
       }), null);
+      solid.createRenderEffect(() => web.className(_el$8, classNames()));
       return _el$8;
     }
   });
@@ -177,9 +177,7 @@ function CommitView(props) {
   const [showCoAuthorForm, setShowCoAuthorForm] = solid.createSignal(false);
   const [coAuthorInput, setCoAuthorInput] = solid.createSignal('');
   const {
-    config,
-    tooltips,
-    workspace
+    config
   } = lib_atomEnvironment.useAtom();
   let refRoot;
   const forceUpdate = () => setKey(prev => prev + 1);
@@ -224,27 +222,11 @@ function CommitView(props) {
     }
     return '';
   });
-  // TODO
-  // const scheduleShowWorking = () => {
-  //   if (props.isCommitting) {
-  //     if (!showWorking())
-  //   }
-  // }
   const isValidMessage = () => commitMessageText().replace(/^#.*$/gm, '').trim().length !== 0;
   const isSingleLineMessage = () => props.messageBuffer.getText().split(lib_helpers.LINE_ENDING_REGEX).length === 1;
-  solid.createMemo(() => {
-    return !props.isCommitting && !props.mergeConflictsExist && props.lastCommit?.isPresent() && (props.deactivateCommitBox || true);
-  });
   const commitIsEnabledIfNotAmending = solid.createMemo(() => {
     return !props.isCommitting && props.stagedChangesExist && !props.mergeConflictsExist && props.lastCommit?.isPresent() && (props.deactivateCommitBox || isValidMessage());
   });
-  // const commitIsEnabled = (amend) => {
-  //   return !props.isCommitting &&
-  //     (amend || props.stagedChangesExist) &&
-  //     !props.mergeConflictsExist &&
-  //     props.lastCommit.isPresent() &&
-  //     (props.deactivateCommitBox || (amend || isValidMessage()));
-  // };
   const commitButtonText = solid.createMemo(() => {
     if (showWorking()) {
       return 'Working...';
@@ -348,10 +330,6 @@ function CommitView(props) {
       refEditor()?.setCursorBufferPosition([0, 0]);
     }
   };
-  // const [textEditorAttached, setTextEditorAttached] = createSignal(false);
-  // const onDidAttachTextEditor = () => {
-  //   setTextEditorAttached(true);
-  // };
   const commitViewEditorClassNames = () => index.cx('github-CommitView-editor', {
     'is-expanded': props.deactivateCommitBox
   });
@@ -440,7 +418,7 @@ function CommitView(props) {
       }
     }), _el$15);
     _el$16.addEventListener("click", () => props.toggleCommitPreview());
-    var _ref$2 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(COMMIT_PREVIEW_BUTTON));
+    var _ref$2 = lib_focusableGroup.focusStop(COMMIT_PREVIEW_BUTTON);
     typeof _ref$2 === "function" && web.use(_ref$2, _el$16);
     web.insert(_el$16, () => props.commitPreviewActive ? 'Hide All Staged Changes' : 'See All Staged Changes');
     web.insert(_el$17, solid.createComponent(lib_atom_atomTextEditor.default, {
@@ -562,7 +540,7 @@ function CommitView(props) {
       get children() {
         var _el$23 = _tmpl$7();
         _el$23.addEventListener("click", abortMerge);
-        var _ref$9 = lib_helpers.mergeRefs(el => el, lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON));
+        var _ref$9 = lib_focusableGroup.focusStop(ABORT_MERGE_BUTTON);
         typeof _ref$9 === "function" && web.use(_ref$9, _el$23);
         return _el$23;
       }
@@ -590,14 +568,16 @@ function CommitView(props) {
         _v$4 = !props.stagedChangesExist,
         _v$5 = commitViewEditorClassNames(),
         _v$6 = coAuthorToggleButtonClassNames(),
-        _v$7 = !commitIsEnabledIfNotAmending(),
-        _v$8 = remainingCharactersClassNames();
+        _v$7 = !!props.isCommitting,
+        _v$8 = !commitIsEnabledIfNotAmending(),
+        _v$9 = remainingCharactersClassNames();
       _v$3 !== _p$.e && web.setAttribute(_el$14, "data-key", _p$.e = _v$3);
       _v$4 !== _p$.t && (_el$16.disabled = _p$.t = _v$4);
       _v$5 !== _p$.a && web.className(_el$17, _p$.a = _v$5);
       _v$6 !== _p$.o && web.className(_el$18, _p$.o = _v$6);
-      _v$7 !== _p$.i && (_el$24.disabled = _p$.i = _v$7);
-      _v$8 !== _p$.n && web.className(_el$25, _p$.n = _v$8);
+      _v$7 !== _p$.i && _el$24.classList.toggle("is-busy", _p$.i = _v$7);
+      _v$8 !== _p$.n && (_el$24.disabled = _p$.n = _v$8);
+      _v$9 !== _p$.s && web.className(_el$25, _p$.s = _v$9);
       return _p$;
     }, {
       e: undefined,
@@ -605,7 +585,8 @@ function CommitView(props) {
       a: undefined,
       o: undefined,
       i: undefined,
-      n: undefined
+      n: undefined,
+      s: undefined
     });
     return _el$14;
   })();

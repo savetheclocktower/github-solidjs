@@ -413,6 +413,21 @@ describe('CommitView', () => {
       assert.strictEqual(view.commitButton().textContent, 'Commit');
     });
 
+    it('is marked busy immediately while a commit is in progress', () => {
+      const button = view.commitButton();
+      assert.isFalse(button.classList.contains('is-busy'));
+      view.setProps({ isCommitting: true });
+      assert.isTrue(button.classList.contains('is-busy'));
+      view.setProps({ isCommitting: false });
+      assert.isFalse(button.classList.contains('is-busy'));
+    });
+
+    it('is not marked busy when disabled for other reasons', () => {
+      view.messageBuffer.setText('');
+      assert.isTrue(view.commitButton().disabled);
+      assert.isFalse(view.commitButton().classList.contains('is-busy'));
+    });
+
     it('falls back to "Commit" with no current branch', () => {
       assert.strictEqual(view.commitButton().textContent, 'Commit');
     });

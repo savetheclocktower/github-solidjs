@@ -1,9 +1,4 @@
-import {
-  TextBuffer,
-  TextEditor,
-  TextEditorComponent,
-  TextEditorElement
-} from 'atom';
+import { TextBuffer, TextEditor, TextEditorElement } from 'atom';
 import cx from 'classnames';
 import {
   createEffect,
@@ -17,8 +12,8 @@ import {
 
 import AtomTextEditor from '../atom/atom-text-editor';
 import Commands, { Command } from '../atom/commands';
-import Select from '../atom/ui/select';
 import Tooltip from '../atom/tooltip';
+import Select from '../atom/ui/select';
 import { useAtom } from '../atom-environment';
 
 import Author, { AbstractAuthor } from '../models/author';
@@ -53,11 +48,11 @@ function CoAuthorListItemField(props: any) {
 }
 
 function CoAuthorValue(props: any) {
-  let fullName = props.author.getFullName();
+  let fullName = () => props.author.getFullName();
   return (
     <Switch fallback={<span>{props.author.getEmail()}</span>}>
-      <Match when={fullName && fullName.length > 0}>
-        <span>{fullName}</span>
+      <Match when={fullName() && fullName().length > 0}>
+        <span>{fullName()}</span>
       </Match>
       <Match when={props.author.hasLogin()}>
         <span>{props.author.getLogin()}</span>
@@ -73,12 +68,13 @@ interface CoAuthorToggleIconProps {
 function CoAuthorToggleIcon(props: CoAuthorToggleIconProps) {
   const svgPath =
     'M9.875 2.125H12v1.75H9.875V6h-1.75V3.875H6v-1.75h2.125V0h1.75v2.125zM6 6.5a.5.5 0 0 1-.5.5h-5a.5.5 0 0 1-.5-.5V6c0-1.316 2-2 2-2s.114-.204 0-.5c-.42-.31-.472-.795-.5-2C1.587.293 2.434 0 3 0s1.413.293 1.5 1.5c-.028 1.205-.08 1.69-.5 2-.114.295 0 .5 0 .5s2 .684 2 2v.5z';
-  const classNames = cx('github-CommitView-coAuthorToggleIcon', {
-    focused: props.focused
-  });
+  const classNames = () =>
+    cx('github-CommitView-coAuthorToggleIcon', {
+      focused: props.focused
+    });
   return (
     <svg
-      class={classNames}
+      class={classNames()}
       viewBox="0 0 12 7"
       xmlns="http://www.w3.org/2000/svg"
     >
@@ -107,17 +103,18 @@ function HardWrapIcon(props: HardWrapIconProps) {
     }
   };
 
-  let classNames = cx('icon', {
-    hardwrap: props.hardWrap,
-    'icon-hardwrap-enabled': props.hardWrap,
-    'no-hardwrap': !props.hardWrap,
-    'icon-hardwrap-disabled': !props.hardWrap,
-    hidden: props.notApplicable || !props.hardWrap
-  });
+  let classNames = () =>
+    cx('icon', {
+      hardwrap: props.hardWrap,
+      'icon-hardwrap-enabled': props.hardWrap,
+      'no-hardwrap': !props.hardWrap,
+      'icon-hardwrap-disabled': !props.hardWrap,
+      hidden: props.notApplicable || !props.hardWrap
+    });
 
   return (
     <Show when={!props.notApplicable}>
-      <div class={classNames}>
+      <div class={classNames()}>
         <Show when={props.hardWrap}>
           <svg
             width="16"
@@ -183,7 +180,7 @@ export default function CommitView(props: CommitViewProps) {
   const [showCoAuthorForm, setShowCoAuthorForm] = createSignal(false);
   const [coAuthorInput, setCoAuthorInput] = createSignal('');
 
-  const { config, tooltips, workspace } = useAtom();
+  const { config } = useAtom();
 
   let refRoot: HTMLDivElement | undefined;
 
@@ -258,26 +255,10 @@ export default function CommitView(props: CommitViewProps) {
     return '';
   });
 
-  // TODO
-  // const scheduleShowWorking = () => {
-  //   if (props.isCommitting) {
-  //     if (!showWorking())
-  //   }
-  // }
-
   const isValidMessage = () =>
     commitMessageText().replace(/^#.*$/gm, '').trim().length !== 0;
   const isSingleLineMessage = () =>
     props.messageBuffer.getText().split(LINE_ENDING_REGEX).length === 1;
-
-  const commitIsEnabledIfAmending = createMemo(() => {
-    return (
-      !props.isCommitting &&
-      !props.mergeConflictsExist &&
-      props.lastCommit?.isPresent() &&
-      (props.deactivateCommitBox || true)
-    );
-  });
 
   const commitIsEnabledIfNotAmending = createMemo(() => {
     return (
@@ -288,14 +269,6 @@ export default function CommitView(props: CommitViewProps) {
       (props.deactivateCommitBox || isValidMessage())
     );
   });
-
-  // const commitIsEnabled = (amend) => {
-  //   return !props.isCommitting &&
-  //     (amend || props.stagedChangesExist) &&
-  //     !props.mergeConflictsExist &&
-  //     props.lastCommit.isPresent() &&
-  //     (props.deactivateCommitBox || (amend || isValidMessage()));
-  // };
 
   const commitButtonText = createMemo(() => {
     if (showWorking()) {
@@ -403,28 +376,12 @@ export default function CommitView(props: CommitViewProps) {
     setPickerVersion((v) => v + 1);
   };
 
-  let refCommitPreviewButton: HTMLButtonElement | undefined;
-  let refExpandButton: HTMLButtonElement | undefined;
-  let refCommitButton: HTMLButtonElement | undefined;
-  let refHardWrapButton: HTMLButtonElement | undefined;
-  let refAbortMergeButton: HTMLButtonElement | undefined;
-  let refCoAuthorToggle: HTMLButtonElement | undefined;
-
   let refCoAuthorSelect: HTMLInputElement | undefined;
-
   let refCoAuthorForm: HTMLFormElement | undefined;
-  let refEditorComponent: TextEditorComponent | undefined;
-  let refEditorModel: TextEditor | undefined;
 
-  const hasFocus = () => {
-    return refRoot?.contains(document.activeElement);
-  };
-
-  let commitPreviewButtonRef: HTMLButtonElement | undefined;
-  let coAuthorToggleButtonRef;
-  let hardWrapToggleButtonRef;
-  let expandToggleButtonRef;
-  let abortMergeButtonRef: HTMLButtonElement | undefined;
+  let coAuthorToggleButtonRef: HTMLButtonElement | undefined;
+  let hardWrapToggleButtonRef: HTMLButtonElement | undefined;
+  let expandToggleButtonRef: HTMLButtonElement | undefined;
   let commitButtonRef: HTMLButtonElement | undefined;
 
   const [_refEditorElement, setRefEditorElement] = createSignal<
@@ -445,11 +402,6 @@ export default function CommitView(props: CommitViewProps) {
     }
   };
 
-  // const [textEditorAttached, setTextEditorAttached] = createSignal(false);
-  // const onDidAttachTextEditor = () => {
-  //   setTextEditorAttached(true);
-  // };
-
   const commitViewEditorClassNames = () =>
     cx('github-CommitView-editor', {
       'is-expanded': props.deactivateCommitBox
@@ -457,7 +409,10 @@ export default function CommitView(props: CommitViewProps) {
   const coAuthorToggleButtonClassNames = () =>
     cx('github-CommitView-coAuthorToggle', { focused: showCoAuthorInput() });
   const remainingCharactersClassNames = () =>
-    cx('github-CommitView-remaining-characters', remainingCharactersClassName());
+    cx(
+      'github-CommitView-remaining-characters',
+      remainingCharactersClassName()
+    );
 
   const toggleHardWrap = () => {
     const currentSetting = config.get(
@@ -533,10 +488,7 @@ export default function CommitView(props: CommitViewProps) {
 
       <div class="github-CommitView-buttonWrapper">
         <button
-          ref={mergeRefs(
-            (el: HTMLButtonElement) => (commitPreviewButtonRef = el),
-            focusStop(COMMIT_PREVIEW_BUTTON)
-          )}
+          ref={focusStop(COMMIT_PREVIEW_BUTTON)}
           class="github-CommitView-commitPreview github-CommitView-button btn"
           disabled={!props.stagedChangesExist}
           onClick={() => props.toggleCommitPreview()}
@@ -641,10 +593,7 @@ export default function CommitView(props: CommitViewProps) {
         <Show when={props.isMerging}>
           <button
             type="button"
-            ref={mergeRefs(
-              (el: HTMLButtonElement) => (abortMergeButtonRef = el),
-              focusStop(ABORT_MERGE_BUTTON)
-            )}
+            ref={focusStop(ABORT_MERGE_BUTTON)}
             class="btn github-CommitView-button github-CommitView-abortMerge is-secondary"
             onClick={abortMerge}
           >
@@ -657,6 +606,7 @@ export default function CommitView(props: CommitViewProps) {
             focusStop(COMMIT_BUTTON)
           )}
           class="github-CommitView-button github-CommitView-commit btn btn-primary native-key-bindings"
+          classList={{ 'is-busy': props.isCommitting }}
           onClick={commit}
           disabled={!commitIsEnabledIfNotAmending()}
         >

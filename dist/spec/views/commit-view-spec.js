@@ -45,8 +45,8 @@ require('../../index2.js');
 require('../../lib/atom/atom-text-editor.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom-environment.js');
-require('../../lib/atom/ui/select.js');
 require('../../lib/atom/tooltip.js');
+require('../../lib/atom/ui/select.js');
 require('../../lib/hooks/use-config.js');
 require('../../lib/hooks/use-model-value.js');
 require('../../lib/views/co-author-form.js');
@@ -449,6 +449,23 @@ describe('CommitView', () => {
         isCommitting: false
       });
       spec_helpers.assert.strictEqual(view.commitButton().textContent, 'Commit');
+    });
+    it('is marked busy immediately while a commit is in progress', () => {
+      const button = view.commitButton();
+      spec_helpers.assert.isFalse(button.classList.contains('is-busy'));
+      view.setProps({
+        isCommitting: true
+      });
+      spec_helpers.assert.isTrue(button.classList.contains('is-busy'));
+      view.setProps({
+        isCommitting: false
+      });
+      spec_helpers.assert.isFalse(button.classList.contains('is-busy'));
+    });
+    it('is not marked busy when disabled for other reasons', () => {
+      view.messageBuffer.setText('');
+      spec_helpers.assert.isTrue(view.commitButton().disabled);
+      spec_helpers.assert.isFalse(view.commitButton().classList.contains('is-busy'));
     });
     it('falls back to "Commit" with no current branch', () => {
       spec_helpers.assert.strictEqual(view.commitButton().textContent, 'Commit');
