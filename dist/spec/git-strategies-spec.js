@@ -58,6 +58,7 @@ require('../lib/models/remote-set.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
+require('../lib/solid-setup.js');
 require('../dedent.js');
 require('../lib/get-repo-pipeline-manager.js');
 require('../lib/action-pipeline.js');
@@ -1034,6 +1035,25 @@ require('electron');
           head: true,
           sha
         }, master]);
+      });
+    });
+    describe('getSymbolicHead()', () => {
+      it('returns the current branch name', async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        spec_helpers.assert.strictEqual(await git.getSymbolicHead(), 'master');
+      });
+      it('returns the name of an unborn branch', async () => {
+        const workingDirPath = await spec_helpers.initRepository();
+        const git = createTestStrategy(workingDirPath);
+        await git.exec(['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
+        spec_helpers.assert.strictEqual(await git.getSymbolicHead(), 'trunk');
+      });
+      it('returns null when HEAD is detached', async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        await git.exec(['checkout', '--detach']);
+        spec_helpers.assert.isNull(await git.getSymbolicHead());
       });
     });
     describe('getBranchesWithCommit', () => {

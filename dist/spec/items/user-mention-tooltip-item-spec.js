@@ -42,6 +42,7 @@ require('../../index2.js');
 require('../../index3.js');
 require('../../lib/graphql/index.js');
 require('../../lib/queries/keys.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -1065,6 +1065,28 @@ import {normalizeGitHelperPath, getTempDir} from '../lib/helpers';
       });
     });
 
+    describe('getSymbolicHead()', () => {
+      it('returns the current branch name', async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        assert.strictEqual(await git.getSymbolicHead(), 'master');
+      });
+
+      it('returns the name of an unborn branch', async () => {
+        const workingDirPath = await initRepository();
+        const git = createTestStrategy(workingDirPath);
+        await git.exec(['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
+        assert.strictEqual(await git.getSymbolicHead(), 'trunk');
+      });
+
+      it('returns null when HEAD is detached', async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        await git.exec(['checkout', '--detach']);
+        assert.isNull(await git.getSymbolicHead());
+      });
+    });
+
     describe('getBranchesWithCommit', () => {
       let git;
 

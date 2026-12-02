@@ -61,6 +61,29 @@ describe('InitDialog', () => {
     assert.isFalse(req.accept.wasCalled);
   });
 
+  it('accepts once per click even when another copy of Solid delegates clicks', () => {
+    // Stand-in for another package's copy of Solid: its delegated click
+    // listener on `document` calls `$$click` on whatever was clicked. (See
+    // `lib/solid-setup.ts`.)
+    const foreignSolidListener = (event: Event) => {
+      const target = event.target as { $$click?: (e: Event) => void } | null;
+      target?.$$click?.(event);
+    };
+    document.addEventListener('click', foreignSolidListener);
+
+    try {
+      const req = request();
+      renderWithPulsar(() => <InitDialog request={req} />);
+      editor().setText('/some/path');
+
+      assert.isUndefined((acceptButton() as unknown as { $$click?: unknown }).$$click);
+      fireEvent.click(acceptButton());
+      assert.strictEqual(req.accept.callCount, 1);
+    } finally {
+      document.removeEventListener('click', foreignSolidListener);
+    }
+  });
+
   it('calls the request cancel callback', () => {
     let req = request();
     renderWithPulsar(() => <InitDialog request={req} />);

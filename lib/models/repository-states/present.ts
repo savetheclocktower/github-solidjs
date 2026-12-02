@@ -1024,6 +1024,17 @@ export default class Present extends State {
           })
         );
       }
+
+      // An unborn branch (e.g., right after `git init`) has no ref yet, so
+      // `for-each-ref` doesn't list it. Without this, we'd mistake it for a
+      // detached HEAD.
+      if (!branches.getHeadBranch().isPresent()) {
+        const unbornName = await this.git().getSymbolicHead();
+        if (unbornName) {
+          branches.add(new Branch(unbornName, NULL_BRANCH, NULL_BRANCH, true));
+        }
+      }
+
       return branches;
     });
   }

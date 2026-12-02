@@ -41,6 +41,7 @@ require('../../lib/items/git-tab-item-context.js');
 require('../../console.js');
 require('../../lib/views/file-patch-list-item-view.js');
 require('../../lib/views/merge-conflict-list-item-view.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

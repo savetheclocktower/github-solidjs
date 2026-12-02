@@ -1,5 +1,6 @@
 'use strict';
 
+require('../lib/solid-setup.js');
 var atom$1 = require('atom');
 var dedent = require('../dedent.js');
 var index = require('../index.js');
@@ -14,6 +15,8 @@ var lib_models_repository = require('../lib/models/repository.js');
 var spec_utils = require('./utils.js');
 var remote = require('@electron/remote');
 var electron = require('electron');
+require('../web.js');
+require('../solid.js');
 require('fs');
 require('constants');
 require('stream');
@@ -41,8 +44,6 @@ require('../lib/git-temp-dir.js');
 require('../lib/git-worker.js');
 require('../lib/models/patch/file.js');
 require('../lib/views/git-timings-view.js');
-require('../web.js');
-require('../solid.js');
 require('../lib/atom/octicon.js');
 require('../index2.js');
 require('../lib/models/branch-set.js');
@@ -369,6 +370,7 @@ function requireGrim () {
 
 var grimExports = requireGrim();
 
+// Configure Solid as the package's entry point does (`lib/index.tsx`).
 // SPECS MUST NOT OPEN THE BROWSER
 // ===============================
 // The package opens URLs with `atom.openExternal`. A spec that reaches it

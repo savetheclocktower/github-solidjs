@@ -45,6 +45,7 @@ require('../../lib/views/offline-view.js');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');
 require('crypto');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

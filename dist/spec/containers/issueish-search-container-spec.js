@@ -68,6 +68,7 @@ require('../../lib/views/query-error-tile.js');
 require('../../lib/views/status-donut-chart.js');
 require('../../lib/views/donut-chart.js');
 require('../../lib/views/time-ago.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

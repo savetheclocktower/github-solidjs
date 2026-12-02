@@ -152,6 +152,7 @@ require('../../lib/accumulators/review-comments-accumulator.js');
 require('../../lib/accumulators/review-summaries-accumulator.js');
 require('../../lib/accumulators/review-threads-accumulator.js');
 require('crypto');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

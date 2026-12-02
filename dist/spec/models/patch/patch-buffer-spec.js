@@ -4,6 +4,9 @@ var lib_models_patch_patchBuffer = require('../../../lib/models/patch/patch-buff
 var spec_helpers = require('../../helpers.js');
 require('atom');
 require('util');
+require('../../../lib/solid-setup.js');
+require('../../../web.js');
+require('../../../solid.js');
 require('../../../dedent.js');
 require('../../../index.js');
 require('../../../_commonjsHelpers.js');
@@ -39,8 +42,6 @@ require('../../../lib/git-temp-dir.js');
 require('../../../lib/git-worker.js');
 require('../../../lib/models/patch/file.js');
 require('../../../lib/views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
 require('../../../lib/atom/octicon.js');
 require('../../../index2.js');
 require('../../../lib/models/branch-set.js');

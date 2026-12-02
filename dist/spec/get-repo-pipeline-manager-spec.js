@@ -55,6 +55,7 @@ require('../lib/models/remote-set.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
+require('../lib/solid-setup.js');
 require('../dedent.js');
 require('../lib/get-repo-pipeline-manager.js');
 require('../lib/action-pipeline.js');

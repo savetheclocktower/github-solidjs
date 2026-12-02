@@ -51,6 +51,7 @@ require('../../lib/atom/atom-text-editor.js');
 require('../../marker.js');
 require('../../lib/atom/menu-context.js');
 require('../../lib/atom/octicon.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

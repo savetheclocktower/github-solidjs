@@ -74,6 +74,7 @@ require('../../lib/views/timeline-items/head-ref-force-pushed-event-view.js');
 require('../../lib/views/timeline-items/merged-event-view.js');
 require('../../lib/views/timeline-items/pull-request-review-view.js');
 require('../../lib/models/review-state.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

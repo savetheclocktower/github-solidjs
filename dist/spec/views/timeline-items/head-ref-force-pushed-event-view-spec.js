@@ -13,6 +13,7 @@ require('../../../lib/graphql/index.js');
 require('../../../graphql.web.js');
 require('../../../lib/views/time-ago.js');
 require('../../../moment.js');
+require('../../../lib/solid-setup.js');
 require('atom');
 require('../../../dedent.js');
 require('../../../index.js');

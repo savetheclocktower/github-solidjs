@@ -1,3 +1,6 @@
+// Configure Solid as the package's entry point does (`lib/index.tsx`).
+import '../lib/solid-setup';
+
 import {
   CompositeDisposable,
   DisplayMarkerLayer,

@@ -39,6 +39,7 @@ require('crypto');
 require('@pulsar-edit/whats-my-line');
 require('../../lib/models/patch/file.js');
 require('../../lib/controllers/comment-gutter-decoration-controller.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

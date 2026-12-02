@@ -36,6 +36,7 @@ require('../../lib/models/author.js');
 require('../../lib/views/tabbable.js');
 require('../../lib/atom/atom-text-editor.js');
 require('../../lib/atom/ui/select.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
@@ -148,6 +149,28 @@ describe('InitDialog', () => {
     // The button is disabled, so accept the way the keyboard would.
     atom.commands.dispatch(document.querySelector('.github-Dialog'), 'core:confirm');
     spec_helpers.assert.isFalse(req.accept.wasCalled);
+  });
+  it('accepts once per click even when another copy of Solid delegates clicks', () => {
+    // Stand-in for another package's copy of Solid: its delegated click
+    // listener on `document` calls `$$click` on whatever was clicked. (See
+    // `lib/solid-setup.ts`.)
+    const foreignSolidListener = event => {
+      const target = event.target;
+      target?.$$click?.(event);
+    };
+    document.addEventListener('click', foreignSolidListener);
+    try {
+      const req = request();
+      spec_render.renderWithPulsar(() => solid.createComponent(lib_views_initDialog, {
+        request: req
+      }));
+      editor().setText('/some/path');
+      spec_helpers.assert.isUndefined(acceptButton().$$click);
+      index.fireEvent.click(acceptButton());
+      spec_helpers.assert.strictEqual(req.accept.callCount, 1);
+    } finally {
+      document.removeEventListener('click', foreignSolidListener);
+    }
   });
   it('calls the request cancel callback', () => {
     let req = request();

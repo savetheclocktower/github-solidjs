@@ -9,6 +9,7 @@ require('../../_commonjsHelpers.js');
 require('../../web.js');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');
+require('../../lib/solid-setup.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');

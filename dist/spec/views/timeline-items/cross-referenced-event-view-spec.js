@@ -20,6 +20,7 @@ require('../../../event-kit.js');
 require('../../../lib/atom/uri-pattern.js');
 require('../../../lib/package-config.js');
 require('../../../package-json.js');
+require('../../../lib/solid-setup.js');
 require('atom');
 require('../../../dedent.js');
 require('../../../index.js');

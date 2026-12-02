@@ -48,6 +48,7 @@ require('../../lib/graphql/index.js');
 require('../../lib/queries/keys.js');
 require('../../lib/items/user-mention-tooltip-item.js');
 require('../../lib/items/issueish-detail-item.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

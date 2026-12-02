@@ -74,6 +74,7 @@ require('../../lib/controllers/recent-commits-controller.js');
 require('../../lib/items/commit-detail-item.js');
 require('../../lib/views/git-identity-view.js');
 require('../builder/patch.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -7,6 +7,7 @@ var spec_render = require('../render.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 require('../../web.js');
+require('../../lib/solid-setup.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');

@@ -1,5 +1,6 @@
 'use strict';
 
+require('./solid-setup.js');
 var lib_githubPackage = require('./github-package.js');
 require('../web.js');
 require('../solid.js');
@@ -303,6 +304,7 @@ require('./models/workdir-context-pool.js');
 require('./switchboard.js');
 require('./yardstick.js');
 
+// Must come first, before anything renders.
 let pack;
 const entry = {
   initialize() {

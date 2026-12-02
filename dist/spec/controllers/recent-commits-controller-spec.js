@@ -48,6 +48,7 @@ require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
 require('../../lib/models/patch/patch-buffer.js');
 require('../builder/patch.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

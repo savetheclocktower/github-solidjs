@@ -11,6 +11,7 @@ require('../../_commonjsHelpers.js');
 require('../../lib/models/build-status.js');
 require('../../lib/graphql/index.js');
 require('../../graphql.web.js');
+require('../../lib/solid-setup.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');

@@ -34,6 +34,7 @@ require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../marker.js');
 require('../../lib/atom-environment.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -664,6 +664,7 @@ function Dynamic(props) {
   return createDynamic(() => props.component, others);
 }
 
+exports.DelegatedEvents = DelegatedEvents;
 exports.Dynamic = Dynamic;
 exports.Portal = Portal;
 exports.addEventListener = addEventListener;

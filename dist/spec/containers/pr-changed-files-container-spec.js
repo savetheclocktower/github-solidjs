@@ -89,6 +89,7 @@ require('../../lib/views/github-login-view.js');
 require('../../lib/shared/keytar-strategy.js');
 require('../../lib/views/offline-view.js');
 require('../../dedent.js');
+require('../../lib/solid-setup.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');

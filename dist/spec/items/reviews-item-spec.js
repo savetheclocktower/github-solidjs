@@ -148,6 +148,7 @@ require('../../compare-sets.js');
 require('../../lib/models/workdir-context.js');
 require('../../lib/models/conflicts/resolution-progress.js');
 require('../../lib/models/file-system-change-observer.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');

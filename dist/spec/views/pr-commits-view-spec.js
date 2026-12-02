@@ -47,6 +47,7 @@ require('../../lib/queries/keys.js');
 require('../../lib/views/pr-commit-view.js');
 require('../../moment.js');
 require('../../lib/emoji.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -48,6 +48,7 @@ require('../../lib/models/conflicts/parser/noop-visitor.js');
 require('../../lib/models/conflicts/parser/adapter.js');
 require('../../lib/models/conflicts/separator.js');
 require('../../lib/models/conflicts/side.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

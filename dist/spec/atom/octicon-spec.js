@@ -7,6 +7,7 @@ var spec_helpers = require('../helpers.js');
 require('../../_commonjsHelpers.js');
 require('../../web.js');
 require('../../index2.js');
+require('../../lib/solid-setup.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');

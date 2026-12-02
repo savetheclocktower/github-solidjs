@@ -74,6 +74,7 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/solid-setup.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
@@ -2583,6 +2584,34 @@ describe('Repository', () => {
       spec_helpers.assert.strictEqual(await repository.getConfig('some.key'), 'value');
       await repository.unsetConfig('some.key');
       spec_helpers.assert.isNull(await repository.getConfig('some.key'));
+    });
+  });
+  describe('getCurrentBranch()', () => {
+    it('returns the checked-out branch', async () => {
+      const workingDirPath = await spec_helpers.cloneRepository('three-files');
+      const repository = new lib_models_repository(workingDirPath);
+      await repository.getLoadPromise();
+      const branch = await repository.getCurrentBranch();
+      spec_helpers.assert.strictEqual(branch.getName(), 'master');
+      spec_helpers.assert.isFalse(branch.isDetached());
+    });
+    it('returns an unborn branch in a repository with no commits', async () => {
+      const workingDirPath = await spec_helpers.initRepository();
+      const repository = new lib_models_repository(workingDirPath);
+      await repository.getLoadPromise();
+      await repository.git.exec(['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
+      const branch = await repository.getCurrentBranch();
+      spec_helpers.assert.strictEqual(branch.getName(), 'trunk');
+      spec_helpers.assert.isTrue(branch.isHead());
+      spec_helpers.assert.isFalse(branch.isDetached());
+    });
+    it('returns a detached branch when HEAD is detached', async () => {
+      const workingDirPath = await spec_helpers.cloneRepository('three-files');
+      const repository = new lib_models_repository(workingDirPath);
+      await repository.getLoadPromise();
+      await repository.git.exec(['checkout', '--detach']);
+      const branch = await repository.getCurrentBranch();
+      spec_helpers.assert.isTrue(branch.isDetached());
     });
   });
   describe('getCommitter', () => {

@@ -1,3 +1,4 @@
+import '../lib/solid-setup';
 import { CompositeDisposable, DisplayMarkerLayer, MarkerLayer, NotificationManager, TextBuffer, Workspace } from 'atom';
 import { Confirm } from '../lib/app';
 import FileSystemChangeObserver from '../lib/models/file-system-change-observer';

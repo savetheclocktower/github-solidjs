@@ -52,6 +52,7 @@ require('../../lib/controllers/reaction-picker-controller.js');
 require('../../lib/views/reaction-picker-view.js');
 require('../../lib/queries/keys.js');
 require('../../lib/accumulators/accumulator.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

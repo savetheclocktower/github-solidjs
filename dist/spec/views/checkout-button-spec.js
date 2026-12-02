@@ -63,6 +63,7 @@ require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
 require('../../lib/graphql/index.js');
 require('../../graphql.web.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -14,6 +14,7 @@ require('../../lib/views/git-tab-header-view.js');
 require('path');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../index.js');
 require('fs');

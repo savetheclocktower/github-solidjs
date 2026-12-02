@@ -23,6 +23,7 @@ import {
   cloneRepository,
   expectEvents,
   getHeadCommitOnRemote,
+  initRepository,
   setUpLocalAndRemoteRepositories,
   waitForCondition,
   wireUpObserver
@@ -1249,6 +1250,40 @@ describe('Repository', () => {
 
       await repository.unsetConfig('some.key');
       assert.isNull(await repository.getConfig('some.key'));
+    });
+  });
+
+  describe('getCurrentBranch()', () => {
+    it('returns the checked-out branch', async () => {
+      const workingDirPath = await cloneRepository('three-files');
+      const repository = new Repository(workingDirPath);
+      await repository.getLoadPromise();
+
+      const branch = await repository.getCurrentBranch();
+      assert.strictEqual(branch.getName(), 'master');
+      assert.isFalse(branch.isDetached());
+    });
+
+    it('returns an unborn branch in a repository with no commits', async () => {
+      const workingDirPath = await initRepository();
+      const repository = new Repository(workingDirPath);
+      await repository.getLoadPromise();
+      await repository.git.exec(['symbolic-ref', 'HEAD', 'refs/heads/trunk']);
+
+      const branch = await repository.getCurrentBranch();
+      assert.strictEqual(branch.getName(), 'trunk');
+      assert.isTrue(branch.isHead());
+      assert.isFalse(branch.isDetached());
+    });
+
+    it('returns a detached branch when HEAD is detached', async () => {
+      const workingDirPath = await cloneRepository('three-files');
+      const repository = new Repository(workingDirPath);
+      await repository.getLoadPromise();
+      await repository.git.exec(['checkout', '--detach']);
+
+      const branch = await repository.getCurrentBranch();
+      assert.isTrue(branch.isDetached());
     });
   });
 

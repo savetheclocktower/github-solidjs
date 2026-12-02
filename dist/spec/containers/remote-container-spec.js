@@ -78,6 +78,7 @@ require('../../lib/views/time-ago.js');
 require('../../lib/views/create-pull-request-tile.js');
 require('../../lib/containers/issueish-search-container.js');
 require('../../lib/items/reviews-item.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

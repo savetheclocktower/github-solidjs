@@ -126,6 +126,7 @@ require('../../lib/views/github-blank-nolocal.js');
 require('../../lib/views/github-blank-noremote.js');
 require('../../lib/views/github-blank-uninitialized.js');
 require('../../lib/views/remote-selector-view.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');

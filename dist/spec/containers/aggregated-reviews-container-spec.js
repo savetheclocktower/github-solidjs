@@ -55,6 +55,7 @@ require('../../lib/accumulators/accumulator.js');
 require('../../lib/accumulators/review-summaries-accumulator.js');
 require('../../moment.js');
 require('../../lib/accumulators/review-threads-accumulator.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

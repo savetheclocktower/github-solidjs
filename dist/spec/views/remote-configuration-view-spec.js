@@ -34,6 +34,7 @@ require('../../lib/models/author.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom-environment.js');
 require('../../lib/atom/ui/select.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

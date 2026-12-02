@@ -94,6 +94,7 @@ require('../../lib/items/commit-detail-item.js');
 require('../../lib/views/open-issueish-dialog.js');
 require('../../lib/items/issueish-detail-item.js');
 require('crypto');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

@@ -303,6 +303,7 @@ require('../lib/models/file-system-change-observer.js');
 require('../lib/models/workdir-context-pool.js');
 require('../lib/switchboard.js');
 require('../lib/yardstick.js');
+require('../lib/solid-setup.js');
 require('../dedent.js');
 require('./utils.js');
 require('electron');

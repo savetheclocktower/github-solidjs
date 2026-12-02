@@ -28,6 +28,7 @@ require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../lib/models/author.js');
 require('../../index2.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

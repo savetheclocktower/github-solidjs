@@ -1596,6 +1596,22 @@ export default class GitShellOutStrategy {
     return result.trim();
   }
 
+  /**
+   * The short name of the branch HEAD points to, or `null` if HEAD is
+   * detached. Unlike `getBranches()`, this works on an unborn branch (e.g.,
+   * in a freshly initialized repository with no commits yet).
+   */
+  async getSymbolicHead(): Promise<string | null> {
+    try {
+      const output = await this.exec(['symbolic-ref', '--short', '-q', 'HEAD']);
+      return output.trim() || null;
+    } catch (err) {
+      // With `-q`, a detached HEAD exits with code 1 and prints nothing.
+      if (GitError.is(err) && err.code === 1) return null;
+      throw err;
+    }
+  }
+
   async getConfig(
     option: string | string[],
     {

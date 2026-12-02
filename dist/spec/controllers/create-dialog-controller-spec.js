@@ -57,6 +57,7 @@ require('../../lib/views/github-login-view.js');
 require('../../lib/shared/keytar-strategy.js');
 require('child_process');
 require('../../lib/views/offline-view.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

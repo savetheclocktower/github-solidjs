@@ -717,6 +717,15 @@ class Present extends lib_compositeGitStrategy.State {
           sha: payload.sha
         }));
       }
+      // An unborn branch (e.g., right after `git init`) has no ref yet, so
+      // `for-each-ref` doesn't list it. Without this, we'd mistake it for a
+      // detached HEAD.
+      if (!branches.getHeadBranch().isPresent()) {
+        const unbornName = await this.git().getSymbolicHead();
+        if (unbornName) {
+          branches.add(new lib_models_branch.default(unbornName, lib_models_branch.NULL_BRANCH, lib_models_branch.NULL_BRANCH, true));
+        }
+      }
       return branches;
     });
   }

@@ -299,6 +299,7 @@ require('../../lib/views/credential-dialog.js');
 require('../../lib/views/init-dialog.js');
 require('../../lib/models/workdir-context.js');
 require('../../lib/models/file-system-change-observer.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../utils.js');
 require('electron');

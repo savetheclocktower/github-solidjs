@@ -7,6 +7,9 @@ var spec_items_sharedPaneItemBehavior = require('./shared-pane-item-behavior.js'
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../package-json.js');
+require('../../lib/solid-setup.js');
+require('../../web.js');
+require('../../solid.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');
@@ -40,8 +43,6 @@ require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/views/git-timings-view.js');
-require('../../web.js');
-require('../../solid.js');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');
 require('../../lib/models/branch-set.js');

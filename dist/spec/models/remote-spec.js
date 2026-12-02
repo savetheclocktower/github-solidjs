@@ -3,6 +3,9 @@
 var lib_models_remote = require('../../lib/models/remote.js');
 var spec_helpers = require('../helpers.js');
 require('../../lib/models/endpoint.js');
+require('../../lib/solid-setup.js');
+require('../../web.js');
+require('../../solid.js');
 require('atom');
 require('../../dedent.js');
 require('../../index.js');
@@ -40,8 +43,6 @@ require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
 require('../../lib/views/git-timings-view.js');
-require('../../web.js');
-require('../../solid.js');
 require('../../lib/atom/octicon.js');
 require('../../index2.js');
 require('../../lib/models/branch-set.js');

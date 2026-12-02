@@ -229,6 +229,12 @@ export default class GitShellOutStrategy {
     }): Promise<string[]>;
     checkoutFiles(paths: string[], revision?: string): Promise<string | null>;
     describeHead(): Promise<string>;
+    /**
+     * The short name of the branch HEAD points to, or `null` if HEAD is
+     * detached. Unlike `getBranches()`, this works on an unborn branch (e.g.,
+     * in a freshly initialized repository with no commits yet).
+     */
+    getSymbolicHead(): Promise<string | null>;
     getConfig(option: string | string[], { local }?: {
         local?: boolean;
     }): Promise<string | null>;

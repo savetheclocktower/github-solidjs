@@ -62,6 +62,7 @@ require('../../lib/views/issueish-link.js');
 require('../../lib/items/issueish-detail-item.js');
 require('../../lib/views/time-ago.js');
 require('../../moment.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');

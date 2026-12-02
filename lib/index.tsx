@@ -1,3 +1,6 @@
+// Must come first, before anything renders.
+import './solid-setup';
+
 import GithubPackage from './github-package';
 
 let pack: any;

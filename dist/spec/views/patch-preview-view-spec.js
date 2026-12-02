@@ -45,6 +45,7 @@ require('../../lib/models/patch/hunk.js');
 require('../../lib/models/patch/region.js');
 require('../../lib/models/patch/multi-file-patch.js');
 require('../../lib/models/patch/patch-buffer.js');
+require('../../lib/solid-setup.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../git-shell-out-strategy.js');

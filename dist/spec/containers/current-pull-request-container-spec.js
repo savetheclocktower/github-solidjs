@@ -72,6 +72,7 @@ require('../../lib/views/donut-chart.js');
 require('../../lib/views/time-ago.js');
 require('../../lib/views/create-pull-request-tile.js');
 require('../../lib/models/endpoint.js');
+require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
