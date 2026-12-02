@@ -12,9 +12,11 @@ import { assert, dedentJs, useSpecTimeout, waitForCondition } from '../helpers';
 import { IntegrationContext, markNotFirstRun, setup, teardown } from './helpers';
 
 // Port changes: elements are found in the DOM instead of through Enzyme, and
-// a patch's editor is read from its ChangedFileItem's element. The package's
-// repository picks up changes through its file watchers, so there's no manual
-// refresh; `useFixture` waits for the watcher to start. The original's skipped cases stay skipped (`xit`).
+// a patch's editor is read from its ChangedFileItem's element. `useFixture`
+// waits for the repository's file watcher to start. As in the original,
+// `triggerChange()` refreshes by hand where the watcher can't see changes to
+// the working tree (see below). The original's skipped cases stay skipped
+// (`xit`).
 
 type Status = 'unstaged' | 'staged';
 type Row = [string, ...string[]];
@@ -68,6 +70,19 @@ describe('integration: file patches', () => {
   }
 
   let repoPath = (...parts: string[]) => path.join(repoRoot, ...parts);
+
+  // On Linux the package uses `WorkspaceChangeObserver`, which watches only
+  // `.git/` (plus editor saves and window focus), so it never sees the files
+  // these specs write to the working tree. Refresh by hand there, as the
+  // original did. (See `WorkdirContext#useWorkspaceChangeObserver`.)
+  const usesWorkspaceObserver =
+    !!process.env.ATOM_GITHUB_WORKSPACE_OBSERVER || process.platform === 'linux';
+
+  function triggerChange() {
+    if (usesWorkspaceObserver) {
+      context!.githubPackage.getActiveRepository()?.refresh();
+    }
+  }
 
   function getPatchItem(status: Status, relPath: string) {
     let uri = ChangedFileItem.buildURI(relPath, repoRoot, status);
@@ -181,6 +196,7 @@ describe('integration: file patches', () => {
     beforeEach(async () => {
       await useFixture('three-files');
       await fs.writeFile(repoPath('added-file.txt'), '0000\n0001\n0002\n0003\n0004\n0005\n', { encoding: 'utf8' });
+      triggerChange();
       await clickFileInGitTab('unstaged', 'added-file.txt');
     });
 
@@ -251,6 +267,7 @@ describe('integration: file patches', () => {
     beforeEach(async () => {
       await useFixture('multi-line-file');
       await fs.remove(repoPath('sample.js'));
+      triggerChange();
     });
 
     describe('unstaged', () => {
@@ -360,6 +377,7 @@ describe('integration: file patches', () => {
       await fs.remove(repoPath('sample.js'));
       await fs.writeFile(repoPath('target.txt'), 'something to point the symlink to', { encoding: 'utf8' });
       await fs.symlink(repoPath('target.txt'), repoPath('sample.js'));
+      triggerChange();
     });
 
     describe('unstaged', () => {
@@ -410,6 +428,7 @@ describe('integration: file patches', () => {
       await useFixture('symlinks');
       await fs.remove(repoPath('symlink.txt'));
       await fs.writeFile(repoPath('symlink.txt'), "Guess what I'm a text file now suckers", { encoding: 'utf8' });
+      triggerChange();
     });
 
     // Skipped in the original too.
@@ -489,6 +508,7 @@ describe('integration: file patches', () => {
     beforeEach(async () => {
       await useFixture('multi-line-file');
       await fs.writeFile(repoPath('sample.js'), MODIFIED, { encoding: 'utf8' });
+      triggerChange();
     });
 
     let added0 = '    // added 0';

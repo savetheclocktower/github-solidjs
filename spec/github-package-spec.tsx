@@ -828,7 +828,12 @@ describe('GithubPackage', () => {
       spyOn(repository2, 'observeFilesystemChange');
     });
 
-    describe('when a file change is made outside Atom in workspace 1', () => {
+    // On Linux the package uses `WorkspaceChangeObserver`, which watches only
+    // `.git/` and so never sees these writes to the working tree. The original
+    // skipped these on Linux too. (Commits, below, are seen everywhere.)
+    const describeUnlessLinux = process.platform === 'linux' ? xdescribe : describe;
+
+    describeUnlessLinux('when a file change is made outside Atom in workspace 1', () => {
       beforeEach(() => {
         fs.writeFileSync(path.join(workdirPath1, 'a.txt'), 'some changes', 'utf8');
       });
@@ -842,7 +847,7 @@ describe('GithubPackage', () => {
       });
     });
 
-    describe('when a file change is made outside Atom in workspace 2', () => {
+    describeUnlessLinux('when a file change is made outside Atom in workspace 2', () => {
       beforeEach(() => {
         fs.writeFileSync(path.join(workdirPath2, 'b.txt'), 'other changes', 'utf8');
       });

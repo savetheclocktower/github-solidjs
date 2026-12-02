@@ -118,6 +118,16 @@ describe('integration: file patches', () => {
     await spec_helpers.waitForCondition(() => !!document.querySelector('.github-StagingView'), 'the git tab');
   }
   let repoPath = (...parts) => path.join(repoRoot, ...parts);
+  // On Linux the package uses `WorkspaceChangeObserver`, which watches only
+  // `.git/` (plus editor saves and window focus), so it never sees the files
+  // these specs write to the working tree. Refresh by hand there, as the
+  // original did. (See `WorkdirContext#useWorkspaceChangeObserver`.)
+  const usesWorkspaceObserver = !!process.env.ATOM_GITHUB_WORKSPACE_OBSERVER || process.platform === 'linux';
+  function triggerChange() {
+    if (usesWorkspaceObserver) {
+      context.githubPackage.getActiveRepository()?.refresh();
+    }
+  }
   function getPatchItem(status, relPath) {
     let uri = lib_items_changedFileItem.buildURI(relPath, repoRoot, status);
     let item = atom.workspace.getPaneItems().find(i => i.getURI?.() === uri);
@@ -212,6 +222,7 @@ describe('integration: file patches', () => {
       await index.fs.writeFile(repoPath('added-file.txt'), '0000\n0001\n0002\n0003\n0004\n0005\n', {
         encoding: 'utf8'
       });
+      triggerChange();
       await clickFileInGitTab('unstaged', 'added-file.txt');
     });
     describe('unstaged', () => {
@@ -260,6 +271,7 @@ describe('integration: file patches', () => {
     beforeEach(async () => {
       await useFixture('multi-line-file');
       await index.fs.remove(repoPath('sample.js'));
+      triggerChange();
     });
     describe('unstaged', () => {
       beforeEach(async () => {
@@ -314,6 +326,7 @@ describe('integration: file patches', () => {
         encoding: 'utf8'
       });
       await index.fs.symlink(repoPath('target.txt'), repoPath('sample.js'));
+      triggerChange();
     });
     describe('unstaged', () => {
       beforeEach(async () => {
@@ -356,6 +369,7 @@ describe('integration: file patches', () => {
       await index.fs.writeFile(repoPath('symlink.txt'), "Guess what I'm a text file now suckers", {
         encoding: 'utf8'
       });
+      triggerChange();
     });
     // Skipped in the original too.
     describe('unstaged', () => {
@@ -417,6 +431,7 @@ describe('integration: file patches', () => {
       await index.fs.writeFile(repoPath('sample.js'), MODIFIED, {
         encoding: 'utf8'
       });
+      triggerChange();
     });
     let added0 = '    // added 0';
     let added1 = '    // added 1';
