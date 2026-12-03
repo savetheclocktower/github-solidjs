@@ -1307,7 +1307,16 @@ function MultiFilePatchView(rawProps) {
         return _tmpl$();
       }
     }), null);
-    solid.createRenderEffect(() => web.className(_el$, rootClassNames()));
+    solid.createRenderEffect(_p$ => {
+      var _v$ = rootClassNames(),
+        _v$2 = String(props.multiFilePatch.getMaxLineNumberWidth());
+      _v$ !== _p$.e && web.className(_el$, _p$.e = _v$);
+      _v$2 !== _p$.t && web.setStyleProperty(_el$2, "--github-line-number-digits", _p$.t = _v$2);
+      return _p$;
+    }, {
+      e: undefined,
+      t: undefined
+    });
     return _el$;
   })();
 }

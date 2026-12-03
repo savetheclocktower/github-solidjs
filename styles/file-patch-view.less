@@ -251,7 +251,13 @@
     }
 
     &.old .line-number, &.new .line-number {
-      min-width: 6ch; // Fit up to 4 characters (+1 padding on each side)
+      // Pulsar sizes these gutters from a hidden placeholder that matches this
+      // selector and holds one digit per digit of the patch editor's own line
+      // count, which can be far fewer than the original files' line numbers we
+      // show. So size for the widest label instead (set by
+      // `MultiFilePatchView`), plus one `ch` of padding on each side.
+      // (pulsar-edit/github#18)
+      min-width: calc((var(--github-line-number-digits, 4) + 2) * 1ch);
       opacity: 1;
       padding: 0 1ch 0 0;
     }

@@ -287,6 +287,9 @@ function style(node, value, prev) {
   }
   return prev;
 }
+function setStyleProperty(node, name, value) {
+  value != null ? node.style.setProperty(name, value) : node.style.removeProperty(name);
+}
 function spread(node, props = {}, isSVG, skipChildren) {
   const prevProps = {};
   if (!skipChildren) {
@@ -674,6 +677,7 @@ exports.insert = insert;
 exports.memo = memo;
 exports.render = render;
 exports.setAttribute = setAttribute;
+exports.setStyleProperty = setStyleProperty;
 exports.spread = spread;
 exports.style = style;
 exports.template = template;

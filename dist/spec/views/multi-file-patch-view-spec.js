@@ -1093,6 +1093,25 @@ describe('MultiFilePatchView', () => {
       spec_helpers.assert.strictEqual(label('old-line-numbers', 8, true), `${NBSP}•`);
       spec_helpers.assert.strictEqual(label('old-line-numbers', 999), `${NBSP}${NBSP}`);
     });
+    // pulsar-edit/github#18: Pulsar sizes these gutters for the patch editor's
+    // own line count, so the stylesheet sizes them for the widest label using
+    // this property instead.
+    it('exposes the widest line number’s digit count for sizing the gutters', async () => {
+      let digits = v => v.container.querySelector('.github-FilePatchView-container').style.getPropertyValue('--github-line-number-digits');
+      spec_helpers.assert.strictEqual(digits(view), '2');
+      let bigPatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('big.txt'));
+        fp.addHunk(h => {
+          h.oldRow(123456);
+          h.unchanged('0000').added('0001').deleted('0002').unchanged('0003');
+        });
+      }).build().multiFilePatch;
+      view.setProps({
+        multiFilePatch: bigPatch
+      });
+      await spec_helpers.waitForCondition(() => digits(view) === '6', 'six digits');
+      spec_helpers.assert.lengthOf(label('old-line-numbers', 0), 6);
+    });
     it('labels rows with their new line numbers', () => {
       spec_helpers.assert.strictEqual(label('new-line-numbers', 5), `${NBSP}9`);
       spec_helpers.assert.strictEqual(label('new-line-numbers', 6), '10');

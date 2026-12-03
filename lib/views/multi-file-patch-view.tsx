@@ -1079,7 +1079,18 @@ export default function MultiFilePatchView(rawProps: MultiFilePatchViewProps) {
         </Commands>
       </Show>
 
-      <main class="github-FilePatchView-container">
+      <main
+        class="github-FilePatchView-container"
+        // Pulsar sizes a line-number gutter for the editor's own line count,
+        // not for the labels we give it (the original files' line numbers).
+        // The stylesheet uses this to fit the widest label. See
+        // `styles/file-patch-view.less`. (pulsar-edit/github#18)
+        style={{
+          '--github-line-number-digits': String(
+            props.multiFilePatch.getMaxLineNumberWidth()
+          )
+        }}
+      >
         {/* NON-EMPTY PATCH */}
         <Show when={props.multiFilePatch.anyPresent()}>
           <AtomTextEditor
