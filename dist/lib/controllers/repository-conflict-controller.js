@@ -87,8 +87,13 @@ function RepositoryConflictController(rawProps) {
     if (repoData.mergeConflictPaths.length === 0 || openEditors().length === 0 || !enabled()) {
       return [];
     }
-    const commonBasePath = props.repository.getWorkingDirectoryPath();
-    if (!commonBasePath) throw new Error('No workdir');
+    // Use the working directory fetched along with the conflict paths, not
+    // the current repository's. When the repository changes, `data()` keeps
+    // the previous repository's data until the new fetch finishes, and the
+    // new repository may have no working directory at all (e.g., an absent
+    // repository). (pulsar-edit/github#42)
+    const commonBasePath = repoData.workingDirectoryPath;
+    if (!commonBasePath) return [];
     const fullMergeConflictPaths = new Set(repoData.mergeConflictPaths.map(relativePath => path.join(commonBasePath, relativePath)));
     return openEditors().filter(editor => {
       let editorPath = editor.getPath();

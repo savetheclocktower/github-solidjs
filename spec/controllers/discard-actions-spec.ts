@@ -120,6 +120,23 @@ describe('discard actions', () => {
       assert.strictEqual(message, 'Cannot discard changes in selected files.');
       assert.match(description, /You have unsaved changes in.*a\.txt/);
     });
+
+    // pulsar-edit/pulsar#1719: in the original, discarding a deleted file ran
+    // `git hash-object` on the missing file and failed before restoring it.
+    it('restores a deleted file, and undoing deletes it again', async () => {
+      let workdirPath = await setUp('three-files');
+      let absFilePath = path.join(workdirPath, 'a.txt');
+      let original = read(absFilePath);
+      fs.unlinkSync(absFilePath);
+
+      await actions.discardWorkDirChangesForPaths(['a.txt']);
+      assert.strictEqual(read(absFilePath), original);
+      assert.isFalse(addError.wasCalled);
+
+      await actions.undoLastDiscard();
+      await waitForCondition(() => read(absFilePath) === null, 'the file to be deleted again');
+      assert.isFalse(addError.wasCalled);
+    });
   });
 
   describe('undoLastDiscard()', () => {

@@ -1,12 +1,13 @@
 'use strict';
 
 var path = require('path');
+var solid = require('../../solid.js');
 var lib_controllers_repositoryConflictController = require('../../lib/controllers/repository-conflict-controller.js');
 var lib_models_conflicts_resolutionProgress = require('../../lib/models/conflicts/resolution-progress.js');
+var lib_models_repository = require('../../lib/models/repository.js');
 var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
-var solid = require('../../solid.js');
 require('../../web.js');
 require('../../event-kit.js');
 require('../../index4.js');
@@ -51,9 +52,6 @@ require('../../lib/atom/atom-text-editor.js');
 require('../../marker.js');
 require('../../lib/atom/menu-context.js');
 require('../../lib/atom/octicon.js');
-require('../../lib/solid-setup.js');
-require('../../dedent.js');
-require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../git-shell-out-strategy.js');
 require('child_process');
@@ -83,9 +81,6 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
-require('../../lib/models/file-system-change-observer.js');
-require('../../lib/models/event-logger.js');
-require('../../lib/models/repository.js');
 require('../../lib/models/repository-states/absent.js');
 require('../../lib/models/repository-states/absent-guess.js');
 require('../../lib/models/repository-states/loading.js');
@@ -98,7 +93,12 @@ require('../../lib/models/repository-states/present.js');
 require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
+require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/solid-setup.js');
+require('../../dedent.js');
+require('../../lib/get-repo-pipeline-manager.js');
+require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
 require('electron');
 require('../../index5.js');
@@ -166,6 +166,25 @@ describe('RepositoryConflictController', () => {
       repository.refresh();
       await Promise.all(editors.map(e => e.getBuffer().reload()));
       await spec_helpers.waitForCondition(() => controlled() === 2, 'two controllers');
+    });
+    // pulsar-edit/github#42: after switching to a repository with no working
+    // directory, the previous repository's conflict paths linger until the
+    // new fetch finishes. The original joined them onto the new repository's
+    // (null) working directory and threw.
+    it('handles a switch to a repository with no working directory', async () => {
+      await merge();
+      await openEditors();
+      let [repo, setRepo] = solid.createSignal(repository);
+      spec_render.renderWithPulsar(() => solid.createComponent(lib_controllers_repositoryConflictController, {
+        get repository() {
+          return repo();
+        },
+        resolutionProgress: new lib_models_conflicts_resolutionProgress(),
+        refreshResolutionProgress: () => {}
+      }));
+      await spec_helpers.waitForCondition(() => controlled() === 2, 'two controllers');
+      spec_helpers.assert.doesNotThrow(() => setRepo(lib_models_repository.absent()));
+      await spec_helpers.waitForCondition(() => controlled() === 0, 'the controllers to go away');
     });
   });
   it("resolves only in the editor whose command ran, not in other conflicted editors", async () => {

@@ -1,5 +1,6 @@
 import { TextEditor } from 'atom';
 import path from 'path';
+import { createSignal } from 'solid-js';
 
 import RepositoryConflictController from '../../lib/controllers/repository-conflict-controller';
 import ResolutionProgress from '../../lib/models/conflicts/resolution-progress';
@@ -76,6 +77,21 @@ describe('RepositoryConflictController', () => {
       repository.refresh();
       await Promise.all(editors.map((e) => e.getBuffer().reload()));
       await waitForCondition(() => controlled() === 2, 'two controllers');
+    });
+
+    // pulsar-edit/github#42: after switching to a repository with no working
+    // directory, the previous repository's conflict paths linger until the
+    // new fetch finishes. The original joined them onto the new repository's
+    // (null) working directory and threw.
+    it('handles a switch to a repository with no working directory', async () => {
+      await merge();
+      await openEditors();
+      let [repo, setRepo] = createSignal(repository);
+      renderWithPulsar(() => <RepositoryConflictController repository={repo()} resolutionProgress={new ResolutionProgress()} refreshResolutionProgress={() => {}} />);
+      await waitForCondition(() => controlled() === 2, 'two controllers');
+
+      assert.doesNotThrow(() => setRepo(Repository.absent()));
+      await waitForCondition(() => controlled() === 0, 'the controllers to go away');
     });
   });
 
