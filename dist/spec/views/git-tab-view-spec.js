@@ -112,6 +112,7 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
 require('electron');
 
@@ -158,6 +159,7 @@ describe('GitTabView', () => {
       closeIdentityEditor: noop,
       openInitializeDialog: noop,
       abortMerge: noop,
+      trustRepository: noop,
       commit: noop,
       undoLastCommit: noop,
       prepareToCommit: async () => true,
@@ -267,6 +269,24 @@ describe('GitTabView', () => {
     let view = build();
     atom.commands.dispatch(view.find('.github-Git'), 'tool-panel:unfocus');
     spec_helpers.assert.strictEqual(atom.workspace.getActivePaneItem(), editor);
+  });
+  // pulsar-edit/github#28
+  it('explains an unsafe repository and offers to trust it', () => {
+    spyOn(repository, 'isUnsafe').andReturn(true);
+    spyOn(repository, 'getUnsafePath').andReturn('/some/repo');
+    let trustRepository = jasmine.createSpy('trustRepository');
+    let {
+      find
+    } = build({
+      trustRepository
+    });
+    let panel = find('.unsafe-repository');
+    spec_helpers.assert.isNotNull(panel, 'unsafe-repository panel');
+    spec_helpers.assert.include(panel.textContent ?? '', '/some/repo');
+    spec_helpers.assert.isNull(find('.no-repository'), 'Create Repository panel');
+    spec_helpers.assert.isNull(find('.github-StagingView'), 'staging view');
+    index.fireEvent.click(panel.querySelector('button'));
+    spec_helpers.assert.strictEqual(trustRepository.callCount, 1);
   });
   it('renders the identity panel when requested', () => {
     let usernameBuffer = new atom$1.TextBuffer({

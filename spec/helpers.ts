@@ -191,6 +191,50 @@ export async function cloneRepository(repoName = 'three-files') {
   return copyCachedRepo(repoName);
 }
 
+/**
+ * Runs `fn` with environment variables set (or, for `undefined`, unset),
+ * restoring the previous values afterward. Git commands inherit them.
+ */
+export async function withEnv<T>(
+  vars: Record<string, string | undefined>,
+  fn: () => Promise<T>
+): Promise<T> {
+  const previous: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(vars)) {
+    previous[key] = process.env[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+/**
+ * Runs `fn` as though another user owned every repository, so Git refuses to
+ * work in them unless they're listed in `safe.directory`. Git's global config
+ * is redirected to a temporary file, so trusting a repository can't touch the
+ * user's own; `fn` receives that file's path.
+ */
+export function asUnsafeRepository<T>(
+  fn: (globalConfigPath: string) => Promise<T>
+): Promise<T> {
+  const globalConfigPath = path.join(temp.mkdirSync('git-global-'), 'gitconfig');
+  fs.writeFileSync(globalConfigPath, '');
+  return withEnv(
+    {
+      GIT_TEST_ASSUME_DIFFERENT_OWNER: '1',
+      GIT_CONFIG_GLOBAL: globalConfigPath
+    },
+    () => fn(globalConfigPath)
+  );
+}
+
 export async function sha(directory: string) {
   const git = new GitShellOutStrategy(directory);
   const head = await git.getHeadCommit();
@@ -321,64 +365,115 @@ export function sizeDiffViews() {
   afterEach(() => sheet?.dispose());
 }
 
+/**
+ * Runs `fn`'s expectations, prefixing `msg` to any that fail. Jasmine 1's
+ * `expect` takes no message, so this edits the failures it records on the
+ * current spec.
+ */
+function withMessage(msg: string | undefined, fn: () => void) {
+  let spec = (jasmine.getEnv() as any).currentSpec;
+  let results = spec?.results?.();
+  if (!msg || !results) return fn();
+  let before = results.getItems().length;
+  try {
+    fn();
+  } finally {
+    for (let item of results.getItems().slice(before)) {
+      if (typeof item.passed === 'function' && !item.passed()) {
+        item.message = `${msg}: ${item.message}`;
+      }
+    }
+  }
+}
+
 export const assert = {
-  strictEqual(a: any, b: any, _msg?: string) {
-    expect(a).toBe(b);
+  strictEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      expect(a).toBe(b);
+    });
   },
-  notStrictEqual(a: any, b: any, _msg?: string) {
-    expect(a).not.toBe(b);
+  notStrictEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      expect(a).not.toBe(b);
+    });
   },
-  deepEqual(a: any, b: any, _msg?: string) {
-    // Jasmine's `toEqual` handles equivalency both shallowly and deeply, at
-    // least for common data structures.
-    expect(a).toEqual(b);
+  deepEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      // Jasmine's `toEqual` handles equivalency both shallowly and deeply, at
+      // least for common data structures.
+      expect(a).toEqual(b);
+    });
   },
-  notDeepEqual(a: any, b: any, _msg?: string) {
-    expect(a).not.toEqual(b);
+  notDeepEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      expect(a).not.toEqual(b);
+    });
   },
-  deepStrictEqual(a: any, b: any, _msg?: string) {
-    // TODO: Good enough?
-    expect(a).toEqual(b);
+  deepStrictEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      // TODO: Good enough?
+      expect(a).toEqual(b);
+    });
   },
-  equal(a: any, b: any, _msg?: string) {
-    expect(a).toEqual(b);
+  equal(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      expect(a).toEqual(b);
+    });
   },
-  notEqual(a: any, b: any, _msg?: string) {
-    expect(a).not.toEqual(b);
+  notEqual(a: any, b: any, msg?: string) {
+    withMessage(msg, () => {
+      expect(a).not.toEqual(b);
+    });
   },
-  isTrue(condition: unknown, _msg?: string) {
-    expect(condition).toBe(true);
+  isTrue(condition: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(condition).toBe(true);
+    });
   },
-  isFalse(condition: unknown, _msg?: string) {
-    expect(condition).toBe(false);
+  isFalse(condition: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(condition).toBe(false);
+    });
   },
-  isNull(condition: unknown, _msg?: string) {
-    expect(condition).toBeNull();
+  isNull(condition: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(condition).toBeNull();
+    });
   },
-  isUndefined(condition: unknown, _msg?: string) {
-    expect(condition).toBeUndefined();
+  isUndefined(condition: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(condition).toBeUndefined();
+    });
   },
-  isNotOk(condition: unknown, _msg?: string) {
-    expect(condition).toBeFalsy();
+  isNotOk(condition: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(condition).toBeFalsy();
+    });
   },
   /** Chai's legacy `(actual, expected, message)` form. */
   fail(_actual?: unknown, _expected?: unknown, msg = 'assert.fail()'): never {
     throw new Error(msg);
   },
   /** Asserts that `haystack` has a member deeply equal to `needle`. */
-  deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string) {
-    expect(Array.from(haystack)).toContain(needle);
+  deepInclude<T>(haystack: Iterable<T>, needle: T, msg?: string) {
+    withMessage(msg, () => {
+      expect(Array.from(haystack)).toContain(needle);
+    });
   },
   /**
    * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
    * string, as a substring.
    */
-  include<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string) {
-    expect(includes(haystack, needle)).toBe(true);
+  include<T>(haystack: Iterable<T> | string, needle: T | string, msg?: string) {
+    withMessage(msg, () => {
+      expect(includes(haystack, needle)).toBe(true);
+    });
   },
   /** The opposite of `include`. */
-  notInclude<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string) {
-    expect(includes(haystack, needle)).toBe(false);
+  notInclude<T>(haystack: Iterable<T> | string, needle: T | string, msg?: string) {
+    withMessage(msg, () => {
+      expect(includes(haystack, needle)).toBe(false);
+    });
   },
   isRejected(
     promise: Promise<unknown>,
@@ -412,38 +507,54 @@ export const assert = {
       expect(didThrow).toBe(false);
     }
   },
-  isAbove(value: number, target: number, _msg?: string) {
-    expect(value).toBeGreaterThan(target);
+  isAbove(value: number, target: number, msg?: string) {
+    withMessage(msg, () => {
+      expect(value).toBeGreaterThan(target);
+    });
   },
-  match(value: string, pattern: RegExp, _msg?: string) {
-    expect(value).toMatch(pattern);
+  match(value: string, pattern: RegExp, msg?: string) {
+    withMessage(msg, () => {
+      expect(value).toMatch(pattern);
+    });
   },
-  sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, _msg?: string) {
-    let setA = new Set<T>(a),
-      setB = new Set<T>(b);
-    assertEqualSets(setA, setB);
+  sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, msg?: string) {
+    withMessage(msg, () => {
+      let setA = new Set<T>(a),
+        setB = new Set<T>(b);
+      assertEqualSets(setA, setB);
+    });
   },
   /** Same elements, compared deeply, in any order. */
-  sameDeepMembers<T>(a: Array<T>, b: Array<T>, _msg?: string) {
-    expect(a.length).toBe(b.length);
-    let unmatched = [...b];
-    for (let item of a) {
-      let index = unmatched.findIndex((other) => deepEquals(item, other));
-      expect(index).not.toBe(-1);
-      if (index !== -1) unmatched.splice(index, 1);
-    }
+  sameDeepMembers<T>(a: Array<T>, b: Array<T>, msg?: string) {
+    withMessage(msg, () => {
+      expect(a.length).toBe(b.length);
+      let unmatched = [...b];
+      for (let item of a) {
+        let index = unmatched.findIndex((other) => deepEquals(item, other));
+        expect(index).not.toBe(-1);
+        if (index !== -1) unmatched.splice(index, 1);
+      }
+    });
   },
-  isNotNull(value: unknown, _msg?: string) {
-    expect(value).not.toBeNull();
+  isNotNull(value: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(value).not.toBeNull();
+    });
   },
-  notMatch(value: string, pattern: RegExp, _msg?: string) {
-    expect(value).not.toMatch(pattern);
+  notMatch(value: string, pattern: RegExp, msg?: string) {
+    withMessage(msg, () => {
+      expect(value).not.toMatch(pattern);
+    });
   },
-  isDefined(value: unknown, _msg?: string) {
-    expect(value).not.toBeUndefined();
+  isDefined(value: unknown, msg?: string) {
+    withMessage(msg, () => {
+      expect(value).not.toBeUndefined();
+    });
   },
-  lengthOf(iterable: Iterable<unknown>, expectedLength: number, _msg?: string) {
-    expect(Array.from(iterable).length).toBe(expectedLength);
+  lengthOf(iterable: Iterable<unknown>, expectedLength: number, msg?: string) {
+    withMessage(msg, () => {
+      expect(Array.from(iterable).length).toBe(expectedLength);
+    });
   }
 };
 

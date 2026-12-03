@@ -72,6 +72,7 @@ require('../models/discard-history-stores.js');
 require('../models/workspace-change-observer.js');
 require('../models/event-logger.js');
 require('../models/repository-states/too-large.js');
+require('../models/repository-states/unsafe.js');
 require('../../index3.js');
 require('../controllers/reviews-controller.js');
 require('../atom-environment.js');

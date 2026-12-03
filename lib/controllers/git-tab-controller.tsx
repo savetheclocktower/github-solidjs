@@ -149,6 +149,37 @@ export default function GitTabController(props: GitTabControllerProps) {
     return null;
   };
 
+  // pulsar-edit/github#28: offer to add a repository that Git refuses to work
+  // in (because another user owns it) to `safe.directory`.
+  const trustRepository = async () => {
+    const repoPath = props.repository.getUnsafePath();
+    if (!repoPath) return;
+    const choice = confirm({
+      message: 'Trust this repository?',
+      detailedMessage:
+        `${repoPath} is owned by a different user account than yours, so ` +
+        'Git won’t work in it until you mark it as safe.\n\n' +
+        'A repository’s configuration can make Git run programs (for ' +
+        'example, hooks), and whoever owns this one can change that ' +
+        'configuration. Only trust it if you trust its owner.\n\n' +
+        'This adds it to the list of safe directories in your global Git ' +
+        'configuration by running:\n\n' +
+        `git config --global --add safe.directory ${repoPath}`,
+      buttons: ['Trust Repository', 'Cancel']
+    });
+    // @ts-ignore Bad type definition
+    if (choice !== 0) return;
+
+    try {
+      await props.repository.trustRepository();
+    } catch (e) {
+      notifications.addError('Unable to mark the repository as safe', {
+        detail: e instanceof Error ? e.message : String(e),
+        dismissable: true
+      });
+    }
+  };
+
   const abortMerge = async () => {
     const choice = confirm({
       message: 'Abort merge',
@@ -326,6 +357,7 @@ export default function GitTabController(props: GitTabControllerProps) {
       undoLastCommit={undoLastCommit}
       checkout={checkout}
       abortMerge={abortMerge}
+      trustRepository={trustRepository}
       resolveAsOurs={resolveAsOurs}
       resolveAsTheirs={resolveAsTheirs}
     />

@@ -300,6 +300,7 @@ require('./models/discard-history-stores.js');
 require('./models/workspace-change-observer.js');
 require('./models/event-logger.js');
 require('./models/repository-states/too-large.js');
+require('./models/repository-states/unsafe.js');
 require('./models/file-system-change-observer.js');
 
 function _interopNamespaceDefault(e) {

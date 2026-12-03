@@ -77,6 +77,7 @@ require('../lib/models/repository-states/initializing.js');
 require('../lib/models/repository-states/present.js');
 require('../lib/models/workspace-change-observer.js');
 require('../lib/models/repository-states/too-large.js');
+require('../lib/models/repository-states/unsafe.js');
 require('./utils.js');
 require('electron');
 

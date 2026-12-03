@@ -74,6 +74,7 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/solid-setup.js');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
@@ -1789,7 +1790,7 @@ describe('Repository', () => {
     });
     it('returns a null object', async () => {
       // Methods that default to false
-      for (const method of ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDiscardHistory', 'isMerging', 'isRebasing', 'isCommitPushed']) {
+      for (const method of ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isUnsafe', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDiscardHistory', 'isMerging', 'isRebasing', 'isCommitPushed']) {
         // @ts-ignore
         let result = await repository[method]();
         if (result !== 'false') {
@@ -1941,6 +1942,56 @@ describe('Repository', () => {
       const repository = new lib_models_repository(workdir);
       await repository.getLoadPromise();
       await spec_helpers.assert.isRejected(repository.init());
+    });
+  });
+  // pulsar-edit/github#28
+  describe('in a repository that Git considers unsafe', () => {
+    let repository;
+    afterEach(async () => {
+      await repository?.destroy();
+      repository = undefined;
+    });
+    it('enters the Unsafe state', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.asUnsafeRepository(async () => {
+        repository = new lib_models_repository(workdir);
+        await repository.getLoadPromise();
+      });
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      spec_helpers.assert.isFalse(repository.isPresent(), 'isPresent()');
+      spec_helpers.assert.isFalse(repository.showGitTabInit(), 'showGitTabInit()');
+      spec_helpers.assert.strictEqual(repository.getUnsafePath(), workdir);
+    });
+    it('adds the repository to safe.directory and loads it when trusted', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.asUnsafeRepository(async globalConfigPath => {
+        repository = new lib_models_repository(workdir);
+        await repository.getLoadPromise();
+        spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe() before trusting');
+        await repository.trustRepository();
+        await spec_helpers.waitForCondition(() => repository.isPresent(), 'repository loads');
+        const config = await index.fs.readFile(globalConfigPath, 'utf8');
+        spec_helpers.assert.include(config, `directory = ${workdir}`);
+      });
+    });
+    it('keeps existing safe.directory entries when trusted', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.asUnsafeRepository(async globalConfigPath => {
+        await index.fs.writeFile(globalConfigPath, '[safe]\n\tdirectory = /some/other/repo\n');
+        repository = new lib_models_repository(workdir);
+        await repository.getLoadPromise();
+        await repository.trustRepository();
+        const config = await index.fs.readFile(globalConfigPath, 'utf8');
+        spec_helpers.assert.include(config, 'directory = /some/other/repo');
+        spec_helpers.assert.include(config, `directory = ${workdir}`);
+      });
+    });
+    it('has no unsafe path and cannot be trusted otherwise', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      repository = new lib_models_repository(workdir);
+      await repository.getLoadPromise();
+      spec_helpers.assert.isNull(repository.getUnsafePath());
+      await spec_helpers.assert.isRejected(repository.trustRepository());
     });
   });
   describe('clone', () => {

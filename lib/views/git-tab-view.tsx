@@ -63,6 +63,8 @@ interface GitTabViewProps {
   closeIdentityEditor(): void;
   openInitializeDialog(workdir?: string): void;
   abortMerge(): void;
+  /** Offers to add an unsafe repository to `safe.directory`. */
+  trustRepository(): unknown;
   commit(
     message: string,
     options: {
@@ -166,7 +168,7 @@ export default function GitTabView(rawProps: GitTabViewProps) {
     if (props.repository.hasDirectory() && !isValidWorkdir(workdir)) {
       return true;
     }
-    if (props.repository.showGitTabInit()) {
+    if (props.repository.showGitTabInit() || props.repository.isUnsafe()) {
       return true;
     }
     return false;
@@ -287,6 +289,21 @@ export default function GitTabView(rawProps: GitTabViewProps) {
               {atom.branding.name} does not support managing Git repositories in
               your home or root directories.
             </div>
+          </div>
+        </Match>
+
+        <Match when={repo().isUnsafe()}>
+          <div class="github-Git unsafe-repository">
+            <div class="github-Git-LargeIcon icon icon-shield" />
+            <h1>Untrusted Repository</h1>
+            <div class="initialize-repo-description">
+              The repository at <strong>{repo().getUnsafePath()}</strong> is
+              owned by a different user account. Git won’t work in it until you
+              mark it as safe.
+            </div>
+            <button onClick={() => props.trustRepository()} class="btn btn-primary">
+              Trust repository…
+            </button>
           </div>
         </Match>
 

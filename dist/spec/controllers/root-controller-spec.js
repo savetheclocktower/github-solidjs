@@ -255,6 +255,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/items/reviews-item-view.js');
 require('../../lib/containers/reviews-container.js');
 require('../../lib/controllers/reviews-controller.js');

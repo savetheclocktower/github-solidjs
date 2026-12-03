@@ -77,6 +77,7 @@ require('../discard-history.js');
 require('../lib/models/discard-history-stores.js');
 require('../lib/models/workspace-change-observer.js');
 require('../lib/models/repository-states/too-large.js');
+require('../lib/models/repository-states/unsafe.js');
 
 var grim$1 = {exports: {}};
 
@@ -500,6 +501,38 @@ async function cloneRepository(repoName = 'three-files') {
   }
   return copyCachedRepo(repoName);
 }
+/**
+ * Runs `fn` with environment variables set (or, for `undefined`, unset),
+ * restoring the previous values afterward. Git commands inherit them.
+ */
+async function withEnv(vars, fn) {
+  const previous = {};
+  for (const [key, value] of Object.entries(vars)) {
+    previous[key] = process.env[key];
+    if (value === undefined) delete process.env[key];else process.env[key] = value;
+  }
+  try {
+    return await fn();
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];else process.env[key] = value;
+    }
+  }
+}
+/**
+ * Runs `fn` as though another user owned every repository, so Git refuses to
+ * work in them unless they're listed in `safe.directory`. Git's global config
+ * is redirected to a temporary file, so trusting a repository can't touch the
+ * user's own; `fn` receives that file's path.
+ */
+function asUnsafeRepository(fn) {
+  const globalConfigPath = path.join(lib_helpers.temp.mkdirSync('git-global-'), 'gitconfig');
+  index.fs.writeFileSync(globalConfigPath, '');
+  return withEnv({
+    GIT_TEST_ASSUME_DIFFERENT_OWNER: '1',
+    GIT_CONFIG_GLOBAL: globalConfigPath
+  }, () => fn(globalConfigPath));
+}
 async function sha(directory) {
   const git = new lib_compositeGitStrategy.GitShellOutStrategy(directory);
   const head = await git.getHeadCommit();
@@ -614,64 +647,114 @@ function sizeDiffViews() {
   // eslint-disable-next-line jasmine/no-global-setup
   afterEach(() => sheet?.dispose());
 }
+/**
+ * Runs `fn`'s expectations, prefixing `msg` to any that fail. Jasmine 1's
+ * `expect` takes no message, so this edits the failures it records on the
+ * current spec.
+ */
+function withMessage(msg, fn) {
+  let spec = jasmine.getEnv().currentSpec;
+  let results = spec?.results?.();
+  if (!msg || !results) return fn();
+  let before = results.getItems().length;
+  try {
+    fn();
+  } finally {
+    for (let item of results.getItems().slice(before)) {
+      if (typeof item.passed === 'function' && !item.passed()) {
+        item.message = `${msg}: ${item.message}`;
+      }
+    }
+  }
+}
 const assert = {
-  strictEqual(a, b, _msg) {
-    expect(a).toBe(b);
+  strictEqual(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a).toBe(b);
+    });
   },
-  notStrictEqual(a, b, _msg) {
-    expect(a).not.toBe(b);
+  notStrictEqual(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a).not.toBe(b);
+    });
   },
-  deepEqual(a, b, _msg) {
-    // Jasmine's `toEqual` handles equivalency both shallowly and deeply, at
-    // least for common data structures.
-    expect(a).toEqual(b);
+  deepEqual(a, b, msg) {
+    withMessage(msg, () => {
+      // Jasmine's `toEqual` handles equivalency both shallowly and deeply, at
+      // least for common data structures.
+      expect(a).toEqual(b);
+    });
   },
-  notDeepEqual(a, b, _msg) {
-    expect(a).not.toEqual(b);
+  notDeepEqual(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a).not.toEqual(b);
+    });
   },
-  deepStrictEqual(a, b, _msg) {
-    // TODO: Good enough?
-    expect(a).toEqual(b);
+  deepStrictEqual(a, b, msg) {
+    withMessage(msg, () => {
+      // TODO: Good enough?
+      expect(a).toEqual(b);
+    });
   },
-  equal(a, b, _msg) {
-    expect(a).toEqual(b);
+  equal(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a).toEqual(b);
+    });
   },
-  notEqual(a, b, _msg) {
-    expect(a).not.toEqual(b);
+  notEqual(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a).not.toEqual(b);
+    });
   },
-  isTrue(condition, _msg) {
-    expect(condition).toBe(true);
+  isTrue(condition, msg) {
+    withMessage(msg, () => {
+      expect(condition).toBe(true);
+    });
   },
-  isFalse(condition, _msg) {
-    expect(condition).toBe(false);
+  isFalse(condition, msg) {
+    withMessage(msg, () => {
+      expect(condition).toBe(false);
+    });
   },
-  isNull(condition, _msg) {
-    expect(condition).toBeNull();
+  isNull(condition, msg) {
+    withMessage(msg, () => {
+      expect(condition).toBeNull();
+    });
   },
-  isUndefined(condition, _msg) {
-    expect(condition).toBeUndefined();
+  isUndefined(condition, msg) {
+    withMessage(msg, () => {
+      expect(condition).toBeUndefined();
+    });
   },
-  isNotOk(condition, _msg) {
-    expect(condition).toBeFalsy();
+  isNotOk(condition, msg) {
+    withMessage(msg, () => {
+      expect(condition).toBeFalsy();
+    });
   },
   /** Chai's legacy `(actual, expected, message)` form. */
   fail(_actual, _expected, msg = 'assert.fail()') {
     throw new Error(msg);
   },
   /** Asserts that `haystack` has a member deeply equal to `needle`. */
-  deepInclude(haystack, needle, _msg) {
-    expect(Array.from(haystack)).toContain(needle);
+  deepInclude(haystack, needle, msg) {
+    withMessage(msg, () => {
+      expect(Array.from(haystack)).toContain(needle);
+    });
   },
   /**
    * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
    * string, as a substring.
    */
-  include(haystack, needle, _msg) {
-    expect(includes(haystack, needle)).toBe(true);
+  include(haystack, needle, msg) {
+    withMessage(msg, () => {
+      expect(includes(haystack, needle)).toBe(true);
+    });
   },
   /** The opposite of `include`. */
-  notInclude(haystack, needle, _msg) {
-    expect(includes(haystack, needle)).toBe(false);
+  notInclude(haystack, needle, msg) {
+    withMessage(msg, () => {
+      expect(includes(haystack, needle)).toBe(false);
+    });
   },
   isRejected(promise, filter, _msg) {
     return assertIsRejected(promise, filter);
@@ -701,38 +784,54 @@ const assert = {
       expect(didThrow).toBe(false);
     }
   },
-  isAbove(value, target, _msg) {
-    expect(value).toBeGreaterThan(target);
+  isAbove(value, target, msg) {
+    withMessage(msg, () => {
+      expect(value).toBeGreaterThan(target);
+    });
   },
-  match(value, pattern, _msg) {
-    expect(value).toMatch(pattern);
+  match(value, pattern, msg) {
+    withMessage(msg, () => {
+      expect(value).toMatch(pattern);
+    });
   },
-  sameMembers(a, b, _msg) {
-    let setA = new Set(a),
-      setB = new Set(b);
-    assertEqualSets(setA, setB);
+  sameMembers(a, b, msg) {
+    withMessage(msg, () => {
+      let setA = new Set(a),
+        setB = new Set(b);
+      assertEqualSets(setA, setB);
+    });
   },
   /** Same elements, compared deeply, in any order. */
-  sameDeepMembers(a, b, _msg) {
-    expect(a.length).toBe(b.length);
-    let unmatched = [...b];
-    for (let item of a) {
-      let index = unmatched.findIndex(other => deepEquals(item, other));
-      expect(index).not.toBe(-1);
-      if (index !== -1) unmatched.splice(index, 1);
-    }
+  sameDeepMembers(a, b, msg) {
+    withMessage(msg, () => {
+      expect(a.length).toBe(b.length);
+      let unmatched = [...b];
+      for (let item of a) {
+        let index = unmatched.findIndex(other => deepEquals(item, other));
+        expect(index).not.toBe(-1);
+        if (index !== -1) unmatched.splice(index, 1);
+      }
+    });
   },
-  isNotNull(value, _msg) {
-    expect(value).not.toBeNull();
+  isNotNull(value, msg) {
+    withMessage(msg, () => {
+      expect(value).not.toBeNull();
+    });
   },
-  notMatch(value, pattern, _msg) {
-    expect(value).not.toMatch(pattern);
+  notMatch(value, pattern, msg) {
+    withMessage(msg, () => {
+      expect(value).not.toMatch(pattern);
+    });
   },
-  isDefined(value, _msg) {
-    expect(value).not.toBeUndefined();
+  isDefined(value, msg) {
+    withMessage(msg, () => {
+      expect(value).not.toBeUndefined();
+    });
   },
-  lengthOf(iterable, expectedLength, _msg) {
-    expect(Array.from(iterable).length).toBe(expectedLength);
+  lengthOf(iterable, expectedLength, msg) {
+    withMessage(msg, () => {
+      expect(Array.from(iterable).length).toBe(expectedLength);
+    });
   }
 };
 /** Jasmine's own deep equality, as used by `toEqual`. */
@@ -897,6 +996,7 @@ function dedentJs(strings, ...values) {
 }
 
 exports.FAKE_USER = FAKE_USER;
+exports.asUnsafeRepository = asUnsafeRepository;
 exports.assert = assert;
 exports.assertDeepPropertyVals = assertDeepPropertyVals;
 exports.assertEqualSets = assertEqualSets;
@@ -920,3 +1020,4 @@ exports.sizeDiffViews = sizeDiffViews;
 exports.useSpecTimeout = useSpecTimeout;
 exports.waitForCondition = waitForCondition;
 exports.wireUpObserver = wireUpObserver;
+exports.withEnv = withEnv;

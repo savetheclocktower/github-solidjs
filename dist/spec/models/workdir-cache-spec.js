@@ -77,6 +77,7 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
 require('electron');
 
@@ -115,6 +116,22 @@ describe('WorkdirCache', function () {
   it('returns null when a path is not in a git repository', async function () {
     const nonWorkdirPath = lib_helpers.temp.mkdirSync();
     spec_helpers.assert.isNull(await cache.find(nonWorkdirPath));
+  });
+  // pulsar-edit/github#28. Git refuses to work in a repository owned by
+  // another user unless it's listed in `safe.directory`. Such a repository
+  // shouldn't look like a folder that has none (where the Git tab offers to
+  // create one); `find()` names it, so its `Repository` can explain.
+  describe('in a repository that Git considers unsafe', function () {
+    it('finds the workdir from the workdir itself', async function () {
+      const dir = await spec_helpers.cloneRepository('three-files');
+      const result = await spec_helpers.asUnsafeRepository(() => cache.find(dir));
+      spec_helpers.assert.strictEqual(result, dir);
+    });
+    it('finds the workdir from a subdirectory', async function () {
+      const dir = await spec_helpers.cloneRepository('three-files');
+      const result = await spec_helpers.asUnsafeRepository(() => cache.find(path.join(dir, 'subdir-1')));
+      spec_helpers.assert.strictEqual(result, dir);
+    });
   });
   it('returns null when a path does not exist', async function () {
     const nope = path.join(__dirname, 'does', 'not', 'exist', 'no', 'seriously', 'why', 'did', 'you', 'name', 'a', 'directory', 'this');

@@ -64,6 +64,7 @@ describe('GitTabView', () => {
       closeIdentityEditor: noop,
       openInitializeDialog: noop,
       abortMerge: noop,
+      trustRepository: noop,
       commit: noop,
       undoLastCommit: noop,
       prepareToCommit: async () => true,
@@ -176,6 +177,23 @@ describe('GitTabView', () => {
     atom.commands.dispatch(view.find('.github-Git')!, 'tool-panel:unfocus');
 
     assert.strictEqual(atom.workspace.getActivePaneItem(), editor);
+  });
+
+  // pulsar-edit/github#28
+  it('explains an unsafe repository and offers to trust it', () => {
+    spyOn(repository, 'isUnsafe').andReturn(true);
+    spyOn(repository, 'getUnsafePath').andReturn('/some/repo');
+    let trustRepository = jasmine.createSpy('trustRepository');
+    let { find } = build({ trustRepository });
+
+    let panel = find('.unsafe-repository');
+    assert.isNotNull(panel, 'unsafe-repository panel');
+    assert.include(panel!.textContent ?? '', '/some/repo');
+    assert.isNull(find('.no-repository'), 'Create Repository panel');
+    assert.isNull(find('.github-StagingView'), 'staging view');
+
+    fireEvent.click(panel!.querySelector('button')!);
+    assert.strictEqual(trustRepository.callCount, 1);
   });
 
   it('renders the identity panel when requested', () => {

@@ -63,3 +63,4 @@ exports.GitError = lib_compositeGitStrategy.GitError;
 exports.LargeRepoError = lib_compositeGitStrategy.LargeRepoError;
 exports.default = lib_compositeGitStrategy.GitShellOutStrategy;
 exports.isStagingStatusCallback = lib_compositeGitStrategy.isStagingStatusCallback;
+exports.unsafeRepositoryPath = lib_compositeGitStrategy.unsafeRepositoryPath;

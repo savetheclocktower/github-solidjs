@@ -19,6 +19,18 @@ export declare const FAKE_USER: {
     name: string;
 };
 export declare function cloneRepository(repoName?: string): Promise<string>;
+/**
+ * Runs `fn` with environment variables set (or, for `undefined`, unset),
+ * restoring the previous values afterward. Git commands inherit them.
+ */
+export declare function withEnv<T>(vars: Record<string, string | undefined>, fn: () => Promise<T>): Promise<T>;
+/**
+ * Runs `fn` as though another user owned every repository, so Git refuses to
+ * work in them unless they're listed in `safe.directory`. Git's global config
+ * is redirected to a temporary file, so trusting a repository can't touch the
+ * user's own; `fn` receives that file's path.
+ */
+export declare function asUnsafeRepository<T>(fn: (globalConfigPath: string) => Promise<T>): Promise<T>;
 export declare function sha(directory: string): Promise<string>;
 export declare function initRepository(): Promise<string>;
 export declare function setUpLocalAndRemoteRepositories(repoName?: string, options?: {
@@ -50,41 +62,41 @@ export declare function useSpecTimeout(ms: number): void;
  */
 export declare function sizeDiffViews(): void;
 export declare const assert: {
-    strictEqual(a: any, b: any, _msg?: string): void;
-    notStrictEqual(a: any, b: any, _msg?: string): void;
-    deepEqual(a: any, b: any, _msg?: string): void;
-    notDeepEqual(a: any, b: any, _msg?: string): void;
-    deepStrictEqual(a: any, b: any, _msg?: string): void;
-    equal(a: any, b: any, _msg?: string): void;
-    notEqual(a: any, b: any, _msg?: string): void;
-    isTrue(condition: unknown, _msg?: string): void;
-    isFalse(condition: unknown, _msg?: string): void;
-    isNull(condition: unknown, _msg?: string): void;
-    isUndefined(condition: unknown, _msg?: string): void;
-    isNotOk(condition: unknown, _msg?: string): void;
+    strictEqual(a: any, b: any, msg?: string): void;
+    notStrictEqual(a: any, b: any, msg?: string): void;
+    deepEqual(a: any, b: any, msg?: string): void;
+    notDeepEqual(a: any, b: any, msg?: string): void;
+    deepStrictEqual(a: any, b: any, msg?: string): void;
+    equal(a: any, b: any, msg?: string): void;
+    notEqual(a: any, b: any, msg?: string): void;
+    isTrue(condition: unknown, msg?: string): void;
+    isFalse(condition: unknown, msg?: string): void;
+    isNull(condition: unknown, msg?: string): void;
+    isUndefined(condition: unknown, msg?: string): void;
+    isNotOk(condition: unknown, msg?: string): void;
     /** Chai's legacy `(actual, expected, message)` form. */
     fail(_actual?: unknown, _expected?: unknown, msg?: string): never;
     /** Asserts that `haystack` has a member deeply equal to `needle`. */
-    deepInclude<T>(haystack: Iterable<T>, needle: T, _msg?: string): void;
+    deepInclude<T>(haystack: Iterable<T>, needle: T, msg?: string): void;
     /**
      * Asserts that `haystack` has `needle` as a member (by `===`), or, for a
      * string, as a substring.
      */
-    include<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string): void;
+    include<T>(haystack: Iterable<T> | string, needle: T | string, msg?: string): void;
     /** The opposite of `include`. */
-    notInclude<T>(haystack: Iterable<T> | string, needle: T | string, _msg?: string): void;
+    notInclude<T>(haystack: Iterable<T> | string, needle: T | string, msg?: string): void;
     isRejected(promise: Promise<unknown>, filter?: Parameters<typeof assertIsRejected>[1], _msg?: string): Promise<void>;
     throws(fn: () => unknown, filter?: RegExp): void;
     doesNotThrow(fn: () => unknown): void;
-    isAbove(value: number, target: number, _msg?: string): void;
-    match(value: string, pattern: RegExp, _msg?: string): void;
-    sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, _msg?: string): void;
+    isAbove(value: number, target: number, msg?: string): void;
+    match(value: string, pattern: RegExp, msg?: string): void;
+    sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, msg?: string): void;
     /** Same elements, compared deeply, in any order. */
-    sameDeepMembers<T>(a: Array<T>, b: Array<T>, _msg?: string): void;
-    isNotNull(value: unknown, _msg?: string): void;
-    notMatch(value: string, pattern: RegExp, _msg?: string): void;
-    isDefined(value: unknown, _msg?: string): void;
-    lengthOf(iterable: Iterable<unknown>, expectedLength: number, _msg?: string): void;
+    sameDeepMembers<T>(a: Array<T>, b: Array<T>, msg?: string): void;
+    isNotNull(value: unknown, msg?: string): void;
+    notMatch(value: string, pattern: RegExp, msg?: string): void;
+    isDefined(value: unknown, msg?: string): void;
+    lengthOf(iterable: Iterable<unknown>, expectedLength: number, msg?: string): void;
 };
 /**
  * Whether a spy was ever called with exactly these arguments (compared

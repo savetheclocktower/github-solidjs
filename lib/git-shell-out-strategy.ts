@@ -205,6 +205,20 @@ export class GitError extends Error {
   }
 }
 
+/**
+ * If `stdErr` says Git refused to work in a repository because another user
+ * owns it (and it isn't listed in `safe.directory`), returns that
+ * repository's path as Git wrote it; otherwise `null`. Git 2.36 and later say
+ * "detected dubious ownership"; 2.35.2 through 2.35.x said "unsafe
+ * repository".
+ */
+export function unsafeRepositoryPath(stdErr: string): string | null {
+  const match =
+    /detected dubious ownership in repository at '([^']+)'/.exec(stdErr) ??
+    /unsafe repository \('([^']+)' is owned by someone else\)/.exec(stdErr);
+  return match ? match[1] : null;
+}
+
 function buildAddedFilePatch(
   filePath: string,
   contents: string | null | undefined,
@@ -785,6 +799,22 @@ export default class GitShellOutStrategy {
       return toNativePathSep(dotGitDir);
     } catch (e) {
       return null;
+    }
+  }
+
+  /**
+   * If Git refuses to work in this repository because another user owns it,
+   * returns the repository's path as Git reports it (the form to add to
+   * `safe.directory`); otherwise `null`. `resolveDotGitDir` can't tell us:
+   * `--resolve-git-dir` skips Git's ownership check.
+   */
+  async getUnsafeRepositoryPath(): Promise<string | null> {
+    try {
+      await this.exec(['rev-parse', '--show-toplevel']);
+      return null;
+    } catch (e) {
+      if (GitError.is(e)) return unsafeRepositoryPath(e.stdErr);
+      throw e;
     }
   }
 
@@ -1646,10 +1676,13 @@ export default class GitShellOutStrategy {
     value: string,
     {
       replaceAll,
-      global
+      global,
+      add
     }: {
       replaceAll?: boolean;
       global?: boolean;
+      /** Adds another value to a multi-valued key instead of replacing it. */
+      add?: boolean;
     } = {}
   ) {
     let args = ['config'];
@@ -1658,6 +1691,9 @@ export default class GitShellOutStrategy {
     }
     if (global) {
       args.push('--global');
+    }
+    if (add) {
+      args.push('--add');
     }
     args = args.concat(option, value);
     return this.exec(args, { writeOperation: true });

@@ -49,6 +49,7 @@ export interface GitMethodOptions {
     setConfig: {
         replaceAll?: boolean;
         global?: boolean;
+        add?: boolean;
     };
     getFilePatchForPath: GitGetFilePatchForPathOptions;
     getStagedChangesPatch: {
@@ -166,6 +167,8 @@ export default class State implements AbstractState {
     isEmpty(): boolean;
     isPresent(): boolean;
     isTooLarge(): boolean;
+    /** Whether Git refuses to work in the repository; see `Unsafe`. */
+    isUnsafe(): boolean;
     isDestroyed(): boolean;
     isUndetermined(): boolean;
     showGitTabInit(): boolean;
@@ -176,6 +179,10 @@ export default class State implements AbstractState {
     isPublishable(): boolean;
     init(): Promise<void>;
     clone(_remoteUrl?: string, _remoteName?: string, _signal?: AbortSignal): Promise<void>;
+    /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
+    trustRepository(): Promise<void>;
+    /** The path Git reported for an `Unsafe` repository; otherwise `null`. */
+    getUnsafePath(): string | null;
     destroy(): Promise<void>;
     refresh(): void;
     observeFilesystemChange(_events: unknown[]): void;

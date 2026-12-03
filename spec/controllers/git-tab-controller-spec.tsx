@@ -21,6 +21,7 @@ import { commandName } from '../../lib/package-config';
 
 import {
   assert,
+  asUnsafeRepository,
   buildRepository,
   buildRepositoryWithPipeline,
   calledWith,
@@ -367,6 +368,50 @@ describe('GitTabController', () => {
       await waitForCondition(() => unsetConfig.callCount === 2, 'both unset');
       assert.isTrue(calledWith(unsetConfig, 'user.name'));
       assert.isTrue(calledWith(unsetConfig, 'user.email'));
+    });
+  });
+
+  // pulsar-edit/github#28
+  describe('trusting an unsafe repository', () => {
+    let trustButton = (container: HTMLElement) =>
+      container.querySelector<HTMLButtonElement>('.unsafe-repository button');
+
+    it('adds it to safe.directory and loads it once confirmed', async () => {
+      let workdirPath = await cloneRepository();
+      await asUnsafeRepository(async (globalConfigPath) => {
+        let repository = await buildRepository(workdirPath);
+        assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+        let confirm = spyOn(atom, 'confirm').andReturn(0 as never);
+        let tab = renderTab(repository);
+
+        await waitForCondition(() => !!trustButton(tab.container), 'trust button');
+        fireEvent.click(trustButton(tab.container)!);
+
+        assert.strictEqual(confirm.callCount, 1);
+        let { detailedMessage } = confirm.mostRecentCall.args[0] as { detailedMessage: string };
+        assert.include(detailedMessage, `git config --global --add safe.directory ${workdirPath}`);
+
+        await waitForCondition(() => repository.isPresent(), 'repository loads');
+        await waitForCondition(() => !trustButton(tab.container), 'trust button gone');
+        assert.include(fs.readFileSync(globalConfigPath, 'utf8'), `directory = ${workdirPath}`);
+      });
+    });
+
+    it('does nothing when cancelled', async () => {
+      let workdirPath = await cloneRepository();
+      await asUnsafeRepository(async (globalConfigPath) => {
+        let repository = await buildRepository(workdirPath);
+        spyOn(atom, 'confirm').andReturn(1 as never);
+        let trust = spyOn(repository, 'trustRepository').andCallThrough();
+        let tab = renderTab(repository);
+
+        await waitForCondition(() => !!trustButton(tab.container), 'trust button');
+        fireEvent.click(trustButton(tab.container)!);
+
+        assert.isFalse(trust.wasCalled);
+        assert.isTrue(repository.isUnsafe(), 'still unsafe');
+        assert.strictEqual(fs.readFileSync(globalConfigPath, 'utf8'), '');
+      });
     });
   });
 

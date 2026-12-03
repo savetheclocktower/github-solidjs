@@ -77,6 +77,7 @@ require('../../lib/models/repository-states/present.js');
 require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
 require('electron');
 

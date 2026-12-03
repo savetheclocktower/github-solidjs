@@ -84,6 +84,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/containers/github-tab-header-container.js');
 require('../../index3.js');
 require('../../lib/controllers/github-tab-header-controller.js');

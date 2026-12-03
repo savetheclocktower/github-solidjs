@@ -266,6 +266,10 @@ class State {
   isTooLarge() {
     return false;
   }
+  /** Whether Git refuses to work in the repository; see `Unsafe`. */
+  isUnsafe() {
+    return false;
+  }
   isDestroyed() {
     return false;
   }
@@ -303,6 +307,14 @@ class State {
   }
   async clone(_remoteUrl, _remoteName, _signal) {
     return unsupportedOperationPromise(this, 'clone');
+  }
+  /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
+  async trustRepository() {
+    return unsupportedOperationPromise(this, 'trustRepository');
+  }
+  /** The path Git reported for an `Unsafe` repository; otherwise `null`. */
+  getUnsafePath() {
+    return null;
   }
   destroy() {
     return this.transitionTo('Destroyed');
@@ -703,6 +715,17 @@ class GitError extends Error {
     this.stdOut = extra.stdOut ?? '';
     this.command = extra.command ?? '';
   }
+}
+/**
+ * If `stdErr` says Git refused to work in a repository because another user
+ * owns it (and it isn't listed in `safe.directory`), returns that
+ * repository's path as Git wrote it; otherwise `null`. Git 2.36 and later say
+ * "detected dubious ownership"; 2.35.2 through 2.35.x said "unsafe
+ * repository".
+ */
+function unsafeRepositoryPath(stdErr) {
+  const match = /detected dubious ownership in repository at '([^']+)'/.exec(stdErr) ?? /unsafe repository \('([^']+)' is owned by someone else\)/.exec(stdErr);
+  return match ? match[1] : null;
 }
 function buildAddedFilePatch(filePath, contents, mode, realpath) {
   const hunks = [];
@@ -1149,6 +1172,21 @@ class GitShellOutStrategy {
       return lib_helpers.toNativePathSep(dotGitDir);
     } catch (e) {
       return null;
+    }
+  }
+  /**
+   * If Git refuses to work in this repository because another user owns it,
+   * returns the repository's path as Git reports it (the form to add to
+   * `safe.directory`); otherwise `null`. `resolveDotGitDir` can't tell us:
+   * `--resolve-git-dir` skips Git's ownership check.
+   */
+  async getUnsafeRepositoryPath() {
+    try {
+      await this.exec(['rev-parse', '--show-toplevel']);
+      return null;
+    } catch (e) {
+      if (GitError.is(e)) return unsafeRepositoryPath(e.stdErr);
+      throw e;
     }
   }
   init() {
@@ -1770,7 +1808,8 @@ class GitShellOutStrategy {
   }
   setConfig(option, value, {
     replaceAll,
-    global
+    global,
+    add
   } = {}) {
     let args = ['config'];
     if (replaceAll) {
@@ -1778,6 +1817,9 @@ class GitShellOutStrategy {
     }
     if (global) {
       args.push('--global');
+    }
+    if (add) {
+      args.push('--add');
     }
     args = args.concat(option, value);
     return this.exec(args, {
@@ -1930,3 +1972,4 @@ exports.State = State;
 exports.isStagingStatusCallback = isStagingStatusCallback;
 exports.isStatusCode = isStatusCode;
 exports.statusNameForStatusCode = statusNameForStatusCode;
+exports.unsafeRepositoryPath = unsafeRepositoryPath;

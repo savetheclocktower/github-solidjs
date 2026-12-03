@@ -59,13 +59,17 @@ require('./cache/keys.js');
  * Initial state to be used when it's uncertain whether or not a git repository
  * is present in a working directory.
  *
- * If it is a git repository, transition to `Present`; otherwise transition to
- * `Empty`.
+ * If it is a git repository, transition to `Present` (or `Unsafe`, if Git
+ * won't work in it); otherwise transition to `Empty`.
  */
 class Loading extends lib_compositeGitStrategy.State {
   async start() {
     const dotGitDir = await this.resolveDotGitDir();
     if (dotGitDir) {
+      // Finding `.git` doesn't mean Git will work here; it refuses
+      // repositories owned by another user.
+      const unsafePath = await this.git().getUnsafeRepositoryPath();
+      if (unsafePath) return this.transitionTo('Unsafe', unsafePath);
       this.repository.setGitDirectoryPath(dotGitDir);
       const history = await this.loadHistoryPayload();
       return this.transitionTo('Present', history);

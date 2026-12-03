@@ -99,6 +99,14 @@ export declare class GitError extends Error {
         command?: string;
     });
 }
+/**
+ * If `stdErr` says Git refused to work in a repository because another user
+ * owns it (and it isn't listed in `safe.directory`), returns that
+ * repository's path as Git wrote it; otherwise `null`. Git 2.36 and later say
+ * "detected dubious ownership"; 2.35.2 through 2.35.x said "unsafe
+ * repository".
+ */
+export declare function unsafeRepositoryPath(stdErr: string): string | null;
 export declare class LargeRepoError extends Error {
     name: string;
     constructor(message?: string);
@@ -128,6 +136,13 @@ export default class GitShellOutStrategy {
         cancel: () => Promise<void>;
     };
     resolveDotGitDir(): Promise<string | null>;
+    /**
+     * If Git refuses to work in this repository because another user owns it,
+     * returns the repository's path as Git reports it (the form to add to
+     * `safe.directory`); otherwise `null`. `resolveDotGitDir` can't tell us:
+     * `--resolve-git-dir` skips Git's ownership check.
+     */
+    getUnsafeRepositoryPath(): Promise<string | null>;
     init(): Promise<string>;
     /**
      * Staging/Unstaging files and patches and committing
@@ -238,9 +253,11 @@ export default class GitShellOutStrategy {
     getConfig(option: string | string[], { local }?: {
         local?: boolean;
     }): Promise<string | null>;
-    setConfig(option: string, value: string, { replaceAll, global }?: {
+    setConfig(option: string, value: string, { replaceAll, global, add }?: {
         replaceAll?: boolean;
         global?: boolean;
+        /** Adds another value to a multi-valued key instead of replacing it. */
+        add?: boolean;
     }): Promise<string>;
     unsetConfig(option: string): Promise<string>;
     getRemotes(): Promise<{

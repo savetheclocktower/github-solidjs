@@ -26,6 +26,7 @@ import {
   initRepository,
   setUpLocalAndRemoteRepositories,
   waitForCondition,
+  asUnsafeRepository,
   wireUpObserver
 } from '../helpers';
 
@@ -84,6 +85,7 @@ describe('Repository', () => {
         'isEmpty',
         'isPresent',
         'isTooLarge',
+        'isUnsafe',
         'isUndetermined',
         'showGitTabInit',
         'showGitTabInitInProgress',
@@ -338,6 +340,64 @@ describe('Repository', () => {
       await repository.getLoadPromise();
 
       await assert.isRejected(repository.init());
+    });
+  });
+
+  // pulsar-edit/github#28
+  describe('in a repository that Git considers unsafe', () => {
+    let repository: Repository | undefined;
+    afterEach(async () => {
+      await repository?.destroy();
+      repository = undefined;
+    });
+
+    it('enters the Unsafe state', async () => {
+      const workdir = await cloneRepository();
+      await asUnsafeRepository(async () => {
+        repository = new Repository(workdir);
+        await repository.getLoadPromise();
+      });
+      assert.isTrue(repository!.isUnsafe(), 'isUnsafe()');
+      assert.isFalse(repository!.isPresent(), 'isPresent()');
+      assert.isFalse(repository!.showGitTabInit(), 'showGitTabInit()');
+      assert.strictEqual(repository!.getUnsafePath(), workdir);
+    });
+
+    it('adds the repository to safe.directory and loads it when trusted', async () => {
+      const workdir = await cloneRepository();
+      await asUnsafeRepository(async (globalConfigPath) => {
+        repository = new Repository(workdir);
+        await repository.getLoadPromise();
+        assert.isTrue(repository.isUnsafe(), 'isUnsafe() before trusting');
+
+        await repository.trustRepository();
+        await waitForCondition(() => repository!.isPresent(), 'repository loads');
+
+        const config = await fs.readFile(globalConfigPath, 'utf8');
+        assert.include(config, `directory = ${workdir}`);
+      });
+    });
+
+    it('keeps existing safe.directory entries when trusted', async () => {
+      const workdir = await cloneRepository();
+      await asUnsafeRepository(async (globalConfigPath) => {
+        await fs.writeFile(globalConfigPath, '[safe]\n\tdirectory = /some/other/repo\n');
+        repository = new Repository(workdir);
+        await repository.getLoadPromise();
+        await repository.trustRepository();
+
+        const config = await fs.readFile(globalConfigPath, 'utf8');
+        assert.include(config, 'directory = /some/other/repo');
+        assert.include(config, `directory = ${workdir}`);
+      });
+    });
+
+    it('has no unsafe path and cannot be trusted otherwise', async () => {
+      const workdir = await cloneRepository();
+      repository = new Repository(workdir);
+      await repository.getLoadPromise();
+      assert.isNull(repository.getUnsafePath());
+      await assert.isRejected(repository.trustRepository());
     });
   });
 

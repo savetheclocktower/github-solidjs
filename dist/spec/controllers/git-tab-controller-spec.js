@@ -118,6 +118,7 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
+require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -447,6 +448,43 @@ describe('GitTabController', () => {
       await spec_helpers.waitForCondition(() => unsetConfig.callCount === 2, 'both unset');
       spec_helpers.assert.isTrue(spec_helpers.calledWith(unsetConfig, 'user.name'));
       spec_helpers.assert.isTrue(spec_helpers.calledWith(unsetConfig, 'user.email'));
+    });
+  });
+  // pulsar-edit/github#28
+  describe('trusting an unsafe repository', () => {
+    let trustButton = container => container.querySelector('.unsafe-repository button');
+    it('adds it to safe.directory and loads it once confirmed', async () => {
+      let workdirPath = await spec_helpers.cloneRepository();
+      await spec_helpers.asUnsafeRepository(async globalConfigPath => {
+        let repository = await spec_helpers.buildRepository(workdirPath);
+        spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+        let confirm = spyOn(atom, 'confirm').andReturn(0);
+        let tab = renderTab(repository);
+        await spec_helpers.waitForCondition(() => !!trustButton(tab.container), 'trust button');
+        index.fireEvent.click(trustButton(tab.container));
+        spec_helpers.assert.strictEqual(confirm.callCount, 1);
+        let {
+          detailedMessage
+        } = confirm.mostRecentCall.args[0];
+        spec_helpers.assert.include(detailedMessage, `git config --global --add safe.directory ${workdirPath}`);
+        await spec_helpers.waitForCondition(() => repository.isPresent(), 'repository loads');
+        await spec_helpers.waitForCondition(() => !trustButton(tab.container), 'trust button gone');
+        spec_helpers.assert.include(fs.readFileSync(globalConfigPath, 'utf8'), `directory = ${workdirPath}`);
+      });
+    });
+    it('does nothing when cancelled', async () => {
+      let workdirPath = await spec_helpers.cloneRepository();
+      await spec_helpers.asUnsafeRepository(async globalConfigPath => {
+        let repository = await spec_helpers.buildRepository(workdirPath);
+        spyOn(atom, 'confirm').andReturn(1);
+        let trust = spyOn(repository, 'trustRepository').andCallThrough();
+        let tab = renderTab(repository);
+        await spec_helpers.waitForCondition(() => !!trustButton(tab.container), 'trust button');
+        index.fireEvent.click(trustButton(tab.container));
+        spec_helpers.assert.isFalse(trust.wasCalled);
+        spec_helpers.assert.isTrue(repository.isUnsafe(), 'still unsafe');
+        spec_helpers.assert.strictEqual(fs.readFileSync(globalConfigPath, 'utf8'), '');
+      });
     });
   });
   describe('abortMerge()', () => {

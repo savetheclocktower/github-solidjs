@@ -3,7 +3,7 @@ import path from 'path';
 import temp from 'temp';
 
 import WorkdirCache from '../../lib/models/workdir-cache';
-import { cloneRepository } from '../helpers';
+import { asUnsafeRepository, cloneRepository } from '../helpers';
 import { assert } from '../helpers';
 
 describe('WorkdirCache', function () {
@@ -55,6 +55,26 @@ describe('WorkdirCache', function () {
   it('returns null when a path is not in a git repository', async function () {
     const nonWorkdirPath = temp.mkdirSync();
     assert.isNull(await cache.find(nonWorkdirPath));
+  });
+
+  // pulsar-edit/github#28. Git refuses to work in a repository owned by
+  // another user unless it's listed in `safe.directory`. Such a repository
+  // shouldn't look like a folder that has none (where the Git tab offers to
+  // create one); `find()` names it, so its `Repository` can explain.
+  describe('in a repository that Git considers unsafe', function () {
+    it('finds the workdir from the workdir itself', async function () {
+      const dir = await cloneRepository('three-files');
+      const result = await asUnsafeRepository(() => cache.find(dir));
+      assert.strictEqual(result, dir);
+    });
+
+    it('finds the workdir from a subdirectory', async function () {
+      const dir = await cloneRepository('three-files');
+      const result = await asUnsafeRepository(() =>
+        cache.find(path.join(dir, 'subdir-1'))
+      );
+      assert.strictEqual(result, dir);
+    });
   });
 
   it('returns null when a path does not exist', async function () {

@@ -396,6 +396,7 @@ const DELEGATES = [
   'isEmpty',
   'isPresent',
   'isTooLarge',
+  'isUnsafe',
   'isDestroyed',
 
   'isUndetermined',
@@ -408,6 +409,8 @@ const DELEGATES = [
 
   'init',
   'clone',
+  'trustRepository',
+  'getUnsafePath',
   'destroy',
   'refresh',
   'observeFilesystemChange',

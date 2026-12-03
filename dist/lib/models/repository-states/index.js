@@ -10,6 +10,7 @@ require('./empty.js');
 require('./initializing.js');
 require('./present.js');
 require('./too-large.js');
+require('./unsafe.js');
 require('../../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('child_process');

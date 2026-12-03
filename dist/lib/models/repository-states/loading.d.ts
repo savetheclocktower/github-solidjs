@@ -3,8 +3,8 @@ import State from './state';
  * Initial state to be used when it's uncertain whether or not a git repository
  * is present in a working directory.
  *
- * If it is a git repository, transition to `Present`; otherwise transition to
- * `Empty`.
+ * If it is a git repository, transition to `Present` (or `Unsafe`, if Git
+ * won't work in it); otherwise transition to `Empty`.
  */
 export default class Loading extends State {
     start(): Promise<void>;

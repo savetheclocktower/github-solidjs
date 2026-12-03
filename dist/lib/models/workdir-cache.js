@@ -90,6 +90,11 @@ class WorkdirCache {
         if (/this operation must be run in a work tree/.test(e.stdErr)) {
           return null;
         }
+        // Git won't work in a repository owned by another user, but names
+        // it. Use it, so the repository's state can say what's wrong
+        // instead of looking absent.
+        const unsafePath = lib_compositeGitStrategy.unsafeRepositoryPath(e.stdErr);
+        if (unsafePath) return unsafePath;
         throw e;
       });
       if (topLevel !== null) {

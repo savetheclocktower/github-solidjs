@@ -226,6 +226,7 @@ require('./models/discard-history-stores.js');
 require('./models/workspace-change-observer.js');
 require('./models/event-logger.js');
 require('./models/repository-states/too-large.js');
+require('./models/repository-states/unsafe.js');
 require('./containers/issueish-detail-container.js');
 require('./controllers/issueish-detail-controller.js');
 require('./views/issue-detail-view.js');
