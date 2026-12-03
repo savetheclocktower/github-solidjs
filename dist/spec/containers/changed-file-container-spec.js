@@ -4,6 +4,7 @@ var index = require('../../index.js');
 var path = require('path');
 var lib_containers_changedFileContainer = require('../../lib/containers/changed-file-container.js');
 var lib_models_patch_patch = require('../../lib/models/patch/patch.js');
+var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
@@ -35,10 +36,9 @@ require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
 require('url');
-require('../../lib/package-config.js');
-require('../../package-json.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
+require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
@@ -77,6 +77,7 @@ require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/views/hunk-header-view.js');
 require('../../keystroke.js');
 require('../../lib/atom/tooltip.js');
+require('../../lib/hooks/use-auto-close-when-empty.js');
 require('../../lib/views/loading-view.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
@@ -232,5 +233,68 @@ describe('ChangedFileContainer', () => {
     // The container and the views below it all subscribe; none should leak.
     unmount();
     spec_helpers.assert.strictEqual(listeners(), 0);
+  });
+  describe('closing itself when empty', () => {
+    let autoClose;
+    let wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    let discardA = () => repository.discardWorkDirChangesForPaths(['a.txt']);
+    beforeEach(() => {
+      atom.config.set(lib_packageConfig.configKey('closeEmptyChangeItems'), true);
+      autoClose = jasmine.createSpy('autoClose');
+    });
+    it('closes once the diff becomes empty', async () => {
+      let view = build({
+        autoClose,
+        autoCloseDelay: 50
+      });
+      await spec_helpers.waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+      await discardA();
+      await spec_helpers.waitForCondition(() => autoClose.wasCalled, 'the item to close');
+    });
+    it('stays open when the diff refills before the delay is up', async () => {
+      let view = build({
+        autoClose,
+        autoCloseDelay: 500
+      });
+      await spec_helpers.waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+      await discardA();
+      await spec_helpers.waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'an empty patch');
+      await index.fs.writeFile(path.join(workdirPath, 'a.txt'), 'changed again\n');
+      repository.refresh();
+      await spec_helpers.waitForCondition(() => view.latest()?.anyPresent(), 'the refilled patch');
+      await wait(700);
+      spec_helpers.assert.isFalse(autoClose.wasCalled);
+    });
+    it('stays open when the diff is empty from the start', async () => {
+      let view = build({
+        autoClose,
+        autoCloseDelay: 50,
+        relPath: 'c.txt'
+      });
+      await spec_helpers.waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'the first patch');
+      await wait(200);
+      spec_helpers.assert.isFalse(autoClose.wasCalled);
+    });
+    it('closes a restored item whose diff is empty from the start', async () => {
+      build({
+        autoClose,
+        autoCloseDelay: 50,
+        relPath: 'c.txt',
+        wasRestored: true
+      });
+      await spec_helpers.waitForCondition(() => autoClose.wasCalled, 'the item to close');
+    });
+    it('stays open when the setting is off', async () => {
+      atom.config.set(lib_packageConfig.configKey('closeEmptyChangeItems'), false);
+      let view = build({
+        autoClose,
+        autoCloseDelay: 50
+      });
+      await spec_helpers.waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+      await discardA();
+      await spec_helpers.waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'an empty patch');
+      await wait(200);
+      spec_helpers.assert.isFalse(autoClose.wasCalled);
+    });
   });
 });

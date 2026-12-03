@@ -167,6 +167,11 @@
       "default": false,
       "description": "Show change regions within a file patch with icons in addition to color."
     },
+    "closeEmptyChangeItems": {
+      "type": "boolean",
+      "default": false,
+      "description": "Automatically close tabs showing unstaged changes, staged changes, or a single changed file once they have no changes left to show. A tab that has nothing to show when you first open it stays open."
+    },
     "excludedUsers": {
       "type": "string",
       "default": "",

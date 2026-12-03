@@ -100,4 +100,39 @@ describe('ChangedFileItem', () => {
     assert.strictEqual(item.getWorkingDirectory(), '/dir');
     assert.isTrue(item.isFilePatchItem());
   });
+
+  describe('autoClose()', () => {
+    let outside: HTMLButtonElement;
+    let item: ChangedFileItem;
+
+    beforeEach(() => {
+      outside = document.createElement('button');
+      outside.textContent = 'outside';
+      jasmine.attachToDOM(outside);
+      item = build();
+      jasmine.attachToDOM(item.getElement());
+    });
+
+    it('closes the item and returns focus to where it came from', () => {
+      outside.focus();
+      item.getElement().focus();
+      assert.strictEqual(document.activeElement, item.getElement());
+
+      item.autoClose();
+      assert.isTrue(item.isDestroyed());
+      assert.strictEqual(document.activeElement, outside);
+    });
+
+    it('leaves focus alone if it was elsewhere', () => {
+      outside.focus();
+      item.getElement().focus();
+      let elsewhere = document.createElement('input');
+      jasmine.attachToDOM(elsewhere);
+      elsewhere.focus();
+
+      item.autoClose();
+      assert.isTrue(item.isDestroyed());
+      assert.strictEqual(document.activeElement, elsewhere);
+    });
+  });
 });

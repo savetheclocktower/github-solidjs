@@ -525,8 +525,15 @@ export default class GithubPackage {
   }
 
   createPaneItem({ uri, selectedTab }: { uri: string; selectedTab?: SubTab }) {
-    if (ChangedFileItem.matches(uri)) return new ChangedFileItem(uri);
-    if (CommitPreviewItem.matches(uri)) return new CommitPreviewItem(uri);
+    // These two may close themselves once they have no changes to show (see
+    // `useAutoCloseWhenEmpty`), and treat a restored item differently from
+    // one the user just opened.
+    if (ChangedFileItem.matches(uri)) {
+      return Object.assign(new ChangedFileItem(uri), { wasRestored: true });
+    }
+    if (CommitPreviewItem.matches(uri)) {
+      return Object.assign(new CommitPreviewItem(uri), { wasRestored: true });
+    }
     if (CommitDetailItem.matches(uri)) return new CommitDetailItem(uri);
     if (IssueishDetailItem.matches(uri))
       return new IssueishDetailItem(uri, selectedTab);

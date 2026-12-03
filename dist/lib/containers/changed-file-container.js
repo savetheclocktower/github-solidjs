@@ -5,6 +5,7 @@ var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
 var lib_controllers_changedFileController = require('../controllers/changed-file-controller.js');
+var lib_hooks_useAutoCloseWhenEmpty = require('../hooks/use-auto-close-when-empty.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('atom');
@@ -112,6 +113,12 @@ function ChangedFileContainer(props) {
   solid.createEffect(solid.on(() => data()?.multiFilePatch, multiFilePatch => {
     if (multiFilePatch) props.onDidLoadPatch?.(multiFilePatch);
   }));
+  lib_hooks_useAutoCloseWhenEmpty.useAutoCloseWhenEmpty({
+    patch: () => data()?.multiFilePatch,
+    wasRestored: () => !!props.wasRestored,
+    close: () => (props.autoClose ?? props.destroy)(),
+    delay: props.autoCloseDelay
+  });
   // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
   // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs
   // both when the patch is replaced and when this component unmounts.

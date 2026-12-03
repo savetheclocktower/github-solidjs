@@ -239,6 +239,60 @@ describe('GithubTabHeaderController', () => {
     resolveWorkdirChange();
     await spec_helpers.waitForCondition(() => !select().disabled, 'workdir change finishes');
   });
+  // pulsar-edit/github#30
+  it('follows changes to the current workdir', () => {
+    let {
+      select,
+      setProps
+    } = buildApp({
+      currentWorkDir: 'a',
+      getCurrentWorkDirs: () => createWorkdirs(['a', 'b', 'c'])
+    });
+    spec_helpers.assert.strictEqual(select().value, 'a');
+    setProps('currentWorkDir', 'b');
+    spec_helpers.assert.strictEqual(select().value, 'b');
+    setProps('currentWorkDir', 'a');
+    spec_helpers.assert.strictEqual(select().value, 'a');
+  });
+  it('keeps the current workdir selected when the workdirs change', async () => {
+    let workdirs = ['a', 'b'];
+    let changeCallback;
+    let {
+      select,
+      options
+    } = buildApp({
+      currentWorkDir: 'b',
+      getCurrentWorkDirs: () => createWorkdirs(workdirs),
+      onDidChangeWorkDirs: cb => {
+        changeCallback = cb;
+        return new atom.Disposable();
+      }
+    });
+    spec_helpers.assert.strictEqual(select().value, 'b');
+    workdirs = ['c', 'a', 'b'];
+    changeCallback();
+    await spec_helpers.waitForCondition(() => options().length === 3, 'updated options');
+    spec_helpers.assert.strictEqual(select().value, 'b');
+  });
+  it('shows the current workdir after a selection finishes', async () => {
+    let {
+      select,
+      setProps
+    } = buildApp({
+      currentWorkDir: 'a',
+      getCurrentWorkDirs: () => createWorkdirs(['a', 'b', 'c']),
+      changeWorkingDirectory: async workdir => {
+        setProps('currentWorkDir', workdir);
+      }
+    });
+    select().value = 'b';
+    index.fireEvent.change(select());
+    await spec_helpers.waitForCondition(() => !select().disabled, 'workdir change finishes');
+    spec_helpers.assert.strictEqual(select().value, 'b');
+    // The active pane item moves back to `a`.
+    setProps('currentWorkDir', 'a');
+    spec_helpers.assert.strictEqual(select().value, 'a');
+  });
   it('disposes on unmount', () => {
     let disposeSpy = jasmine.createSpy('dispose');
     let {

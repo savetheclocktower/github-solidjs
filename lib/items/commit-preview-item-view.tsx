@@ -45,6 +45,8 @@ export default function CommitPreviewItemView(
       repository={repository()}
       workingDirectory={local.item.workingDirectory}
       destroy={() => local.item.destroy()}
+      autoClose={() => local.item.autoClose()}
+      wasRestored={local.item.wasRestored}
       refEditor={(editor: TextEditor) => local.item.didEmbedTextEditor(editor)}
     />
   );

@@ -197,4 +197,33 @@ describe('ChangedFileItem', () => {
     spec_helpers.assert.strictEqual(item.getWorkingDirectory(), '/dir');
     spec_helpers.assert.isTrue(item.isFilePatchItem());
   });
+  describe('autoClose()', () => {
+    let outside;
+    let item;
+    beforeEach(() => {
+      outside = document.createElement('button');
+      outside.textContent = 'outside';
+      jasmine.attachToDOM(outside);
+      item = build();
+      jasmine.attachToDOM(item.getElement());
+    });
+    it('closes the item and returns focus to where it came from', () => {
+      outside.focus();
+      item.getElement().focus();
+      spec_helpers.assert.strictEqual(document.activeElement, item.getElement());
+      item.autoClose();
+      spec_helpers.assert.isTrue(item.isDestroyed());
+      spec_helpers.assert.strictEqual(document.activeElement, outside);
+    });
+    it('leaves focus alone if it was elsewhere', () => {
+      outside.focus();
+      item.getElement().focus();
+      let elsewhere = document.createElement('input');
+      jasmine.attachToDOM(elsewhere);
+      elsewhere.focus();
+      item.autoClose();
+      spec_helpers.assert.isTrue(item.isDestroyed());
+      spec_helpers.assert.strictEqual(document.activeElement, elsewhere);
+    });
+  });
 });

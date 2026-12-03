@@ -13,7 +13,42 @@ import BasePaneItem from '../atom/base-pane-item';
 export default abstract class FilePatchPaneItem extends BasePaneItem {
   private focusWhenEmbedded = false;
 
+  /**
+   * Whether this item was restored from a previous session (i.e., created by
+   * the package's deserializer) instead of opened by the user.
+   */
+  wasRestored = false;
+
+  // The element focus came from when it last moved into this item, so that
+  // `autoClose` can send it back there.
+  private focusOrigin: HTMLElement | null = null;
+
+  constructor(uri: string) {
+    super(uri);
+    this.element.addEventListener('focusin', (event) => {
+      let origin = event.relatedTarget;
+      if (origin instanceof HTMLElement && !this.element.contains(origin)) {
+        this.focusOrigin = origin;
+      }
+    });
+  }
+
   abstract getWorkingDirectory(): string;
+
+  /**
+   * Closes this item because it has nothing left to show. If focus was inside
+   * it, returns focus to wherever it came from (if that's still on the page
+   * and visible), instead of leaving it to whatever Pulsar activates next.
+   */
+  autoClose() {
+    let hadFocus = this.element.contains(document.activeElement);
+    let origin = this.focusOrigin;
+    this.focusOrigin = null;
+    this.destroy();
+    if (hadFocus && origin?.isConnected && origin.checkVisibility()) {
+      origin.focus();
+    }
+  }
 
   /**
    * Focuses the diff. If it hasn't rendered yet, focuses it as soon as it

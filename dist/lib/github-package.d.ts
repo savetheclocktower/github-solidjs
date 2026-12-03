@@ -6,7 +6,6 @@ import { AppApi } from './app';
 import AsyncQueue from './async-queue';
 import { EMPTY_FUNCTION } from './helpers';
 import ChangedFileItem from './items/changed-file-item';
-import CommitDetailItem from './items/commit-detail-item';
 import CommitPreviewItem from './items/commit-preview-item';
 import GitTabItem from './items/git-tab-item';
 import GithubTabItem from './items/github-tab-item';
@@ -155,7 +154,11 @@ export default class GithubPackage {
     createPaneItem({ uri, selectedTab }: {
         uri: string;
         selectedTab?: SubTab;
-    }): ChangedFileItem | IssueishDetailItem | ReviewsItem | CommitDetailItem | CommitPreviewItem | undefined;
+    }): IssueishDetailItem | ReviewsItem | (ChangedFileItem & {
+        wasRestored: boolean;
+    }) | (CommitPreviewItem & {
+        wasRestored: boolean;
+    }) | undefined;
     destroyGitTabItem(): void;
     destroyGithubTabItem(): void;
 }

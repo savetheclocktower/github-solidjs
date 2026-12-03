@@ -5,6 +5,7 @@ var index = require('../../index4.js');
 var solid = require('../../solid.js');
 var lib_models_patch_patchBuffer = require('../models/patch/patch-buffer.js');
 var lib_controllers_commitPreviewController = require('../controllers/commit-preview-controller.js');
+var lib_hooks_useAutoCloseWhenEmpty = require('../hooks/use-auto-close-when-empty.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
 var lib_views_loadingView = require('../views/loading-view.js');
 require('util');
@@ -111,6 +112,12 @@ function CommitPreviewContainer(props) {
   // `ObserveModel` did.
   let [data] = lib_hooks_useModelValue.useModelResource(() => fetchIsEnabled() ? props.repository : null, fetchData);
   let currentMultiFilePatch = () => data()?.multiFilePatch;
+  lib_hooks_useAutoCloseWhenEmpty.useAutoCloseWhenEmpty({
+    patch: currentMultiFilePatch,
+    wasRestored: () => !!props.wasRestored,
+    close: () => (props.autoClose ?? props.destroy)(),
+    delay: props.autoCloseDelay
+  });
   // Remember each file patch's expand/collapse choice across rebuilds.
   // Re-subscribes whenever the patch is replaced; the cleanup also runs on
   // unmount.

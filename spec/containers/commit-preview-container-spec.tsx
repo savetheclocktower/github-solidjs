@@ -7,6 +7,7 @@ import CommitPreviewContainer from '../../lib/containers/commit-preview-containe
 import MultiFilePatch from '../../lib/models/patch/multi-file-patch';
 import { DEFERRED, EXPANDED } from '../../lib/models/patch/patch';
 import Repository from '../../lib/models/repository';
+import { configKey } from '../../lib/package-config';
 
 import { assert, buildRepository, cloneRepository, sizeDiffViews, waitForCondition } from '../helpers';
 import { renderWithPulsar } from '../render';
@@ -149,5 +150,33 @@ describe('CommitPreviewContainer', () => {
     // The container and the views below it all subscribe; none should leak.
     unmount();
     assert.strictEqual(listeners(), 0);
+  });
+
+  describe('closing itself when empty', () => {
+    let autoClose: jasmine.Spy;
+    let wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    beforeEach(() => {
+      atom.config.set(configKey('closeEmptyChangeItems'), true);
+      autoClose = jasmine.createSpy('autoClose');
+    });
+
+    it('closes once nothing is staged', async () => {
+      await stage({ 'a.txt': 'changed\n' });
+      let { nextPatch } = capturePatches(repository);
+      build({ autoClose, autoCloseDelay: 50 });
+      assert.isTrue((await nextPatch()).anyPresent());
+
+      await repository.unstageFiles(['a.txt']);
+      await waitForCondition(() => autoClose.wasCalled, 'the item to close');
+    });
+
+    it('stays open when nothing was staged from the start', async () => {
+      let { nextPatch } = capturePatches(repository);
+      build({ autoClose, autoCloseDelay: 50 });
+      assert.isFalse((await nextPatch()).anyPresent());
+      await wait(200);
+      assert.isFalse(autoClose.wasCalled);
+    });
   });
 });

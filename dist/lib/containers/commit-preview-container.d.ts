@@ -10,6 +10,12 @@ export type CommitPreviewContainerProps = CommitPreviewItemViewProps & CommitPre
     largeDiffThreshold?: number;
     itemType: ItemType;
     destroy(): unknown;
+    /** Closes the item because it has nothing to show. */
+    autoClose?(): unknown;
+    /** Whether the item was restored from a previous session. */
+    wasRestored?: boolean;
+    /** Overrides `AUTO_CLOSE_DELAY` (for specs). */
+    autoCloseDelay?: number;
     refEditor: RefCallback<TextEditor>;
     refInitialFocus?: Ref<HTMLElement>;
 };

@@ -135,6 +135,7 @@ require('../../lib/atom/button.js');
 require('../../lib/views/file-patch-meta-view.js');
 require('../../lib/views/hunk-header-view.js');
 require('../../keystroke.js');
+require('../../lib/hooks/use-auto-close-when-empty.js');
 require('../../lib/views/loading-view.js');
 require('../../lib/hooks/use-workdir-repository.js');
 require('../../lib/items/commit-detail-item-view.js');

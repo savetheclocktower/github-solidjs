@@ -136,6 +136,7 @@ require('./atom/button.js');
 require('./views/file-patch-meta-view.js');
 require('./views/hunk-header-view.js');
 require('../keystroke.js');
+require('./hooks/use-auto-close-when-empty.js');
 require('./views/loading-view.js');
 require('./hooks/use-workdir-repository.js');
 require('./items/commit-detail-item-view.js');
@@ -705,8 +706,19 @@ class GithubPackage {
     uri,
     selectedTab
   }) {
-    if (lib_items_changedFileItem.matches(uri)) return new lib_items_changedFileItem(uri);
-    if (lib_items_commitPreviewItem.matches(uri)) return new lib_items_commitPreviewItem(uri);
+    // These two may close themselves once they have no changes to show (see
+    // `useAutoCloseWhenEmpty`), and treat a restored item differently from
+    // one the user just opened.
+    if (lib_items_changedFileItem.matches(uri)) {
+      return Object.assign(new lib_items_changedFileItem(uri), {
+        wasRestored: true
+      });
+    }
+    if (lib_items_commitPreviewItem.matches(uri)) {
+      return Object.assign(new lib_items_commitPreviewItem(uri), {
+        wasRestored: true
+      });
+    }
     if (lib_items_commitDetailItem.matches(uri)) return new lib_items_commitDetailItem(uri);
     if (lib_items_issueishDetailItem.default.matches(uri)) return new lib_items_issueishDetailItem.default(uri, selectedTab);
     if (lib_items_reviewsItem.matches(uri)) return new lib_items_reviewsItem(uri);

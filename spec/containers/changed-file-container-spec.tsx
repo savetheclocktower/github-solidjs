@@ -7,6 +7,7 @@ import ChangedFileContainer from '../../lib/containers/changed-file-container';
 import MultiFilePatch from '../../lib/models/patch/multi-file-patch';
 import { DEFERRED, EXPANDED } from '../../lib/models/patch/patch';
 import Repository from '../../lib/models/repository';
+import { configKey } from '../../lib/package-config';
 
 import { assert, buildRepository, cloneRepository, sizeDiffViews, waitForCondition } from '../helpers';
 import { renderWithPulsar } from '../render';
@@ -128,5 +129,61 @@ describe('ChangedFileContainer', () => {
     // The container and the views below it all subscribe; none should leak.
     unmount();
     assert.strictEqual(listeners(), 0);
+  });
+
+  describe('closing itself when empty', () => {
+    let autoClose: jasmine.Spy;
+    let wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    let discardA = () => repository.discardWorkDirChangesForPaths(['a.txt']);
+
+    beforeEach(() => {
+      atom.config.set(configKey('closeEmptyChangeItems'), true);
+      autoClose = jasmine.createSpy('autoClose');
+    });
+
+    it('closes once the diff becomes empty', async () => {
+      let view = build({ autoClose, autoCloseDelay: 50 });
+      await waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+
+      await discardA();
+      await waitForCondition(() => autoClose.wasCalled, 'the item to close');
+    });
+
+    it('stays open when the diff refills before the delay is up', async () => {
+      let view = build({ autoClose, autoCloseDelay: 500 });
+      await waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+
+      await discardA();
+      await waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'an empty patch');
+      await fs.writeFile(path.join(workdirPath, 'a.txt'), 'changed again\n');
+      repository.refresh();
+      await waitForCondition(() => view.latest()?.anyPresent(), 'the refilled patch');
+
+      await wait(700);
+      assert.isFalse(autoClose.wasCalled);
+    });
+
+    it('stays open when the diff is empty from the start', async () => {
+      let view = build({ autoClose, autoCloseDelay: 50, relPath: 'c.txt' });
+      await waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'the first patch');
+      await wait(200);
+      assert.isFalse(autoClose.wasCalled);
+    });
+
+    it('closes a restored item whose diff is empty from the start', async () => {
+      build({ autoClose, autoCloseDelay: 50, relPath: 'c.txt', wasRestored: true });
+      await waitForCondition(() => autoClose.wasCalled, 'the item to close');
+    });
+
+    it('stays open when the setting is off', async () => {
+      atom.config.set(configKey('closeEmptyChangeItems'), false);
+      let view = build({ autoClose, autoCloseDelay: 50 });
+      await waitForCondition(() => view.latest()?.anyPresent(), 'the first patch');
+
+      await discardA();
+      await waitForCondition(() => view.latest() && !view.latest().anyPresent(), 'an empty patch');
+      await wait(200);
+      assert.isFalse(autoClose.wasCalled);
+    });
   });
 });

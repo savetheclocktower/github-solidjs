@@ -11,6 +11,7 @@ import Repository from '../models/repository';
 
 import ChangedFileController from '../controllers/changed-file-controller';
 
+import { useAutoCloseWhenEmpty } from '../hooks/use-auto-close-when-empty';
 import {
   useModelResource,
   useModelSubscription
@@ -25,6 +26,12 @@ export type ChangedFileContainerProps = ChangedFileItemViewProps & {
   largeDiffThreshold?: number;
   itemType: ItemType;
   destroy(): void;
+  /** Closes the item because it has nothing to show. */
+  autoClose?(): void;
+  /** Whether the item was restored from a previous session. */
+  wasRestored?: boolean;
+  /** Overrides `AUTO_CLOSE_DELAY` (for specs). */
+  autoCloseDelay?: number;
   refEditor?: RefCallback<TextEditor>;
   /** Called whenever a new version of the patch has loaded. */
   onDidLoadPatch?(multiFilePatch: MultiFilePatch): void;
@@ -85,6 +92,13 @@ export default function ChangedFileContainer(props: ChangedFileContainerProps) {
       }
     )
   );
+
+  useAutoCloseWhenEmpty({
+    patch: () => data()?.multiFilePatch,
+    wasRestored: () => !!props.wasRestored,
+    close: () => (props.autoClose ?? props.destroy)(),
+    delay: props.autoCloseDelay
+  });
 
   // Keep `renderStatusOverride` in sync with the patch we're rendering, so a
   // rebuilt patch keeps the user's expand/collapse choice. The cleanup runs

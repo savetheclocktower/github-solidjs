@@ -76,6 +76,7 @@ require('../views/file-patch-meta-view.js');
 require('../views/hunk-header-view.js');
 require('../../keystroke.js');
 require('../atom/tooltip.js');
+require('../hooks/use-auto-close-when-empty.js');
 require('../views/loading-view.js');
 
 /** The view for a {@link CommitPreviewItem}. */
@@ -91,6 +92,10 @@ function CommitPreviewItemView(props) {
       return local.item.workingDirectory;
     },
     destroy: () => local.item.destroy(),
+    autoClose: () => local.item.autoClose(),
+    get wasRestored() {
+      return local.item.wasRestored;
+    },
     refEditor: editor => local.item.didEmbedTextEditor(editor)
   }));
 }

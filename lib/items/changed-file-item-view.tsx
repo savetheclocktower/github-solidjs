@@ -46,6 +46,8 @@ export default function ChangedFileItemView(
       workingDirectory={local.item.workingDirectory}
       stagingStatus={local.item.stagingStatus}
       destroy={() => local.item.destroy()}
+      autoClose={() => local.item.autoClose()}
+      wasRestored={local.item.wasRestored}
       refEditor={(editor: TextEditor) => local.item.didEmbedTextEditor(editor)}
       onDidLoadPatch={(patch) => local.item.didLoadPatch(patch)}
     />

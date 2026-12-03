@@ -19,6 +19,7 @@ import Repository from '../models/repository';
 
 import CommitPreviewController from '../controllers/commit-preview-controller';
 
+import { useAutoCloseWhenEmpty } from '../hooks/use-auto-close-when-empty';
 import { useModelResource, useModelValue } from '../hooks/use-model-value';
 import type {
   CommitPreviewItemViewParams,
@@ -35,6 +36,12 @@ export type CommitPreviewContainerProps = CommitPreviewItemViewProps &
     itemType: ItemType;
 
     destroy(): unknown;
+    /** Closes the item because it has nothing to show. */
+    autoClose?(): unknown;
+    /** Whether the item was restored from a previous session. */
+    wasRestored?: boolean;
+    /** Overrides `AUTO_CLOSE_DELAY` (for specs). */
+    autoCloseDelay?: number;
     refEditor: RefCallback<TextEditor>;
     refInitialFocus?: Ref<HTMLElement>;
   };
@@ -101,6 +108,13 @@ export default function CommitPreviewContainer(
   );
 
   let currentMultiFilePatch = () => data()?.multiFilePatch;
+
+  useAutoCloseWhenEmpty({
+    patch: currentMultiFilePatch,
+    wasRestored: () => !!props.wasRestored,
+    close: () => (props.autoClose ?? props.destroy)(),
+    delay: props.autoCloseDelay
+  });
 
   // Remember each file patch's expand/collapse choice across rebuilds.
   // Re-subscribes whenever the patch is replaced; the cleanup also runs on
