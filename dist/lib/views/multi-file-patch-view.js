@@ -66,9 +66,12 @@ const executableText = {
 const EMPTY_RANGE_AT_START_OF_BUFFER = new atom$1.Range([0, 0], [0, 0]).freeze();
 function DecorationsForLayer(props) {
   const [local, others] = solid.splitProps(props, ['layer']);
+  // Decorate the layer even while it's empty: a layer decoration covers
+  // markers added later, as when a held-back or collapsed diff is loaded.
+  // (Checking `getMarkerCount()` here wouldn't re-run when markers arrive.)
   return solid.createComponent(solid.Show, {
     get when() {
-      return web.memo(() => local.layer.getMarkerCount() > 0)() ? local.layer : undefined;
+      return local.layer;
     },
     keyed: true,
     children: layer => solid.createComponent(lib_atom_markerLayer.MarkerLayer, {

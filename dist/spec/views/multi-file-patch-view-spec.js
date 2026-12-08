@@ -683,6 +683,28 @@ describe('MultiFilePatchView', () => {
       spec_helpers.assert.equal(expand.callCount, 1);
       await spec_helpers.waitForCondition(() => view.inBlocks('.github-FilePatchView-showDiffButton').length === 0);
     });
+    // A held-back diff has no added or deleted lines, so their marker layers
+    // start out empty; loading it fills them, and they need decorating then.
+    it('decorates added and deleted lines once the diff is loaded', async () => {
+      let multiFilePatch = spec_builder_patch.multiFilePatchBuilder().addFilePatch(fp => {
+        fp.setOldFile(f => f.path('large'));
+        fp.renderStatus(lib_models_patch_patch.DEFERRED);
+        fp.addHunk(h => h.oldRow(1).unchanged('0000').added('0001').deleted('0002').unchanged('0003'));
+      }).build().multiFilePatch;
+      let view = renderMFPV({
+        multiFilePatch
+      });
+      await view.ready();
+      let decoratedRows = cls => decoratedScreenRows(view.editor(), {
+        type: 'line',
+        class: cls
+      });
+      spec_helpers.assert.strictEqual(multiFilePatch.getAdditionLayer().getMarkerCount(), 0);
+      view.inBlocks('.github-FilePatchView-showDiffButton')[0].click();
+      spec_helpers.assert.isAbove(multiFilePatch.getAdditionLayer().getMarkerCount(), 0, 'addition markers after loading');
+      await spec_helpers.waitForCondition(() => decoratedRows('github-FilePatchView-line--added').length > 0, 'added lines decorated');
+      await spec_helpers.waitForCondition(() => decoratedRows('github-FilePatchView-line--deleted').length > 0, 'deleted lines decorated');
+    });
     it('shows an ordinary diff without a gate', async () => {
       let view = renderMFPV({
         multiFilePatch: gatedPatch(lib_models_patch_patch.EXPANDED)

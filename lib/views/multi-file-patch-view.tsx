@@ -83,11 +83,11 @@ interface DecorationsForLayerProps {
 
 function DecorationsForLayer(props: DecorationsForLayerProps) {
   const [local, others] = splitProps(props, ['layer']);
+  // Decorate the layer even while it's empty: a layer decoration covers
+  // markers added later, as when a held-back or collapsed diff is loaded.
+  // (Checking `getMarkerCount()` here wouldn't re-run when markers arrive.)
   return (
-    <Show
-      when={local.layer.getMarkerCount() > 0 ? local.layer : undefined}
-      keyed
-    >
+    <Show when={local.layer} keyed>
       {(layer) => (
         <MarkerLayer external={layer}>
           <MiscellaneousDecorations {...others} />
