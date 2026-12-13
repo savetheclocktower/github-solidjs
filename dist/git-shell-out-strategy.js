@@ -1,6 +1,7 @@
 'use strict';
 
 var remote = require('@electron/remote');
+var whatTheStatus = require('@pulsar-edit/what-the-status');
 var require$$0 = require('child_process');
 var dugite = require('dugite');
 var eventKit = require('./event-kit.js');
@@ -10,7 +11,6 @@ var path = require('path');
 var _commonjsHelpers = require('./_commonjsHelpers.js');
 var util = require('util');
 var whatTheDiff = require('what-the-diff');
-var whatTheStatus = require('what-the-status');
 var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_gitPromptServer = require('./lib/git-prompt-server.js');
 var lib_gitTempDir = require('./lib/git-temp-dir.js');
@@ -1242,7 +1242,10 @@ class GitShellOutStrategy {
         opts
       }) {
         const index = await indexReadPromise;
-        const oid = index.substr(7, 40);
+        // `ls-files -s` prints `<mode> <oid> <stage>\t<path>`. Don't slice
+        // by position: an OID is 40 characters in SHA-1 repos but 64 in
+        // SHA-256 repos.
+        const oid = index.split(' ')[1];
         return {
           opts,
           args: ['update-index', '--cacheinfo', `${newMode},${oid},${fileName}`]
@@ -1920,7 +1923,11 @@ class GitShellOutStrategy {
   async writeMergeConflictToIndex(filePath, commonBaseSha, oursSha, theirsSha) {
     const gitFilePath = lib_helpers.toGitPathSep(filePath);
     const fileMode = await this.getFileMode(filePath);
-    let indexInfo = `0 0000000000000000000000000000000000000000\t${gitFilePath}\n`;
+    // The null OID must match the repository's hash length (40 characters for
+    // SHA-1, 64 for SHA-256), so take it from whichever SHA we were given.
+    const sampleSha = commonBaseSha || oursSha || theirsSha;
+    const nullSha = '0'.repeat(sampleSha ? sampleSha.length : 40);
+    let indexInfo = `0 ${nullSha}\t${gitFilePath}\n`;
     if (commonBaseSha) {
       indexInfo += `${fileMode} ${commonBaseSha} 1\t${gitFilePath}\n`;
     }

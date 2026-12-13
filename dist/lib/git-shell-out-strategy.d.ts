@@ -165,7 +165,7 @@ export default class GitShellOutStrategy {
     /**
      * File Status and Diffs
      */
-    getStatusBundle(): Promise<import("what-the-status").ParseResult>;
+    getStatusBundle(): Promise<import("@pulsar-edit/what-the-status").ParseResult>;
     updateNativePathSepForEntries(entries: RawStatusEntry[]): void;
     diffFileStatus(options?: {
         staged?: boolean;

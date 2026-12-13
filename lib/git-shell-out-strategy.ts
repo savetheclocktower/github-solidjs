@@ -1,4 +1,5 @@
 import remote from '@electron/remote';
+import { parse as parseStatus } from '@pulsar-edit/what-the-status';
 import * as childProcess from 'child_process';
 import { ChildProcess } from 'child_process';
 import { GitProcess, IGitResult } from 'dugite';
@@ -9,7 +10,6 @@ import * as path from 'path';
 import treeKill from 'tree-kill';
 import * as util from 'util';
 import { Diff, parse as parseDiff } from 'what-the-diff';
-import { parse as parseStatus } from 'what-the-status';
 
 import AsyncQueue from './async-queue';
 import GitPromptServer, { type PromptCallback } from './git-prompt-server';
@@ -877,7 +877,10 @@ export default class GitShellOutStrategy {
         writeOperation: true,
         beforeRun: async function determineArgs({ opts }) {
           const index = await indexReadPromise;
-          const oid = index.substr(7, 40);
+          // `ls-files -s` prints `<mode> <oid> <stage>\t<path>`. Don't slice
+          // by position: an OID is 40 characters in SHA-1 repos but 64 in
+          // SHA-256 repos.
+          const oid = index.split(' ')[1];
           return {
             opts,
             args: [
@@ -1823,7 +1826,11 @@ export default class GitShellOutStrategy {
   ) {
     const gitFilePath = toGitPathSep(filePath);
     const fileMode = await this.getFileMode(filePath);
-    let indexInfo = `0 0000000000000000000000000000000000000000\t${gitFilePath}\n`;
+    // The null OID must match the repository's hash length (40 characters for
+    // SHA-1, 64 for SHA-256), so take it from whichever SHA we were given.
+    const sampleSha = commonBaseSha || oursSha || theirsSha;
+    const nullSha = '0'.repeat(sampleSha ? sampleSha.length : 40);
+    let indexInfo = `0 ${nullSha}\t${gitFilePath}\n`;
     if (commonBaseSha) {
       indexInfo += `${fileMode} ${commonBaseSha} 1\t${gitFilePath}\n`;
     }

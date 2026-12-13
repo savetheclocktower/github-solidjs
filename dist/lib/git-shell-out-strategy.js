@@ -3,6 +3,7 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 require('@electron/remote');
+require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('../event-kit.js');
@@ -12,7 +13,6 @@ require('path');
 var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
 require('util');
 require('what-the-diff');
-require('what-the-status');
 require('./async-queue.js');
 require('./git-prompt-server.js');
 require('./git-temp-dir.js');

@@ -1,4 +1,4 @@
-declare module 'what-the-status' {
+declare module '@pulsar-edit/what-the-status' {
   export type StatusCode = 'A' | 'M' | 'D' | 'U' | 'T' | 'R' | 'C';
   export type StatusName =
     | 'added'

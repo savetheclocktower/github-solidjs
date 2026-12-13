@@ -2,6 +2,7 @@
 
 var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
 require('@electron/remote');
+require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('../../../event-kit.js');
@@ -15,7 +16,6 @@ require('assert');
 require('path');
 require('os');
 require('what-the-diff');
-require('what-the-status');
 require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
