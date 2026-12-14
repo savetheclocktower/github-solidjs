@@ -1,4 +1,4 @@
-import State from './state';
+import State, { GitMethodOptions } from './state';
 
 /**
  * Initial state to be used when it's uncertain whether or not a git repository
@@ -28,9 +28,9 @@ export default class Loading extends State {
     return true;
   }
 
-  async init() {
+  async init(options: GitMethodOptions['init'] = {}) {
     await this.getLoadPromise();
-    await this.repository.init();
+    await this.repository.init(options);
   }
 
   async clone(

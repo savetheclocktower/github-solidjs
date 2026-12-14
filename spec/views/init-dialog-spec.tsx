@@ -47,7 +47,37 @@ describe('InitDialog', () => {
     fireEvent.click(acceptButton());
 
     assert.isTrue(req.accept.wasCalled);
-    assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path']);
+    assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path', 'sha1']);
+  });
+
+  describe('the hash algorithm', () => {
+    let radio = (value: string) =>
+      document.querySelector<HTMLInputElement>(`.github-Init-objectFormat input[value="${value}"]`)!;
+
+    it('preselects the defaultObjectFormat parameter', () => {
+      renderWithPulsar(() => <InitDialog request={request({ dirPath: __dirname, defaultObjectFormat: 'sha256' })} />);
+
+      assert.isTrue(radio('sha256').checked);
+      assert.isFalse(radio('sha1').checked);
+    });
+
+    it('preselects SHA-1 when the parameter is missing or unrecognized', () => {
+      renderWithPulsar(() => <InitDialog request={request({ dirPath: __dirname, defaultObjectFormat: 'md5' })} />);
+
+      assert.isTrue(radio('sha1').checked);
+      assert.isFalse(radio('sha256').checked);
+    });
+
+    it('passes the chosen hash algorithm to accept', () => {
+      let req = request();
+      renderWithPulsar(() => <InitDialog request={req} />);
+      editor().setText('/some/path');
+
+      fireEvent.click(radio('sha256'));
+      fireEvent.click(acceptButton());
+
+      assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path', 'sha256']);
+    });
   });
 
   it('no-ops the accept callback with a blank chosen path', () => {

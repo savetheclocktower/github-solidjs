@@ -1,5 +1,6 @@
 import { PackageDelegate } from './github-package';
 import GitHubLoginModel from './models/github-login-model';
+import type { GitMethodOptions } from './models/repository-states/state';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
@@ -23,7 +24,7 @@ export interface AppApi {
         usePath?: string | null;
         lock?: boolean | null;
     }): Promise<void>;
-    initialize(projectPath: string, signal?: AbortSignal): Promise<void>;
+    initialize(projectPath: string, signal?: AbortSignal, options?: GitMethodOptions['init']): Promise<void>;
     clone(remoteUrl: string, projectPath: string, sourceRemoteName?: string, signal?: AbortSignal): Promise<void>;
 }
 interface AppProps {

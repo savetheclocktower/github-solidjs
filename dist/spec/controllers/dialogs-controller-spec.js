@@ -3,7 +3,7 @@
 var index = require('../../index5.js');
 var solid = require('../../solid.js');
 var lib_controllers_dialogsController = require('../../lib/controllers/dialogs-controller.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_models_githubLoginModel = require('../../lib/models/github-login-model.js');
 var lib_shared_keytarStrategy = require('../../lib/shared/keytar-strategy.js');
 var spec_helpers = require('../helpers.js');
@@ -63,16 +63,15 @@ require('../../lib/views/github-login-view.js');
 require('child_process');
 require('../../lib/views/offline-view.js');
 require('../../lib/queries/keys.js');
+require('../../lib/async-queue.js');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/commit.js');
@@ -87,9 +86,11 @@ require('../../lib/models/operation-states.js');
 require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
 require('../../lib/mutations/create-repository.js');
 require('../../lib/views/credential-dialog.js');
 require('../../lib/views/init-dialog.js');
+require('../../lib/object-format.js');
 require('../../lib/views/open-commit-dialog.js');
 require('../../lib/items/commit-detail-item.js');
 require('../../lib/views/open-issueish-dialog.js');
@@ -175,7 +176,7 @@ describe('DialogsController', () => {
     spec_helpers.assert.isFalse(accept.wasCalled);
     index.fireEvent.click(acceptButton());
     await spec_helpers.waitForCondition(() => !!progress(), 'in progress');
-    spec_helpers.assert.deepEqual(accept.mostRecentCall.args, ['/not/home']);
+    spec_helpers.assert.deepEqual(accept.mostRecentCall.args, ['/not/home', 'sha1']);
     completeWork('some-result');
     await spec_helpers.waitForCondition(() => !progress(), 'no longer in progress');
   });
@@ -212,7 +213,7 @@ describe('DialogsController', () => {
         dirPath: __dirname
       });
       request.onProgressingAccept(async () => {
-        throw new lib_compositeGitStrategy.GitError('fatal: no', {
+        throw new lib_models_repositoryStates_state.GitError('fatal: no', {
           stdErr: 'fatal: no',
           code: 128
         });
@@ -234,7 +235,7 @@ describe('DialogsController', () => {
       build(request);
       spec_helpers.assert.strictEqual(editors()[0].getText(), '/some/path');
       index.fireEvent.click(acceptButton());
-      spec_helpers.assert.deepEqual(accept.mostRecentCall.args, ['/some/path']);
+      spec_helpers.assert.deepEqual(accept.mostRecentCall.args, ['/some/path', 'sha1']);
       index.fireEvent.click(cancelButton());
       spec_helpers.assert.isTrue(cancel.wasCalled);
     });

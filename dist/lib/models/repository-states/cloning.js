@@ -1,7 +1,7 @@
 'use strict';
 
 var index = require('../../../index.js');
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
 require('../../../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -9,14 +9,14 @@ require('stream');
 require('util');
 require('assert');
 require('path');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('../../../event-kit.js');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -33,11 +33,6 @@ require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
-require('../../views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
-require('../../atom/octicon.js');
-require('../../../index2.js');
 require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
@@ -54,11 +49,16 @@ require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
 
 /**
  * Git is asynchronously cloning a repository into this working directory.
  */
-class Cloning extends lib_compositeGitStrategy.State {
+class Cloning extends lib_models_repositoryStates_state.State {
   constructor(repository, remoteUrl, sourceRemoteName, signal) {
     super(repository);
     this.remoteUrl = remoteUrl;
@@ -88,6 +88,6 @@ class Cloning extends lib_compositeGitStrategy.State {
     return this.git().clone(remoteUrl, options);
   }
 }
-lib_compositeGitStrategy.State.register(Cloning);
+lib_models_repositoryStates_state.State.register(Cloning);
 
 module.exports = Cloning;

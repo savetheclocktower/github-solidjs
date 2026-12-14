@@ -1,13 +1,15 @@
 'use strict';
 
 var http = require('http');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_packageConfig = require('../../lib/package-config.js');
 var spec_githubFakes = require('../github-fakes.js');
 var spec_helpers = require('../helpers.js');
 var spec_issueishFakes = require('../issueish-fakes.js');
 var spec_reviewFakes = require('../review-fakes.js');
 var spec_integration_helpers = require('./helpers.js');
+require('os');
+require('../../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -21,9 +23,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../helpers.js');
@@ -39,11 +39,6 @@ require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
-require('../../web.js');
-require('../../solid.js');
-require('../../lib/atom/octicon.js');
-require('../../index2.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/commit.js');
@@ -60,6 +55,11 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -204,7 +204,7 @@ describe('integration: check out a pull request', () => {
       initConfigDir: spec_integration_helpers.markNotFirstRun
     });
     await context.loginModel.setToken('https://api.github.com', 'good-token');
-    git = new lib_compositeGitStrategy.GitShellOutStrategy(context.projectDirs[0]);
+    git = new lib_models_repositoryStates_state.GitShellOutStrategy(context.projectDirs[0]);
     await git.exec(['remote', 'add', 'dotcom', 'https://github.com/owner/repo.git']);
     // Advertises one ref, `pr-head`, at a commit the fixture already has, so a
     // fetch needs no pack. Only the first advertisement succeeds.

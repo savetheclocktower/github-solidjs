@@ -10,6 +10,7 @@ var lib_atom_statusBar = require('../atom/status-bar.js');
 var lib_atomEnvironment = require('../atom-environment.js');
 var lib_models_conflicts_conflict = require('../models/conflicts/conflict.js');
 var lib_models_endpoint = require('../models/endpoint.js');
+var lib_objectFormat = require('../object-format.js');
 var lib_containers_commentDecorationsContainer = require('../containers/comment-decorations-container.js');
 var lib_helpers = require('../../helpers.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
@@ -57,9 +58,37 @@ require('../models/conflicts/parser/adapter.js');
 require('../models/conflicts/separator.js');
 require('../models/conflicts/side.js');
 require('../models/conflicts/source.js');
+require('os');
+require('../../composite-git-strategy.js');
+require('../async-queue.js');
+require('@electron/remote');
+require('@pulsar-edit/what-the-status');
+require('child_process');
+require('dugite');
+require('what-the-diff');
+require('../git-prompt-server.js');
+require('net');
+require('../git-temp-dir.js');
+require('../git-worker.js');
+require('../models/author.js');
+require('../models/patch/file.js');
+require('../models/branch-set.js');
+require('../models/branch.js');
+require('../models/commit.js');
+require('../models/patch/builder.js');
+require('../models/patch/file-patch.js');
+require('atom');
+require('../models/patch/patch.js');
+require('../models/patch/hunk.js');
+require('../models/patch/region.js');
+require('../models/patch/multi-file-patch.js');
+require('../models/patch/patch-buffer.js');
+require('../models/operation-states.js');
+require('../models/remote-set.js');
+require('../models/remote.js');
+require('../models/repository-states/cache/keys.js');
 require('../../index3.js');
 require('./comment-decorations-controller.js');
-require('atom');
 require('../atom/gutter.js');
 require('../atom/atom-text-editor.js');
 require('../models/pull-request-checkout.js');
@@ -70,7 +99,6 @@ require('../../marker.js');
 require('../models/comment-position.js');
 require('crypto');
 require('@pulsar-edit/whats-my-line');
-require('../models/patch/file.js');
 require('./comment-gutter-decoration-controller.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
@@ -84,15 +112,12 @@ require('../views/query-error-view.js');
 require('../views/error-view.js');
 require('../views/github-login-view.js');
 require('../shared/keytar-strategy.js');
-require('child_process');
-require('os');
 require('events');
 require('../atom/uri-pattern.js');
 require('url');
 require('../../package-json.js');
 require('../items/file-patch-pane-item.js');
 require('../atom/base-pane-item.js');
-require('../models/author.js');
 require('../views/offline-view.js');
 require('../atom/octicon.js');
 require('../mutations/remove-reaction.js');
@@ -105,34 +130,10 @@ require('../accumulators/review-summaries-accumulator.js');
 require('../../moment.js');
 require('../accumulators/review-threads-accumulator.js');
 require('../containers/pr-patch-container.js');
-require('what-the-diff');
-require('../models/patch/builder.js');
-require('../models/patch/file-patch.js');
-require('../models/patch/patch.js');
-require('../models/patch/hunk.js');
-require('../models/patch/region.js');
-require('../models/patch/multi-file-patch.js');
-require('../models/patch/patch-buffer.js');
 require('../models/patch/filter.js');
 require('../containers/changed-file-container.js');
 require('./changed-file-controller.js');
 require('./multi-file-patch-controller.js');
-require('../../git-shell-out-strategy.js');
-require('@electron/remote');
-require('@pulsar-edit/what-the-status');
-require('dugite');
-require('../async-queue.js');
-require('../git-prompt-server.js');
-require('net');
-require('../git-temp-dir.js');
-require('../git-worker.js');
-require('../models/branch-set.js');
-require('../models/branch.js');
-require('../models/commit.js');
-require('../models/operation-states.js');
-require('../models/remote-set.js');
-require('../models/remote.js');
-require('../models/repository-states/cache/keys.js');
 require('../views/multi-file-patch-view.js');
 require('../hooks/use-config.js');
 require('../views/file-patch-header-view.js');
@@ -365,13 +366,18 @@ function RootController(props) {
       // configuration.
       dirPath = config.get('core.projectHome') ?? '';
     }
+    // Preselect the hash algorithm a bare `git init` would use.
+    const defaultObjectFormat = await lib_objectFormat.getDefaultObjectFormat();
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.init({
-      dirPath: dirPath
+      dirPath: dirPath,
+      defaultObjectFormat
     });
     // Resolves with the path that was initialized, or null if cancelled.
     return new Promise(resolve => {
-      dialogRequest.onProgressingAccept(async chosenPath => {
-        await props.initialize(chosenPath, dialogRequest.signal);
+      dialogRequest.onProgressingAccept(async (chosenPath, objectFormat) => {
+        await props.initialize(chosenPath, dialogRequest.signal, {
+          objectFormat
+        });
         closeDialog();
         resolve(chosenPath);
       });

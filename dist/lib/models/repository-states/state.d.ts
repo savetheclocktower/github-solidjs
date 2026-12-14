@@ -11,6 +11,7 @@ import PatchBuffer from '../patch/patch-buffer';
 import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
+import type { ObjectFormat } from '../../object-format';
 import { AbstractCacheKey, CacheKey } from './cache/keys';
 export interface GitGetFilePatchForPathOptions<TPayload extends unknown = unknown> {
     staged?: boolean;
@@ -20,6 +21,10 @@ export interface GitGetFilePatchForPathOptions<TPayload extends unknown = unknow
     after?: (patch: MultiFilePatch, payload: TPayload) => unknown;
 }
 export interface GitMethodOptions {
+    init: {
+        /** Omit to let git choose, as a bare `git init` would. */
+        objectFormat?: ObjectFormat;
+    };
     commit: {
         verbatim?: boolean;
         coAuthors?: AbstractAuthor[];
@@ -177,7 +182,7 @@ export default class State implements AbstractState {
     showStatusBarTiles(): boolean;
     hasDirectory(): boolean;
     isPublishable(): boolean;
-    init(): Promise<void>;
+    init(_options?: GitMethodOptions['init']): Promise<void>;
     clone(_remoteUrl?: string, _remoteName?: string, _signal?: AbortSignal): Promise<void>;
     /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
     trustRepository(): Promise<void>;
@@ -270,7 +275,7 @@ export default class State implements AbstractState {
     directResolveDotGitDir(): any;
     directGetConfig(_key: string, _options?: GitMethodOptions['getConfig']): Promise<any>;
     directGetBlobContents(_historySha: string): Promise<any>;
-    directInit(_workdir: string): Promise<void>;
+    directInit(_workdir: string, _options?: GitMethodOptions['init']): Promise<void>;
     directClone(_remoteUrl: string, _options?: {
         noLocal?: boolean;
         bare?: boolean;
@@ -278,7 +283,7 @@ export default class State implements AbstractState {
         sourceRemoteName?: string;
     }): Promise<any>;
     resolveDotGitDir(): any;
-    doInit(workdir: string): Promise<void>;
+    doInit(workdir: string, options?: GitMethodOptions['init']): Promise<void>;
     doClone(remoteUrl: string, options: GitMethodOptions['doClone']): Promise<any>;
     loadHistoryPayload(): Promise<any>;
     toString(): string;

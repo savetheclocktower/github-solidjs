@@ -1,6 +1,8 @@
 'use strict';
 
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -14,9 +16,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -33,11 +33,6 @@ require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
-require('../../views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
-require('../../atom/octicon.js');
-require('../../../index2.js');
 require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
@@ -54,12 +49,17 @@ require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
 
 /**
  * The package is being cleaned up or the context is being disposed some other
  * way.
  */
-class Destroyed extends lib_compositeGitStrategy.State {
+class Destroyed extends lib_models_repositoryStates_state.State {
   async start() {
     this.didDestroy();
     this.repository.git.destroy && this.repository.git.destroy();
@@ -75,6 +75,6 @@ class Destroyed extends lib_compositeGitStrategy.State {
     // No-op to destroy twice
   }
 }
-lib_compositeGitStrategy.State.register(Destroyed);
+lib_models_repositoryStates_state.State.register(Destroyed);
 
 module.exports = Destroyed;

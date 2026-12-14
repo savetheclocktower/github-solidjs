@@ -3,10 +3,12 @@
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_helpers = require('../../helpers.js');
 var lib_items_changedFileItem = require('../items/changed-file-item.js');
 var lib_views_multiFilePatchView = require('../views/multi-file-patch-view.js');
+require('os');
+require('../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -19,9 +21,7 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('os');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('atom');
@@ -36,10 +36,6 @@ require('../models/author.js');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('../models/patch/file.js');
-require('../views/git-timings-view.js');
-require('../../web.js');
-require('../atom/octicon.js');
-require('../../index2.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -56,6 +52,10 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../atom/octicon.js');
+require('../../index2.js');
 require('../atom/atom-text-editor.js');
 require('../atom/commands.js');
 require('../atom/decoration.js');
@@ -244,7 +244,7 @@ function MultiFilePatchController(props) {
     if (!callback) {
       throw new Error(`Unknown staging status: ${props.stagingStatus}`);
     }
-    return lib_compositeGitStrategy.isStagingStatusCallback(callback) ? callback() : callback;
+    return lib_models_repositoryStates_state.isStagingStatusCallback(callback) ? callback() : callback;
   };
   const stagingOperation = fn => {
     if (stagingOperationInProgress) return null;

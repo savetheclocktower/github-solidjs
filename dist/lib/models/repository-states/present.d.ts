@@ -43,7 +43,7 @@ export default class Present extends State {
     updateCommitMessageAfterFileSystemChange(events: FilesystemChangeEvent): Promise<void>;
     observeFilesystemChange(events: FilesystemChangeEvent): void;
     refresh(): void;
-    init(): Promise<void>;
+    init(options?: GitMethodOptions['init']): Promise<void>;
     clone(): Promise<void>;
     stageFiles(paths: string[]): Promise<string>;
     unstageFiles(paths: string[]): Promise<string>;

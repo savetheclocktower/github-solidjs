@@ -1,16 +1,23 @@
 import { TextBuffer } from 'atom';
-import { GitError } from '../git-shell-out-strategy';
+import { createSignal, For } from 'solid-js';
 
+import { GitError } from '../git-shell-out-strategy';
 import { useModelValue } from '../hooks/use-model-value';
+import { isObjectFormat, ObjectFormat } from '../object-format';
 import TabGroup from '../tab-group';
 
 import DialogView from './dialog-view';
-import { TabbableTextEditor } from './tabbable';
+import { TabbableInput, TabbableTextEditor } from './tabbable';
+
+const OBJECT_FORMAT_LABELS: [ObjectFormat, string][] = [
+  ['sha1', 'SHA-1'],
+  ['sha256', 'SHA-256']
+];
 
 interface InitDialogProps {
   request: {
     getParams(): Record<string, string>;
-    accept(value: unknown): unknown;
+    accept(path: string, objectFormat: ObjectFormat): unknown;
     cancel(): unknown;
   };
   inProgress?: boolean;
@@ -24,6 +31,16 @@ export default function InitDialog(props: InitDialogProps) {
     text: props.request.getParams().dirPath
   });
 
+  // Preselect the hash algorithm a bare `git init` would use.
+  const defaultObjectFormat = props.request.getParams().defaultObjectFormat;
+  const [objectFormat, setObjectFormat] = createSignal<ObjectFormat>(
+    isObjectFormat(defaultObjectFormat) ? defaultObjectFormat : 'sha1'
+  );
+  const didChangeObjectFormat = (event: Event) => {
+    const value = (event.target as HTMLInputElement | null)?.value;
+    if (isObjectFormat(value)) setObjectFormat(value);
+  };
+
   const destinationValue = useModelValue(
     () => destinationPathBuffer,
     (buffer) => buffer.getText(),
@@ -34,7 +51,7 @@ export default function InitDialog(props: InitDialogProps) {
     if (destinationValue().length === 0) {
       return Promise.resolve();
     }
-    return props.request.accept(destinationValue());
+    return props.request.accept(destinationValue(), objectFormat());
   };
 
   let acceptEnabled = () => destinationValue().trim().length > 0;
@@ -62,6 +79,26 @@ export default function InitDialog(props: InitDialogProps) {
           buffer={destinationPathBuffer}
         />
       </label>
+      <div class="github-Init-objectFormat block">
+        <span class="github-Init-objectFormatHeading">Hash algorithm:</span>
+        <For each={OBJECT_FORMAT_LABELS}>
+          {([value, label]) => (
+            <label class="github-Init-objectFormatOption input-label">
+              <TabbableInput
+                tabGroup={tabGroup}
+                class="input-radio"
+                type="radio"
+                name="objectFormat"
+                value={value}
+                checked={objectFormat() === value}
+                disabled={props.inProgress}
+                onChange={didChangeObjectFormat}
+              />
+              {label}
+            </label>
+          )}
+        </For>
+      </div>
     </DialogView>
   );
 }

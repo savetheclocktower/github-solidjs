@@ -1,6 +1,8 @@
 'use strict';
 
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -14,9 +16,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -33,11 +33,6 @@ require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
-require('../../views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
-require('../../atom/octicon.js');
-require('../../../index2.js');
 require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
@@ -54,12 +49,17 @@ require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
 
 /**
  * Initial state to be used when we anticipate that the workspace will contain a single project once bootstrapping
  * has completed. Presents in the UI like the Loading state.
  */
-class LoadingGuess extends lib_compositeGitStrategy.State {
+class LoadingGuess extends lib_models_repositoryStates_state.State {
   isLoadingGuess() {
     return true;
   }
@@ -76,6 +76,6 @@ class LoadingGuess extends lib_compositeGitStrategy.State {
     return false;
   }
 }
-lib_compositeGitStrategy.State.register(LoadingGuess);
+lib_models_repositoryStates_state.State.register(LoadingGuess);
 
 module.exports = LoadingGuess;

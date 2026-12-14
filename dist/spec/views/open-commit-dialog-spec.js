@@ -1,13 +1,15 @@
 'use strict';
 
 var index = require('../../index5.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_views_openCommitDialog = require('../../lib/views/open-commit-dialog.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
 var solid = require('../../solid.js');
 require('../../_commonjsHelpers.js');
 require('../../web.js');
+require('os');
+require('../../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -20,9 +22,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../helpers.js');
@@ -39,9 +39,6 @@ require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
-require('../../lib/atom/octicon.js');
-require('../../index2.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/commit.js');
@@ -58,6 +55,9 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
 require('../../lib/hooks/use-model-value.js');
 require('../../lib/items/commit-detail-item.js');
 require('../../lib/tab-group.js');
@@ -153,7 +153,7 @@ describe('OpenCommitDialog', () => {
     await spec_helpers.waitForCondition(() => refField().contains(document.activeElement), 'the ref field to have focus', 2000);
   });
   it('shows the error from a failed attempt', () => {
-    let error = new lib_compositeGitStrategy.GitError('git cat-file failed', {});
+    let error = new lib_models_repositoryStates_state.GitError('git cat-file failed', {});
     error.userMessage = 'There is no commit associated with that reference.';
     spec_render.renderWithPulsar(() => solid.createComponent(lib_views_openCommitDialog.default, {
       request: request,

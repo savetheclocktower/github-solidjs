@@ -1,4 +1,4 @@
-import State from './state';
+import State, { GitMethodOptions } from './state';
 
 /**
  * The working directory exists, but contains no git repository yet.
@@ -8,8 +8,8 @@ export default class Empty extends State {
     return true;
   }
 
-  init() {
-    return this.transitionTo('Initializing');
+  init(options: GitMethodOptions['init'] = {}) {
+    return this.transitionTo('Initializing', options);
   }
 
   clone(remoteUrl: string, sourceRemoteName: string, signal?: AbortSignal) {

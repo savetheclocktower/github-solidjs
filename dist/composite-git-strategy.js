@@ -1,31 +1,31 @@
 'use strict';
 
+var os = require('os');
+var lib_asyncQueue = require('./lib/async-queue.js');
 var remote = require('@electron/remote');
 var whatTheStatus = require('@pulsar-edit/what-the-status');
 var require$$0 = require('child_process');
 var dugite = require('dugite');
 var eventKit = require('./event-kit.js');
 var index = require('./index.js');
-var os = require('os');
 var path = require('path');
 var _commonjsHelpers = require('./_commonjsHelpers.js');
 var util = require('util');
 var whatTheDiff = require('what-the-diff');
-var lib_asyncQueue = require('./lib/async-queue.js');
 var lib_gitPromptServer = require('./lib/git-prompt-server.js');
 var lib_gitTempDir = require('./lib/git-temp-dir.js');
 var lib_gitWorker = require('./lib/git-worker.js');
 var lib_helpers = require('./helpers.js');
 var lib_models_author = require('./lib/models/author.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
-var lib_packageConfig = require('./lib/package-config.js');
-var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
 var lib_models_branchSet = require('./lib/models/branch-set.js');
 var lib_models_commit = require('./lib/models/commit.js');
 var lib_models_operationStates = require('./lib/models/operation-states.js');
 var lib_models_patch_multiFilePatch = require('./lib/models/patch/multi-file-patch.js');
 var lib_models_remoteSet = require('./lib/models/remote-set.js');
 var lib_models_repositoryStates_cache_keys = require('./lib/models/repository-states/cache/keys.js');
+var lib_packageConfig = require('./lib/package-config.js');
+var lib_views_gitTimingsView = require('./lib/views/git-timings-view.js');
 
 function _interopNamespaceDefault(e) {
     var n = Object.create(null);
@@ -44,8 +44,8 @@ function _interopNamespaceDefault(e) {
     return Object.freeze(n);
 }
 
-var require$$0__namespace = /*#__PURE__*/_interopNamespaceDefault(require$$0);
 var os__namespace = /*#__PURE__*/_interopNamespaceDefault(os);
+var require$$0__namespace = /*#__PURE__*/_interopNamespaceDefault(require$$0);
 var path__namespace = /*#__PURE__*/_interopNamespaceDefault(path);
 var util__namespace = /*#__PURE__*/_interopNamespaceDefault(util);
 
@@ -178,32 +178,6 @@ function requireTreeKill () {
 var treeKillExports = requireTreeKill();
 var treeKill = /*@__PURE__*/_commonjsHelpers.getDefaultExportFromCjs(treeKillExports);
 
-/**
- * In theory, this lets us define a number of strategies for obtaining git
- * metadata.
- *
- * In practice, we have one strategy: shelling out via `dugite`.
- */
-function withStrategies(strategies) {
-  return function createForStrategies(workingDir, options = {}) {
-    const parallelism = options.parallelism || Math.max(3, os__namespace.cpus().length);
-    const strategyOptions = {
-      ...options,
-      queue: new lib_asyncQueue({
-        parallelism
-      })
-    };
-    const strategyInstances = strategies.map(Strategy => new Strategy(workingDir, strategyOptions));
-    return lib_helpers.firstImplementer(...strategyInstances);
-  };
-}
-const CompositeGitStrategy = {
-  create(workingDir, options = {}) {
-    let composite = withStrategies([GitShellOutStrategy]);
-    return composite(workingDir, options);
-  }
-};
-
 class AbstractState {}
 const STATUS_MAP = {
   A: 'added',
@@ -302,7 +276,7 @@ class State {
   // =================
   //
   // These generally default to rejecting a `Promise` with an error.
-  async init() {
+  async init(_options = {}) {
     return unsupportedOperationPromise(this, 'init');
   }
   async clone(_remoteUrl, _remoteName, _signal) {
@@ -634,7 +608,7 @@ class State {
   async directGetBlobContents(_historySha) {
     throw new Error('Not a valid object name');
   }
-  directInit(_workdir) {
+  directInit(_workdir, _options = {}) {
     return Promise.resolve();
   }
   async directClone(_remoteUrl, _options) {
@@ -646,8 +620,8 @@ class State {
   resolveDotGitDir() {
     return this.current()?.directResolveDotGitDir();
   }
-  doInit(workdir) {
-    return this.current()?.directInit(workdir);
+  doInit(workdir, options = {}) {
+    return this.current()?.directInit(workdir, options);
   }
   doClone(remoteUrl, options) {
     return this.current()?.directClone(remoteUrl, options);
@@ -1189,8 +1163,14 @@ class GitShellOutStrategy {
       throw e;
     }
   }
-  init() {
-    return this.exec(['init', this.workingDir]);
+  /**
+   * Creates a repository in the working directory. Without `objectFormat`,
+   * git chooses the hash algorithm as it would for a bare `git init`.
+   */
+  init({
+    objectFormat
+  } = {}) {
+    return this.exec(['init', ...(objectFormat ? [`--object-format=${objectFormat}`] : []), this.workingDir]);
   }
   /**
    * Staging/Unstaging files and patches and committing
@@ -1968,6 +1948,32 @@ GitShellOutStrategy.defaultExecArgs = {
   useGpgWrapper: false,
   useGpgAtomPrompt: false,
   writeOperation: false
+};
+
+/**
+ * In theory, this lets us define a number of strategies for obtaining git
+ * metadata.
+ *
+ * In practice, we have one strategy: shelling out via `dugite`.
+ */
+function withStrategies(strategies) {
+  return function createForStrategies(workingDir, options = {}) {
+    const parallelism = options.parallelism || Math.max(3, os__namespace.cpus().length);
+    const strategyOptions = {
+      ...options,
+      queue: new lib_asyncQueue({
+        parallelism
+      })
+    };
+    const strategyInstances = strategies.map(Strategy => new Strategy(workingDir, strategyOptions));
+    return lib_helpers.firstImplementer(...strategyInstances);
+  };
+}
+const CompositeGitStrategy = {
+  create(workingDir, options = {}) {
+    let composite = withStrategies([GitShellOutStrategy]);
+    return composite(workingDir, options);
+  }
 };
 
 exports.AbstractState = AbstractState;

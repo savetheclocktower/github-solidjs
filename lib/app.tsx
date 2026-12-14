@@ -15,6 +15,7 @@ import { PackageDelegate } from './github-package';
 import { fileExists } from './helpers';
 import GitHubLoginModel from './models/github-login-model';
 import Repository from './models/repository';
+import type { GitMethodOptions } from './models/repository-states/state';
 import StyleCalculator from './models/style-calculator';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
@@ -64,7 +65,11 @@ export interface AppApi {
     usePath?: string | null;
     lock?: boolean | null;
   }): Promise<void>;
-  initialize(projectPath: string, signal?: AbortSignal): Promise<void>;
+  initialize(
+    projectPath: string,
+    signal?: AbortSignal,
+    options?: GitMethodOptions['init']
+  ): Promise<void>;
   clone(
     remoteUrl: string,
     projectPath: string,
@@ -697,7 +702,11 @@ export default function App(props: AppProps) {
    *
    * Also adds the path to the current project.
    */
-  const initialize = async (projectPath: string, signal?: AbortSignal) => {
+  const initialize = async (
+    projectPath: string,
+    signal?: AbortSignal,
+    options: GitMethodOptions['init'] = {}
+  ) => {
     await fs.ensureDir(projectPath);
     signal?.throwIfAborted();
 
@@ -705,7 +714,7 @@ export default function App(props: AppProps) {
     // proceed than to abort in the middle. Don't check `aborted` after this
     // point.
     let repository = contextPool.add(projectPath).getRepository();
-    await repository.init();
+    await repository.init(options);
     workdirCache.invalidate();
 
     if (!project.contains(projectPath)) {

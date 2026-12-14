@@ -1,6 +1,7 @@
 import GithubLoginModel from '../models/github-login-model';
 import { CredentialAnswer, CredentialQuery } from '../git-prompt-server';
 import { EMPTY_FUNCTION } from '../helpers';
+import type { ObjectFormat } from '../object-format';
 import { PartialBy } from '../utils/types';
 type DialogRequestIdentifier = 'null' | 'init' | 'clone' | 'credential' | 'issueish' | 'commit' | 'create' | 'publish';
 export interface AbstractDialogRequest {
@@ -55,9 +56,11 @@ export declare const DialogRequests: {
         cancel: typeof EMPTY_FUNCTION;
         signal: AbortSignal;
     };
-    init({ dirPath }: {
+    init({ dirPath, defaultObjectFormat }: {
         dirPath: string;
-    }): DialogRequest<[string]>;
+        /** The hash algorithm to preselect. */
+        defaultObjectFormat?: ObjectFormat;
+    }): DialogRequest<[string, ObjectFormat]>;
     clone(opts: Record<string, unknown>): DialogRequest<[string, string]>;
     credential(opts: PartialBy<CredentialQuery, "includeUsername" | "includeRemember" | "prompt">): DialogRequest<[CredentialAnswer]>;
     issueish(): DialogRequest<[string]>;

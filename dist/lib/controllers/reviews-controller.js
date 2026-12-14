@@ -85,16 +85,15 @@ require('../views/time-ago.js');
 require('../../moment.js');
 require('../models/enableable-operation.js');
 require('../models/pull-request-checkout.js');
-require('../../git-shell-out-strategy.js');
+require('../../composite-git-strategy.js');
+require('../async-queue.js');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
-require('../views/git-timings-view.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -110,6 +109,7 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
 
 function _interopNamespaceDefault(e) {
   var n = Object.create(null);

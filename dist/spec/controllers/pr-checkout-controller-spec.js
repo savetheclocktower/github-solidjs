@@ -2,7 +2,7 @@
 
 var index = require('../../index3.js');
 var lib_controllers_prCheckoutController = require('../../lib/controllers/pr-checkout-controller.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_models_branch = require('../../lib/models/branch.js');
 var lib_models_branchSet = require('../../lib/models/branch-set.js');
 var lib_models_remote = require('../../lib/models/remote.js');
@@ -15,6 +15,8 @@ require('../../lib/models/enableable-operation.js');
 require('../../lib/models/pull-request-checkout.js');
 require('../../lib/graphql/index.js');
 require('../../graphql.web.js');
+require('os');
+require('../../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -28,9 +30,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../helpers.js');
@@ -47,9 +47,6 @@ require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
-require('../../lib/atom/octicon.js');
-require('../../index2.js');
 require('../../lib/models/commit.js');
 require('../../lib/models/patch/builder.js');
 require('../../console.js');
@@ -62,6 +59,9 @@ require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/operation-states.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -310,7 +310,7 @@ describe('PullRequestCheckoutController', () => {
     }]);
   });
   it('squelches git errors', async () => {
-    let addRemote = spyOn(localRepository, 'addRemote').andReturn(Promise.reject(new lib_compositeGitStrategy.GitError('handled by the pipeline', {})));
+    let addRemote = spyOn(localRepository, 'addRemote').andReturn(Promise.reject(new lib_models_repositoryStates_state.GitError('handled by the pipeline', {})));
     let {
       op
     } = build({

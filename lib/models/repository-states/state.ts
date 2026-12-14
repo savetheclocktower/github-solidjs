@@ -15,6 +15,7 @@ import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
 
+import type { ObjectFormat } from '../../object-format';
 import { AbstractCacheKey, CacheKey, Keys } from './cache/keys';
 
 export interface GitGetFilePatchForPathOptions<
@@ -28,6 +29,10 @@ export interface GitGetFilePatchForPathOptions<
 }
 
 export interface GitMethodOptions {
+  init: {
+    /** Omit to let git choose, as a bare `git init` would. */
+    objectFormat?: ObjectFormat;
+  };
   commit: {
     verbatim?: boolean;
     coAuthors?: AbstractAuthor[];
@@ -304,7 +309,7 @@ export default class State implements AbstractState {
   //
   // These generally default to rejecting a `Promise` with an error.
 
-  async init() {
+  async init(_options: GitMethodOptions['init'] = {}) {
     return unsupportedOperationPromise<void>(this, 'init');
   }
 
@@ -809,7 +814,7 @@ export default class State implements AbstractState {
     throw new Error('Not a valid object name');
   }
 
-  directInit(_workdir: string) {
+  directInit(_workdir: string, _options: GitMethodOptions['init'] = {}) {
     return Promise.resolve();
   }
 
@@ -833,8 +838,8 @@ export default class State implements AbstractState {
     return this.current()?.directResolveDotGitDir();
   }
 
-  doInit(workdir: string) {
-    return this.current()?.directInit(workdir);
+  doInit(workdir: string, options: GitMethodOptions['init'] = {}) {
+    return this.current()?.directInit(workdir, options);
   }
 
   doClone(remoteUrl: string, options: GitMethodOptions['doClone']) {

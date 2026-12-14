@@ -2,21 +2,21 @@
 
 var index = require('../../index.js');
 var path = require('path');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
+require('os');
+require('../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('../../event-kit.js');
-require('os');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../../helpers.js');
@@ -33,11 +33,6 @@ require('../models/author.js');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('../models/patch/file.js');
-require('../views/git-timings-view.js');
-require('../../web.js');
-require('../../solid.js');
-require('../atom/octicon.js');
-require('../../index2.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -54,6 +49,11 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('../atom/octicon.js');
+require('../../index2.js');
 
 function _interopNamespaceDefault(e) {
     var n = Object.create(null);
@@ -161,7 +161,7 @@ function createDiscardActions(deps) {
       if (results.length === 0) return;
       await proceedOrPromptBasedOnResults(results, partialDiscardFilePath);
     } catch (e) {
-      if (!lib_compositeGitStrategy.GitError.is(e)) {
+      if (!lib_models_repositoryStates_state.GitError.is(e)) {
         console.error(e);
         return;
       }

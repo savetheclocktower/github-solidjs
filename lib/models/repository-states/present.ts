@@ -268,8 +268,8 @@ export default class Present extends State {
     this.didUpdate();
   }
 
-  init() {
-    return super.init().catch((e) => {
+  init(options: GitMethodOptions['init'] = {}) {
+    return super.init(options).catch((e) => {
       e.stdErr = 'This directory already contains a git repository';
       return Promise.reject(e);
     });

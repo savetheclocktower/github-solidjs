@@ -189,11 +189,29 @@ describe('RootController', () => {
       await waitForCondition(() => requests.count() > 0);
       await waitForCondition(() => dialog() !== null, 'the dialog');
 
-      await requests.latest().accept(path.join('/home/me/src'));
+      await requests.latest().accept(path.join('/home/me/src'), 'sha256');
 
       assert.isTrue(initialize.wasCalled);
       assert.strictEqual(initialize.mostRecentCall.args[0], path.join('/home/me/src'));
+      assert.deepEqual(initialize.mostRecentCall.args[2], { objectFormat: 'sha256' });
       await closed();
+    });
+
+    it("preselects git's default hash algorithm", async () => {
+      let saved = process.env.GIT_DEFAULT_HASH;
+      process.env.GIT_DEFAULT_HASH = 'sha256';
+      try {
+        let requests = recordRequests('init');
+        render();
+
+        dispatch(commandName('initialize'));
+
+        await waitForCondition(() => requests.count() > 0);
+        assert.strictEqual(requests.latest().getParams().defaultObjectFormat, 'sha256');
+      } finally {
+        if (saved === undefined) delete process.env.GIT_DEFAULT_HASH;
+        else process.env.GIT_DEFAULT_HASH = saved;
+      }
     });
 
     it('closes on cancel', async () => {

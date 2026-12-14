@@ -6,7 +6,7 @@ var http = require('http');
 var os = require('os');
 var lib_models_discardHistory = require('../discard-history.js');
 var dugite = require('dugite');
-var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../composite-git-strategy.js');
 var lib_gitWorker = require('../lib/git-worker.js');
 var lib_models_author = require('../lib/models/author.js');
 var spec_helpers = require('./helpers.js');
@@ -18,12 +18,12 @@ require('stream');
 require('util');
 require('assert');
 require('../lib/models/discard-history-stores.js');
+require('../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('../event-kit.js');
 require('what-the-diff');
-require('../lib/async-queue.js');
 require('../lib/git-prompt-server.js');
 require('net');
 require('atom');
@@ -37,11 +37,6 @@ require('../lib/items/file-patch-pane-item.js');
 require('../lib/atom/base-pane-item.js');
 require('../lib/git-temp-dir.js');
 require('../lib/models/patch/file.js');
-require('../lib/views/git-timings-view.js');
-require('../web.js');
-require('../solid.js');
-require('../lib/atom/octicon.js');
-require('../index2.js');
 require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
 require('../lib/models/commit.js');
@@ -58,6 +53,11 @@ require('../lib/models/remote-set.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
+require('../lib/views/git-timings-view.js');
+require('../web.js');
+require('../solid.js');
+require('../lib/atom/octicon.js');
+require('../index2.js');
 require('../lib/solid-setup.js');
 require('../dedent.js');
 require('../lib/get-repo-pipeline-manager.js');
@@ -87,9 +87,9 @@ require('electron');
  *  For now, in order to minimize duplication, I'll limit test coverage here to methods that produce
  *  output that we rely on, to serve as documentation
  */
-[[lib_compositeGitStrategy.GitShellOutStrategy]].forEach(function (strategies) {
+[[lib_models_repositoryStates_state.GitShellOutStrategy]].forEach(function (strategies) {
   const createTestStrategy = (...args) => {
-    return lib_compositeGitStrategy.CompositeGitStrategy.create(...args);
+    return lib_models_repositoryStates_state.CompositeGitStrategy.create(...args);
   };
   describe(`Git commands for CompositeGitStrategy made of [${strategies.map(s => s.name).join(', ')}]`, () => {
     // Identity variables in the environment Pulsar was launched from would
@@ -168,6 +168,26 @@ require('electron');
       await spec_helpers.assert.isRejected(git.exec(['commit', '--allow-empty', '-m', 'commit yo']), /ALLOWCOMMIT/);
       process.env.ALLOWCOMMIT = 'true';
       await git.exec(['commit', '--allow-empty', '-m', 'commit for real']);
+    });
+    describe('init', () => {
+      it('creates a repository with the requested hash algorithm', async () => {
+        const workingDirPath = await lib_helpers.getTempDir();
+        const git = createTestStrategy(workingDirPath);
+        await git.init({
+          objectFormat: 'sha256'
+        });
+        spec_helpers.assert.strictEqual(await git.exec(['rev-parse', '--show-object-format']), 'sha256\n');
+      });
+      it("passes no hash algorithm when none is requested, leaving it to git's default", async () => {
+        const workingDirPath = await lib_helpers.getTempDir();
+        const git = createTestStrategy(workingDirPath);
+        const execSpy = spyOn(git, 'exec').andCallThrough();
+        await git.init();
+        // `exec` may prepend `-c` settings, so check only the command itself.
+        const args = execSpy.calls[0].args[0];
+        spec_helpers.assert.deepEqual(args.slice(-2), ['init', workingDirPath]);
+        spec_helpers.assert.isFalse(args.some(arg => arg.startsWith('--object-format')));
+      });
     });
     describe('resolveDotGitDir', () => {
       it('returns the path to the .git dir for a working directory if it exists, and null otherwise', async () => {
@@ -261,7 +281,7 @@ require('electron');
         spyOn(git, 'exec').andCallFake(async () => ({
           length: 1024 * 1024 * 10 + 1
         }));
-        await spec_helpers.assert.isRejected(git.getStatusBundle(), lib_compositeGitStrategy.LargeRepoError);
+        await spec_helpers.assert.isRejected(git.getStatusBundle(), lib_models_repositoryStates_state.LargeRepoError);
       });
     });
     describe('getHeadCommit()', () => {

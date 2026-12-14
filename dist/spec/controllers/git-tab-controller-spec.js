@@ -9,7 +9,7 @@ var index$1 = require('../../index3.js');
 var lib_helpers = require('../../helpers.js');
 var lib_controllers_gitTabController = require('../../lib/controllers/git-tab-controller.js');
 var lib_focusableGroup = require('../../lib/focusable-group.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_items_changedFileItem = require('../../lib/items/changed-file-item.js');
 var lib_items_gitTabItem = require('../../lib/items/git-tab-item.js');
 var lib_items_gitTabItemContext = require('../../lib/items/git-tab-item-context.js');
@@ -77,16 +77,15 @@ require('../../lib/models/composite-list-selection.js');
 require('../../lib/models/list-selection.js');
 require('../../lib/views/file-patch-list-item-view.js');
 require('../../lib/views/merge-conflict-list-item-view.js');
+require('../../lib/async-queue.js');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/commit.js');
@@ -102,6 +101,7 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
 require('../../lib/containers/git-tab-container.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/repository-states/absent.js');
@@ -546,7 +546,7 @@ describe('GitTabController', () => {
       });
       spyOn(repository.git, 'commit').andCallFake(async () => {
         await Promise.resolve();
-        throw new lib_compositeGitStrategy.GitError('message', {
+        throw new lib_models_repositoryStates_state.GitError('message', {
           stdErr: 'message',
           code: 1
         });

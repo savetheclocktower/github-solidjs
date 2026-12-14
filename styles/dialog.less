@@ -293,3 +293,24 @@
     }
   }
 }
+
+.github-Init {
+  &-objectFormat {
+    display: flex;
+    align-items: center;
+    margin-top: @component-padding;
+
+    &Heading {
+      display: inline-block;
+      margin-right: (@component-padding*2);
+    }
+
+    &Option {
+      display: inline-flex;
+      align-items: center;
+      padding: (@component-padding/4);
+      margin-right: @component-padding;
+      .focus-within-ring();
+    }
+  }
+}

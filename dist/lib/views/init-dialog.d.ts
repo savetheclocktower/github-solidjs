@@ -1,8 +1,9 @@
 import { GitError } from '../git-shell-out-strategy';
+import { ObjectFormat } from '../object-format';
 interface InitDialogProps {
     request: {
         getParams(): Record<string, string>;
-        accept(value: unknown): unknown;
+        accept(path: string, objectFormat: ObjectFormat): unknown;
         cancel(): unknown;
     };
     inProgress?: boolean;

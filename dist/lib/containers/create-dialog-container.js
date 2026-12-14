@@ -4,7 +4,7 @@ var index = require('../../index3.js');
 var solid = require('../../solid.js');
 var lib_models_endpoint = require('../models/endpoint.js');
 var lib_controllers_createDialogController = require('../controllers/create-dialog-controller.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_graphql_index = require('../graphql/index.js');
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
 var lib_hooks_useModelValue = require('../hooks/use-model-value.js');
@@ -47,17 +47,16 @@ require('../atom/ui/select.js');
 require('../views/directory-select.js');
 require('@electron/remote');
 require('../views/remote-configuration-view.js');
+require('../async-queue.js');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('../models/patch/file.js');
-require('../views/git-timings-view.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -73,6 +72,7 @@ require('../models/operation-states.js');
 require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
 require('../../graphql.web.js');
 require('../views/query-error-view.js');
 require('../views/error-view.js');
@@ -163,7 +163,7 @@ function CreateDialogContainer(props) {
         get children() {
           return solid.createComponent(lib_controllers_createDialogController, solid.mergeProps({
             user: null,
-            error: new lib_compositeGitStrategy.GitError('You need to log in to GitHub first.', {}),
+            error: new lib_models_repositoryStates_state.GitError('You need to log in to GitHub first.', {}),
             isLoading: false
           }, props));
         }

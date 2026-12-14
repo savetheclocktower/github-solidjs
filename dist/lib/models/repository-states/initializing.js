@@ -1,6 +1,8 @@
 'use strict';
 
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -14,9 +16,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -33,11 +33,6 @@ require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
-require('../../views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
-require('../../atom/octicon.js');
-require('../../../index2.js');
 require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
@@ -54,23 +49,32 @@ require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
 
 /**
  * Git is asynchronously initializing a new repository in this working
  * directory.
  */
-class Initializing extends lib_compositeGitStrategy.State {
+class Initializing extends lib_models_repositoryStates_state.State {
+  constructor(repository, options = {}) {
+    super(repository);
+    this.options = options;
+  }
   async start() {
-    await this.doInit(this.workdir());
+    await this.doInit(this.workdir(), this.options);
     await this.transitionTo('Loading');
   }
   showGitTabLoading() {
     return true;
   }
-  async directInit(_workdir) {
-    await this.git().init();
+  async directInit(_workdir, options = {}) {
+    await this.git().init(options);
   }
 }
-lib_compositeGitStrategy.State.register(Initializing);
+lib_models_repositoryStates_state.State.register(Initializing);
 
 module.exports = Initializing;

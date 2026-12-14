@@ -3,13 +3,15 @@
 Object.defineProperty(exports, '__esModule', { value: true });
 
 require('path');
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
 require('../branch-set.js');
 require('../commit.js');
 require('../operation-states.js');
 require('../patch/multi-file-patch.js');
 require('../remote-set.js');
 require('./cache/keys.js');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -22,9 +24,7 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -59,7 +59,7 @@ require('../endpoint.js');
 
 
 
-exports.AbstractState = lib_compositeGitStrategy.AbstractState;
-exports.default = lib_compositeGitStrategy.State;
-exports.isStatusCode = lib_compositeGitStrategy.isStatusCode;
-exports.statusNameForStatusCode = lib_compositeGitStrategy.statusNameForStatusCode;
+exports.AbstractState = lib_models_repositoryStates_state.AbstractState;
+exports.default = lib_models_repositoryStates_state.State;
+exports.isStatusCode = lib_models_repositoryStates_state.isStatusCode;
+exports.statusNameForStatusCode = lib_models_repositoryStates_state.statusNameForStatusCode;

@@ -334,6 +334,16 @@ describe('Repository', () => {
       assert.equal(repo.getWorkingDirectoryPath(), soonToBeRepositoryPath);
     });
 
+    it('creates the repository with the requested hash algorithm', async () => {
+      const repo = new Repository(await fs.realpath(temp.mkdirSync()));
+      await repo.getLoadPromise();
+
+      await repo.init({ objectFormat: 'sha256' });
+
+      assert.isTrue(repo.isPresent());
+      assert.strictEqual(await repo.getConfig('extensions.objectFormat'), 'sha256');
+    });
+
     it('fails with an error when a repository is already present', async () => {
       const workdir = await cloneRepository();
       const repository = new Repository(workdir);

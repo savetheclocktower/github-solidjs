@@ -1,6 +1,8 @@
 'use strict';
 
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -14,9 +16,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../../helpers.js');
@@ -33,11 +33,6 @@ require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
-require('../../views/git-timings-view.js');
-require('../../../web.js');
-require('../../../solid.js');
-require('../../atom/octicon.js');
-require('../../../index2.js');
 require('../branch-set.js');
 require('../branch.js');
 require('../commit.js');
@@ -54,6 +49,11 @@ require('../remote-set.js');
 require('../remote.js');
 require('../endpoint.js');
 require('./cache/keys.js');
+require('../../views/git-timings-view.js');
+require('../../../web.js');
+require('../../../solid.js');
+require('../../atom/octicon.js');
+require('../../../index2.js');
 
 /**
  * The working directory holds a Git repository, but Git refuses to work in it
@@ -63,7 +63,7 @@ require('./cache/keys.js');
  * `trustRepository` adds it to `safe.directory` in the user's global Git
  * config and loads the repository again.
  */
-class Unsafe extends lib_compositeGitStrategy.State {
+class Unsafe extends lib_models_repositoryStates_state.State {
   constructor(repository, unsafePath) {
     super(repository);
     this.unsafePath = unsafePath;
@@ -82,6 +82,6 @@ class Unsafe extends lib_compositeGitStrategy.State {
     await this.transitionTo('Loading');
   }
 }
-lib_compositeGitStrategy.State.register(Unsafe);
+lib_models_repositoryStates_state.State.register(Unsafe);
 
 module.exports = Unsafe;

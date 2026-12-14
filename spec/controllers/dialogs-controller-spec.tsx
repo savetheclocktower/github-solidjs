@@ -64,7 +64,7 @@ describe('DialogsController', () => {
 
     fireEvent.click(acceptButton());
     await waitForCondition(() => !!progress(), 'in progress');
-    assert.deepEqual(accept.mostRecentCall.args, ['/not/home']);
+    assert.deepEqual(accept.mostRecentCall.args, ['/not/home', 'sha1']);
 
     completeWork('some-result');
     await waitForCondition(() => !progress(), 'no longer in progress');
@@ -128,7 +128,7 @@ describe('DialogsController', () => {
       assert.strictEqual(editors()[0].getText(), '/some/path');
 
       fireEvent.click(acceptButton());
-      assert.deepEqual(accept.mostRecentCall.args, ['/some/path']);
+      assert.deepEqual(accept.mostRecentCall.args, ['/some/path', 'sha1']);
 
       fireEvent.click(cancelButton());
       assert.isTrue(cancel.wasCalled);

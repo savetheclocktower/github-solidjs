@@ -2,7 +2,7 @@
 
 require('os');
 require('./async-queue.js');
-var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../composite-git-strategy.js');
 require('../helpers.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
@@ -33,11 +33,6 @@ require('./models/author.js');
 require('./git-temp-dir.js');
 require('./git-worker.js');
 require('./models/patch/file.js');
-require('./views/git-timings-view.js');
-require('../web.js');
-require('../solid.js');
-require('./atom/octicon.js');
-require('../index2.js');
 require('./models/branch-set.js');
 require('./models/branch.js');
 require('./models/commit.js');
@@ -54,7 +49,12 @@ require('./models/remote-set.js');
 require('./models/remote.js');
 require('./models/endpoint.js');
 require('./models/repository-states/cache/keys.js');
+require('./views/git-timings-view.js');
+require('../web.js');
+require('../solid.js');
+require('./atom/octicon.js');
+require('../index2.js');
 
 
 
-module.exports = lib_compositeGitStrategy.CompositeGitStrategy;
+module.exports = lib_models_repositoryStates_state.CompositeGitStrategy;

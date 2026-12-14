@@ -3,6 +3,7 @@ import { IGitResult } from 'dugite';
 import { Diff } from 'what-the-diff';
 import AsyncQueue from './async-queue';
 import { type PromptCallback } from './git-prompt-server';
+import type { ObjectFormat } from './object-format';
 import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
 import { RawStatusEntry, StatusName } from './models/repository-states/state';
@@ -143,7 +144,13 @@ export default class GitShellOutStrategy {
      * `--resolve-git-dir` skips Git's ownership check.
      */
     getUnsafeRepositoryPath(): Promise<string | null>;
-    init(): Promise<string>;
+    /**
+     * Creates a repository in the working directory. Without `objectFormat`,
+     * git chooses the hash algorithm as it would for a bare `git init`.
+     */
+    init({ objectFormat }?: {
+        objectFormat?: ObjectFormat;
+    }): Promise<string>;
     /**
      * Staging/Unstaging files and patches and committing
      */

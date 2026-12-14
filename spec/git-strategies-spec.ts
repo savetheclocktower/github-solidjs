@@ -123,6 +123,30 @@ import {normalizeGitHelperPath, getTempDir} from '../lib/helpers';
       await git.exec(['commit', '--allow-empty', '-m', 'commit for real']);
     });
 
+    describe('init', () => {
+      it('creates a repository with the requested hash algorithm', async () => {
+        const workingDirPath = await getTempDir();
+        const git = createTestStrategy(workingDirPath);
+
+        await git.init({objectFormat: 'sha256'});
+
+        assert.strictEqual(await git.exec(['rev-parse', '--show-object-format']), 'sha256\n');
+      });
+
+      it("passes no hash algorithm when none is requested, leaving it to git's default", async () => {
+        const workingDirPath = await getTempDir();
+        const git = createTestStrategy(workingDirPath);
+        const execSpy = spyOn(git, 'exec').andCallThrough();
+
+        await git.init();
+
+        // `exec` may prepend `-c` settings, so check only the command itself.
+        const args = execSpy.calls[0].args[0];
+        assert.deepEqual(args.slice(-2), ['init', workingDirPath]);
+        assert.isFalse(args.some((arg) => arg.startsWith('--object-format')));
+      });
+    });
+
     describe('resolveDotGitDir', () => {
       it('returns the path to the .git dir for a working directory if it exists, and null otherwise', async () => {
         const workingDirPath = await cloneRepository('three-files');

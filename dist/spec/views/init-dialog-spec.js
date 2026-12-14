@@ -10,19 +10,25 @@ require('../../_commonjsHelpers.js');
 require('../../web.js');
 require('atom');
 require('../../lib/hooks/use-model-value.js');
-require('../../lib/tab-group.js');
-require('../../lib/views/dialog-view.js');
-require('../../lib/atom/commands.js');
-require('../../lib/atom-environment.js');
-require('../../lib/atom/panel.js');
-require('../../helpers.js');
+require('../../lib/object-format.js');
+require('os');
+require('../../composite-git-strategy.js');
+require('../../lib/async-queue.js');
+require('@electron/remote');
+require('@pulsar-edit/what-the-status');
+require('child_process');
+require('dugite');
+require('../../event-kit.js');
 require('../../index.js');
 require('fs');
 require('constants');
 require('stream');
 require('util');
 require('assert');
-require('os');
+require('what-the-diff');
+require('../../lib/git-prompt-server.js');
+require('net');
+require('../../helpers.js');
 require('events');
 require('../../lib/items/changed-file-item.js');
 require('../../lib/atom/uri-pattern.js');
@@ -31,30 +37,10 @@ require('../../lib/package-config.js');
 require('../../package-json.js');
 require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
-require('../../event-kit.js');
 require('../../lib/models/author.js');
-require('../../lib/views/tabbable.js');
-require('../../lib/atom/atom-text-editor.js');
-require('../../lib/atom/ui/select.js');
-require('../../lib/solid-setup.js');
-require('../../dedent.js');
-require('../../lib/get-repo-pipeline-manager.js');
-require('../../lib/action-pipeline.js');
-require('../../git-shell-out-strategy.js');
-require('@electron/remote');
-require('@pulsar-edit/what-the-status');
-require('child_process');
-require('dugite');
-require('what-the-diff');
-require('../../lib/async-queue.js');
-require('../../lib/git-prompt-server.js');
-require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
-require('../../lib/atom/octicon.js');
-require('../../index2.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/commit.js');
@@ -71,6 +57,21 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
+require('../../lib/tab-group.js');
+require('../../lib/views/dialog-view.js');
+require('../../lib/atom/commands.js');
+require('../../lib/atom-environment.js');
+require('../../lib/atom/panel.js');
+require('../../lib/views/tabbable.js');
+require('../../lib/atom/atom-text-editor.js');
+require('../../lib/atom/ui/select.js');
+require('../../lib/solid-setup.js');
+require('../../dedent.js');
+require('../../lib/get-repo-pipeline-manager.js');
+require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository.js');
@@ -139,7 +140,44 @@ describe('InitDialog', () => {
     editor().setText('/some/path');
     index.fireEvent.click(acceptButton());
     spec_helpers.assert.isTrue(req.accept.wasCalled);
-    spec_helpers.assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path']);
+    spec_helpers.assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path', 'sha1']);
+  });
+  describe('the hash algorithm', () => {
+    let radio = value => document.querySelector(`.github-Init-objectFormat input[value="${value}"]`);
+    it('preselects the defaultObjectFormat parameter', () => {
+      spec_render.renderWithPulsar(() => solid.createComponent(lib_views_initDialog, {
+        get request() {
+          return request({
+            dirPath: __dirname,
+            defaultObjectFormat: 'sha256'
+          });
+        }
+      }));
+      spec_helpers.assert.isTrue(radio('sha256').checked);
+      spec_helpers.assert.isFalse(radio('sha1').checked);
+    });
+    it('preselects SHA-1 when the parameter is missing or unrecognized', () => {
+      spec_render.renderWithPulsar(() => solid.createComponent(lib_views_initDialog, {
+        get request() {
+          return request({
+            dirPath: __dirname,
+            defaultObjectFormat: 'md5'
+          });
+        }
+      }));
+      spec_helpers.assert.isTrue(radio('sha1').checked);
+      spec_helpers.assert.isFalse(radio('sha256').checked);
+    });
+    it('passes the chosen hash algorithm to accept', () => {
+      let req = request();
+      spec_render.renderWithPulsar(() => solid.createComponent(lib_views_initDialog, {
+        request: req
+      }));
+      editor().setText('/some/path');
+      index.fireEvent.click(radio('sha256'));
+      index.fireEvent.click(acceptButton());
+      spec_helpers.assert.deepEqual(req.accept.mostRecentCall.args, ['/some/path', 'sha256']);
+    });
   });
   it('no-ops the accept callback with a blank chosen path', () => {
     let req = request({});

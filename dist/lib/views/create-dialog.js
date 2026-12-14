@@ -58,17 +58,16 @@ require('../shared/keytar-strategy.js');
 require('child_process');
 require('./offline-view.js');
 require('../queries/keys.js');
-require('../../git-shell-out-strategy.js');
+require('../../composite-git-strategy.js');
+require('../async-queue.js');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('../models/patch/file.js');
-require('./git-timings-view.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -83,6 +82,7 @@ require('../models/operation-states.js');
 require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/repository-states/cache/keys.js');
+require('./git-timings-view.js');
 
 async function createRepository({
   ownerID,

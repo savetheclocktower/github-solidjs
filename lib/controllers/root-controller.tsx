@@ -21,6 +21,8 @@ import ResolutionProgress from '../models/conflicts/resolution-progress';
 import { getEndpoint } from '../models/endpoint';
 import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
+import type { GitMethodOptions } from '../models/repository-states/state';
+import { getDefaultObjectFormat } from '../object-format';
 import WorkdirContextPool, {
   DidChangeContextsEvent
 } from '../models/workdir-context-pool';
@@ -80,7 +82,11 @@ export interface RootControllerProps {
   resolutionProgress: ResolutionProgress;
   statusBar?: IStatusBar;
 
-  initialize: (root: string, signal?: AbortSignal) => Promise<void>;
+  initialize: (
+    root: string,
+    signal?: AbortSignal,
+    options?: GitMethodOptions['init']
+  ) => Promise<void>;
   clone: (
     remoteUrl: string,
     projectPath: string,
@@ -196,11 +202,19 @@ export default function RootController(props: RootControllerProps) {
       dirPath = config.get('core.projectHome') ?? '';
     }
 
-    const dialogRequest = DialogRequests.init({ dirPath: dirPath! });
+    // Preselect the hash algorithm a bare `git init` would use.
+    const defaultObjectFormat = await getDefaultObjectFormat();
+
+    const dialogRequest = DialogRequests.init({
+      dirPath: dirPath!,
+      defaultObjectFormat
+    });
     // Resolves with the path that was initialized, or null if cancelled.
     return new Promise<string | null>((resolve) => {
-      dialogRequest.onProgressingAccept(async (chosenPath) => {
-        await props.initialize(chosenPath, dialogRequest.signal);
+      dialogRequest.onProgressingAccept(async (chosenPath, objectFormat) => {
+        await props.initialize(chosenPath, dialogRequest.signal, {
+          objectFormat
+        });
         closeDialog();
         resolve(chosenPath);
       });

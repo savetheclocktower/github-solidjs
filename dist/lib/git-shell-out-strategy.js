@@ -10,7 +10,7 @@ require('../event-kit.js');
 require('../index.js');
 require('os');
 require('path');
-var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../composite-git-strategy.js');
 require('util');
 require('what-the-diff');
 require('./async-queue.js');
@@ -59,8 +59,8 @@ require('../index2.js');
 
 
 
-exports.GitError = lib_compositeGitStrategy.GitError;
-exports.LargeRepoError = lib_compositeGitStrategy.LargeRepoError;
-exports.default = lib_compositeGitStrategy.GitShellOutStrategy;
-exports.isStagingStatusCallback = lib_compositeGitStrategy.isStagingStatusCallback;
-exports.unsafeRepositoryPath = lib_compositeGitStrategy.unsafeRepositoryPath;
+exports.GitError = lib_models_repositoryStates_state.GitError;
+exports.LargeRepoError = lib_models_repositoryStates_state.LargeRepoError;
+exports.default = lib_models_repositoryStates_state.GitShellOutStrategy;
+exports.isStagingStatusCallback = lib_models_repositoryStates_state.isStagingStatusCallback;
+exports.unsafeRepositoryPath = lib_models_repositoryStates_state.unsafeRepositoryPath;

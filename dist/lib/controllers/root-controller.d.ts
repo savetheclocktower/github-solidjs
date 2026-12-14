@@ -2,6 +2,7 @@ import type { StatusBar as IStatusBar } from 'atom/status-bar';
 import ResolutionProgress from '../models/conflicts/resolution-progress';
 import GitHubLoginModel from '../models/github-login-model';
 import Repository from '../models/repository';
+import type { GitMethodOptions } from '../models/repository-states/state';
 import WorkdirContextPool from '../models/workdir-context-pool';
 import ActionPipelineManager from '../action-pipeline';
 import { PromptCallback } from '../git-prompt-server';
@@ -13,7 +14,7 @@ export interface RootControllerProps {
     repository: Repository;
     resolutionProgress: ResolutionProgress;
     statusBar?: IStatusBar;
-    initialize: (root: string, signal?: AbortSignal) => Promise<void>;
+    initialize: (root: string, signal?: AbortSignal, options?: GitMethodOptions['init']) => Promise<void>;
     clone: (remoteUrl: string, projectPath: string, sourceRemoteName?: string, signal?: AbortSignal) => Promise<void>;
     switchboard: Switchboard;
     startOpen: boolean;

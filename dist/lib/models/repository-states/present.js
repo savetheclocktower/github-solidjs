@@ -5,7 +5,7 @@ Object.defineProperty(exports, '__esModule', { value: true });
 var eventKit = require('../../../event-kit.js');
 var index = require('../../../index.js');
 var path = require('path');
-var lib_compositeGitStrategy = require('../../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
 var lib_helpers = require('../../../helpers.js');
 var lib_models_author = require('../author.js');
 var lib_models_branch = require('../branch.js');
@@ -24,28 +24,28 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
+require('os');
+require('../../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
-require('os');
 require('what-the-diff');
-require('../../async-queue.js');
 require('../../git-prompt-server.js');
 require('net');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
 require('../patch/file.js');
+require('../patch/multi-file-patch.js');
+require('atom');
+require('../patch/patch-buffer.js');
 require('../../package-config.js');
 require('../../../package-json.js');
 require('../../views/git-timings-view.js');
 require('../../../web.js');
 require('../../../solid.js');
-require('atom');
 require('../../atom/octicon.js');
 require('../../../index2.js');
-require('../patch/multi-file-patch.js');
-require('../patch/patch-buffer.js');
 require('events');
 require('../../items/changed-file-item.js');
 require('../../atom/uri-pattern.js');
@@ -66,7 +66,7 @@ require('../event-logger.js');
  * can be interacted with. Performs actual git operations, caching the results,
  * and broadcasts `onDidUpdate` events when write actions are performed.
  */
-class Present extends lib_compositeGitStrategy.State {
+class Present extends lib_models_repositoryStates_state.State {
   constructor(repository, history) {
     super(repository);
     this.cache = new Cache();
@@ -254,8 +254,8 @@ class Present extends lib_compositeGitStrategy.State {
     this.cache.clear();
     this.didUpdate();
   }
-  init() {
-    return super.init().catch(e => {
+  init(options = {}) {
+    return super.init(options).catch(e => {
       e.stdErr = 'This directory already contains a git repository';
       return Promise.reject(e);
     });
@@ -364,7 +364,7 @@ class Present extends lib_compositeGitStrategy.State {
       try {
         await this.git().reset('soft', 'HEAD~');
       } catch (e) {
-        if (!lib_compositeGitStrategy.GitError.is(e)) throw e;
+        if (!lib_models_repositoryStates_state.GitError.is(e)) throw e;
         if (/unknown revision/.test(e.stdErr)) {
           // Initial commit
           await this.git().deleteRef('HEAD');
@@ -407,7 +407,7 @@ class Present extends lib_compositeGitStrategy.State {
       return keys;
     }, () => this.executePipelineAction('PUSH', async (branchName, options) => {
       const remote = options.remote || (await this.getRemoteForBranch(branchName));
-      if (!remote) throw new lib_compositeGitStrategy.GitError('Unable to obtain Remote', {});
+      if (!remote) throw new lib_models_repositoryStates_state.GitError('Unable to obtain Remote', {});
       return this.git().push(remote.getNameOr('origin'), branchName, options);
     }, branchName, options));
   }
@@ -480,7 +480,7 @@ class Present extends lib_compositeGitStrategy.State {
         results.branch = bundle.branch;
         return results;
       } catch (err) {
-        if (err instanceof lib_compositeGitStrategy.LargeRepoError) {
+        if (err instanceof lib_models_repositoryStates_state.LargeRepoError) {
           this.transitionTo('TooLarge');
           return {
             branch: {
@@ -821,7 +821,7 @@ class Present extends lib_compositeGitStrategy.State {
     });
   }
 }
-lib_compositeGitStrategy.State.register(Present);
+lib_models_repositoryStates_state.State.register(Present);
 function partition(array, predicate) {
   const matches = [];
   const nonmatches = [];

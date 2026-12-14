@@ -1,7 +1,9 @@
 'use strict';
 
-var lib_compositeGitStrategy = require('../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../composite-git-strategy.js');
 var spec_helpers = require('./helpers.js');
+require('os');
+require('../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -15,9 +17,7 @@ require('stream');
 require('util');
 require('assert');
 require('path');
-require('os');
 require('what-the-diff');
-require('../lib/async-queue.js');
 require('../lib/git-prompt-server.js');
 require('net');
 require('../helpers.js');
@@ -34,11 +34,6 @@ require('../lib/models/author.js');
 require('../lib/git-temp-dir.js');
 require('../lib/git-worker.js');
 require('../lib/models/patch/file.js');
-require('../lib/views/git-timings-view.js');
-require('../web.js');
-require('../solid.js');
-require('../lib/atom/octicon.js');
-require('../index2.js');
 require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
 require('../lib/models/commit.js');
@@ -55,6 +50,11 @@ require('../lib/models/remote-set.js');
 require('../lib/models/remote.js');
 require('../lib/models/endpoint.js');
 require('../lib/models/repository-states/cache/keys.js');
+require('../lib/views/git-timings-view.js');
+require('../web.js');
+require('../solid.js');
+require('../lib/atom/octicon.js');
+require('../index2.js');
 require('../lib/solid-setup.js');
 require('../dedent.js');
 require('../lib/get-repo-pipeline-manager.js');
@@ -91,7 +91,7 @@ describe('getRepoPipelineManager()', () => {
   };
   /** An action that fails the way a git command does. */
   let gitErrorStub = (stdErr = '', stdOut = '') => () => {
-    throw new lib_compositeGitStrategy.GitError('git failed', {
+    throw new lib_models_repositoryStates_state.GitError('git failed', {
       stdErr,
       stdOut
     });

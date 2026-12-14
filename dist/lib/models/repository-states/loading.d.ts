@@ -1,4 +1,4 @@
-import State from './state';
+import State, { GitMethodOptions } from './state';
 /**
  * Initial state to be used when it's uncertain whether or not a git repository
  * is present in a working directory.
@@ -9,7 +9,7 @@ import State from './state';
 export default class Loading extends State {
     start(): Promise<void>;
     isLoading(): boolean;
-    init(): Promise<void>;
+    init(options?: GitMethodOptions['init']): Promise<void>;
     clone(remoteUrl: string, sourceRemoteName?: string, signal?: AbortSignal): Promise<void>;
     showGitTabLoading(): boolean;
     directResolveDotGitDir(): Promise<string | null>;

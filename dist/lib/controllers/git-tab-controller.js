@@ -4,9 +4,11 @@ var atom = require('atom');
 var path = require('path');
 var solid = require('../../solid.js');
 var lib_atomEnvironment = require('../atom-environment.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_hooks_useMentionableUsers = require('../hooks/use-mentionable-users.js');
 var lib_views_gitTabView = require('../views/git-tab-view.js');
+require('os');
+require('../async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
@@ -19,9 +21,7 @@ require('constants');
 require('stream');
 require('util');
 require('assert');
-require('os');
 require('what-the-diff');
-require('../async-queue.js');
 require('../git-prompt-server.js');
 require('net');
 require('../../helpers.js');
@@ -37,10 +37,6 @@ require('../models/author.js');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('../models/patch/file.js');
-require('../views/git-timings-view.js');
-require('../../web.js');
-require('../atom/octicon.js');
-require('../../index2.js');
 require('../models/branch-set.js');
 require('../models/branch.js');
 require('../models/commit.js');
@@ -57,6 +53,10 @@ require('../models/remote-set.js');
 require('../models/remote.js');
 require('../models/endpoint.js');
 require('../models/repository-states/cache/keys.js');
+require('../views/git-timings-view.js');
+require('../../web.js');
+require('../atom/octicon.js');
+require('../../index2.js');
 require('../../index4.js');
 require('../graphql/index.js');
 require('../../graphql.web.js');
@@ -231,7 +231,7 @@ function GitTabController(props) {
     try {
       await props.repository.abortMerge();
     } catch (e) {
-      if (!lib_compositeGitStrategy.GitError.is(e)) throw e;
+      if (!lib_models_repositoryStates_state.GitError.is(e)) throw e;
       if (e.code === 'EDIRTYSTAGED') {
         notifications.addError(`Cannot abort because ${e.path} is both dirty and staged.`, {
           dismissable: true

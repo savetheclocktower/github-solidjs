@@ -15,6 +15,7 @@ import AsyncQueue from './async-queue';
 import GitPromptServer, { type PromptCallback } from './git-prompt-server';
 import GitTempDir from './git-temp-dir';
 import GitWorker from './git-worker';
+import type { ObjectFormat } from './object-format';
 import {
   CO_AUTHOR_REGEX,
   extractCoAuthorsAndRawCommitMessage,
@@ -818,8 +819,16 @@ export default class GitShellOutStrategy {
     }
   }
 
-  init() {
-    return this.exec(['init', this.workingDir]);
+  /**
+   * Creates a repository in the working directory. Without `objectFormat`,
+   * git chooses the hash algorithm as it would for a bare `git init`.
+   */
+  init({ objectFormat }: { objectFormat?: ObjectFormat } = {}) {
+    return this.exec([
+      'init',
+      ...(objectFormat ? [`--object-format=${objectFormat}`] : []),
+      this.workingDir
+    ]);
   }
 
   /**

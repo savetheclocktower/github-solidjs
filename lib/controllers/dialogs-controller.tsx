@@ -8,6 +8,7 @@ import GithubLoginModel from '../models/github-login-model';
 import { CredentialAnswer, CredentialQuery } from '../git-prompt-server';
 import { GitError } from '../git-shell-out-strategy';
 import { EMPTY_FUNCTION } from '../helpers';
+import type { ObjectFormat } from '../object-format';
 import { PartialBy } from '../utils/types';
 import CloneDialog from '../views/clone-dialog';
 import CreateDialog from '../views/create-dialog';
@@ -209,8 +210,18 @@ export const DialogRequests = {
     signal: new AbortController().signal
   } satisfies AbstractDialogRequest,
 
-  init({ dirPath }: { dirPath: string }) {
-    return new DialogRequest('init', { dirPath });
+  init({
+    dirPath,
+    defaultObjectFormat = 'sha1'
+  }: {
+    dirPath: string;
+    /** The hash algorithm to preselect. */
+    defaultObjectFormat?: ObjectFormat;
+  }) {
+    return new DialogRequest<[string, ObjectFormat]>('init', {
+      dirPath,
+      defaultObjectFormat
+    });
   },
 
   clone(opts: Record<string, unknown>) {

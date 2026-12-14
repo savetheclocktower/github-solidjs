@@ -6,7 +6,7 @@ var index = require('../../index.js');
 var _commonjsHelpers = require('../../_commonjsHelpers.js');
 var path = require('path');
 var lib_helpers = require('../../helpers.js');
-var lib_compositeGitStrategy = require('../../git-shell-out-strategy.js');
+var lib_models_repositoryStates_state = require('../../composite-git-strategy.js');
 var lib_models_commit = require('../../lib/models/commit.js');
 var lib_models_operationStates = require('../../lib/models/operation-states.js');
 var lib_models_repository = require('../../lib/models/repository.js');
@@ -29,22 +29,17 @@ require('../../lib/items/file-patch-pane-item.js');
 require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../lib/models/author.js');
+require('../../lib/async-queue.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
 require('what-the-diff');
-require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
 require('../../lib/models/patch/file.js');
-require('../../lib/views/git-timings-view.js');
-require('../../web.js');
-require('../../solid.js');
-require('../../lib/atom/octicon.js');
-require('../../index2.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
 require('../../lib/models/patch/multi-file-patch.js');
@@ -53,6 +48,11 @@ require('../../lib/models/remote-set.js');
 require('../../lib/models/remote.js');
 require('../../lib/models/endpoint.js');
 require('../../lib/models/repository-states/cache/keys.js');
+require('../../lib/views/git-timings-view.js');
+require('../../web.js');
+require('../../solid.js');
+require('../../lib/atom/octicon.js');
+require('../../index2.js');
 require('../../lib/models/patch/builder.js');
 require('../../console.js');
 require('../../lib/models/patch/file-patch.js');
@@ -1937,6 +1937,15 @@ describe('Repository', () => {
       spec_helpers.assert.isTrue(repo.isPresent());
       spec_helpers.assert.equal(repo.getWorkingDirectoryPath(), soonToBeRepositoryPath);
     });
+    it('creates the repository with the requested hash algorithm', async () => {
+      const repo = new lib_models_repository(await index.fs.realpath(lib_helpers.temp.mkdirSync()));
+      await repo.getLoadPromise();
+      await repo.init({
+        objectFormat: 'sha256'
+      });
+      spec_helpers.assert.isTrue(repo.isPresent());
+      spec_helpers.assert.strictEqual(await repo.getConfig('extensions.objectFormat'), 'sha256');
+    });
     it('fails with an error when a repository is already present', async () => {
       const workdir = await spec_helpers.cloneRepository();
       const repository = new lib_models_repository(workdir);
@@ -2217,7 +2226,7 @@ describe('Repository', () => {
       const repository = new lib_models_repository(workdir);
       await repository.getLoadPromise();
       spyOn(repository.git, 'getStatusBundle').andCallFake(async () => {
-        throw new lib_compositeGitStrategy.LargeRepoError();
+        throw new lib_models_repositoryStates_state.LargeRepoError();
       });
       const result = await repository.getStatusBundle();
       spec_helpers.assert.isTrue(repository.isInState('TooLarge'));
@@ -3997,7 +4006,7 @@ describe('Repository', () => {
         await index.fs.writeFile(path.join(workdir, 'template'), 'hai', {
           encoding: 'utf8'
         });
-        await lib_compositeGitStrategy.CompositeGitStrategy.create(workdir).setConfig('commit.template', path.join(workdir, 'template'));
+        await lib_models_repositoryStates_state.CompositeGitStrategy.create(workdir).setConfig('commit.template', path.join(workdir, 'template'));
         const repository = new lib_models_repository(workdir);
         await repository.getLoadPromise();
         await new Promise(resolve => {
