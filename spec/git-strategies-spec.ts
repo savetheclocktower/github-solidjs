@@ -94,6 +94,28 @@ import {normalizeGitHelperPath, getTempDir} from '../lib/helpers';
         await assert.isRejected(git.exec(['version']), /wat/);
       });
 
+      it('rejects if the process cannot be started at all', async () => {
+        spyOn(git, 'executeGitCommand').andCallFake(() => {
+          throw new Error('No working directory');
+        });
+        await assert.isRejected(git.exec(['version']), /No working directory/);
+      });
+
+      it('rejects if beforeRun fails', async () => {
+        const beforeRun = () => Promise.reject(new Error('beforeRun failed'));
+        await assert.isRejected(git.exec(['version'], {beforeRun}), /beforeRun failed/);
+      });
+
+      it('runs later write operations after a write operation fails to start', async () => {
+        const beforeRun = () => Promise.reject(new Error('beforeRun failed'));
+        await assert.isRejected(
+          git.exec(['commit', '--allow-empty', '-m', 'never'], {beforeRun, writeOperation: true}),
+          /beforeRun failed/
+        );
+        await git.exec(['commit', '--allow-empty', '-m', 'after'], {writeOperation: true});
+        assert.strictEqual((await git.getHeadCommit()).messageSubject, 'after');
+      });
+
     });
 
     // https://github.com/atom/github/issues/1051

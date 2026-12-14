@@ -1,5 +1,4 @@
 import { TextBuffer } from 'atom';
-import { Show } from 'solid-js';
 
 import Octicon from '../atom/octicon';
 

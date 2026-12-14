@@ -144,6 +144,7 @@ require('../../lib/views/donut-chart.js');
 require('../../lib/views/reviews-footer-view.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');
@@ -165,7 +166,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: actions are driven through the rendered views (the reviews
 // footer's button, a commit headline in the Commits tab) instead of calling a

@@ -35,6 +35,7 @@ require('../../lib/atom-environment.js');
 require('../../lib/atom/menu-context.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
@@ -85,7 +86,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 require('../../index3.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<button>Actions`);

@@ -1,6 +1,7 @@
 // Configure Solid as the package's entry point does (`lib/index.tsx`).
 import '../lib/solid-setup';
 
+import { shell as remoteShell } from '@electron/remote';
 import {
   CompositeDisposable,
   DisplayMarkerLayer,
@@ -12,6 +13,7 @@ import {
   Workspace
 } from 'atom';
 import dedent from 'dedent';
+import { shell as electronShell } from 'electron';
 import fs from 'fs-extra';
 import * as Grim from 'grim';
 import path from 'path';
@@ -29,8 +31,6 @@ import Repository, {
 } from '../lib/models/repository';
 
 import { wait } from './utils';
-import { shell as remoteShell } from '@electron/remote';
-import { shell as electronShell } from 'electron';
 
 // SPECS MUST NOT OPEN THE BROWSER
 // ===============================
@@ -50,7 +50,10 @@ import { shell as electronShell } from 'electron';
 for (let [name, target] of [
   ['atom', atom],
   // Not in the `atom` type definitions.
-  ['atom.applicationDelegate (a clicked link?)', (atom as any).applicationDelegate],
+  [
+    'atom.applicationDelegate (a clicked link?)',
+    (atom as any).applicationDelegate
+  ],
   ["electron's shell", electronShell],
   ["@electron/remote's shell", remoteShell]
 ] as const) {
@@ -58,7 +61,9 @@ for (let [name, target] of [
     configurable: true,
     writable: true,
     value: (url: string) => {
-      let error = new Error(`A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`);
+      let error = new Error(
+        `A spec tried to open ${url} through ${name}; spy on atom.openExternal instead.`
+      );
       (jasmine.getEnv() as any).currentSpec?.fail(error);
       return Promise.reject(error);
     }
@@ -227,7 +232,10 @@ export async function withEnv<T>(
 export function asUnsafeRepository<T>(
   fn: (globalConfigPath: string) => Promise<T>
 ): Promise<T> {
-  const globalConfigPath = path.join(temp.mkdirSync('git-global-'), 'gitconfig');
+  const globalConfigPath = path.join(
+    temp.mkdirSync('git-global-'),
+    'gitconfig'
+  );
   fs.writeFileSync(globalConfigPath, '');
   return withEnv(
     {
@@ -334,7 +342,8 @@ function includes<T>(haystack: Iterable<T> | string, needle: T | string) {
  * run several real git operations.
  */
 export function useSpecTimeout(ms: number) {
-  let env = () => jasmine.getEnv() as unknown as { defaultTimeoutInterval: number };
+  let env = () =>
+    jasmine.getEnv() as unknown as { defaultTimeoutInterval: number };
   let previous: number;
   // eslint-disable-next-line jasmine/no-global-setup
   beforeEach(() => {
@@ -474,7 +483,11 @@ export const assert = {
     });
   },
   /** The opposite of `include`. */
-  notInclude<T>(haystack: Iterable<T> | string, needle: T | string, msg?: string) {
+  notInclude<T>(
+    haystack: Iterable<T> | string,
+    needle: T | string,
+    msg?: string
+  ) {
     withMessage(msg, () => {
       expect(includes(haystack, needle)).toBe(false);
     });
@@ -521,7 +534,7 @@ export const assert = {
       expect(value).toMatch(pattern);
     });
   },
-  sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, msg?: string) {
+  sameMembers<T>(a: Array<T>, b: Array<T>, msg?: string) {
     withMessage(msg, () => {
       let setA = new Set<T>(a),
         setB = new Set<T>(b);

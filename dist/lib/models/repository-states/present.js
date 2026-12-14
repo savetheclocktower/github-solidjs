@@ -307,17 +307,6 @@ class Present extends lib_models_repositoryStates_state.State {
         coAuthors
       };
       await this.git().commit(message, opts);
-      // Collect commit metadata metrics
-      // note: in GitShellOutStrategy we have counters for all git commands, including `commit`, but here we have
-      //       access to additional metadata (unstaged file count) so it makes sense to collect commit events here
-      const {
-        unstagedFiles,
-        mergeConflictFiles
-      } = await this.getStatusesForChangedFiles();
-      Object.keys({
-        ...unstagedFiles,
-        ...mergeConflictFiles
-      }).length;
     }, message, options));
   }
   // Merging
@@ -447,7 +436,7 @@ class Present extends lib_models_repositoryStates_state.State {
     return await this.discardHistory.restoreLastDiscardInTempFiles(isSafe, partialDiscardFilePath);
   }
   async popDiscardHistory(partialDiscardFilePath = null) {
-    const removed = await this.discardHistory.popHistory(partialDiscardFilePath);
+    const removed = this.discardHistory.popHistory(partialDiscardFilePath);
     if (removed) {
       await this.saveDiscardHistory();
     }
@@ -884,7 +873,7 @@ class Cache {
   }
   removeFromGroup(group, key) {
     const groupSet = this.byGroup.get(group);
-    groupSet && groupSet.delete(key);
+    groupSet?.delete(key);
     this.didUpdate();
   }
   [Symbol.iterator]() {

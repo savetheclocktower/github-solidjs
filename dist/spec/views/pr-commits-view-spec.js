@@ -48,12 +48,13 @@ require('../../lib/views/pr-commit-view.js');
 require('../../moment.js');
 require('../../lib/emoji.js');
 require('../../lib/solid-setup.js');
+require('@electron/remote');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
@@ -97,7 +98,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // Port change: the view loads its own commits by URL (a fake GitHub answers),
 // and "Load more" fetches the next page instead of calling Relay's loadMore.

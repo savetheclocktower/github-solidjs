@@ -281,6 +281,7 @@ export default class CompositeListSelection<
       throw new Error(`No item found: ${item}`);
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next: CompositeListSelection<TListSpec> = this;
     if (!preserveTail) {
       next = next.activateSelection(selection);
@@ -335,6 +336,7 @@ export default class CompositeListSelection<
   }
 
   selectNextItem(preserveTail = false) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next: CompositeListSelection<TListSpec> = this;
     if (
       !preserveTail &&
@@ -353,6 +355,7 @@ export default class CompositeListSelection<
   }
 
   selectPreviousItem(preserveTail = false) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next: CompositeListSelection<TListSpec> = this;
     if (
       !preserveTail &&

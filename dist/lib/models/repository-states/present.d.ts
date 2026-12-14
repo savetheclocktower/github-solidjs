@@ -97,7 +97,7 @@ export default class Present extends State {
             theirs: StatusName;
         }>;
     }>;
-    getFilePatchForPath<TPayload extends unknown = unknown>(filePath: string, options?: GitGetFilePatchForPathOptions<TPayload>): Promise<MultiFilePatch>;
+    getFilePatchForPath<TPayload = unknown>(filePath: string, options?: GitGetFilePatchForPathOptions<TPayload>): Promise<MultiFilePatch>;
     getDiffsForFilePath(filePath: string, baseCommit: string): Promise<import("what-the-diff").Diff[]>;
     getStagedChangesPatch(options?: GitMethodOptions['getStagedChangesPatch']): Promise<MultiFilePatch>;
     readFileFromIndex(filePath: string): Promise<string>;

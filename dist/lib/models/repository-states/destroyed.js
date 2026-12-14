@@ -62,7 +62,7 @@ require('../../../index2.js');
 class Destroyed extends lib_models_repositoryStates_state.State {
   async start() {
     this.didDestroy();
-    this.repository.git.destroy && this.repository.git.destroy();
+    this.repository.git.destroy?.();
     this.repository.emitter.dispose();
   }
   hasDirectory() {

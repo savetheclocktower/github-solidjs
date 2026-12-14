@@ -140,9 +140,9 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the original found ReviewsView inside the checkout
 // controller's render prop and called its props. These render the real

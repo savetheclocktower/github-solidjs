@@ -11,8 +11,10 @@ require('fs');
 require('../../lib/solid-setup.js');
 require('../../web.js');
 require('../../solid.js');
+require('@electron/remote');
 require('atom');
 require('../../dedent.js');
+require('electron');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('constants');
@@ -35,7 +37,6 @@ require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
@@ -81,7 +82,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 const STRATEGIES = [null, lib_shared_keytarStrategy.KeytarStrategy, lib_shared_keytarStrategy.SecurityBinaryStrategy, lib_shared_keytarStrategy.InMemoryStrategy];
 describe('GithubLoginModel', () => {

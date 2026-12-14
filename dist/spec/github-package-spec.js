@@ -308,8 +308,8 @@ require('../lib/switchboard.js');
 require('../lib/yardstick.js');
 require('../lib/solid-setup.js');
 require('../dedent.js');
-require('./utils.js');
 require('electron');
+require('./utils.js');
 
 // Port changes: the package renders into the spec window's own Pulsar
 // environment (much of `lib/` reaches the global `atom`), and its state is

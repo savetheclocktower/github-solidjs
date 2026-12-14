@@ -37,12 +37,13 @@ require('../../lib/views/tabbable.js');
 require('../../lib/atom/atom-text-editor.js');
 require('../../lib/atom/ui/select.js');
 require('../../lib/solid-setup.js');
+require('@electron/remote');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
@@ -90,7 +91,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 require('../../index3.js');
 
 // Port changes: the request is a plain stub, the project home comes from the

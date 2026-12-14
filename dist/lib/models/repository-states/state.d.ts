@@ -1,4 +1,5 @@
 import { Diff } from 'what-the-diff';
+import type { ObjectFormat } from '../../object-format';
 import { AbstractAuthor } from '../author';
 import BranchSet from '../branch-set';
 import { AbstractCommit } from '../commit';
@@ -11,9 +12,8 @@ import PatchBuffer from '../patch/patch-buffer';
 import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
-import type { ObjectFormat } from '../../object-format';
 import { AbstractCacheKey, CacheKey } from './cache/keys';
-export interface GitGetFilePatchForPathOptions<TPayload extends unknown = unknown> {
+export interface GitGetFilePatchForPathOptions<TPayload = unknown> {
     staged?: boolean;
     patchBuffer?: PatchBuffer | null;
     builder?: BuildFilePatchOptions;
@@ -263,7 +263,7 @@ export default class State implements AbstractState {
     git(): import("../../composite-git-strategy").GitStrategy;
     workdir(): string;
     current(): State;
-    executePipelineAction<T extends unknown = unknown, P extends unknown[] = unknown[]>(actionName: string, fn: (...args: P) => T, ...args: P): T;
+    executePipelineAction<T = unknown, P extends unknown[] = unknown[]>(actionName: string, fn: (...args: P) => T, ...args: P): T;
     getLoadPromise(): Promise<void>;
     getRemoteForBranch(branchName: string): Promise<AbstractRemote>;
     saveDiscardHistory(): Promise<void>;

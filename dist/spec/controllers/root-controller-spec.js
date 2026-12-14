@@ -304,8 +304,8 @@ require('../../lib/models/workdir-context.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
-require('../utils.js');
 require('electron');
+require('../utils.js');
 require('../../index5.js');
 
 describe('RootController', () => {

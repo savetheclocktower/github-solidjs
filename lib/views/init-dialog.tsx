@@ -1,5 +1,5 @@
 import { TextBuffer } from 'atom';
-import { createSignal, For } from 'solid-js';
+import { createSignal, For, untrack } from 'solid-js';
 
 import { GitError } from '../git-shell-out-strategy';
 import { useModelValue } from '../hooks/use-model-value';
@@ -27,14 +27,17 @@ interface InitDialogProps {
 export default function InitDialog(props: InitDialogProps) {
   const tabGroup = new TabGroup();
 
+  const params = untrack(() => props.request.getParams());
+
   const destinationPathBuffer = new TextBuffer({
-    text: props.request.getParams().dirPath
+    text: params.dirPath
   });
 
   // Preselect the hash algorithm a bare `git init` would use.
-  const defaultObjectFormat = props.request.getParams().defaultObjectFormat;
   const [objectFormat, setObjectFormat] = createSignal<ObjectFormat>(
-    isObjectFormat(defaultObjectFormat) ? defaultObjectFormat : 'sha1'
+    isObjectFormat(params.defaultObjectFormat)
+      ? params.defaultObjectFormat
+      : 'sha1'
   );
   const didChangeObjectFormat = (event: Event) => {
     const value = (event.target as HTMLInputElement | null)?.value;

@@ -2,6 +2,7 @@ import path from 'path';
 import { Diff } from 'what-the-diff';
 
 import CompositeGitStrategy from '../../composite-git-strategy';
+import type { ObjectFormat } from '../../object-format';
 import { AbstractAuthor } from '../author';
 import BranchSet from '../branch-set';
 import { AbstractCommit, NULL_COMMIT } from '../commit';
@@ -15,12 +16,9 @@ import Remote, { AbstractRemote } from '../remote';
 import RemoteSet from '../remote-set';
 import Repository from '../repository';
 
-import type { ObjectFormat } from '../../object-format';
 import { AbstractCacheKey, CacheKey, Keys } from './cache/keys';
 
-export interface GitGetFilePatchForPathOptions<
-  TPayload extends unknown = unknown
-> {
+export interface GitGetFilePatchForPathOptions<TPayload = unknown> {
   staged?: boolean;
   patchBuffer?: PatchBuffer | null;
   builder?: BuildFilePatchOptions;
@@ -740,11 +738,12 @@ export default class State implements AbstractState {
   }
 
   // pipeline
-  executePipelineAction<
-    T extends unknown = unknown,
-    P extends unknown[] = unknown[]
-  >(actionName: string, fn: (...args: P) => T, ...args: P) {
-    // @ts-ignore
+  executePipelineAction<T = unknown, P extends unknown[] = unknown[]>(
+    actionName: string,
+    fn: (...args: P) => T,
+    ...args: P
+  ) {
+    // @ts-ignore (fix later)
     return this.repository.executePipelineAction(actionName, fn, ...args);
   }
 

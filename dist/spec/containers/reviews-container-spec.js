@@ -151,9 +151,9 @@ require('../../lib/models/conflicts/resolution-progress.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the original rendered each layer's render prop by hand
 // (token, patch, repository data, Relay query, aggregated reviews). These

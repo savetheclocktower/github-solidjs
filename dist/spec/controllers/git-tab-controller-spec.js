@@ -121,10 +121,10 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the original read GitTabView's props and called the
 // controller's methods through Enzyme; these render the real Git tab (a

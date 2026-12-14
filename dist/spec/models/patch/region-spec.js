@@ -6,7 +6,9 @@ var spec_helpers = require('../../helpers.js');
 require('../../../lib/solid-setup.js');
 require('../../../web.js');
 require('../../../solid.js');
+require('@electron/remote');
 require('../../../dedent.js');
+require('electron');
 require('../../../index.js');
 require('../../../_commonjsHelpers.js');
 require('fs');
@@ -31,7 +33,6 @@ require('../../../lib/get-repo-pipeline-manager.js');
 require('../../../lib/action-pipeline.js');
 require('../../../composite-git-strategy.js');
 require('../../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
@@ -78,7 +79,6 @@ require('../../../lib/models/workspace-change-observer.js');
 require('../../../lib/models/repository-states/too-large.js');
 require('../../../lib/models/repository-states/unsafe.js');
 require('../../utils.js');
-require('electron');
 
 describe('Region', () => {
   let buffer, marker;

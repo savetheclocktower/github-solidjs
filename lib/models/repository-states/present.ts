@@ -362,16 +362,6 @@ export default class Present extends State {
             };
 
             await this.git().commit(message, opts);
-
-            // Collect commit metadata metrics
-            // note: in GitShellOutStrategy we have counters for all git commands, including `commit`, but here we have
-            //       access to additional metadata (unstaged file count) so it makes sense to collect commit events here
-            const { unstagedFiles, mergeConflictFiles } =
-              await this.getStatusesForChangedFiles();
-            const unstagedCount = Object.keys({
-              ...unstagedFiles,
-              ...mergeConflictFiles
-            }).length;
           },
           message,
           options
@@ -689,9 +679,7 @@ export default class Present extends State {
   }
 
   async popDiscardHistory(partialDiscardFilePath: string | null = null) {
-    const removed = await this.discardHistory.popHistory(
-      partialDiscardFilePath
-    );
+    const removed = this.discardHistory.popHistory(partialDiscardFilePath);
     if (removed) {
       await this.saveDiscardHistory();
     }
@@ -854,7 +842,7 @@ export default class Present extends State {
     return { stagedFiles, unstagedFiles, mergeConflictFiles };
   }
 
-  getFilePatchForPath<TPayload extends unknown = unknown>(
+  getFilePatchForPath<TPayload = unknown>(
     filePath: string,
     options: GitGetFilePatchForPathOptions<TPayload> = {}
   ) {
@@ -1264,7 +1252,7 @@ export class Cache {
 
   removeFromGroup(group: string, key: CacheKey) {
     const groupSet = this.byGroup.get(group);
-    groupSet && groupSet.delete(key);
+    groupSet?.delete(key);
     this.didUpdate();
   }
 

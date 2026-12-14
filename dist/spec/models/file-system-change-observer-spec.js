@@ -14,6 +14,7 @@ require('../../lib/solid-setup.js');
 require('../../web.js');
 require('../../solid.js');
 require('../../dedent.js');
+require('electron');
 require('../../index.js');
 require('../../_commonjsHelpers.js');
 require('constants');
@@ -78,7 +79,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 describe('FileSystemChangeObserver', function () {
   let observer;

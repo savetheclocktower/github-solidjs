@@ -61,6 +61,7 @@ require('../../index2.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/repository.js');
@@ -79,7 +80,6 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 const ALIASES = new Map([['added', 'github-FilePatchView-line--added'], ['deleted', 'github-FilePatchView-line--deleted'], ['nonewline', 'github-FilePatchView-line--nonewline'], ['selected', 'github-FilePatchView-line--selected']]);
 const KNOWN_CLASSES = new Set(ALIASES.values());

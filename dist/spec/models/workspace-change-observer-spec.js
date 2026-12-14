@@ -29,6 +29,7 @@ require('../../lib/solid-setup.js');
 require('../../web.js');
 require('../../solid.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
@@ -78,7 +79,6 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // TODO: Revisit when I get the custom test runner going.
 xdescribe('WorkspaceChangeObserver', function () {

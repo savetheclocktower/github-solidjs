@@ -24,7 +24,7 @@ var fs__namespace = /*#__PURE__*/_interopNamespaceDefault(fs);
 
 // TODO: Transpile these such that they wind up in a separate directory.
 if (typeof atom === 'undefined') {
-  // @ts-ignore
+  // @ts-ignore Skeleton
   global.atom = {
     inSpecMode() {
       return !!process.env.ATOM_GITHUB_SPEC_MODE;
@@ -42,6 +42,9 @@ const INSUFFICIENT = Symbol('INSUFFICIENT');
 const UNAUTHORIZED = Symbol('UNAUTHORIZED');
 class KeytarStrategy {
   static get keytar() {
+    // Native module; load lazily so a broken build can't break package load.
+    //
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('keytar');
   }
   static async isValid() {

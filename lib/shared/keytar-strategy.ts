@@ -8,7 +8,7 @@ import {
 } from '../models/github-login-model';
 
 if (typeof atom === 'undefined') {
-  // @ts-ignore
+  // @ts-ignore Skeleton
   global.atom = {
     inSpecMode() {
       return !!process.env.ATOM_GITHUB_SPEC_MODE;
@@ -33,6 +33,9 @@ export type PasswordOutcome =
 
 export class KeytarStrategy implements LoginStrategy {
   static get keytar(): typeof import('keytar') {
+    // Native module; load lazily so a broken build can't break package load.
+    //
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('keytar');
   }
 

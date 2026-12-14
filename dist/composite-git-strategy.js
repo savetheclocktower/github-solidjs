@@ -555,7 +555,7 @@ class State {
   }
   // pipeline
   executePipelineAction(actionName, fn, ...args) {
-    // @ts-ignore
+    // @ts-ignore (fix later)
     return this.repository.executePipelineAction(actionName, fn, ...args);
   }
   // Return a Promise that will resolve once the state transitions from Loading.
@@ -670,6 +670,7 @@ function exposeControlCharacters(raw) {
   if (!raw) {
     return '';
   }
+  // eslint-disable-next-line no-control-regex
   return raw.replace(/\u0000/gu, '<NUL>\n').replace(/\u001F/gu, '<SEP>');
 }
 /**
@@ -898,168 +899,174 @@ class GitShellOutStrategy {
       if (process.env.PRINT_GIT_TIMES) {
         console.time(`git:${formattedArgs}`);
       }
-      return new Promise(async (resolve, reject) => {
-        if (options.beforeRun) {
-          const newArgsOpts = await options.beforeRun({
-            args,
-            opts: opts
-          });
-          args = newArgsOpts.args;
-          opts = newArgsOpts.opts;
-        }
-        const {
-          promise,
-          cancel
-        } = this.executeGitCommand(args, opts, timingMarker);
-        let expectCancel = false;
-        // Unlike a cancelled credential prompt (which resolves), an abort
-        // must reject so that callers don't proceed as if the command
-        // succeeded.
-        const abortSignal = options.signal;
-        let aborted = false;
-        const onAbort = () => {
-          aborted = true;
-          expectCancel = true;
-          void cancel();
-        };
-        if (abortSignal) {
-          if (abortSignal.aborted) {
-            onAbort();
-          } else {
-            abortSignal.addEventListener('abort', onAbort, {
-              once: true
+      // The body is async, but a `Promise` executor must not be: a throw
+      // inside an async executor (from `beforeRun`, or `executeGitCommand`
+      // when there's no working directory) would leave this promise
+      // pending forever. Route any such throw to `reject` instead.
+      return new Promise((resolve, reject) => {
+        (async () => {
+          if (options.beforeRun) {
+            const newArgsOpts = await options.beforeRun({
+              args,
+              opts: opts
             });
-            subscriptions.add(new eventKit.eventKitExports.Disposable(() => abortSignal.removeEventListener('abort', onAbort)));
+            args = newArgsOpts.args;
+            opts = newArgsOpts.opts;
           }
-        }
-        if (gitPromptServer) {
-          subscriptions.add(gitPromptServer.onDidCancel(async ({
-            handlerPid
-          }) => {
+          const {
+            promise,
+            cancel
+          } = this.executeGitCommand(args, opts, timingMarker);
+          let expectCancel = false;
+          // Unlike a cancelled credential prompt (which resolves), an abort
+          // must reject so that callers don't proceed as if the command
+          // succeeded.
+          const abortSignal = options.signal;
+          let aborted = false;
+          const onAbort = () => {
+            aborted = true;
             expectCancel = true;
-            await cancel();
-            // On Windows, the `SSH_ASKPASS` handler is executed as a non-child
-            // process, so the `bin\git-askpass-atom.sh` process does not
-            // terminate when the git process is killed.
-            //
-            // Kill the handler process *after* the git process has been killed
-            // to ensure that git doesn't have a chance to fall back to
-            // `GIT_ASKPASS` from the credential handler.
-            await new Promise((resolveKill, rejectKill) => {
-              treeKill(handlerPid, 'SIGTERM', err => {
-                if (err) {
-                  rejectKill(err);
-                } else {
-                  resolveKill();
-                }
+            void cancel();
+          };
+          if (abortSignal) {
+            if (abortSignal.aborted) {
+              onAbort();
+            } else {
+              abortSignal.addEventListener('abort', onAbort, {
+                once: true
               });
-            });
-          }));
-        }
-        const {
-          stdout = undefined,
-          stderr = undefined,
-          exitCode = undefined,
-          signal = undefined,
-          timing = undefined
-        } = await promise.catch(err => {
-          if (err.signal) {
+              subscriptions.add(new eventKit.eventKitExports.Disposable(() => abortSignal.removeEventListener('abort', onAbort)));
+            }
+          }
+          if (gitPromptServer) {
+            subscriptions.add(gitPromptServer.onDidCancel(async ({
+              handlerPid
+            }) => {
+              expectCancel = true;
+              await cancel();
+              // On Windows, the `SSH_ASKPASS` handler is executed as a non-child
+              // process, so the `bin\git-askpass-atom.sh` process does not
+              // terminate when the git process is killed.
+              //
+              // Kill the handler process *after* the git process has been killed
+              // to ensure that git doesn't have a chance to fall back to
+              // `GIT_ASKPASS` from the credential handler.
+              await new Promise((resolveKill, rejectKill) => {
+                treeKill(handlerPid, 'SIGTERM', err => {
+                  if (err) {
+                    rejectKill(err);
+                  } else {
+                    resolveKill();
+                  }
+                });
+              });
+            }));
+          }
+          const {
+            stdout = undefined,
+            stderr = undefined,
+            exitCode = undefined,
+            signal = undefined,
+            timing = undefined
+          } = await promise.catch(err => {
+            if (err.signal) {
+              return {
+                stdout: undefined,
+                stderr: undefined,
+                exitCode: undefined,
+                timing: undefined,
+                signal: err.signal
+              };
+            }
+            reject(err);
             return {
               stdout: undefined,
               stderr: undefined,
               exitCode: undefined,
               timing: undefined,
-              signal: err.signal
+              signal: undefined
             };
-          }
-          reject(err);
-          return {
-            stdout: undefined,
-            stderr: undefined,
-            exitCode: undefined,
-            timing: undefined,
-            signal: undefined
-          };
-        });
-        if (timing) {
-          const {
-            execTime,
-            spawnTime,
-            ipcTime = 0
-          } = timing;
-          const now = performance.now();
-          timingMarker.mark('nexttick', now - execTime - spawnTime - ipcTime);
-          timingMarker.mark('execute', now - execTime - ipcTime);
-          timingMarker.mark('ipc', now - ipcTime);
-        }
-        timingMarker.finalize();
-        if (process.env.PRINT_GIT_TIMES) {
-          console.timeEnd(`git:${formattedArgs}`);
-        }
-        // The server's socket lives in the temp dir, so close it first.
-        // Neither is awaited; the command's result doesn't depend on them.
-        Promise.resolve(gitPromptServer?.terminate()).finally(() => gitTempDir.dispose()).catch(err => console.warn('Could not clean up git temp dir', err));
-        subscriptions.dispose();
-        if (diagnosticsEnabled) {
-          if (headless) {
-            let summary = `git:${formattedArgs}\n`;
-            if (exitCode !== undefined) {
-              summary += `exit status: ${exitCode}\n`;
-            } else if (signal) {
-              summary += `exit signal: ${signal}\n`;
-            }
-            if (stdin && stdin.length !== 0) {
-              summary += `stdin:\n${exposeControlCharacters(stdin)}\n`;
-            }
-            summary += 'stdout:';
-            if ((stdout ?? '').length === 0) {
-              summary += ' <empty>\n';
-            } else {
-              summary += `\n${exposeControlCharacters(stdout)}\n`;
-            }
-            summary += 'stderr:';
-            if ((stderr ?? '').length === 0) {
-              summary += ' <empty>\n';
-            } else {
-              summary += `\n${exposeControlCharacters(stderr)}\n`;
-            }
-            console.log(summary);
-          } else {
-            const headerStyle = 'font-weight: bold; color: blue;';
-            console.groupCollapsed(`git:${formattedArgs}`);
-            if (exitCode !== undefined) {
-              console.log('%cexit status%c %d', headerStyle, 'font-weight: normal; color: black;', exitCode);
-            } else if (signal) {
-              console.log('%cexit signal%c %s', headerStyle, 'font-weight: normal; color: black;', signal);
-            }
-            console.log('%cfull arguments%c %s', headerStyle, 'font-weight: normal; color: black;', util__namespace.inspect(args, {
-              breakLength: Infinity
-            }));
-            if (stdin && stdin.length !== 0) {
-              console.log('%cstdin', headerStyle);
-              console.log(exposeControlCharacters(stdin));
-            }
-            console.log('%cstdout', headerStyle);
-            console.log(exposeControlCharacters(stdout));
-            console.log('%cstderr', headerStyle);
-            console.log(exposeControlCharacters(stderr));
-            console.groupEnd();
-          }
-        }
-        if (aborted) {
-          reject(abortSignal.reason);
-          return;
-        }
-        if (exitCode !== 0 && !expectCancel) {
-          const err = new GitError(`${formattedArgs} exited with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`, {
-            code: exitCode,
-            stdErr: stderr,
-            stdOut: stdout,
-            command: formattedArgs
           });
-          reject(err);
-        }
-        resolve(stdout ?? '');
+          if (timing) {
+            const {
+              execTime,
+              spawnTime,
+              ipcTime = 0
+            } = timing;
+            const now = performance.now();
+            timingMarker.mark('nexttick', now - execTime - spawnTime - ipcTime);
+            timingMarker.mark('execute', now - execTime - ipcTime);
+            timingMarker.mark('ipc', now - ipcTime);
+          }
+          timingMarker.finalize();
+          if (process.env.PRINT_GIT_TIMES) {
+            console.timeEnd(`git:${formattedArgs}`);
+          }
+          // The server's socket lives in the temp dir, so close it first.
+          // Neither is awaited; the command's result doesn't depend on them.
+          Promise.resolve(gitPromptServer?.terminate()).finally(() => gitTempDir.dispose()).catch(err => console.warn('Could not clean up git temp dir', err));
+          subscriptions.dispose();
+          if (diagnosticsEnabled) {
+            if (headless) {
+              let summary = `git:${formattedArgs}\n`;
+              if (exitCode !== undefined) {
+                summary += `exit status: ${exitCode}\n`;
+              } else if (signal) {
+                summary += `exit signal: ${signal}\n`;
+              }
+              if (stdin && stdin.length !== 0) {
+                summary += `stdin:\n${exposeControlCharacters(stdin)}\n`;
+              }
+              summary += 'stdout:';
+              if ((stdout ?? '').length === 0) {
+                summary += ' <empty>\n';
+              } else {
+                summary += `\n${exposeControlCharacters(stdout)}\n`;
+              }
+              summary += 'stderr:';
+              if ((stderr ?? '').length === 0) {
+                summary += ' <empty>\n';
+              } else {
+                summary += `\n${exposeControlCharacters(stderr)}\n`;
+              }
+              console.log(summary);
+            } else {
+              const headerStyle = 'font-weight: bold; color: blue;';
+              console.groupCollapsed(`git:${formattedArgs}`);
+              if (exitCode !== undefined) {
+                console.log('%cexit status%c %d', headerStyle, 'font-weight: normal; color: black;', exitCode);
+              } else if (signal) {
+                console.log('%cexit signal%c %s', headerStyle, 'font-weight: normal; color: black;', signal);
+              }
+              console.log('%cfull arguments%c %s', headerStyle, 'font-weight: normal; color: black;', util__namespace.inspect(args, {
+                breakLength: Infinity
+              }));
+              if (stdin && stdin.length !== 0) {
+                console.log('%cstdin', headerStyle);
+                console.log(exposeControlCharacters(stdin));
+              }
+              console.log('%cstdout', headerStyle);
+              console.log(exposeControlCharacters(stdout));
+              console.log('%cstderr', headerStyle);
+              console.log(exposeControlCharacters(stderr));
+              console.groupEnd();
+            }
+          }
+          if (aborted) {
+            reject(abortSignal.reason);
+            return;
+          }
+          if (exitCode !== 0 && !expectCancel) {
+            const err = new GitError(`${formattedArgs} exited with code ${exitCode}\nstdout: ${stdout}\nstderr: ${stderr}`, {
+              code: exitCode,
+              stdErr: stderr,
+              stdOut: stdout,
+              command: formattedArgs
+            });
+            reject(err);
+          }
+          resolve(stdout ?? '');
+        })().catch(reject);
       });
     }, {
       parallel: !writeOperation

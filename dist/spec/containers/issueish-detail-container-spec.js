@@ -154,6 +154,7 @@ require('../../lib/accumulators/review-threads-accumulator.js');
 require('crypto');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../lib/models/file-system-change-observer.js');
@@ -174,7 +175,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the original rendered each `ObserveModel`/`QueryRenderer`
 // stage by hand; these cases drive the real login model and a fake GitHub

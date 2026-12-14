@@ -60,6 +60,7 @@ require('../lib/atom/octicon.js');
 require('../index2.js');
 require('../lib/solid-setup.js');
 require('../dedent.js');
+require('electron');
 require('../lib/get-repo-pipeline-manager.js');
 require('../lib/action-pipeline.js');
 require('../lib/models/file-system-change-observer.js');
@@ -79,7 +80,6 @@ require('../lib/models/workspace-change-observer.js');
 require('../lib/models/repository-states/too-large.js');
 require('../lib/models/repository-states/unsafe.js');
 require('./utils.js');
-require('electron');
 
 // @ts-nocheck
 /**
@@ -143,6 +143,29 @@ require('electron');
           promise: Promise.reject(new Error('wat'))
         });
         await spec_helpers.assert.isRejected(git.exec(['version']), /wat/);
+      });
+      it('rejects if the process cannot be started at all', async () => {
+        spyOn(git, 'executeGitCommand').andCallFake(() => {
+          throw new Error('No working directory');
+        });
+        await spec_helpers.assert.isRejected(git.exec(['version']), /No working directory/);
+      });
+      it('rejects if beforeRun fails', async () => {
+        const beforeRun = () => Promise.reject(new Error('beforeRun failed'));
+        await spec_helpers.assert.isRejected(git.exec(['version'], {
+          beforeRun
+        }), /beforeRun failed/);
+      });
+      it('runs later write operations after a write operation fails to start', async () => {
+        const beforeRun = () => Promise.reject(new Error('beforeRun failed'));
+        await spec_helpers.assert.isRejected(git.exec(['commit', '--allow-empty', '-m', 'never'], {
+          beforeRun,
+          writeOperation: true
+        }), /beforeRun failed/);
+        await git.exec(['commit', '--allow-empty', '-m', 'after'], {
+          writeOperation: true
+        });
+        spec_helpers.assert.strictEqual((await git.getHeadCommit()).messageSubject, 'after');
       });
     });
     // https://github.com/atom/github/issues/1051

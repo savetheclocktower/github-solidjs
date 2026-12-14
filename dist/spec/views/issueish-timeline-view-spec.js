@@ -64,12 +64,13 @@ require('../../lib/views/timeline-items/merged-event-view.js');
 require('../../lib/views/timeline-items/pull-request-review-view.js');
 require('../../lib/models/review-state.js');
 require('../../lib/solid-setup.js');
+require('@electron/remote');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('what-the-diff');
@@ -113,7 +114,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the view takes `edges`, `hasMore`, `isLoadingMore` and
 // `loadMore` instead of a Relay connection, and groups are read from the DOM.

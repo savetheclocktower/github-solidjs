@@ -129,10 +129,10 @@ require('../../lib/views/github-blank-uninitialized.js');
 require('../../lib/views/remote-selector-view.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: what's rendered is checked in the DOM (each view's root
 // class) instead of by component name. GitHub never answers (`fetch` is

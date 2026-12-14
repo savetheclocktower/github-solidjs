@@ -86,12 +86,13 @@ require('../../lib/models/patch/multi-file-patch.js');
 require('../../lib/models/patch/patch-buffer.js');
 require('../../lib/models/patch/filter.js');
 require('../../lib/solid-setup.js');
+require('@electron/remote');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('dugite');
 require('../../lib/git-prompt-server.js');
@@ -124,7 +125,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 require('../../index5.js');
 
 // Port changes: the original rendered each ObserveModel/QueryRenderer stage

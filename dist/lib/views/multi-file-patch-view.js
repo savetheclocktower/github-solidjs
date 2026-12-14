@@ -331,6 +331,8 @@ function MultiFilePatchView(rawProps) {
     // patch moves them along with the buffer's text, and the selected rows
     // often stay the same (e.g., after staging a line, the next one moves up
     // into its row), so they'd otherwise stay where the update moved them.
+    //
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     props.multiFilePatch;
     return Array.from(props.selectedRows, row => atom$1.Range.fromObject([[row, 0], [row, Infinity]]));
   };

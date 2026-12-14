@@ -17,7 +17,7 @@ export type SelectionSpec = {
     tail: number;
     negate?: boolean;
 };
-export default class ListSelection<TItem extends unknown = unknown> {
+export default class ListSelection<TItem = unknown> {
     options: {
         isItemSelectable: (item: TItem) => boolean;
     };

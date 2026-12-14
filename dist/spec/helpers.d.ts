@@ -93,7 +93,7 @@ export declare const assert: {
     doesNotThrow(fn: () => unknown): void;
     isAbove(value: number, target: number, msg?: string): void;
     match(value: string, pattern: RegExp, msg?: string): void;
-    sameMembers<T extends unknown>(a: Array<T>, b: Array<T>, msg?: string): void;
+    sameMembers<T>(a: Array<T>, b: Array<T>, msg?: string): void;
     /** Same elements, compared deeply, in any order. */
     sameDeepMembers<T>(a: Array<T>, b: Array<T>, msg?: string): void;
     isNotNull(value: unknown, msg?: string): void;

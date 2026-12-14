@@ -197,6 +197,7 @@ class CompositeListSelection {
     if (!selection) {
       throw new Error(`No item found: ${item}`);
     }
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next = this;
     if (!preserveTail) {
       next = next.activateSelection(selection);
@@ -236,6 +237,7 @@ class CompositeListSelection {
     return this.keysBySelection.get(this.selectionForItem(item));
   }
   selectNextItem(preserveTail = false) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next = this;
     if (!preserveTail && next.getActiveSelection().getHeadItem() === next.getActiveSelection().getLastItem()) {
       next = next.activateNextSelection();
@@ -249,6 +251,7 @@ class CompositeListSelection {
     }
   }
   selectPreviousItem(preserveTail = false) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
     let next = this;
     if (!preserveTail && next.getActiveSelection().getHeadItem() === next.getActiveSelection().getItems()[0]) {
       next = next.activatePreviousSelection();

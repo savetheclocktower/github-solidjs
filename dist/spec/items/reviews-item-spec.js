@@ -151,9 +151,9 @@ require('../../lib/models/conflicts/resolution-progress.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
-require('electron');
 require('../../index5.js');
 
 // Port changes: the item is a plain class built from its URI; its view finds

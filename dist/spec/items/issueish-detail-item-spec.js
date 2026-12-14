@@ -178,9 +178,9 @@ require('../../lib/models/conflicts/resolution-progress.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: the item is a plain class built from its URI, and switching
 // lives in its view, so the switching cases render the view against a fake

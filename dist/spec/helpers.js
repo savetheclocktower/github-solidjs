@@ -1,8 +1,10 @@
 'use strict';
 
 require('../lib/solid-setup.js');
+var remote = require('@electron/remote');
 var atom$1 = require('atom');
 var dedent = require('../dedent.js');
+var electron = require('electron');
 var index = require('../index.js');
 var _commonjsHelpers = require('../_commonjsHelpers.js');
 var eventKit = require('../event-kit.js');
@@ -13,8 +15,6 @@ var lib_models_repositoryStates_state = require('../composite-git-strategy.js');
 var lib_models_fileSystemChangeObserver = require('../lib/models/file-system-change-observer.js');
 var lib_models_repository = require('../lib/models/repository.js');
 var spec_utils = require('./utils.js');
-var remote = require('@electron/remote');
-var electron = require('electron');
 require('../web.js');
 require('../solid.js');
 require('fs');

@@ -101,10 +101,10 @@ require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/models/file-system-change-observer.js');
 require('../utils.js');
-require('electron');
 require('../../index3.js');
 
 // Port changes: "forces update when filepatch changes render status" spied on

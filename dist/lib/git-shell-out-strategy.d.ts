@@ -3,10 +3,10 @@ import { IGitResult } from 'dugite';
 import { Diff } from 'what-the-diff';
 import AsyncQueue from './async-queue';
 import { type PromptCallback } from './git-prompt-server';
-import type { ObjectFormat } from './object-format';
 import Author, { AbstractAuthor } from './models/author';
 import { MergeResult } from './models/discard-history';
 import { RawStatusEntry, StatusName } from './models/repository-states/state';
+import type { ObjectFormat } from './object-format';
 import { Marker } from './views/git-timings-view';
 export type SimpleHunk = {
     oldStartLine: number;

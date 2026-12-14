@@ -71,12 +71,12 @@ var _tmpl$ = /*#__PURE__*/web.template(`<label class=github-DialogLabel>Initiali
 const OBJECT_FORMAT_LABELS = [['sha1', 'SHA-1'], ['sha256', 'SHA-256']];
 function InitDialog(props) {
   const tabGroup = new lib_tabGroup();
+  const params = solid.untrack(() => props.request.getParams());
   const destinationPathBuffer = new atom.TextBuffer({
-    text: props.request.getParams().dirPath
+    text: params.dirPath
   });
   // Preselect the hash algorithm a bare `git init` would use.
-  const defaultObjectFormat = props.request.getParams().defaultObjectFormat;
-  const [objectFormat, setObjectFormat] = solid.createSignal(lib_objectFormat.isObjectFormat(defaultObjectFormat) ? defaultObjectFormat : 'sha1');
+  const [objectFormat, setObjectFormat] = solid.createSignal(lib_objectFormat.isObjectFormat(params.defaultObjectFormat) ? params.defaultObjectFormat : 'sha1');
   const didChangeObjectFormat = event => {
     const value = event.target?.value;
     if (lib_objectFormat.isObjectFormat(value)) setObjectFormat(value);

@@ -34,12 +34,13 @@ require('../../lib/atom/base-pane-item.js');
 require('../../event-kit.js');
 require('../../lib/models/author.js');
 require('../../lib/solid-setup.js');
+require('@electron/remote');
 require('../../dedent.js');
+require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
 require('../../lib/action-pipeline.js');
 require('../../composite-git-strategy.js');
 require('../../lib/async-queue.js');
-require('@electron/remote');
 require('@pulsar-edit/what-the-status');
 require('child_process');
 require('dugite');
@@ -85,7 +86,6 @@ require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
 require('../../lib/models/repository-states/unsafe.js');
 require('../utils.js');
-require('electron');
 
 // Port changes: `itemType` is a name rather than the item class, and the
 // keystroke and tooltip are read from the DOM and the tooltip manager rather
