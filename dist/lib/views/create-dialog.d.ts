@@ -8,9 +8,10 @@ export declare function createRepository({ ownerID, name, visibility, localPath,
     clone: (remoteUrl: string, projectPath: string, sourceRemoteName?: string) => Promise<void>;
     client: Client;
 }): Promise<void>;
-export declare function publishRepository({ ownerID, name, visibility, protocol, sourceRemoteName }: PublishDialogParams, { repository, client }: {
+export declare function publishRepository({ ownerID, name, visibility, protocol, sourceRemoteName }: PublishDialogParams, { repository, client, token }: {
     repository: Repository;
     client: Client;
+    token: string;
 }): Promise<void>;
 interface CreateDialogProps {
     loginModel: GithubLoginModel;

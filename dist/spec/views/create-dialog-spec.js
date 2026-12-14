@@ -1,6 +1,7 @@
 'use strict';
 
 var lib_hooks_useGithubClient = require('../../use-github-client.js');
+var dugite = require('dugite');
 var index = require('../../index.js');
 var lib_helpers = require('../../helpers.js');
 var lib_controllers_dialogsController = require('../../lib/controllers/dialogs-controller.js');
@@ -56,7 +57,6 @@ require('../../lib/views/open-commit-dialog.js');
 require('../../git-shell-out-strategy.js');
 require('@electron/remote');
 require('@pulsar-edit/what-the-status');
-require('dugite');
 require('what-the-diff');
 require('../../lib/async-queue.js');
 require('../../lib/git-prompt-server.js');
@@ -318,7 +318,8 @@ describe('CreateDialog', () => {
       } = stubRemoteAndPush(repository);
       await lib_views_createDialog.publishRepository(params(), {
         repository,
-        client
+        client,
+        token: 'good-token'
       });
       spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       spec_helpers.assert.deepEqual(push.mostRecentCall.args, ['master', {
@@ -339,7 +340,8 @@ describe('CreateDialog', () => {
         sourceRemoteName: 'upstream'
       }), {
         repository,
-        client
+        client,
+        token: 'good-token'
       });
       spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['upstream', 'ssh@github.com:user0/repo-name.git']);
       spec_helpers.assert.deepEqual(push.mostRecentCall.args, ['master', {
@@ -360,7 +362,8 @@ describe('CreateDialog', () => {
       } = stubRemoteAndPush(repository);
       await lib_views_createDialog.publishRepository(params(), {
         repository,
-        client
+        client,
+        token: 'good-token'
       });
       spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       spec_helpers.assert.deepEqual(push.mostRecentCall.args, ['master', {
@@ -386,7 +389,8 @@ describe('CreateDialog', () => {
       } = stubRemoteAndPush(repository);
       await lib_views_createDialog.publishRepository(params(), {
         repository,
-        client
+        client,
+        token: 'good-token'
       });
       spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       spec_helpers.assert.deepEqual(push.mostRecentCall.args, ['other-branch', {
@@ -406,7 +410,8 @@ describe('CreateDialog', () => {
       } = stubRemoteAndPush(empty);
       await lib_views_createDialog.publishRepository(params(), {
         repository: empty,
-        client
+        client,
+        token: 'good-token'
       });
       spec_helpers.assert.isTrue(empty.isPresent());
       spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
@@ -425,7 +430,8 @@ describe('CreateDialog', () => {
       repository.refresh();
       await spec_helpers.assert.isRejected(lib_views_createDialog.publishRepository(params(), {
         repository,
-        client
+        client,
+        token: 'good-token'
       }));
       spec_helpers.assert.isFalse(mutation.wasCalled);
     });
@@ -437,8 +443,126 @@ describe('CreateDialog', () => {
         visibility: 'PRIVATE'
       }), {
         repository,
-        client
+        client,
+        token: 'good-token'
       }));
+    });
+    // GitHub's GraphQL API can't create SHA-256 repositories, so these go
+    // through REST instead.
+    describe('when the local repository uses SHA-256', () => {
+      let sha256Repository;
+      beforeEach(async () => {
+        let dir = lib_helpers.temp.mkdirSync('sha256-');
+        await dugite.GitProcess.exec(['init', '--object-format=sha256'], dir);
+        await dugite.GitProcess.exec(['-c', 'user.name=Someone', '-c', 'user.email=someone@example.com', 'commit', '--allow-empty', '-m', 'first'], dir);
+        sha256Repository = await spec_helpers.buildRepository(dir);
+      });
+      /** A urql client whose owner query says the owner is `owner`. */
+      function fakeOwnerClient(owner) {
+        let query = jasmine.createSpy('query').andCallFake(async () => ({
+          data: {
+            node: owner
+          }
+        }));
+        let mutation = jasmine.createSpy('mutation');
+        return {
+          client: {
+            query,
+            mutation
+          },
+          query,
+          mutation
+        };
+      }
+      function stubFetch(status, body) {
+        return spyOn(window, 'fetch').andCallFake(async () => new Response(JSON.stringify(body), {
+          status,
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }));
+      }
+      const CREATED = {
+        ssh_url: 'git@github.com:my-org/repo-name.git',
+        html_url: 'https://github.com/my-org/repo-name'
+      };
+      it("creates the repository under an organization through REST", async () => {
+        let {
+          client,
+          mutation
+        } = fakeOwnerClient({
+          __typename: 'Organization',
+          login: 'my-org'
+        });
+        let fetchSpy = stubFetch(201, CREATED);
+        let {
+          addRemote,
+          push
+        } = stubRemoteAndPush(sha256Repository);
+        await lib_views_createDialog.publishRepository(params({
+          ownerID: 'org0',
+          visibility: 'PRIVATE'
+        }), {
+          repository: sha256Repository,
+          client,
+          token: 'good-token'
+        });
+        spec_helpers.assert.isFalse(mutation.wasCalled);
+        let [url, init] = fetchSpy.mostRecentCall.args;
+        spec_helpers.assert.strictEqual(url, 'https://api.github.com/orgs/my-org/repos');
+        spec_helpers.assert.strictEqual(init.method, 'POST');
+        spec_helpers.assert.strictEqual(init.headers.Authorization, 'bearer good-token');
+        spec_helpers.assert.deepEqual(JSON.parse(init.body), {
+          name: 'repo-name',
+          private: true,
+          hash_algorithm: 'sha256'
+        });
+        spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/my-org/repo-name']);
+        spec_helpers.assert.isTrue(push.wasCalled);
+      });
+      it("creates the repository under the user's account through REST", async () => {
+        let {
+          client
+        } = fakeOwnerClient({
+          __typename: 'User'
+        });
+        let fetchSpy = stubFetch(201, CREATED);
+        let {
+          addRemote
+        } = stubRemoteAndPush(sha256Repository);
+        await lib_views_createDialog.publishRepository(params({
+          protocol: 'ssh'
+        }), {
+          repository: sha256Repository,
+          client,
+          token: 'good-token'
+        });
+        let [url, init] = fetchSpy.mostRecentCall.args;
+        spec_helpers.assert.strictEqual(url, 'https://api.github.com/user/repos');
+        spec_helpers.assert.isFalse(JSON.parse(init.body).private);
+        spec_helpers.assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'git@github.com:my-org/repo-name.git']);
+      });
+      it('fails with GitHub\'s message if the request fails', async () => {
+        let {
+          client
+        } = fakeOwnerClient({
+          __typename: 'User'
+        });
+        stubFetch(422, {
+          message: 'Repository creation failed.'
+        });
+        let {
+          addRemote,
+          push
+        } = stubRemoteAndPush(sha256Repository);
+        await spec_helpers.assert.isRejected(lib_views_createDialog.publishRepository(params(), {
+          repository: sha256Repository,
+          client,
+          token: 'good-token'
+        }), /\(422\): Repository creation failed\./);
+        spec_helpers.assert.isFalse(addRemote.wasCalled);
+        spec_helpers.assert.isFalse(push.wasCalled);
+      });
     });
   });
 });

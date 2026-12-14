@@ -96,7 +96,7 @@ async function createRepository({
   client
 }) {
   await index.fs.ensureDir(localPath, 0o755);
-  const repository = await lib_mutations_createRepository(client, {
+  const repository = await lib_mutations_createRepository.default(client, {
     name,
     ownerID,
     visibility: visibility
@@ -112,7 +112,8 @@ async function publishRepository({
   sourceRemoteName
 }, {
   repository,
-  client
+  client,
+  token
 }) {
   let defaultBranchName, wasEmpty;
   if (repository.isEmpty()) {
@@ -135,11 +136,16 @@ async function publishRepository({
   if (!defaultBranchName) {
     throw new Error('Unable to determine the desired default branch from the repository');
   }
-  const created = await lib_mutations_createRepository(client, {
+  // A SHA-256 repository can only be pushed to a SHA-256 remote, and only
+  // REST can create one. (`git init` sets this config key, so this also
+  // covers the `wasEmpty` case, where `init.defaultObjectFormat` decides.)
+  const objectFormat = await repository.getConfig('extensions.objectFormat');
+  const params = {
     name,
     ownerID,
     visibility: visibility
-  });
+  };
+  const created = objectFormat === 'sha256' ? await lib_mutations_createRepository.createSha256RepositoryViaRest(client, token, params) : await lib_mutations_createRepository.default(client, params);
   const sourceURL = protocol === 'ssh' ? created.sshUrl : created.url;
   const remote = await repository.addRemote(sourceRemoteName, sourceURL);
   if (!wasEmpty) {

@@ -431,13 +431,14 @@ function RootController(props) {
   };
   // A client for github.com, authenticated as the logged-in user. (The
   // create and publish dialogs only accept once the user has logged in.)
-  const dotcomClient = async () => {
+  const dotcomToken = async () => {
     const token = await props.loginModel.getToken(lib_models_endpoint.getEndpoint('github.com').getLoginAccount());
     if (typeof token !== 'string') {
       throw new Error('You need to log in to GitHub first.');
     }
-    return lib_hooks_useGithubClient.createGithubClient(token);
+    return token;
   };
+  const dotcomClient = async () => lib_hooks_useGithubClient.createGithubClient(await dotcomToken());
   const openCreateDialog = () => {
     const dialogRequest = lib_controllers_dialogsController.DialogRequests.create();
     const clone = props.clone;
@@ -458,9 +459,11 @@ function RootController(props) {
       localDir: workdir
     });
     dialogRequest.onProgressingAccept(async result => {
+      const token = await dotcomToken();
       await lib_views_createDialog.publishRepository(result, {
         repository,
-        client: await dotcomClient()
+        client: lib_hooks_useGithubClient.createGithubClient(token),
+        token
       });
       closeDialog();
     });

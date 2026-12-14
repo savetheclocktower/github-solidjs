@@ -1,4 +1,5 @@
 import { CombinedError } from '@urql/core';
+import { GitProcess } from 'dugite';
 import fs from 'fs-extra';
 import temp from 'temp';
 
@@ -160,7 +161,7 @@ describe('CreateDialog', () => {
       let { client } = fakeClient();
       let { addRemote, push } = stubRemoteAndPush(repository);
 
-      await publishRepository(params() as never, { repository, client });
+      await publishRepository(params() as never, { repository, client, token: 'good-token' });
 
       assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       assert.deepEqual(push.mostRecentCall.args, ['master', { remote: CREATED_REMOTE, setUpstream: true }]);
@@ -170,7 +171,7 @@ describe('CreateDialog', () => {
       let { client } = fakeClient();
       let { addRemote, push } = stubRemoteAndPush(repository);
 
-      await publishRepository(params({ protocol: 'ssh', sourceRemoteName: 'upstream' }) as never, { repository, client });
+      await publishRepository(params({ protocol: 'ssh', sourceRemoteName: 'upstream' }) as never, { repository, client, token: 'good-token' });
 
       assert.deepEqual(addRemote.mostRecentCall.args, ['upstream', 'ssh@github.com:user0/repo-name.git']);
       assert.deepEqual(push.mostRecentCall.args, ['master', { remote: CREATED_REMOTE, setUpstream: true }]);
@@ -181,7 +182,7 @@ describe('CreateDialog', () => {
       await repository.checkout('other-branch', { createNew: true });
       let { addRemote, push } = stubRemoteAndPush(repository);
 
-      await publishRepository(params() as never, { repository, client });
+      await publishRepository(params() as never, { repository, client, token: 'good-token' });
 
       assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       assert.deepEqual(push.mostRecentCall.args, ['master', { remote: CREATED_REMOTE, setUpstream: true }]);
@@ -195,7 +196,7 @@ describe('CreateDialog', () => {
       repository.refresh();
       let { addRemote, push } = stubRemoteAndPush(repository);
 
-      await publishRepository(params() as never, { repository, client });
+      await publishRepository(params() as never, { repository, client, token: 'good-token' });
 
       assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
       assert.deepEqual(push.mostRecentCall.args, ['other-branch', { remote: CREATED_REMOTE, setUpstream: true }]);
@@ -207,7 +208,7 @@ describe('CreateDialog', () => {
       assert.isTrue(empty.isEmpty());
       let { addRemote, push } = stubRemoteAndPush(empty);
 
-      await publishRepository(params() as never, { repository: empty, client });
+      await publishRepository(params() as never, { repository: empty, client, token: 'good-token' });
 
       assert.isTrue(empty.isPresent());
       assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/user0/repo-name']);
@@ -221,13 +222,104 @@ describe('CreateDialog', () => {
       await repository.git.deleteRef('refs/heads/master');
       repository.refresh();
 
-      await assert.isRejected(publishRepository(params() as never, { repository, client }));
+      await assert.isRejected(publishRepository(params() as never, { repository, client, token: 'good-token' }));
       assert.isFalse(mutation.wasCalled);
     });
 
     it('fails if the mutation fails', async () => {
       let { client } = fakeClient('error');
-      await assert.isRejected(publishRepository(params({ visibility: 'PRIVATE' }) as never, { repository, client }));
+      await assert.isRejected(publishRepository(params({ visibility: 'PRIVATE' }) as never, { repository, client, token: 'good-token' }));
+    });
+
+    // GitHub's GraphQL API can't create SHA-256 repositories, so these go
+    // through REST instead.
+    describe('when the local repository uses SHA-256', () => {
+      let sha256Repository: Repository;
+
+      beforeEach(async () => {
+        let dir = temp.mkdirSync('sha256-');
+        await GitProcess.exec(['init', '--object-format=sha256'], dir);
+        await GitProcess.exec(
+          ['-c', 'user.name=Someone', '-c', 'user.email=someone@example.com', 'commit', '--allow-empty', '-m', 'first'],
+          dir
+        );
+        sha256Repository = await buildRepository(dir);
+      });
+
+      /** A urql client whose owner query says the owner is `owner`. */
+      function fakeOwnerClient(owner: { __typename: 'User' } | { __typename: 'Organization'; login: string }) {
+        let query = jasmine.createSpy('query').andCallFake(async () => ({ data: { node: owner } }));
+        let mutation = jasmine.createSpy('mutation');
+        return { client: { query, mutation } as never, query, mutation };
+      }
+
+      function stubFetch(status: number, body: object) {
+        return spyOn(window, 'fetch').andCallFake((async () =>
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'Content-Type': 'application/json' }
+          })) as never);
+      }
+
+      const CREATED = {
+        ssh_url: 'git@github.com:my-org/repo-name.git',
+        html_url: 'https://github.com/my-org/repo-name'
+      };
+
+      it("creates the repository under an organization through REST", async () => {
+        let { client, mutation } = fakeOwnerClient({ __typename: 'Organization', login: 'my-org' });
+        let fetchSpy = stubFetch(201, CREATED);
+        let { addRemote, push } = stubRemoteAndPush(sha256Repository);
+
+        await publishRepository(params({ ownerID: 'org0', visibility: 'PRIVATE' }) as never, {
+          repository: sha256Repository,
+          client,
+          token: 'good-token'
+        });
+
+        assert.isFalse(mutation.wasCalled);
+        let [url, init] = fetchSpy.mostRecentCall.args as [string, RequestInit];
+        assert.strictEqual(url, 'https://api.github.com/orgs/my-org/repos');
+        assert.strictEqual(init.method, 'POST');
+        assert.strictEqual((init.headers as Record<string, string>).Authorization, 'bearer good-token');
+        assert.deepEqual(JSON.parse(init.body as string), {
+          name: 'repo-name',
+          private: true,
+          hash_algorithm: 'sha256'
+        });
+        assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'https://github.com/my-org/repo-name']);
+        assert.isTrue(push.wasCalled);
+      });
+
+      it("creates the repository under the user's account through REST", async () => {
+        let { client } = fakeOwnerClient({ __typename: 'User' });
+        let fetchSpy = stubFetch(201, CREATED);
+        let { addRemote } = stubRemoteAndPush(sha256Repository);
+
+        await publishRepository(params({ protocol: 'ssh' }) as never, {
+          repository: sha256Repository,
+          client,
+          token: 'good-token'
+        });
+
+        let [url, init] = fetchSpy.mostRecentCall.args as [string, RequestInit];
+        assert.strictEqual(url, 'https://api.github.com/user/repos');
+        assert.isFalse(JSON.parse(init.body as string).private);
+        assert.deepEqual(addRemote.mostRecentCall.args, ['origin', 'git@github.com:my-org/repo-name.git']);
+      });
+
+      it('fails with GitHub\'s message if the request fails', async () => {
+        let { client } = fakeOwnerClient({ __typename: 'User' });
+        stubFetch(422, { message: 'Repository creation failed.' });
+        let { addRemote, push } = stubRemoteAndPush(sha256Repository);
+
+        await assert.isRejected(
+          publishRepository(params() as never, { repository: sha256Repository, client, token: 'good-token' }),
+          /\(422\): Repository creation failed\./
+        );
+        assert.isFalse(addRemote.wasCalled);
+        assert.isFalse(push.wasCalled);
+      });
     });
   });
 });

@@ -278,15 +278,16 @@ export default function RootController(props: RootControllerProps) {
 
   // A client for github.com, authenticated as the logged-in user. (The
   // create and publish dialogs only accept once the user has logged in.)
-  const dotcomClient = async () => {
+  const dotcomToken = async () => {
     const token = await props.loginModel.getToken(
       getEndpoint('github.com').getLoginAccount()
     );
     if (typeof token !== 'string') {
       throw new Error('You need to log in to GitHub first.');
     }
-    return createGithubClient(token);
+    return token;
   };
+  const dotcomClient = async () => createGithubClient(await dotcomToken());
 
   const openCreateDialog = () => {
     const dialogRequest = DialogRequests.create();
@@ -307,9 +308,11 @@ export default function RootController(props: RootControllerProps) {
       localDir: workdir
     });
     dialogRequest.onProgressingAccept(async (result) => {
+      const token = await dotcomToken();
       await publishRepository(result, {
         repository,
-        client: await dotcomClient()
+        client: createGithubClient(token),
+        token
       });
       closeDialog();
     });

@@ -14,6 +14,7 @@ import CreateDialogContainer from '../containers/create-dialog-container';
 
 import { GitError } from '../git-shell-out-strategy';
 import createRepositoryMutation, {
+  createSha256RepositoryViaRest,
   RepositoryVisibility
 } from '../mutations/create-repository';
 
@@ -56,7 +57,11 @@ export async function publishRepository(
     protocol,
     sourceRemoteName
   }: PublishDialogParams,
-  { repository, client }: { repository: Repository; client: Client }
+  {
+    repository,
+    client,
+    token
+  }: { repository: Repository; client: Client; token: string }
 ) {
   let defaultBranchName, wasEmpty;
   if (repository.isEmpty()) {
@@ -82,11 +87,19 @@ export async function publishRepository(
     );
   }
 
-  const created = await createRepositoryMutation(client, {
+  // A SHA-256 repository can only be pushed to a SHA-256 remote, and only
+  // REST can create one. (`git init` sets this config key, so this also
+  // covers the `wasEmpty` case, where `init.defaultObjectFormat` decides.)
+  const objectFormat = await repository.getConfig('extensions.objectFormat');
+  const params = {
     name,
     ownerID,
     visibility: visibility as RepositoryVisibility
-  });
+  };
+  const created =
+    objectFormat === 'sha256'
+      ? await createSha256RepositoryViaRest(client, token, params)
+      : await createRepositoryMutation(client, params);
   const sourceURL = protocol === 'ssh' ? created.sshUrl : created.url;
   const remote = await repository.addRemote(sourceRemoteName, sourceURL);
   if (!wasEmpty) {
