@@ -29,6 +29,9 @@ export declare function withEnv<T>(vars: Record<string, string | undefined>, fn:
  * work in them unless they're listed in `safe.directory`. Git's global config
  * is redirected to a temporary file, so trusting a repository can't touch the
  * user's own; `fn` receives that file's path.
+ *
+ * System config is ignored too: some machines (CI images, for instance) set
+ * `safe.directory = *` there, which would make every repository safe.
  */
 export declare function asUnsafeRepository<T>(fn: (globalConfigPath: string) => Promise<T>): Promise<T>;
 export declare function sha(directory: string): Promise<string>;

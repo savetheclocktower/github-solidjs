@@ -220,6 +220,9 @@ export async function withEnv<T>(
  * work in them unless they're listed in `safe.directory`. Git's global config
  * is redirected to a temporary file, so trusting a repository can't touch the
  * user's own; `fn` receives that file's path.
+ *
+ * System config is ignored too: some machines (CI images, for instance) set
+ * `safe.directory = *` there, which would make every repository safe.
  */
 export function asUnsafeRepository<T>(
   fn: (globalConfigPath: string) => Promise<T>
@@ -229,7 +232,8 @@ export function asUnsafeRepository<T>(
   return withEnv(
     {
       GIT_TEST_ASSUME_DIFFERENT_OWNER: '1',
-      GIT_CONFIG_GLOBAL: globalConfigPath
+      GIT_CONFIG_GLOBAL: globalConfigPath,
+      GIT_CONFIG_NOSYSTEM: '1'
     },
     () => fn(globalConfigPath)
   );
