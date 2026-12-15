@@ -35,6 +35,8 @@ require('../atom/base-pane-item.js');
 require('../models/author.js');
 require('../git-temp-dir.js');
 require('../git-worker.js');
+require('../models/command-config.js');
+require('crypto');
 require('../models/patch/file.js');
 require('../models/branch-set.js');
 require('../models/branch.js');

@@ -247,6 +247,26 @@ export function asUnsafeRepository<T>(
   );
 }
 
+/**
+ * Sets `core.fsmonitor` in the repository at `workdirPath` to a script that
+ * only creates a marker file in a temp directory, so that a spec can tell
+ * whether Git ran it. (Git runs it on `status`; listing config doesn't.)
+ */
+export async function plantFsmonitorHook(workdirPath: string) {
+  const dir = temp.mkdirSync('fsmonitor-hook-');
+  const marker = path.join(dir, 'ran');
+  const hookPath = path.join(dir, 'hook.sh');
+  fs.writeFileSync(hookPath, `#!/bin/sh\ntouch "${marker}"\nexit 1\n`, {
+    mode: 0o755
+  });
+  await new GitShellOutStrategy(workdirPath).exec([
+    'config',
+    'core.fsmonitor',
+    hookPath
+  ]);
+  return { hookPath, hasRun: () => fs.existsSync(marker) };
+}
+
 export async function sha(directory: string) {
   const git = new GitShellOutStrategy(directory);
   const head = await git.getHeadCommit();

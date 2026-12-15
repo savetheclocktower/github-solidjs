@@ -35,6 +35,8 @@ require('../../git-prompt-server.js');
 require('net');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
+require('../command-config.js');
+require('crypto');
 require('../patch/file.js');
 require('../patch/multi-file-patch.js');
 require('atom');
@@ -546,8 +548,6 @@ class Present extends lib_models_repositoryStates_state.State {
         filePath
       } = unmergedEntries[i];
       if (stagedStatus === 'U' || unstagedStatus === 'U' || stagedStatus === 'A' && unstagedStatus === 'A') {
-        // Skipping this check here because we only run a single `await`
-        // and we only run it in the main, synchronous body of the for loop.
         if (!statusToHead) {
           statusToHead = await this.git().diffFileStatus({
             target: 'HEAD'

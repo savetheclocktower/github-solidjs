@@ -14,6 +14,7 @@ import { NULL_COMMIT } from '../../lib/models/commit';
 import { NULL_OPERATION_STATES } from '../../lib/models/operation-states';
 import Repository from '../../lib/models/repository';
 import RepositoryState from '../../lib/models/repository-states/state';
+import TrustedRepositoryStore from '../../lib/models/trusted-repository-store';
 import { FOCUS } from '../../lib/models/workspace-change-observer';
 import {
   FAKE_USER,
@@ -27,6 +28,7 @@ import {
   setUpLocalAndRemoteRepositories,
   waitForCondition,
   asUnsafeRepository,
+  plantFsmonitorHook,
   wireUpObserver
 } from '../helpers';
 
@@ -361,16 +363,21 @@ describe('Repository', () => {
       repository = undefined;
     });
 
-    it('enters the Unsafe state', async () => {
+    it('enters the UntrustedOwner state', async () => {
       const workdir = await cloneRepository();
       await asUnsafeRepository(async () => {
         repository = new Repository(workdir);
         await repository.getLoadPromise();
       });
+      assert.isTrue(repository!.isInState('UntrustedOwner'), 'UntrustedOwner');
       assert.isTrue(repository!.isUnsafe(), 'isUnsafe()');
       assert.isFalse(repository!.isPresent(), 'isPresent()');
       assert.isFalse(repository!.showGitTabInit(), 'showGitTabInit()');
       assert.strictEqual(repository!.getUnsafePath(), workdir);
+      assert.include(
+        repository!.getUnsafeRisk()!.detail,
+        `git config --global --add safe.directory ${workdir}`
+      );
     });
 
     it('adds the repository to safe.directory and loads it when trusted', async () => {
@@ -407,7 +414,99 @@ describe('Repository', () => {
       repository = new Repository(workdir);
       await repository.getLoadPromise();
       assert.isNull(repository.getUnsafePath());
+      assert.isNull(repository.getUnsafeRisk());
       await assert.isRejected(repository.trustRepository());
+    });
+  });
+
+  describe('in a repository whose config can make Git run programs', () => {
+    let repositories: Repository[] = [];
+    let trustStore: TrustedRepositoryStore;
+
+    beforeEach(() => {
+      trustStore = new TrustedRepositoryStore(temp.mkdirSync('github-config-'));
+    });
+
+    afterEach(async () => {
+      await Promise.all(repositories.map((r) => r.destroy()));
+      repositories = [];
+    });
+
+    async function load(
+      workdir: string,
+      options: { trustStore: TrustedRepositoryStore | null } = { trustStore }
+    ) {
+      const repository = new Repository(workdir, null, options);
+      repositories.push(repository);
+      await repository.getLoadPromise();
+      return repository;
+    }
+
+    it('enters the UntrustedConfig state without running them', async () => {
+      const workdir = await cloneRepository();
+      const hook = await plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+
+      assert.isTrue(repository.isInState('UntrustedConfig'), 'UntrustedConfig');
+      assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      assert.isFalse(repository.isPresent(), 'isPresent()');
+      assert.isFalse(repository.showGitTabInit(), 'showGitTabInit()');
+      assert.strictEqual(repository.getUnsafePath(), workdir);
+      assert.include(
+        repository.getUnsafeRisk()!.detail,
+        `core.fsmonitor = ${hook.hookPath}`
+      );
+      assert.isFalse(hook.hasRun(), 'the hook ran');
+    });
+
+    it('records the trust and loads once trusted', async () => {
+      const workdir = await cloneRepository();
+      await plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+
+      await repository.trustRepository();
+      await waitForCondition(() => repository.isPresent(), 'repository loads');
+
+      const [entry] = await trustStore.list();
+      assert.strictEqual(entry.gitDir, await fs.realpath(path.join(workdir, '.git')));
+    });
+
+    it('loads straight away once its settings are trusted', async () => {
+      const workdir = await cloneRepository();
+      await plantFsmonitorHook(workdir);
+      await (await load(workdir)).trustRepository();
+
+      const repository = await load(workdir);
+      assert.isTrue(repository.isPresent(), 'isPresent()');
+    });
+
+    it('needs trust again when its settings change', async () => {
+      const workdir = await cloneRepository();
+      await plantFsmonitorHook(workdir);
+      await (await load(workdir)).trustRepository();
+
+      const hook = await plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+      assert.isTrue(repository.isInState('UntrustedConfig'), 'UntrustedConfig');
+      assert.isFalse(hook.hasRun(), 'the new hook ran');
+    });
+
+    it('cannot be trusted without a trust store', async () => {
+      const workdir = await cloneRepository();
+      await plantFsmonitorHook(workdir);
+      const repository = await load(workdir, { trustStore: null });
+
+      assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      await assert.isRejected(repository.trustRepository(), /nowhere to record/);
+      assert.isTrue(repository.isUnsafe(), 'still isUnsafe()');
+    });
+
+    it('loads as usual when its settings run nothing', async () => {
+      const workdir = await cloneRepository();
+      await CompositeGitStrategy.create(workdir).exec(['config', 'core.fsmonitor', 'false']);
+      const repository = await load(workdir);
+      assert.isTrue(repository.isPresent(), 'isPresent()');
+      assert.deepEqual(await trustStore.list(), []);
     });
   });
 

@@ -46,6 +46,8 @@ require('../../package-json.js');
 require('../../lib/models/author.js');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
+require('../../lib/models/command-config.js');
+require('crypto');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
@@ -78,7 +80,6 @@ require('../../lib/atom/atom-text-editor.js');
 require('../../lib/atom/commands.js');
 require('../../lib/atom/tooltip.js');
 require('../../lib/models/comment-position.js');
-require('crypto');
 require('@pulsar-edit/whats-my-line');
 require('../../lib/models/review-state.js');
 require('../../lib/controllers/emoji-reactions-controller.js');
@@ -128,7 +129,9 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
-require('../../lib/models/repository-states/unsafe.js');
+require('../../lib/models/repository-states/untrusted-config.js');
+require('../../lib/models/repository-states/untrusted.js');
+require('../../lib/models/repository-states/untrusted-owner.js');
 require('../utils.js');
 
 // Port changes: the original read child component props and called render

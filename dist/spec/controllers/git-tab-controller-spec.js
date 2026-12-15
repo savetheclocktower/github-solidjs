@@ -17,6 +17,7 @@ var lib_items_gitTabItemView = require('../../lib/items/git-tab-item-view.js');
 var lib_models_author = require('../../lib/models/author.js');
 var lib_models_conflicts_resolutionProgress = require('../../lib/models/conflicts/resolution-progress.js');
 var lib_models_repository = require('../../lib/models/repository.js');
+var lib_models_trustedRepositoryStore = require('../../lib/models/trusted-repository-store.js');
 var lib_packageConfig = require('../../lib/package-config.js');
 var spec_helpers = require('../helpers.js');
 var spec_render = require('../render.js');
@@ -85,6 +86,8 @@ require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
+require('../../lib/models/command-config.js');
+require('crypto');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
@@ -118,7 +121,9 @@ require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
-require('../../lib/models/repository-states/unsafe.js');
+require('../../lib/models/repository-states/untrusted-config.js');
+require('../../lib/models/repository-states/untrusted.js');
+require('../../lib/models/repository-states/untrusted-owner.js');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('electron');
@@ -485,6 +490,48 @@ describe('GitTabController', () => {
         spec_helpers.assert.isTrue(repository.isUnsafe(), 'still unsafe');
         spec_helpers.assert.strictEqual(fs.readFileSync(globalConfigPath, 'utf8'), '');
       });
+    });
+  });
+  describe('trusting a repository whose config can make Git run programs', () => {
+    let trustButton = container => container.querySelector('.unsafe-repository button');
+    it('lists the settings, records the trust and loads it once confirmed', async () => {
+      let workdirPath = await spec_helpers.cloneRepository();
+      let hook = await spec_helpers.plantFsmonitorHook(workdirPath);
+      let trustStore = new lib_models_trustedRepositoryStore(lib_helpers.temp.mkdirSync('github-config-'));
+      let repository = await spec_helpers.buildRepository(workdirPath, {
+        trustStore
+      });
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      let confirm = spyOn(atom, 'confirm').andReturn(0);
+      let tab = renderTab(repository);
+      await spec_helpers.waitForCondition(() => !!trustButton(tab.container), 'trust button');
+      spec_helpers.assert.include(tab.container.textContent ?? '', 'has settings that make Git run programs');
+      index.fireEvent.click(trustButton(tab.container));
+      spec_helpers.assert.strictEqual(confirm.callCount, 1);
+      let {
+        detailedMessage
+      } = confirm.mostRecentCall.args[0];
+      spec_helpers.assert.include(detailedMessage, `core.fsmonitor = ${hook.hookPath}`);
+      await spec_helpers.waitForCondition(() => repository.isPresent(), 'repository loads');
+      await spec_helpers.waitForCondition(() => !trustButton(tab.container), 'trust button gone');
+      spec_helpers.assert.lengthOf(await trustStore.list(), 1);
+    });
+    it('does nothing when cancelled', async () => {
+      let workdirPath = await spec_helpers.cloneRepository();
+      let hook = await spec_helpers.plantFsmonitorHook(workdirPath);
+      let trustStore = new lib_models_trustedRepositoryStore(lib_helpers.temp.mkdirSync('github-config-'));
+      let repository = await spec_helpers.buildRepository(workdirPath, {
+        trustStore
+      });
+      spyOn(atom, 'confirm').andReturn(1);
+      let trust = spyOn(repository, 'trustRepository').andCallThrough();
+      let tab = renderTab(repository);
+      await spec_helpers.waitForCondition(() => !!trustButton(tab.container), 'trust button');
+      index.fireEvent.click(trustButton(tab.container));
+      spec_helpers.assert.isFalse(trust.wasCalled);
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'still unsafe');
+      spec_helpers.assert.deepEqual(await trustStore.list(), []);
+      spec_helpers.assert.isFalse(hook.hasRun(), 'the hook ran');
     });
   });
   describe('abortMerge()', () => {

@@ -23,7 +23,8 @@
 
   &.no-repository,
   &.too-many-changes,
-  &.unsupported-directory {
+  &.unsupported-directory,
+  &.unsafe-repository {
     display: flex;
     justify-content: center;
     font-size: 1.25em;
@@ -41,6 +42,11 @@
     button {
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    // Paths can be long and have nowhere to break.
+    strong {
+      overflow-wrap: anywhere;
     }
   }
 

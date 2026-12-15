@@ -25,6 +25,7 @@ import type {
   SimpleMergeConflictItem,
   StateConstructor
 } from './repository-states/state';
+import type TrustedRepositoryStore from './trusted-repository-store';
 
 const MERGE_MARKER_REGEX = /^(>|<){7} \S+$/m;
 
@@ -35,6 +36,12 @@ let uid = 0;
 
 export type RepositoryConstructorOptions = {
   pipelineManager?: ActionPipelineManager;
+  /**
+   * Where the user's trust in repositories is recorded. Without one, a
+   * repository whose config can run programs can't be trusted (and so never
+   * loads).
+   */
+  trustStore?: TrustedRepositoryStore | null;
   [initialStateSym]?: StateConstructor;
 };
 
@@ -57,6 +64,7 @@ class Repository {
   // Always set by the constructor's initial `transitionTo`.
   state!: RepositoryState;
   pipelineManager: ActionPipelineManager;
+  trustStore: TrustedRepositoryStore | null;
   workingDirectoryPath: string | null;
 
   private _gitDirectoryPath?: string;
@@ -83,6 +91,7 @@ class Repository {
 
     this.pipelineManager =
       options.pipelineManager || getNullActionPipelineManager();
+    this.trustStore = options.trustStore ?? null;
 
     this.transitionTo(options[initialStateSym] || Loading);
   }
@@ -411,6 +420,7 @@ const DELEGATES = [
   'clone',
   'trustRepository',
   'getUnsafePath',
+  'getUnsafeRisk',
   'destroy',
   'refresh',
   'observeFilesystemChange',

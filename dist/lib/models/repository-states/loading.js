@@ -1,6 +1,8 @@
 'use strict';
 
+var lib_models_commandConfig = require('../command-config.js');
 var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+require('crypto');
 require('os');
 require('../../async-queue.js');
 require('@electron/remote');
@@ -59,8 +61,9 @@ require('../../../index2.js');
  * Initial state to be used when it's uncertain whether or not a git repository
  * is present in a working directory.
  *
- * If it is a git repository, transition to `Present` (or `Unsafe`, if Git
- * won't work in it); otherwise transition to `Empty`.
+ * If it is a git repository, transition to `Present` (or to `UntrustedOwner`
+ * or `UntrustedConfig`, if Git won't work in it or we shouldn't run Git in it
+ * yet); otherwise transition to `Empty`.
  */
 class Loading extends lib_models_repositoryStates_state.State {
   async start() {
@@ -69,7 +72,11 @@ class Loading extends lib_models_repositoryStates_state.State {
       // Finding `.git` doesn't mean Git will work here; it refuses
       // repositories owned by another user.
       const unsafePath = await this.git().getUnsafeRepositoryPath();
-      if (unsafePath) return this.transitionTo('Unsafe', unsafePath);
+      if (unsafePath) return this.transitionTo('UntrustedOwner', unsafePath);
+      // Nothing before this point runs anything the repository's config
+      // names; loading it (`git status`, for one) can.
+      const untrusted = await this.findUntrustedConfig(dotGitDir);
+      if (untrusted) return this.transitionTo('UntrustedConfig', untrusted);
       this.repository.setGitDirectoryPath(dotGitDir);
       const history = await this.loadHistoryPayload();
       return this.transitionTo('Present', history);
@@ -79,6 +86,23 @@ class Loading extends lib_models_repositoryStates_state.State {
   }
   isLoading() {
     return true;
+  }
+  /**
+   * If the repository's own config can make Git run programs, and the user
+   * hasn't trusted exactly these settings, what `UntrustedConfig` needs to
+   * know; otherwise `null`.
+   */
+  async findUntrustedConfig(gitDir) {
+    const entries = await this.git().getCommandConfig();
+    if (entries.length === 0) return null;
+    const fingerprint = lib_models_commandConfig.fingerprintCommandConfig(entries);
+    const store = this.repository.trustStore;
+    if (store && (await store.isTrusted(gitDir, fingerprint))) return null;
+    return {
+      gitDir,
+      fingerprint,
+      entries
+    };
   }
   async init(options = {}) {
     await this.getLoadPromise();

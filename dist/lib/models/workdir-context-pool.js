@@ -40,6 +40,8 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
+require('./command-config.js');
+require('crypto');
 require('./patch/file.js');
 require('./branch-set.js');
 require('./branch.js');
@@ -75,7 +77,9 @@ require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./workspace-change-observer.js');
 require('./repository-states/too-large.js');
-require('./repository-states/unsafe.js');
+require('./repository-states/untrusted-config.js');
+require('./repository-states/untrusted.js');
+require('./repository-states/untrusted-owner.js');
 
 /**
  * Manage a `WorkdirContext` for each open directory.

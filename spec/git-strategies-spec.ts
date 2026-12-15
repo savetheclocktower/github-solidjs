@@ -19,7 +19,9 @@ import {
   dedentJs as dedent,
   getFixturePath,
   initRepository,
-  setUpLocalAndRemoteRepositories
+  plantFsmonitorHook,
+  setUpLocalAndRemoteRepositories,
+  withEnv
 } from './helpers';
 import {normalizeGitHelperPath, getTempDir} from '../lib/helpers';
 
@@ -166,6 +168,56 @@ import {normalizeGitHelperPath, getTempDir} from '../lib/helpers';
         const args = execSpy.calls[0].args[0];
         assert.deepEqual(args.slice(-2), ['init', workingDirPath]);
         assert.isFalse(args.some((arg) => arg.startsWith('--object-format')));
+      });
+    });
+
+    describe('getCommandConfig', () => {
+      it('returns nothing for a repository whose config runs nothing', async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        assert.deepEqual(await git.getCommandConfig(), []);
+      });
+
+      it("finds settings in the repository's config, in files it includes, and in worktree config", async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const includedPath = path.join(await getTempDir(), 'included');
+        await fs.writeFile(includedPath, '[diff \"evil\"]\n\ttextconv = evil-textconv\n');
+
+        await git.exec(['config', 'filter.evil.clean', 'evil-clean']);
+        await git.exec(['config', 'include.path', includedPath]);
+        await git.exec(['config', 'extensions.worktreeConfig', 'true']);
+        await git.exec(['config', '--worktree', 'diff.external', 'evil-external']);
+
+        assert.sameDeepMembers(await git.getCommandConfig(), [
+          {key: 'filter.evil.clean', value: 'evil-clean'},
+          {key: 'diff.evil.textconv', value: 'evil-textconv'},
+          {key: 'diff.external', value: 'evil-external'},
+        ]);
+      });
+
+      it("ignores the user's global config", async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const globalConfigPath = path.join(await getTempDir(), 'gitconfig');
+        await fs.writeFile(globalConfigPath, '[filter \"lfs\"]\n\tclean = git-lfs clean -- %f\n');
+
+        await withEnv({GIT_CONFIG_GLOBAL: globalConfigPath, GIT_CONFIG_NOSYSTEM: '1'}, async () => {
+          assert.deepEqual(await git.getCommandConfig(), []);
+        });
+      });
+
+      it('runs none of the programs it finds', async () => {
+        const workingDirPath = await cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const hook = await plantFsmonitorHook(workingDirPath);
+
+        assert.deepEqual(await git.getCommandConfig(), [{key: 'core.fsmonitor', value: hook.hookPath}]);
+        assert.isFalse(hook.hasRun(), 'listing config ran the hook');
+
+        // ...whereas `status` does: the check above means something.
+        await git.exec(['status']);
+        assert.isTrue(hook.hasRun(), 'status ran the hook');
       });
     });
 

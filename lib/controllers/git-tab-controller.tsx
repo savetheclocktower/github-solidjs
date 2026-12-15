@@ -149,22 +149,15 @@ export default function GitTabController(props: GitTabControllerProps) {
     return null;
   };
 
-  // pulsar-edit/github#28: offer to add a repository that Git refuses to work
-  // in (because another user owns it) to `safe.directory`.
+  // Offer to trust a repository that the package won't run Git in yet:
+  // because another user owns it (pulsar-edit/github#28), or because its
+  // config can make Git run programs. The state explains which.
   const trustRepository = async () => {
-    const repoPath = props.repository.getUnsafePath();
-    if (!repoPath) return;
+    const risk = props.repository.getUnsafeRisk();
+    if (!risk) return;
     const choice = confirm({
       message: 'Trust this repository?',
-      detailedMessage:
-        `${repoPath} is owned by a different user account than yours, so ` +
-        'Git won’t work in it until you mark it as safe.\n\n' +
-        'A repository’s configuration can make Git run programs (for ' +
-        'example, hooks), and whoever owns this one can change that ' +
-        'configuration. Only trust it if you trust its owner.\n\n' +
-        'This adds it to the list of safe directories in your global Git ' +
-        'configuration by running:\n\n' +
-        `git config --global --add safe.directory ${repoPath}`,
+      detailedMessage: risk.detail,
       buttons: ['Trust Repository', 'Cancel']
     });
     // @ts-ignore Bad type definition
@@ -173,7 +166,7 @@ export default function GitTabController(props: GitTabControllerProps) {
     try {
       await props.repository.trustRepository();
     } catch (e) {
-      notifications.addError('Unable to mark the repository as safe', {
+      notifications.addError('Unable to trust the repository', {
         detail: e instanceof Error ? e.message : String(e),
         dismissable: true
       });

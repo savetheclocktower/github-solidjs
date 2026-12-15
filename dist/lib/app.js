@@ -13,6 +13,7 @@ var lib_helpers = require('../helpers.js');
 var lib_models_githubLoginModel = require('./models/github-login-model.js');
 var lib_models_repository = require('./models/repository.js');
 var lib_models_styleCalculator = require('./models/style-calculator.js');
+var lib_models_trustedRepositoryStore = require('./models/trusted-repository-store.js');
 var lib_models_workdirCache = require('./models/workdir-cache.js');
 var lib_models_workdirContext = require('./models/workdir-context.js');
 var lib_models_workdirContextPool = require('./models/workdir-context-pool.js');
@@ -55,6 +56,8 @@ require('net');
 require('./git-temp-dir.js');
 require('./git-worker.js');
 require('./models/author.js');
+require('./models/command-config.js');
+require('crypto');
 require('./models/patch/file.js');
 require('./models/branch-set.js');
 require('./models/branch.js');
@@ -88,7 +91,6 @@ require('./controllers/editor-comment-decorations-controller.js');
 require('./atom/decoration.js');
 require('../marker.js');
 require('./models/comment-position.js');
-require('crypto');
 require('@pulsar-edit/whats-my-line');
 require('./controllers/comment-gutter-decoration-controller.js');
 require('./graphql/index.js');
@@ -301,7 +303,9 @@ require('./models/discard-history-stores.js');
 require('./models/workspace-change-observer.js');
 require('./models/event-logger.js');
 require('./models/repository-states/too-large.js');
-require('./models/repository-states/unsafe.js');
+require('./models/repository-states/untrusted-config.js');
+require('./models/repository-states/untrusted.js');
+require('./models/repository-states/untrusted-owner.js');
 require('./models/file-system-change-observer.js');
 
 function _interopNamespaceDefault(e) {
@@ -348,12 +352,6 @@ const DEFAULT_STATE = {
   contextLocked: false
 };
 function App(props) {
-  const criteria = () => {
-    return {
-      projectPathCount: project.getPaths().length,
-      initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
-    };
-  };
   const {
     confirm,
     config,
@@ -362,6 +360,12 @@ function App(props) {
     styles,
     workspace
   } = lib_atomEnvironment.useAtom();
+  // A one-time guess at startup; later path changes go through the context
+  // queue. (Below `useAtom()`, since it reads `project`.)
+  const criteria = solid.untrack(() => ({
+    projectPathCount: project.getPaths().length,
+    initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
+  }));
   const pipelineManager = lib_getRepoPipelineManager({
     confirm,
     notifications,
@@ -370,7 +374,10 @@ function App(props) {
   const configDirPath = () => props.configDirPath;
   const configPath = () => path__namespace.join(configDirPath(), `${lib_packageConfig.PACKAGE_NAME}.cson`);
   const activeContextQueue = new lib_asyncQueue();
-  let guessedContext = lib_models_workdirContext.guess(criteria(), pipelineManager);
+  // Where the user's trust in repositories is recorded. It lives in its own
+  // file under the config directory; see `TrustedRepositoryStore`.
+  const trustStore = new lib_models_trustedRepositoryStore(solid.untrack(configDirPath));
+  let guessedContext = lib_models_workdirContext.guess(criteria, pipelineManager);
   const [lockedContext, setLockedContext] = solid.createSignal(null);
   const [activeContext, _setActiveContext] = solid.createSignal(guessedContext);
   solid.createEffect(() => {
@@ -382,7 +389,6 @@ function App(props) {
   const [startRevealed, setStartRevealed] = solid.createSignal(false);
   // Set once activation has decided the two above.
   const [startupDecided, setStartupDecided] = solid.createSignal(false);
-  const [activated, setActivated] = solid.createSignal(false);
   /**
    * Modify the active context and re-render. Should only be done as part of
    * the context update queue; use {@link scheduleActiveContextUpdate} to do
@@ -467,7 +473,6 @@ function App(props) {
         shouldDisplay: hasSelectedFiles
       }]
     }));
-    setActivated(true);
     scheduleActiveContextUpdate({
       usePath: state().activeRepositoryPath,
       lock: state().contextLocked
@@ -504,7 +509,8 @@ function App(props) {
     // we can do instead.
     // controller.openCredentialsDialog(query)
     // },
-    pipelineManager
+    pipelineManager,
+    trustStore
   });
   const switchboard = new lib_switchboard();
   const styleCalculator = new lib_models_styleCalculator(styles, config);
@@ -774,8 +780,10 @@ function App(props) {
    * to a project that is no longer present.
    */
   const scheduleActiveContextUpdate = async (options = {}) => {
-    // @ts-ignore
     switchboard.didScheduleActiveContextUpdate();
+    // The queue runs this later, outside any tracked scope; it should read
+    // whatever state is current when its turn comes.
+    // eslint-disable-next-line solid/reactivity
     await activeContextQueue.push(() => updateActiveContext(options), {
       parallel: false
     });
@@ -843,7 +851,8 @@ function App(props) {
       contextPool.replace(projectPath);
     } else {
       repository = new lib_models_repository(projectPath, undefined, {
-        pipelineManager
+        pipelineManager,
+        trustStore
       });
       await repository.clone(remoteUrl, sourceRemoteName, signal);
     }
@@ -851,9 +860,10 @@ function App(props) {
     project.addPath(projectPath);
     await scheduleActiveContextUpdate();
   };
+  let delegate = solid.untrack(() => props.delegate);
   // What the package can tell others about this app; mostly for specs. (The
   // original's `GithubPackage` had these as methods.)
-  props.delegate?.didMountApp({
+  delegate?.didMountApp({
     getActiveContext: () => solid.untrack(activeContext),
     getLockedContext: () => solid.untrack(lockedContext),
     getContextPool: () => contextPool,
@@ -865,7 +875,7 @@ function App(props) {
     initialize,
     clone
   });
-  solid.onCleanup(() => props.delegate?.didMountApp(null));
+  solid.onCleanup(() => delegate?.didMountApp(null));
   let openCredentialsDialog;
   return solid.createComponent(index.M, {
     client: queryClient,

@@ -8,9 +8,16 @@ import { AbstractRemote } from './remote';
 import { CacheKey } from './repository-states/cache/keys';
 import type RepositoryState from './repository-states/state';
 import type { SimpleMergeConflictItem, StateConstructor } from './repository-states/state';
+import type TrustedRepositoryStore from './trusted-repository-store';
 declare const initialStateSym: unique symbol;
 export type RepositoryConstructorOptions = {
     pipelineManager?: ActionPipelineManager;
+    /**
+     * Where the user's trust in repositories is recorded. Without one, a
+     * repository whose config can run programs can't be trusted (and so never
+     * loads).
+     */
+    trustStore?: TrustedRepositoryStore | null;
     [initialStateSym]?: StateConstructor;
 };
 type DidChangeStateEvent = {
@@ -30,6 +37,7 @@ declare class Repository {
     }, {}>;
     state: RepositoryState;
     pipelineManager: ActionPipelineManager;
+    trustStore: TrustedRepositoryStore | null;
     workingDirectoryPath: string | null;
     private _gitDirectoryPath?;
     constructor(workingDirectoryPath: string | null, gitStrategy?: GitStrategy | undefined | null, options?: RepositoryConstructorOptions);
@@ -77,7 +85,7 @@ declare class Repository {
     getCurrentGitHubRemote(): Promise<AbstractRemote>;
     hasGitHubRemote(_host: string, owner: string, name: string): Promise<boolean>;
 }
-declare const DELEGATES: readonly ["isLoadingGuess", "isAbsentGuess", "isAbsent", "isLoading", "isEmpty", "isPresent", "isTooLarge", "isUnsafe", "isDestroyed", "isUndetermined", "showGitTabInit", "showGitTabInitInProgress", "showGitTabLoading", "showStatusBarTiles", "hasDirectory", "isPublishable", "init", "clone", "trustRepository", "getUnsafePath", "destroy", "refresh", "observeFilesystemChange", "updateCommitMessageAfterFileSystemChange", "stageFiles", "unstageFiles", "stageFilesFromParentCommit", "stageFileModeChange", "stageFileSymlinkChange", "applyPatchToIndex", "applyPatchToWorkdir", "commit", "merge", "abortMerge", "checkoutSide", "mergeFile", "writeMergeConflictToIndex", "checkout", "checkoutPathsAtRevision", "undoLastCommit", "fetch", "pull", "push", "setConfig", "createBlob", "expandBlobToFile", "createDiscardHistoryBlob", "updateDiscardHistory", "storeBeforeAndAfterBlobs", "restoreLastDiscardInTempFiles", "popDiscardHistory", "clearDiscardHistory", "discardWorkDirChangesForPaths", "getStatusBundle", "getStatusesForChangedFiles", "getFilePatchForPath", "getDiffsForFilePath", "getStagedChangesPatch", "readFileFromIndex", "getLastCommit", "getCommit", "getRecentCommits", "isCommitPushed", "getAuthors", "getBranches", "getHeadDescription", "isMerging", "isRebasing", "getRemotes", "addRemote", "getAheadCount", "getBehindCount", "getConfig", "unsetConfig", "getBlobContents", "hasDiscardHistory", "getDiscardHistory", "getLastHistorySnapshots", "getOperationStates", "setCommitMessage", "getCommitMessage", "fetchCommitMessageTemplate", "getCache", "acceptInvalidation"];
+declare const DELEGATES: readonly ["isLoadingGuess", "isAbsentGuess", "isAbsent", "isLoading", "isEmpty", "isPresent", "isTooLarge", "isUnsafe", "isDestroyed", "isUndetermined", "showGitTabInit", "showGitTabInitInProgress", "showGitTabLoading", "showStatusBarTiles", "hasDirectory", "isPublishable", "init", "clone", "trustRepository", "getUnsafePath", "getUnsafeRisk", "destroy", "refresh", "observeFilesystemChange", "updateCommitMessageAfterFileSystemChange", "stageFiles", "unstageFiles", "stageFilesFromParentCommit", "stageFileModeChange", "stageFileSymlinkChange", "applyPatchToIndex", "applyPatchToWorkdir", "commit", "merge", "abortMerge", "checkoutSide", "mergeFile", "writeMergeConflictToIndex", "checkout", "checkoutPathsAtRevision", "undoLastCommit", "fetch", "pull", "push", "setConfig", "createBlob", "expandBlobToFile", "createDiscardHistoryBlob", "updateDiscardHistory", "storeBeforeAndAfterBlobs", "restoreLastDiscardInTempFiles", "popDiscardHistory", "clearDiscardHistory", "discardWorkDirChangesForPaths", "getStatusBundle", "getStatusesForChangedFiles", "getFilePatchForPath", "getDiffsForFilePath", "getStagedChangesPatch", "readFileFromIndex", "getLastCommit", "getCommit", "getRecentCommits", "isCommitPushed", "getAuthors", "getBranches", "getHeadDescription", "isMerging", "isRebasing", "getRemotes", "addRemote", "getAheadCount", "getBehindCount", "getConfig", "unsetConfig", "getBlobContents", "hasDiscardHistory", "getDiscardHistory", "getLastHistorySnapshots", "getOperationStates", "setCommitMessage", "getCommitMessage", "fetchCommitMessageTemplate", "getCache", "acceptInvalidation"];
 type Delegate = (typeof DELEGATES)[number];
 interface Repository extends Pick<RepositoryState, Delegate> {
 }

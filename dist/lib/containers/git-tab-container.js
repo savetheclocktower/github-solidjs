@@ -48,6 +48,8 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
+require('../models/command-config.js');
+require('crypto');
 require('../models/branch-set.js');
 require('../models/operation-states.js');
 require('../models/remote-set.js');

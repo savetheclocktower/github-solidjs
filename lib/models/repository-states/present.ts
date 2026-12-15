@@ -819,9 +819,6 @@ export default class Present extends State {
         unstagedStatus === 'U' ||
         (stagedStatus === 'A' && unstagedStatus === 'A')
       ) {
-        // Skipping this check here because we only run a single `await`
-        // and we only run it in the main, synchronous body of the for loop.
-
         if (!statusToHead) {
           statusToHead = await this.git().diffFileStatus({ target: 'HEAD' });
         }

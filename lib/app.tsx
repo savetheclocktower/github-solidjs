@@ -17,6 +17,7 @@ import GitHubLoginModel from './models/github-login-model';
 import Repository from './models/repository';
 import type { GitMethodOptions } from './models/repository-states/state';
 import StyleCalculator from './models/style-calculator';
+import TrustedRepositoryStore from './models/trusted-repository-store';
 import WorkdirCache from './models/workdir-cache';
 import WorkdirContext from './models/workdir-context';
 import WorkdirContextPool from './models/workdir-context-pool';
@@ -100,15 +101,15 @@ const DEFAULT_STATE = {
 };
 
 export default function App(props: AppProps) {
-  const criteria = () => {
-    return {
-      projectPathCount: project.getPaths().length,
-      initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
-    };
-  };
-
   const { confirm, config, notifications, project, styles, workspace } =
     useAtom();
+
+  // A one-time guess at startup; later path changes go through the context
+  // queue. (Below `useAtom()`, since it reads `project`.)
+  const criteria = untrack(() => ({
+    projectPathCount: project.getPaths().length,
+    initPathCount: (props.getLoadSettings().initialProjectRoots ?? []).length
+  }));
 
   const pipelineManager = getRepoPipelineManager({
     confirm,
@@ -121,8 +122,12 @@ export default function App(props: AppProps) {
 
   const activeContextQueue = new AsyncQueue();
 
+  // Where the user's trust in repositories is recorded. It lives in its own
+  // file under the config directory; see `TrustedRepositoryStore`.
+  const trustStore = new TrustedRepositoryStore(untrack(configDirPath));
+
   let guessedContext: WorkdirContext | null = WorkdirContext.guess(
-    criteria(),
+    criteria,
     pipelineManager
   );
 
@@ -150,8 +155,6 @@ export default function App(props: AppProps) {
   const [startRevealed, setStartRevealed] = createSignal(false);
   // Set once activation has decided the two above.
   const [startupDecided, setStartupDecided] = createSignal(false);
-
-  const [activated, setActivated] = createSignal(false);
 
   /**
    * Modify the active context and re-render. Should only be done as part of
@@ -270,8 +273,6 @@ export default function App(props: AppProps) {
       })
     );
 
-    setActivated(true);
-
     scheduleActiveContextUpdate({
       usePath: state().activeRepositoryPath,
       lock: state().contextLocked
@@ -320,7 +321,8 @@ export default function App(props: AppProps) {
     // we can do instead.
     // controller.openCredentialsDialog(query)
     // },
-    pipelineManager
+    pipelineManager,
+    trustStore
   });
 
   const switchboard = new Switchboard();
@@ -660,8 +662,10 @@ export default function App(props: AppProps) {
       lock?: boolean | null | undefined;
     } = {}
   ) => {
-    // @ts-ignore
     switchboard.didScheduleActiveContextUpdate();
+    // The queue runs this later, outside any tracked scope; it should read
+    // whatever state is current when its turn comes.
+    // eslint-disable-next-line solid/reactivity
     await activeContextQueue.push(() => updateActiveContext(options), {
       parallel: false
     });
@@ -745,7 +749,10 @@ export default function App(props: AppProps) {
       // leave its context (with a dead repository) in the pool.
       contextPool.replace(projectPath);
     } else {
-      repository = new Repository(projectPath, undefined, { pipelineManager });
+      repository = new Repository(projectPath, undefined, {
+        pipelineManager,
+        trustStore
+      });
       await repository.clone(remoteUrl, sourceRemoteName, signal);
     }
 
@@ -755,9 +762,11 @@ export default function App(props: AppProps) {
     await scheduleActiveContextUpdate();
   };
 
+  let delegate = untrack(() => props.delegate);
+
   // What the package can tell others about this app; mostly for specs. (The
   // original's `GithubPackage` had these as methods.)
-  props.delegate?.didMountApp({
+  delegate?.didMountApp({
     getActiveContext: () => untrack(activeContext),
     getLockedContext: () => untrack(lockedContext),
     getContextPool: () => contextPool,
@@ -769,7 +778,7 @@ export default function App(props: AppProps) {
     initialize,
     clone
   });
-  onCleanup(() => props.delegate?.didMountApp(null));
+  onCleanup(() => delegate?.didMountApp(null));
 
   let openCredentialsDialog: PromptCallback | undefined;
 

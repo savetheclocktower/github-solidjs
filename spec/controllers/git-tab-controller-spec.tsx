@@ -17,11 +17,13 @@ import GitTabItemView from '../../lib/items/git-tab-item-view';
 import Author from '../../lib/models/author';
 import ResolutionProgress from '../../lib/models/conflicts/resolution-progress';
 import Repository from '../../lib/models/repository';
+import TrustedRepositoryStore from '../../lib/models/trusted-repository-store';
 import { commandName } from '../../lib/package-config';
 
 import {
   assert,
   asUnsafeRepository,
+  plantFsmonitorHook,
   buildRepository,
   buildRepositoryWithPipeline,
   calledWith,
@@ -412,6 +414,51 @@ describe('GitTabController', () => {
         assert.isTrue(repository.isUnsafe(), 'still unsafe');
         assert.strictEqual(fs.readFileSync(globalConfigPath, 'utf8'), '');
       });
+    });
+  });
+
+  describe('trusting a repository whose config can make Git run programs', () => {
+    let trustButton = (container: HTMLElement) =>
+      container.querySelector<HTMLButtonElement>('.unsafe-repository button');
+
+    it('lists the settings, records the trust and loads it once confirmed', async () => {
+      let workdirPath = await cloneRepository();
+      let hook = await plantFsmonitorHook(workdirPath);
+      let trustStore = new TrustedRepositoryStore(temp.mkdirSync('github-config-'));
+      let repository = await buildRepository(workdirPath, { trustStore });
+      assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      let confirm = spyOn(atom, 'confirm').andReturn(0 as never);
+      let tab = renderTab(repository);
+
+      await waitForCondition(() => !!trustButton(tab.container), 'trust button');
+      assert.include(tab.container.textContent ?? '', 'has settings that make Git run programs');
+      fireEvent.click(trustButton(tab.container)!);
+
+      assert.strictEqual(confirm.callCount, 1);
+      let { detailedMessage } = confirm.mostRecentCall.args[0] as { detailedMessage: string };
+      assert.include(detailedMessage, `core.fsmonitor = ${hook.hookPath}`);
+
+      await waitForCondition(() => repository.isPresent(), 'repository loads');
+      await waitForCondition(() => !trustButton(tab.container), 'trust button gone');
+      assert.lengthOf(await trustStore.list(), 1);
+    });
+
+    it('does nothing when cancelled', async () => {
+      let workdirPath = await cloneRepository();
+      let hook = await plantFsmonitorHook(workdirPath);
+      let trustStore = new TrustedRepositoryStore(temp.mkdirSync('github-config-'));
+      let repository = await buildRepository(workdirPath, { trustStore });
+      spyOn(atom, 'confirm').andReturn(1 as never);
+      let trust = spyOn(repository, 'trustRepository').andCallThrough();
+      let tab = renderTab(repository);
+
+      await waitForCondition(() => !!trustButton(tab.container), 'trust button');
+      fireEvent.click(trustButton(tab.container)!);
+
+      assert.isFalse(trust.wasCalled);
+      assert.isTrue(repository.isUnsafe(), 'still unsafe');
+      assert.deepEqual(await trustStore.list(), []);
+      assert.isFalse(hook.hasRun(), 'the hook ran');
     });
   });
 

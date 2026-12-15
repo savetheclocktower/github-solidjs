@@ -39,6 +39,8 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
+require('./command-config.js');
+require('crypto');
 require('./patch/file.js');
 require('./branch-set.js');
 require('./branch.js');
@@ -73,7 +75,9 @@ require('./repository-states/present.js');
 require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./repository-states/too-large.js');
-require('./repository-states/unsafe.js');
+require('./repository-states/untrusted-config.js');
+require('./repository-states/untrusted.js');
+require('./repository-states/untrusted-owner.js');
 
 const createRepoSym = Symbol('createRepo');
 let absentWorkdirContext = null;
@@ -107,10 +111,12 @@ class WorkdirContext {
       window: theWindow,
       workspace,
       promptCallback,
-      pipelineManager
+      pipelineManager,
+      trustStore
     } = options;
     this.repository = options[createRepoSym]?.() ?? new lib_models_repository(directory, undefined, {
-      pipelineManager
+      pipelineManager,
+      trustStore
     });
     this.subs = new eventKit.eventKitExports.CompositeDisposable();
     this.observer = this.useWorkspaceChangeObserver() && theWindow && workspace ? new lib_models_workspaceChangeObserver.default(theWindow, workspace, this.repository) : new lib_models_fileSystemChangeObserver(this.repository);

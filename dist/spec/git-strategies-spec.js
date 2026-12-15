@@ -36,6 +36,8 @@ require('../package-json.js');
 require('../lib/items/file-patch-pane-item.js');
 require('../lib/atom/base-pane-item.js');
 require('../lib/git-temp-dir.js');
+require('../lib/models/command-config.js');
+require('crypto');
 require('../lib/models/patch/file.js');
 require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
@@ -78,7 +80,9 @@ require('../lib/models/repository-states/initializing.js');
 require('../lib/models/repository-states/present.js');
 require('../lib/models/workspace-change-observer.js');
 require('../lib/models/repository-states/too-large.js');
-require('../lib/models/repository-states/unsafe.js');
+require('../lib/models/repository-states/untrusted-config.js');
+require('../lib/models/repository-states/untrusted.js');
+require('../lib/models/repository-states/untrusted-owner.js');
 require('./utils.js');
 
 // @ts-nocheck
@@ -210,6 +214,58 @@ require('./utils.js');
         const args = execSpy.calls[0].args[0];
         spec_helpers.assert.deepEqual(args.slice(-2), ['init', workingDirPath]);
         spec_helpers.assert.isFalse(args.some(arg => arg.startsWith('--object-format')));
+      });
+    });
+    describe('getCommandConfig', () => {
+      it('returns nothing for a repository whose config runs nothing', async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        spec_helpers.assert.deepEqual(await git.getCommandConfig(), []);
+      });
+      it("finds settings in the repository's config, in files it includes, and in worktree config", async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const includedPath = path.join(await lib_helpers.getTempDir(), 'included');
+        await index.fs.writeFile(includedPath, '[diff \"evil\"]\n\ttextconv = evil-textconv\n');
+        await git.exec(['config', 'filter.evil.clean', 'evil-clean']);
+        await git.exec(['config', 'include.path', includedPath]);
+        await git.exec(['config', 'extensions.worktreeConfig', 'true']);
+        await git.exec(['config', '--worktree', 'diff.external', 'evil-external']);
+        spec_helpers.assert.sameDeepMembers(await git.getCommandConfig(), [{
+          key: 'filter.evil.clean',
+          value: 'evil-clean'
+        }, {
+          key: 'diff.evil.textconv',
+          value: 'evil-textconv'
+        }, {
+          key: 'diff.external',
+          value: 'evil-external'
+        }]);
+      });
+      it("ignores the user's global config", async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const globalConfigPath = path.join(await lib_helpers.getTempDir(), 'gitconfig');
+        await index.fs.writeFile(globalConfigPath, '[filter \"lfs\"]\n\tclean = git-lfs clean -- %f\n');
+        await spec_helpers.withEnv({
+          GIT_CONFIG_GLOBAL: globalConfigPath,
+          GIT_CONFIG_NOSYSTEM: '1'
+        }, async () => {
+          spec_helpers.assert.deepEqual(await git.getCommandConfig(), []);
+        });
+      });
+      it('runs none of the programs it finds', async () => {
+        const workingDirPath = await spec_helpers.cloneRepository('three-files');
+        const git = createTestStrategy(workingDirPath);
+        const hook = await spec_helpers.plantFsmonitorHook(workingDirPath);
+        spec_helpers.assert.deepEqual(await git.getCommandConfig(), [{
+          key: 'core.fsmonitor',
+          value: hook.hookPath
+        }]);
+        spec_helpers.assert.isFalse(hook.hasRun(), 'listing config ran the hook');
+        // ...whereas `status` does: the check above means something.
+        await git.exec(['status']);
+        spec_helpers.assert.isTrue(hook.hasRun(), 'status ran the hook');
       });
     });
     describe('resolveDotGitDir', () => {

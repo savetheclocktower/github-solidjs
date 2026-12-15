@@ -13,7 +13,8 @@ import {
   onCleanup,
   onMount,
   Ref,
-  splitProps
+  splitProps,
+  untrack
 } from 'solid-js';
 
 import { assignRef, EMPTY_FUNCTION } from '../helpers';
@@ -186,6 +187,7 @@ export default function AtomTextEditor(rawProps: TextEditorProps) {
   const observeSelections = (selection: Selection) => {
     let selectionSubs = new CompositeDisposable(
       selection.onDidChangeRange(props.didChangeSelectionRange),
+      // eslint-disable-next-line solid/reactivity -- (false positive)
       selection.onDidDestroy(() => {
         selectionSubs.dispose();
         subs.remove(selectionSubs);
@@ -213,36 +215,46 @@ export default function AtomTextEditor(rawProps: TextEditorProps) {
   //   requestAnimationFrame(() => elementRef?.focus());
   // };
 
+  const buffer = untrack(() => props.buffer);
+
   // `buffer` can be specified at construction time, but it cannot be passed
   // to `TextEditor#update`.
-  refModel = new TextEditor({ ...modelProps, buffer: props.buffer });
+  refModel = new TextEditor({ ...modelProps, buffer });
 
-  if (props.refModel) {
-    assignRef(props.refModel, refModel);
+  const refModelPropValue = untrack(() => props.refModel);
+
+  if (refModelPropValue) {
+    assignRef(refModelPropValue, refModel);
   }
 
-  refModel.getElement().tabIndex = props.tabIndex;
+  refModel.getElement().tabIndex = untrack(() => props.tabIndex);
   refElement = refModel.getElement();
 
-  if (props.ref) {
-    assignRef(props.ref, refElement);
-  }
+  untrack(() => {
+    if (props.ref) {
+      assignRef(props.ref, refElement);
+    }
 
-  if (props.class) {
-    refElement.classList.add(props.class);
-  }
+    if (props.class) {
+      refElement.classList.add(props.class);
+    }
 
-  if (props.preselect) {
-    refModel.selectAll();
-  }
+    if (props.preselect) {
+      refModel.selectAll();
+    }
+  });
 
-  subs.add(
-    refModel.onDidChangeCursorPosition(props.didChangeCursorPosition),
-    refModel.observeSelections(observeSelections),
-    refModel.onDidChange(observeEmptiness)
-  );
+  untrack(() => {
+    subs.add(
+      refModel.onDidChangeCursorPosition(props.didChangeCursorPosition),
+      refModel.observeSelections(observeSelections),
+      refModel.onDidChange(observeEmptiness)
+    );
+  });
 
-  if (props.hideEmptiness) {
+  let hideEmptiness = untrack(() => props.hideEmptiness);
+
+  if (hideEmptiness) {
     if (refModel.isEmpty()) {
       refElement.classList.add(EMPTY_CLASS);
     } else {

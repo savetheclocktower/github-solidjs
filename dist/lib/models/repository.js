@@ -19,7 +19,8 @@ require('./repository-states/empty.js');
 require('./repository-states/initializing.js');
 require('./repository-states/present.js');
 require('./repository-states/too-large.js');
-require('./repository-states/unsafe.js');
+require('./repository-states/untrusted-config.js');
+require('./repository-states/untrusted-owner.js');
 require('../../_commonjsHelpers.js');
 require('fs');
 require('constants');
@@ -37,6 +38,8 @@ require('../git-prompt-server.js');
 require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
+require('./command-config.js');
+require('crypto');
 require('./patch/file.js');
 require('./branch-set.js');
 require('./commit.js');
@@ -71,6 +74,7 @@ require('../../discard-history.js');
 require('./discard-history-stores.js');
 require('./workspace-change-observer.js');
 require('./event-logger.js');
+require('./repository-states/untrusted.js');
 
 const MERGE_MARKER_REGEX = /^(>|<){7} \S+$/m;
 // Internal option keys used to designate the desired initial state of a Repository.
@@ -94,6 +98,7 @@ class Repository {
       });
     });
     this.pipelineManager = options.pipelineManager || lib_actionPipeline.getNullActionPipelineManager();
+    this.trustStore = options.trustStore ?? null;
     this.transitionTo(options[initialStateSym] || lib_models_repositoryStates_loading);
   }
   static absent(options = {}) {
@@ -336,7 +341,7 @@ class Repository {
 //
 // Duplicated here rather than just using `expectedDelegates` directly so that this file is grep-friendly for answering
 // the question of "what all can a Repository do exactly".
-const DELEGATES = ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isUnsafe', 'isDestroyed', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDirectory', 'isPublishable', 'init', 'clone', 'trustRepository', 'getUnsafePath', 'destroy', 'refresh', 'observeFilesystemChange', 'updateCommitMessageAfterFileSystemChange', 'stageFiles', 'unstageFiles', 'stageFilesFromParentCommit', 'stageFileModeChange', 'stageFileSymlinkChange', 'applyPatchToIndex', 'applyPatchToWorkdir', 'commit', 'merge', 'abortMerge', 'checkoutSide', 'mergeFile', 'writeMergeConflictToIndex', 'checkout', 'checkoutPathsAtRevision', 'undoLastCommit', 'fetch', 'pull', 'push', 'setConfig', 'createBlob', 'expandBlobToFile', 'createDiscardHistoryBlob', 'updateDiscardHistory', 'storeBeforeAndAfterBlobs', 'restoreLastDiscardInTempFiles', 'popDiscardHistory', 'clearDiscardHistory', 'discardWorkDirChangesForPaths', 'getStatusBundle', 'getStatusesForChangedFiles', 'getFilePatchForPath', 'getDiffsForFilePath', 'getStagedChangesPatch', 'readFileFromIndex', 'getLastCommit', 'getCommit', 'getRecentCommits', 'isCommitPushed', 'getAuthors', 'getBranches', 'getHeadDescription', 'isMerging', 'isRebasing', 'getRemotes', 'addRemote', 'getAheadCount', 'getBehindCount', 'getConfig', 'unsetConfig', 'getBlobContents', 'hasDiscardHistory', 'getDiscardHistory', 'getLastHistorySnapshots', 'getOperationStates', 'setCommitMessage', 'getCommitMessage', 'fetchCommitMessageTemplate', 'getCache', 'acceptInvalidation'];
+const DELEGATES = ['isLoadingGuess', 'isAbsentGuess', 'isAbsent', 'isLoading', 'isEmpty', 'isPresent', 'isTooLarge', 'isUnsafe', 'isDestroyed', 'isUndetermined', 'showGitTabInit', 'showGitTabInitInProgress', 'showGitTabLoading', 'showStatusBarTiles', 'hasDirectory', 'isPublishable', 'init', 'clone', 'trustRepository', 'getUnsafePath', 'getUnsafeRisk', 'destroy', 'refresh', 'observeFilesystemChange', 'updateCommitMessageAfterFileSystemChange', 'stageFiles', 'unstageFiles', 'stageFilesFromParentCommit', 'stageFileModeChange', 'stageFileSymlinkChange', 'applyPatchToIndex', 'applyPatchToWorkdir', 'commit', 'merge', 'abortMerge', 'checkoutSide', 'mergeFile', 'writeMergeConflictToIndex', 'checkout', 'checkoutPathsAtRevision', 'undoLastCommit', 'fetch', 'pull', 'push', 'setConfig', 'createBlob', 'expandBlobToFile', 'createDiscardHistoryBlob', 'updateDiscardHistory', 'storeBeforeAndAfterBlobs', 'restoreLastDiscardInTempFiles', 'popDiscardHistory', 'clearDiscardHistory', 'discardWorkDirChangesForPaths', 'getStatusBundle', 'getStatusesForChangedFiles', 'getFilePatchForPath', 'getDiffsForFilePath', 'getStagedChangesPatch', 'readFileFromIndex', 'getLastCommit', 'getCommit', 'getRecentCommits', 'isCommitPushed', 'getAuthors', 'getBranches', 'getHeadDescription', 'isMerging', 'isRebasing', 'getRemotes', 'addRemote', 'getAheadCount', 'getBehindCount', 'getConfig', 'unsetConfig', 'getBlobContents', 'hasDiscardHistory', 'getDiscardHistory', 'getLastHistorySnapshots', 'getOperationStates', 'setCommitMessage', 'getCommitMessage', 'fetchCommitMessageTemplate', 'getCache', 'acceptInvalidation'];
 // The delegate names are computed, which TypeScript can't check, so index the
 // prototype as a plain record.
 const proto = Repository.prototype;

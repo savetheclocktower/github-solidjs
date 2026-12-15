@@ -59,7 +59,7 @@ require('./merge-conflict-list-item-view.js');
 
 var _tmpl$ = /*#__PURE__*/web.template(`<div class="github-Git too-many-changes"><div class="github-Git-LargeIcon icon icon-diff"></div><h1>Too many changes</h1><div class=initialize-repo-description>The repository at <strong></strong> has too many changed files to display in <!>. Ensure that you have set up an appropriate <code>.gitignore</code> file.`),
   _tmpl$2 = /*#__PURE__*/web.template(`<div class="github-Git unsupported-directory"><div class="github-Git-LargeIcon icon icon-alert"></div><h1>Unsupported directory</h1><div class=initialize-repo-description> does not support managing Git repositories in your home or root directories.`),
-  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git unsafe-repository"><div class="github-Git-LargeIcon icon icon-shield"></div><h1>Untrusted Repository</h1><div class=initialize-repo-description>The repository at <strong></strong> is owned by a different user account. Git won’t work in it until you mark it as safe.</div><button class="btn btn-primary">Trust repository…`),
+  _tmpl$3 = /*#__PURE__*/web.template(`<div class="github-Git unsafe-repository"><div class="github-Git-LargeIcon icon icon-shield"></div><h1>Untrusted Repository</h1><div class=initialize-repo-description>The repository at <strong></strong> </div><button class="btn btn-primary">Trust repository…`),
   _tmpl$4 = /*#__PURE__*/web.template(`<div class="github-Git no-repository"><div class="github-Git-LargeIcon icon icon-repo"></div><h1>Create Repository</h1><div class=initialize-repo-description></div><button class="btn btn-primary">`),
   _tmpl$5 = /*#__PURE__*/web.template(`<div tabindex=-1>`),
   _tmpl$6 = /*#__PURE__*/web.template(`<span>Initialize <strong></strong> with a Git repository`),
@@ -339,10 +339,12 @@ function GitTabView(rawProps) {
               _el$17 = _el$16.nextSibling,
               _el$18 = _el$17.nextSibling,
               _el$19 = _el$18.firstChild,
-              _el$20 = _el$19.nextSibling,
-              _el$21 = _el$18.nextSibling;
+              _el$20 = _el$19.nextSibling;
+              _el$20.nextSibling;
+              var _el$22 = _el$18.nextSibling;
             web.insert(_el$20, () => repo().getUnsafePath());
-            _el$21.addEventListener("click", () => props.trustRepository());
+            web.insert(_el$18, () => repo().getUnsafeRisk()?.summary, null);
+            _el$22.addEventListener("click", () => props.trustRepository());
             return _el$15;
           }
         }), solid.createComponent(solid.Match, {
@@ -350,25 +352,25 @@ function GitTabView(rawProps) {
             return repo().showGitTabInit();
           },
           get children() {
-            var _el$22 = _tmpl$4(),
-              _el$23 = _el$22.firstChild,
-              _el$24 = _el$23.nextSibling,
+            var _el$23 = _tmpl$4(),
+              _el$24 = _el$23.firstChild,
               _el$25 = _el$24.nextSibling,
-              _el$26 = _el$25.nextSibling;
-            web.insert(_el$25, (() => {
+              _el$26 = _el$25.nextSibling,
+              _el$27 = _el$26.nextSibling;
+            web.insert(_el$26, (() => {
               var _c$ = web.memo(() => !!repo().hasDirectory());
               return () => _c$() ? (() => {
-                var _el$27 = _tmpl$6(),
-                  _el$28 = _el$27.firstChild,
-                  _el$29 = _el$28.nextSibling;
-                web.insert(_el$29, () => props.workingDirectoryPath);
-                return _el$27;
+                var _el$28 = _tmpl$6(),
+                  _el$29 = _el$28.firstChild,
+                  _el$30 = _el$29.nextSibling;
+                web.insert(_el$30, () => props.workingDirectoryPath);
+                return _el$28;
               })() : _tmpl$7();
             })());
-            _el$26.addEventListener("click", initializeRepo);
-            web.insert(_el$26, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
-            solid.createRenderEffect(() => _el$26.disabled = repo().showGitTabInitInProgress());
-            return _el$22;
+            _el$27.addEventListener("click", initializeRepo);
+            web.insert(_el$27, () => repo().showGitTabInitInProgress() ? 'Creating repository...' : 'Create repository');
+            solid.createRenderEffect(() => _el$27.disabled = repo().showGitTabInitInProgress());
+            return _el$23;
           }
         })];
       }

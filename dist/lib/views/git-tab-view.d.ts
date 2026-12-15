@@ -34,7 +34,7 @@ interface GitTabViewProps {
     closeIdentityEditor(): void;
     openInitializeDialog(workdir?: string): void;
     abortMerge(): void;
-    /** Offers to add an unsafe repository to `safe.directory`. */
+    /** Offers to trust a repository the package won't run Git in yet. */
     trustRepository(): unknown;
     commit(message: string, options: {
         amend?: boolean;

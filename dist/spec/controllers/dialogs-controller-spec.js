@@ -71,6 +71,8 @@ require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
+require('../../lib/models/command-config.js');
+require('crypto');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
@@ -95,7 +97,6 @@ require('../../lib/views/open-commit-dialog.js');
 require('../../lib/items/commit-detail-item.js');
 require('../../lib/views/open-issueish-dialog.js');
 require('../../lib/items/issueish-detail-item.js');
-require('crypto');
 require('../../lib/solid-setup.js');
 require('../../dedent.js');
 require('electron');
@@ -118,7 +119,9 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
-require('../../lib/models/repository-states/unsafe.js');
+require('../../lib/models/repository-states/untrusted-config.js');
+require('../../lib/models/repository-states/untrusted.js');
+require('../../lib/models/repository-states/untrusted-owner.js');
 require('../utils.js');
 
 // Port changes: the original found each dialog component and called its

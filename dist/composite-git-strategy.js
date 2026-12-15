@@ -17,6 +17,7 @@ var lib_gitTempDir = require('./lib/git-temp-dir.js');
 var lib_gitWorker = require('./lib/git-worker.js');
 var lib_helpers = require('./helpers.js');
 var lib_models_author = require('./lib/models/author.js');
+var lib_models_commandConfig = require('./lib/models/command-config.js');
 var lib_models_patch_file = require('./lib/models/patch/file.js');
 var lib_models_branchSet = require('./lib/models/branch-set.js');
 var lib_models_commit = require('./lib/models/commit.js');
@@ -240,7 +241,10 @@ class State {
   isTooLarge() {
     return false;
   }
-  /** Whether Git refuses to work in the repository; see `Unsafe`. */
+  /**
+   * Whether the package won't run Git in the repository until the user trusts
+   * it; see `Untrusted`.
+   */
   isUnsafe() {
     return false;
   }
@@ -282,12 +286,16 @@ class State {
   async clone(_remoteUrl, _remoteName, _signal) {
     return unsupportedOperationPromise(this, 'clone');
   }
-  /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
+  /** Records the user's trust in an `Untrusted` repository, then reloads it. */
   async trustRepository() {
     return unsupportedOperationPromise(this, 'trustRepository');
   }
-  /** The path Git reported for an `Unsafe` repository; otherwise `null`. */
+  /** The path of an `Untrusted` repository; otherwise `null`. */
   getUnsafePath() {
+    return null;
+  }
+  /** Why an `Untrusted` repository isn't trusted; otherwise `null`. */
+  getUnsafeRisk() {
     return null;
   }
   destroy() {
@@ -1169,6 +1177,20 @@ class GitShellOutStrategy {
       if (GitError.is(e)) return unsafeRepositoryPath(e.stdErr);
       throw e;
     }
+  }
+  /**
+   * The repository's own config settings (including files it includes) that
+   * can make Git run a program; see `models/command-config`. Listing config
+   * runs nothing, so this is safe in a repository that isn't trusted yet.
+   */
+  async getCommandConfig() {
+    const output = await this.exec(['config', '--list', '--show-scope',
+    // The default when no scope is given, but explicit: a setting hidden in
+    // an included file must not be missed. (We read every scope and filter
+    // afterward, so that included settings report the scope that
+    // included them.)
+    '--includes', '-z']);
+    return lib_models_commandConfig.findCommandConfig(lib_models_commandConfig.parseConfigList(output));
   }
   /**
    * Creates a repository in the working directory. Without `objectFormat`,

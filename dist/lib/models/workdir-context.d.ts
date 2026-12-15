@@ -6,12 +6,14 @@ import ResolutionProgress from './conflicts/resolution-progress';
 import FileSystemChangeObserver from './file-system-change-observer';
 import Repository from './repository';
 import RepositoryState from './repository-states/state';
+import type TrustedRepositoryStore from './trusted-repository-store';
 import WorkspaceChangeObserver from './workspace-change-observer';
 declare const createRepoSym: unique symbol;
 export type WorkdirContextOptions = Partial<{
     window: Window;
     workspace: Workspace;
     pipelineManager: ActionPipelineManager;
+    trustStore: TrustedRepositoryStore;
     promptCallback: PromptCallback;
     [createRepoSym]: () => Repository;
 }>;

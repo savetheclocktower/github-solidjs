@@ -24,6 +24,8 @@ require('net');
 require('../git-temp-dir.js');
 require('../git-worker.js');
 require('./author.js');
+require('./command-config.js');
+require('crypto');
 require('./patch/file.js');
 require('./branch-set.js');
 require('./branch.js');

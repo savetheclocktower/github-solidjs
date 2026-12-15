@@ -153,6 +153,13 @@ export type StatusBundle = RawStatusParseResult & {
     };
 };
 export type Statuses = Pick<StatusBundle, 'stagedFiles' | 'unstagedFiles' | 'mergeConflictFiles'>;
+/** What to tell the user about a repository that isn't trusted yet. */
+export interface UnsafeRisk {
+    /** Completes the sentence "The repository at <path> …". */
+    summary: string;
+    /** The body of the dialog that asks the user to trust it. */
+    detail: string;
+}
 export interface StateConstructor {
     name: string;
     new (repository: Repository, ...rest: any[]): State;
@@ -172,7 +179,10 @@ export default class State implements AbstractState {
     isEmpty(): boolean;
     isPresent(): boolean;
     isTooLarge(): boolean;
-    /** Whether Git refuses to work in the repository; see `Unsafe`. */
+    /**
+     * Whether the package won't run Git in the repository until the user trusts
+     * it; see `Untrusted`.
+     */
     isUnsafe(): boolean;
     isDestroyed(): boolean;
     isUndetermined(): boolean;
@@ -184,10 +194,12 @@ export default class State implements AbstractState {
     isPublishable(): boolean;
     init(_options?: GitMethodOptions['init']): Promise<void>;
     clone(_remoteUrl?: string, _remoteName?: string, _signal?: AbortSignal): Promise<void>;
-    /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
+    /** Records the user's trust in an `Untrusted` repository, then reloads it. */
     trustRepository(): Promise<void>;
-    /** The path Git reported for an `Unsafe` repository; otherwise `null`. */
+    /** The path of an `Untrusted` repository; otherwise `null`. */
     getUnsafePath(): string | null;
+    /** Why an `Untrusted` repository isn't trusted; otherwise `null`. */
+    getUnsafeRisk(): UnsafeRisk | null;
     destroy(): Promise<void>;
     refresh(): void;
     observeFilesystemChange(_events: unknown[]): void;

@@ -34,6 +34,15 @@ export declare function withEnv<T>(vars: Record<string, string | undefined>, fn:
  * `safe.directory = *` there, which would make every repository safe.
  */
 export declare function asUnsafeRepository<T>(fn: (globalConfigPath: string) => Promise<T>): Promise<T>;
+/**
+ * Sets `core.fsmonitor` in the repository at `workdirPath` to a script that
+ * only creates a marker file in a temp directory, so that a spec can tell
+ * whether Git ran it. (Git runs it on `status`; listing config doesn't.)
+ */
+export declare function plantFsmonitorHook(workdirPath: string): Promise<{
+    hookPath: string;
+    hasRun: () => boolean;
+}>;
 export declare function sha(directory: string): Promise<string>;
 export declare function initRepository(): Promise<string>;
 export declare function setUpLocalAndRemoteRepositories(repoName?: string, options?: {

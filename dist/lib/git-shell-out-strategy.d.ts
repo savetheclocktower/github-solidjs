@@ -4,6 +4,7 @@ import { Diff } from 'what-the-diff';
 import AsyncQueue from './async-queue';
 import { type PromptCallback } from './git-prompt-server';
 import Author, { AbstractAuthor } from './models/author';
+import { CommandConfigEntry } from './models/command-config';
 import { MergeResult } from './models/discard-history';
 import { RawStatusEntry, StatusName } from './models/repository-states/state';
 import type { ObjectFormat } from './object-format';
@@ -144,6 +145,12 @@ export default class GitShellOutStrategy {
      * `--resolve-git-dir` skips Git's ownership check.
      */
     getUnsafeRepositoryPath(): Promise<string | null>;
+    /**
+     * The repository's own config settings (including files it includes) that
+     * can make Git run a program; see `models/command-config`. Listing config
+     * runs nothing, so this is safe in a repository that isn't trusted yet.
+     */
+    getCommandConfig(): Promise<CommandConfigEntry[]>;
     /**
      * Creates a repository in the working directory. Without `objectFormat`,
      * git chooses the hash algorithm as it would for a bare `git init`.

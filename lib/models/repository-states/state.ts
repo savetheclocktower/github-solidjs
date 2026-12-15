@@ -196,6 +196,14 @@ export type Statuses = Pick<
   'stagedFiles' | 'unstagedFiles' | 'mergeConflictFiles'
 >;
 
+/** What to tell the user about a repository that isn't trusted yet. */
+export interface UnsafeRisk {
+  /** Completes the sentence "The repository at <path> …". */
+  summary: string;
+  /** The body of the dialog that asks the user to trust it. */
+  detail: string;
+}
+
 export interface StateConstructor {
   name: string;
   new (repository: Repository, ...rest: any[]): State;
@@ -260,7 +268,10 @@ export default class State implements AbstractState {
     return false;
   }
 
-  /** Whether Git refuses to work in the repository; see `Unsafe`. */
+  /**
+   * Whether the package won't run Git in the repository until the user trusts
+   * it; see `Untrusted`.
+   */
   isUnsafe() {
     return false;
   }
@@ -319,13 +330,18 @@ export default class State implements AbstractState {
     return unsupportedOperationPromise<void>(this, 'clone');
   }
 
-  /** Adds an `Unsafe` repository to `safe.directory`, then reloads it. */
+  /** Records the user's trust in an `Untrusted` repository, then reloads it. */
   async trustRepository() {
     return unsupportedOperationPromise<void>(this, 'trustRepository');
   }
 
-  /** The path Git reported for an `Unsafe` repository; otherwise `null`. */
+  /** The path of an `Untrusted` repository; otherwise `null`. */
   getUnsafePath(): string | null {
+    return null;
+  }
+
+  /** Why an `Untrusted` repository isn't trusted; otherwise `null`. */
+  getUnsafeRisk(): UnsafeRisk | null {
     return null;
   }
 

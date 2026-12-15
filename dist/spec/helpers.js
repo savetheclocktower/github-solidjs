@@ -42,6 +42,8 @@ require('../lib/git-prompt-server.js');
 require('net');
 require('../lib/git-temp-dir.js');
 require('../lib/git-worker.js');
+require('../lib/models/command-config.js');
+require('crypto');
 require('../lib/models/patch/file.js');
 require('../lib/models/branch-set.js');
 require('../lib/models/branch.js');
@@ -77,7 +79,9 @@ require('../discard-history.js');
 require('../lib/models/discard-history-stores.js');
 require('../lib/models/workspace-change-observer.js');
 require('../lib/models/repository-states/too-large.js');
-require('../lib/models/repository-states/unsafe.js');
+require('../lib/models/repository-states/untrusted-config.js');
+require('../lib/models/repository-states/untrusted.js');
+require('../lib/models/repository-states/untrusted-owner.js');
 
 var grim$1 = {exports: {}};
 
@@ -536,6 +540,24 @@ function asUnsafeRepository(fn) {
     GIT_CONFIG_GLOBAL: globalConfigPath,
     GIT_CONFIG_NOSYSTEM: '1'
   }, () => fn(globalConfigPath));
+}
+/**
+ * Sets `core.fsmonitor` in the repository at `workdirPath` to a script that
+ * only creates a marker file in a temp directory, so that a spec can tell
+ * whether Git ran it. (Git runs it on `status`; listing config doesn't.)
+ */
+async function plantFsmonitorHook(workdirPath) {
+  const dir = lib_helpers.temp.mkdirSync('fsmonitor-hook-');
+  const marker = path.join(dir, 'ran');
+  const hookPath = path.join(dir, 'hook.sh');
+  index.fs.writeFileSync(hookPath, `#!/bin/sh\ntouch "${marker}"\nexit 1\n`, {
+    mode: 0o755
+  });
+  await new lib_models_repositoryStates_state.GitShellOutStrategy(workdirPath).exec(['config', 'core.fsmonitor', hookPath]);
+  return {
+    hookPath,
+    hasRun: () => index.fs.existsSync(marker)
+  };
 }
 async function sha(directory) {
   const git = new lib_models_repositoryStates_state.GitShellOutStrategy(directory);
@@ -1018,6 +1040,7 @@ exports.expectEvents = expectEvents;
 exports.getFixturePath = getFixturePath;
 exports.getHeadCommitOnRemote = getHeadCommitOnRemote;
 exports.initRepository = initRepository;
+exports.plantFsmonitorHook = plantFsmonitorHook;
 exports.setUpLocalAndRemoteRepositories = setUpLocalAndRemoteRepositories;
 exports.sha = sha;
 exports.sizeDiffViews = sizeDiffViews;

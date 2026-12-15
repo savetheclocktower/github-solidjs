@@ -10,7 +10,8 @@ require('./empty.js');
 require('./initializing.js');
 require('./present.js');
 require('./too-large.js');
-require('./unsafe.js');
+require('./untrusted-config.js');
+require('./untrusted-owner.js');
 require('../../../composite-git-strategy.js');
 require('os');
 require('../../async-queue.js');
@@ -43,6 +44,8 @@ require('../../atom/base-pane-item.js');
 require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
+require('../command-config.js');
+require('crypto');
 require('../patch/file.js');
 require('../branch-set.js');
 require('../branch.js');
@@ -69,6 +72,7 @@ require('../../../discard-history.js');
 require('../discard-history-stores.js');
 require('../workspace-change-observer.js');
 require('../event-logger.js');
+require('./untrusted.js');
 
 
 

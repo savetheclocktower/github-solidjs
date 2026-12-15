@@ -183,12 +183,16 @@ describe('GitTabView', () => {
   it('explains an unsafe repository and offers to trust it', () => {
     spyOn(repository, 'isUnsafe').andReturn(true);
     spyOn(repository, 'getUnsafePath').andReturn('/some/repo');
+    spyOn(repository, 'getUnsafeRisk').andReturn({
+      summary: 'is risky for reasons.',
+      detail: ''
+    });
     let trustRepository = jasmine.createSpy('trustRepository');
     let { find } = build({ trustRepository });
 
     let panel = find('.unsafe-repository');
     assert.isNotNull(panel, 'unsafe-repository panel');
-    assert.include(panel!.textContent ?? '', '/some/repo');
+    assert.include(panel!.textContent ?? '', '/some/repo is risky for reasons.');
     assert.isNull(find('.no-repository'), 'Create Repository panel');
     assert.isNull(find('.github-StagingView'), 'staging view');
 

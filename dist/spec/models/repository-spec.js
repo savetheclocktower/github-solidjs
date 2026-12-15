@@ -10,6 +10,7 @@ var lib_models_repositoryStates_state = require('../../composite-git-strategy.js
 var lib_models_commit = require('../../lib/models/commit.js');
 var lib_models_operationStates = require('../../lib/models/operation-states.js');
 var lib_models_repository = require('../../lib/models/repository.js');
+var lib_models_trustedRepositoryStore = require('../../lib/models/trusted-repository-store.js');
 var lib_models_workspaceChangeObserver = require('../../lib/models/workspace-change-observer.js');
 var spec_helpers = require('../helpers.js');
 require('fs');
@@ -39,6 +40,8 @@ require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
+require('../../lib/models/command-config.js');
+require('crypto');
 require('../../lib/models/patch/file.js');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/branch.js');
@@ -74,7 +77,9 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/event-logger.js');
 require('../../lib/models/repository-states/too-large.js');
-require('../../lib/models/repository-states/unsafe.js');
+require('../../lib/models/repository-states/untrusted-config.js');
+require('../../lib/models/repository-states/untrusted.js');
+require('../../lib/models/repository-states/untrusted-owner.js');
 require('../../lib/solid-setup.js');
 require('electron');
 require('../../lib/get-repo-pipeline-manager.js');
@@ -1960,16 +1965,18 @@ describe('Repository', () => {
       await repository?.destroy();
       repository = undefined;
     });
-    it('enters the Unsafe state', async () => {
+    it('enters the UntrustedOwner state', async () => {
       const workdir = await spec_helpers.cloneRepository();
       await spec_helpers.asUnsafeRepository(async () => {
         repository = new lib_models_repository(workdir);
         await repository.getLoadPromise();
       });
+      spec_helpers.assert.isTrue(repository.isInState('UntrustedOwner'), 'UntrustedOwner');
       spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
       spec_helpers.assert.isFalse(repository.isPresent(), 'isPresent()');
       spec_helpers.assert.isFalse(repository.showGitTabInit(), 'showGitTabInit()');
       spec_helpers.assert.strictEqual(repository.getUnsafePath(), workdir);
+      spec_helpers.assert.include(repository.getUnsafeRisk().detail, `git config --global --add safe.directory ${workdir}`);
     });
     it('adds the repository to safe.directory and loads it when trusted', async () => {
       const workdir = await spec_helpers.cloneRepository();
@@ -2000,7 +2007,81 @@ describe('Repository', () => {
       repository = new lib_models_repository(workdir);
       await repository.getLoadPromise();
       spec_helpers.assert.isNull(repository.getUnsafePath());
+      spec_helpers.assert.isNull(repository.getUnsafeRisk());
       await spec_helpers.assert.isRejected(repository.trustRepository());
+    });
+  });
+  describe('in a repository whose config can make Git run programs', () => {
+    let repositories = [];
+    let trustStore;
+    beforeEach(() => {
+      trustStore = new lib_models_trustedRepositoryStore(lib_helpers.temp.mkdirSync('github-config-'));
+    });
+    afterEach(async () => {
+      await Promise.all(repositories.map(r => r.destroy()));
+      repositories = [];
+    });
+    async function load(workdir, options = {
+      trustStore
+    }) {
+      const repository = new lib_models_repository(workdir, null, options);
+      repositories.push(repository);
+      await repository.getLoadPromise();
+      return repository;
+    }
+    it('enters the UntrustedConfig state without running them', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      const hook = await spec_helpers.plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+      spec_helpers.assert.isTrue(repository.isInState('UntrustedConfig'), 'UntrustedConfig');
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      spec_helpers.assert.isFalse(repository.isPresent(), 'isPresent()');
+      spec_helpers.assert.isFalse(repository.showGitTabInit(), 'showGitTabInit()');
+      spec_helpers.assert.strictEqual(repository.getUnsafePath(), workdir);
+      spec_helpers.assert.include(repository.getUnsafeRisk().detail, `core.fsmonitor = ${hook.hookPath}`);
+      spec_helpers.assert.isFalse(hook.hasRun(), 'the hook ran');
+    });
+    it('records the trust and loads once trusted', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+      await repository.trustRepository();
+      await spec_helpers.waitForCondition(() => repository.isPresent(), 'repository loads');
+      const [entry] = await trustStore.list();
+      spec_helpers.assert.strictEqual(entry.gitDir, await index.fs.realpath(path.join(workdir, '.git')));
+    });
+    it('loads straight away once its settings are trusted', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.plantFsmonitorHook(workdir);
+      await (await load(workdir)).trustRepository();
+      const repository = await load(workdir);
+      spec_helpers.assert.isTrue(repository.isPresent(), 'isPresent()');
+    });
+    it('needs trust again when its settings change', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.plantFsmonitorHook(workdir);
+      await (await load(workdir)).trustRepository();
+      const hook = await spec_helpers.plantFsmonitorHook(workdir);
+      const repository = await load(workdir);
+      spec_helpers.assert.isTrue(repository.isInState('UntrustedConfig'), 'UntrustedConfig');
+      spec_helpers.assert.isFalse(hook.hasRun(), 'the new hook ran');
+    });
+    it('cannot be trusted without a trust store', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await spec_helpers.plantFsmonitorHook(workdir);
+      const repository = await load(workdir, {
+        trustStore: null
+      });
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'isUnsafe()');
+      await spec_helpers.assert.isRejected(repository.trustRepository(), /nowhere to record/);
+      spec_helpers.assert.isTrue(repository.isUnsafe(), 'still isUnsafe()');
+    });
+    it('loads as usual when its settings run nothing', async () => {
+      const workdir = await spec_helpers.cloneRepository();
+      await lib_models_repositoryStates_state.CompositeGitStrategy.create(workdir).exec(['config', 'core.fsmonitor', 'false']);
+      const repository = await load(workdir);
+      spec_helpers.assert.isTrue(repository.isPresent(), 'isPresent()');
+      spec_helpers.assert.deepEqual(await trustStore.list(), []);
     });
   });
   describe('clone', () => {

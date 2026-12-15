@@ -31,6 +31,11 @@ import {
   toNativePathSep
 } from './helpers';
 import Author, { AbstractAuthor } from './models/author';
+import {
+  CommandConfigEntry,
+  findCommandConfig,
+  parseConfigList
+} from './models/command-config';
 import { MergeResult } from './models/discard-history';
 import File from './models/patch/file';
 import {
@@ -827,6 +832,26 @@ export default class GitShellOutStrategy {
       if (GitError.is(e)) return unsafeRepositoryPath(e.stdErr);
       throw e;
     }
+  }
+
+  /**
+   * The repository's own config settings (including files it includes) that
+   * can make Git run a program; see `models/command-config`. Listing config
+   * runs nothing, so this is safe in a repository that isn't trusted yet.
+   */
+  async getCommandConfig(): Promise<CommandConfigEntry[]> {
+    const output = await this.exec([
+      'config',
+      '--list',
+      '--show-scope',
+      // The default when no scope is given, but explicit: a setting hidden in
+      // an included file must not be missed. (We read every scope and filter
+      // afterward, so that included settings report the scope that
+      // included them.)
+      '--includes',
+      '-z'
+    ]);
+    return findCommandConfig(parseConfigList(output));
   }
 
   /**

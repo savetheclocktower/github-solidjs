@@ -63,7 +63,7 @@ interface GitTabViewProps {
   closeIdentityEditor(): void;
   openInitializeDialog(workdir?: string): void;
   abortMerge(): void;
-  /** Offers to add an unsafe repository to `safe.directory`. */
+  /** Offers to trust a repository the package won't run Git in yet. */
   trustRepository(): unknown;
   commit(
     message: string,
@@ -297,9 +297,8 @@ export default function GitTabView(rawProps: GitTabViewProps) {
             <div class="github-Git-LargeIcon icon icon-shield" />
             <h1>Untrusted Repository</h1>
             <div class="initialize-repo-description">
-              The repository at <strong>{repo().getUnsafePath()}</strong> is
-              owned by a different user account. Git won’t work in it until you
-              mark it as safe.
+              The repository at <strong>{repo().getUnsafePath()}</strong>{' '}
+              {repo().getUnsafeRisk()?.summary}
             </div>
             <button onClick={() => props.trustRepository()} class="btn btn-primary">
               Trust repository…

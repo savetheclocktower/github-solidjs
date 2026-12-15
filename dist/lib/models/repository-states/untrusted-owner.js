@@ -1,6 +1,7 @@
 'use strict';
 
 var lib_models_repositoryStates_state = require('../../../composite-git-strategy.js');
+var lib_models_repositoryStates_untrusted = require('./untrusted.js');
 require('os');
 require('../../async-queue.js');
 require('@electron/remote');
@@ -32,6 +33,8 @@ require('../../atom/base-pane-item.js');
 require('../author.js');
 require('../../git-temp-dir.js');
 require('../../git-worker.js');
+require('../command-config.js');
+require('crypto');
 require('../patch/file.js');
 require('../branch-set.js');
 require('../branch.js');
@@ -60,28 +63,29 @@ require('../../../index2.js');
  * because another user owns it and it isn't listed in the `safe.directory`
  * setting. (See pulsar-edit/github#28.)
  *
- * `trustRepository` adds it to `safe.directory` in the user's global Git
- * config and loads the repository again.
+ * Trusting it adds it to `safe.directory` in the user's global Git config.
  */
-class Unsafe extends lib_models_repositoryStates_state.State {
+class UntrustedOwner extends lib_models_repositoryStates_untrusted {
   constructor(repository, unsafePath) {
     super(repository);
     this.unsafePath = unsafePath;
   }
-  isUnsafe() {
-    return true;
-  }
   getUnsafePath() {
     return this.unsafePath;
   }
-  async trustRepository() {
+  getUnsafeRisk() {
+    return {
+      summary: 'is owned by a different user account. Git won’t work in it until ' + 'you mark it as safe.',
+      detail: `${this.unsafePath} is owned by a different user account than ` + 'yours, so Git won’t work in it until you mark it as safe.\n\n' + 'A repository’s configuration can make Git run programs (for ' + 'example, hooks), and whoever owns this one can change that ' + 'configuration. Only trust it if you trust its owner.\n\n' + 'This adds it to the list of safe directories in your global Git ' + 'configuration by running:\n\n' + `git config --global --add safe.directory ${this.unsafePath}`
+    };
+  }
+  async recordTrust() {
     await this.setConfig('safe.directory', this.unsafePath, {
       global: true,
       add: true
     });
-    await this.transitionTo('Loading');
   }
 }
-lib_models_repositoryStates_state.State.register(Unsafe);
+lib_models_repositoryStates_state.State.register(UntrustedOwner);
 
-module.exports = Unsafe;
+module.exports = UntrustedOwner;

@@ -89,6 +89,8 @@ require('../../lib/git-prompt-server.js');
 require('net');
 require('../../lib/git-temp-dir.js');
 require('../../lib/git-worker.js');
+require('../../lib/models/command-config.js');
+require('crypto');
 require('../../lib/models/branch-set.js');
 require('../../lib/models/operation-states.js');
 require('../../lib/models/remote-set.js');
@@ -113,7 +115,9 @@ require('../../discard-history.js');
 require('../../lib/models/discard-history-stores.js');
 require('../../lib/models/workspace-change-observer.js');
 require('../../lib/models/repository-states/too-large.js');
-require('../../lib/models/repository-states/unsafe.js');
+require('../../lib/models/repository-states/untrusted-config.js');
+require('../../lib/models/repository-states/untrusted.js');
+require('../../lib/models/repository-states/untrusted-owner.js');
 require('../utils.js');
 
 // Port changes: the original's focus methods (getFocus, setFocus,
@@ -274,6 +278,10 @@ describe('GitTabView', () => {
   it('explains an unsafe repository and offers to trust it', () => {
     spyOn(repository, 'isUnsafe').andReturn(true);
     spyOn(repository, 'getUnsafePath').andReturn('/some/repo');
+    spyOn(repository, 'getUnsafeRisk').andReturn({
+      summary: 'is risky for reasons.',
+      detail: ''
+    });
     let trustRepository = jasmine.createSpy('trustRepository');
     let {
       find
@@ -282,7 +290,7 @@ describe('GitTabView', () => {
     });
     let panel = find('.unsafe-repository');
     spec_helpers.assert.isNotNull(panel, 'unsafe-repository panel');
-    spec_helpers.assert.include(panel.textContent ?? '', '/some/repo');
+    spec_helpers.assert.include(panel.textContent ?? '', '/some/repo is risky for reasons.');
     spec_helpers.assert.isNull(find('.no-repository'), 'Create Repository panel');
     spec_helpers.assert.isNull(find('.github-StagingView'), 'staging view');
     index.fireEvent.click(panel.querySelector('button'));
